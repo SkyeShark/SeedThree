@@ -27,6 +27,7 @@ A fully procedural tree and plant generator: pick a species, tune its parameters
 - **Real morphology.** Each species' branch angles, taper, gnarl, and crown shape are dialed to reference photos, not generic defaults.
 - **Foliage as cards.** Base-anchored single leaves, needle sprays, and top-anchored hanging vines with backlit translucency (Barré-Brisebois SSS), dome-normal canopy shading, and per-instance wind.
 - **LOD chain + impostors.** LOD0 full geometry → reduced-geometry LOD1 → baked branch-card LOD2 → a 2-plane billboard impostor, baked off-thread in a Web Worker so the viewer never stalls. Per-LOD density & branch-prune dials.
+- **Foliage that holds up at range.** Every alpha-cut foliage texture — leaves, sprays, needles, fronds, spines, grass, scrub, the baked branch cards and the billboard — gets a [coverage-preserving mip chain](src/core/coverage-mips.js): colour averaged by alpha, empty texels filled from coarser levels, and each level's alpha scaled so the share passing the material's cutoff matches level 0. Distant crowns keep the density and colour they have up close instead of thickening into dark blobs.
 - **A living scene.** Instanced forest ring with per-instance LOD, wind-animated grass & desert scrub, procedural rocks, fallen dead limbs resting on the terrain, PBR terrain with slope/height material blending, volumetric-ish clouds, and a movable sun.
 - **Ambient audio.** Per-biome wind bed (seamless loop) + randomly interspersed bird calls, with a mute toggle.
 - **glTF export.** One click writes a `.glb` with merged per-LOD meshes and standard `KHR_materials_*` extensions (incl. leaf transmission).
@@ -55,6 +56,7 @@ Textures and audio ship in the repo, so a clone runs out of the box — you don'
 
 - **Textures** (bark albedo, leaf/needle/spine alpha cards) come from **OpenAI Codex CLI's `$imagegen`** (gpt-image-2). Scripts in `scripts/texture/` chroma-key the alpha, dilate, and derive normal/roughness/translucency maps.
 - **Wind beds** are generated with **Stable Audio 3** via a local **ComfyUI**, then analyzed and flattened into seamless loops by `scripts/audio/`. Bird calls are trimmed [xeno-canto](https://xeno-canto.org) recordings.
+- **Mip chains** aren't shipped or left to the GPU: when a species loads, SeedThree builds coverage-preserving mips for its foliage maps, and every bake gets the same chain ([`src/core/coverage-mips.js`](src/core/coverage-mips.js), notes in [`docs/foliage-materials.md`](docs/foliage-materials.md)). Whatever a card's transparent texels hold — black, or a leftover chroma key — never bleeds into distant foliage.
 
 It's a cross-tool collaboration: the engine, PBR derivation, and scene are written by Claude Code; Codex paints the textures; Stable Audio scores the wind.
 

@@ -67,9 +67,11 @@ July 2026 research synthesis. Confidence flagged where sources were thin.
   - **Decision:** default to alphaHash or alphaToCoverage; *verify alphaHash is wired through the
     WebGPU NodeMaterial before committing* (medium confidence). Keep `alphaTest` on the depth/shadow
     material — alphaToCoverage historically broke foliage shadows.
-- **Mip gotcha:** box-filter mips thin out alpha-tested foliage with distance. Use
-  coverage-preserving mipmapping or runtime `alpha *= 1 + mipLevel·0.25`. Use **premultiplied
-  alpha** to avoid dark leaf-edge fringes.
+- **Mip gotcha:** box-filter mips change alpha-tested coverage with distance (below a 0.5
+  cutoff they thicken foliage, above it they erode it) and average the transparent texels'
+  colour into leaf edges. **Done:** `core/coverage-mips.js` builds every foliage chain on the
+  CPU — alpha-weighted colour, a push-pull colour fill, alpha scaled per level to keep level 0's
+  coverage at the material's cutoff (see `foliage-materials.md`).
 - **LOD:** `THREE.LOD` full mesh → reduced mesh → billboard/impostor. Distant = **octahedral
   impostors** (hemi-octahedral variant since trees aren't viewed from below); bake albedo/normal/
   depth into an atlas, nearest-3-view blend removes popping.
