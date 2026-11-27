@@ -7,7 +7,8 @@
 //   main → { type:'init', canvas: OffscreenCanvas }
 //   worker → { type:'ready', backend }
 //   main → { type:'bake', id, size, meshes, bitmaps, center, foliageCfg }  (serializeSource)
-//   worker → { type:'baked', id, baked:{front,side}, center, halfW, halfH }  (raw pixel arrays)
+//   worker → { type:'baked', id, baked:{front,side}, center, halfW, halfH }  (per channel: { levels, srgb },
+//            the coverage-preserving mip chain built here, off the viewer's thread)
 //   worker → { type:'error', id, where, message }
 
 import { WebGPURenderer, Vector3, Box3, OrthographicCamera } from 'three/webgpu';
@@ -76,11 +77,13 @@ self.onmessage = async (e) => {
         views.push({ name, camera: cam });
       }
 
-      const baked = await bakeGroupToTextures(renderer, group, views, { size: msg.size ?? 1024, dilate: 12, rawPixels: true });
+      const baked = await bakeGroupToTextures(renderer, group, views, { size: msg.size ?? 1024, rawPixels: true });
 
-      // Transfer the pixel buffers back (zero-copy).
+      // Transfer every mip level's buffer back (zero-copy).
       const transfers = [];
-      for (const v of ['front', 'side']) for (const ch of ['albedo', 'normal', 'rough', 'trans']) transfers.push(baked[v][ch].data.buffer);
+      for (const v of ['front', 'side']) for (const ch of ['albedo', 'normal', 'rough', 'trans']) {
+        for (const level of baked[v][ch].levels) transfers.push(level.data.buffer);
+      }
       self.postMessage({ type: 'baked', id: msg.id, baked, center: [c.x, c.y, c.z], halfW, halfH }, transfers);
 
       // tidy: bakeGroupToTextures already removed its scene root; drop the group + textures

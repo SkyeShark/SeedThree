@@ -10,6 +10,7 @@ import { buildEnvironment } from './core/environment.js';
 import { buildTerrainArrays, buildTerrainMaterial } from './core/terrain-material.js';
 import { buildVolumetricClouds } from './core/clouds.js';
 import { bakeImpostor, disposeBillboard, assembleBillboardFromRawBake } from './core/impostor.js';
+import { applyFoliageAssetMips, applyCoverageMips } from './core/coverage-mips.js';
 import { serializeSource } from './core/bake-transfer.js';
 import { bakeBranchCards, bakeRosetteCards, disposeBranchCards, forestCardMaterial } from './core/branch-cards.js';
 import { buildRocks } from './core/rocks.js';
@@ -174,6 +175,11 @@ async function loadSpeciesAssets(species, sunLight = null) {
     assets.clusterMat = clusterFol.material; assets.clusterCenter = clusterFol.centerUniform;
     assets.clusterTintNode = clusterFol.tintNode; assets.clusterTintAmount = clusterFol.tintAmount;
   }
+  // Coverage-preserving mips for the leaf / frond / spine maps, solved for the
+  // alphaTest of the material that samples them (coverage-mips.js) — far foliage
+  // keeps its density instead of filling in. Before the first render, so the GPU
+  // never builds its own box-filtered chain.
+  assets.coverageMips = applyFoliageAssetMips(assets);
   // Fruit GLB (orchard species): Orrery-generated, retopoed + baked. Loaded
   // once per species; geometry re-origined to the stem tip so instances hang.
   if (species.fruit?.mesh) {
@@ -751,6 +757,12 @@ async function main() {
     if (c.leafColorize !== undefined) { a.leafTintNode?.value.set(c.leafColorize); a.clusterTintNode?.value.set(c.leafColorize); }
     if (c.leafTintAmount !== undefined) { if (a.leafTintAmount) a.leafTintAmount.value = c.leafTintAmount; if (a.clusterTintAmount) a.clusterTintAmount.value = c.leafTintAmount; }
     if (c.leafAlpha !== undefined) for (const m of [a.leafMat, a.clusterMat]) if (m && m.alphaTest !== c.leafAlpha) { m.alphaTest = c.leafAlpha; m.needsUpdate = true; }
+    // The leaf atlas's coverage mips follow the live cutoff (re-solved in place;
+    // its companion maps are cutoff-independent).
+    const leafMips = a.leafTexture?.userData.coverageMips;
+    if (c.leafAlpha !== undefined && a.leafMat && leafMips && leafMips.cutoff !== c.leafAlpha && c.leafAlpha > 0) {
+      applyCoverageMips(a.leafTexture, { cutoff: c.leafAlpha });
+    }
     // Bark tint: the bark material (cactus) overrides diffuse with colorNode, so
     // its tint is a uniform; the standard bark material uses mat.color.
     if (c.barkTint !== undefined) {

@@ -5,7 +5,7 @@
 // and one `<name>_branches` mesh. DCC imports stay clean — no dependence on
 // EXT_mesh_gpu_instancing, whose Blender import scatters instanced cards.
 
-import { Box3, Vector3, Group, Mesh, Matrix4 } from 'three/webgpu';
+import { Box3, Vector3, Group, Mesh, Matrix4, Texture } from 'three/webgpu';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -104,6 +104,33 @@ function expandInstances(im, bend = 0, center = null) {
   return geos;
 }
 
+// GLTFExporter merges metalnessMap + roughnessMap by drawing both images into a
+// 2D canvas, which takes images but not a DataTexture's raw pixels — and the
+// bakes are DataTextures (they upload explicit mip chains: coverage-mips.js).
+// Hand the exporter a canvas copy of such a map's level 0 (same rows, flipY
+// false, so it is written exactly like the bake's other maps); every other
+// property reads through to the live material, which stays untouched.
+function exportMaterial(material, cache, disposables) {
+  if (Array.isArray(material)) return material.map((m) => exportMaterial(m, cache, disposables));
+  if (!material || cache.has(material)) return cache.get(material) ?? material;
+  let out = material;
+  for (const key of ['roughnessMap', 'metalnessMap']) {
+    const tex = material[key];
+    if (!tex?.isDataTexture || typeof document === 'undefined') continue;
+    const { data, width, height } = tex.image;
+    const canvas = document.createElement('canvas');
+    canvas.width = width; canvas.height = height;
+    canvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(data.buffer, data.byteOffset, width * height * 4), width, height), 0, 0);
+    const copy = new Texture(canvas);
+    for (const p of ['flipY', 'colorSpace', 'wrapS', 'wrapT', 'magFilter', 'minFilter', 'channel']) copy[p] = tex[p];
+    disposables.push(copy);
+    if (out === material) out = Object.create(material); // shadows the map, reads the rest through
+    out[key] = copy;
+  }
+  cache.set(material, out);
+  return out;
+}
+
 // Rebuild the LOD tree as plain groups with baked geometry: per level one
 // `_branches` mesh and one `_leaves` mesh (material groups keep card variants).
 function buildExportTree(lodRoot) {
@@ -111,6 +138,7 @@ function buildExportTree(lodRoot) {
   root.name = lodRoot.name;
   root.position.copy(lodRoot.position);
   const disposables = [];
+  const materials = new Map();
 
   for (const level of lodRoot.levels) {
     const src = level.object;
@@ -130,7 +158,7 @@ function buildExportTree(lodRoot) {
     });
 
     for (const [i, mesh] of plain.entries()) {
-      const out = new Mesh(mesh.geometry, mesh.material);
+      const out = new Mesh(mesh.geometry, exportMaterial(mesh.material, materials, disposables));
       out.name = mesh.name || `${src.name}_branches${plain.length > 2 ? `_${i}` : ''}`;
       lg.add(out);
     }
@@ -153,7 +181,7 @@ function buildExportTree(lodRoot) {
         const bend = im.name === 'fruit' ? 0 : 0.85;
         const merged = mergeGeometries(expandInstances(im, bend, domeOrigin), false);
         disposables.push(merged);
-        return { geo: merged, material: im.material };
+        return { geo: merged, material: exportMaterial(im.material, materials, disposables) };
       });
       const geo = mergeGeometries(piles.map((p) => p.geo), true);
       disposables.push(geo);

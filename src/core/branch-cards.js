@@ -398,7 +398,7 @@ export async function bakeBranchCards(renderer, species, assets, opts = {}) {
       cam.lookAt(center);
       views.push({ name, camera: cam });
     }
-    const bakedAll = await bakeGroupToTextures(renderer, group, views, { size, dilate: 10 });
+    const bakedAll = await bakeGroupToTextures(renderer, group, views, { size });
     const baked = bakedAll.front;
 
     // Bake-only geometry is disposable; the card quad is cached across rebuilds.
@@ -527,7 +527,7 @@ export async function bakeRosetteCards(renderer, species, assets, opts = {}) {
     cam.lookAt(center);
     let baked;
     try {
-      baked = (await bakeGroupToTextures(renderer, group, [{ name: 'front', camera: cam }], { size, dilate: 10 })).front;
+      baked = (await bakeGroupToTextures(renderer, group, [{ name: 'front', camera: cam }], { size })).front;
     } finally {
       // Everything in `fol` is bake-only. buildYuccaFoliage clones the cached
       // cone geometry before adding its private instancing attributes, so free

@@ -38,6 +38,7 @@ import { makeYuccaMaterial } from '../core/yucca-leaves.js';
 import { makeSpineMaterial } from '../core/cactus-spines.js';
 import { generateSkeleton } from '../core/weber-penn.js';
 import { generateDichotomous } from '../core/dichotomous.js';
+import { applyFoliageAssetMips } from '../core/coverage-mips.js';
 import { Rng } from '../core/rng.js';
 import { windStrength, windSpeed } from '../core/wind.js';
 import {
@@ -128,6 +129,16 @@ export const LOD_OPTIONS = [
   { key: 'mobileTarget', name: 'Mobile performance target', type: 'bool', default: false },
 ];
 
+// How the TEXTURED tier prepares the species' maps before upload (buildAssets /
+// createTree options; generate()'s placeholder bag has nothing to prepare).
+export const TEXTURE_OPTIONS = [
+  // Mips of the leaf / frond / spine maps that keep their alpha-tested coverage
+  // at every level (core/coverage-mips.js): far foliage holds its density
+  // instead of thickening into a blob. Replaces whatever mips the host's loader
+  // made (eidoverse's CPU box chain, the browser's GPU box filter).
+  { key: 'coverageMips', name: 'Coverage-preserving foliage mips', type: 'bool', default: true },
+];
+
 /**
  * The full knob vocabulary for a species: exactly what the UI exposes, as data.
  *   shape    — the species' own headline dials (branch density, fork generations…)
@@ -136,6 +147,7 @@ export const LOD_OPTIONS = [
  *   global   — seed / showLeaves / bark tiling
  *   material — live tint/alpha/flat dials (leaf, bark, frond, spine)
  *   lod      — the LOD/optimization options for generate()'s `lod` arg
+ *   textures — map preparation for the textured tier (buildAssets / createTree)
  */
 export function getSchema(speciesKey) {
   const sp = speciesOrThrow(speciesKey);
@@ -173,6 +185,7 @@ export function getSchema(speciesKey) {
     generator: rosette ? 'dichotomous-lsystem' : 'weber-penn',
     shape, advanced, global: globalKnobs(sp),
     lod: LOD_OPTIONS.filter((o) => !o.temperateOnly || !rosette),
+    textures: TEXTURE_OPTIONS,
   };
 }
 
@@ -199,7 +212,7 @@ const fmtKnob = (k) => {
 /**
  * Text menu for agents. Call with no args for the species list; with a species
  * key for its quick-start + folder index; with (species, folder) to open one
- * folder ('shape' | 'advanced' | 'global' | 'material' | 'lod').
+ * folder ('shape' | 'advanced' | 'global' | 'material' | 'lod' | 'textures').
  */
 export function describe(speciesKey = null, folder = null) {
   if (!speciesKey) {
@@ -219,6 +232,7 @@ export function describe(speciesKey = null, folder = null) {
   const folders = {
     shape: schema.shape, advanced: schema.advanced, global: schema.global.filter((k) => k.group === 'global'),
     material: schema.global.filter((k) => k.group === 'material'), lod: schema.lod,
+    textures: schema.textures,
   };
   if (folder) {
     const knobs = folders[folder];
@@ -227,7 +241,9 @@ export function describe(speciesKey = null, folder = null) {
       ? '\nPer-level dials are paths: controls.paramOverrides.<param>.<level>, e.g.\n  generate({ species, seed, controls: { paramOverrides: { downAngle: { 1: 50 } } } })'
       : folder === 'lod'
         ? "\nPass these as generate()'s `lod` argument, not inside `controls`."
-        : '';
+        : folder === 'textures'
+          ? '\nPass these to createTree() / buildAssets() (the textured tier), e.g.\n  createTree({ species, seed, loadTexture, coverageMips: false })'
+          : '';
     return [`${schema.name} — ${folder} (${knobs.length} dials):`, ...knobs.map(fmtKnob)].join('\n') + hint;
   }
   const counts = Object.entries(folders).map(([n, arr]) => `${n} (${arr.length})`).join(' · ');
@@ -461,8 +477,10 @@ async function loadMaps(loadTexture, dir, sub, file, extraLinear = []) {
  * @param {(path:string, opts:{srgb:boolean}) => Promise<Texture|null>} o.loadTexture
  * @param {string} [o.assetsDir='assets']  root of the SeedThree assets/ tree
  * @param {object} [o.sunLight]            optional THREE light (cactus spine self-shadow)
+ * @param {boolean} [o.coverageMips=true]  coverage-preserving foliage mips (see TEXTURE_OPTIONS);
+ *        needs readable pixels: a DataTexture (eidoverse's loader) or a browser image
  */
-export async function buildAssets({ species, loadTexture, assetsDir = 'assets', sunLight = null } = {}) {
+export async function buildAssets({ species, loadTexture, assetsDir = 'assets', sunLight = null, coverageMips = true } = {}) {
   const sp = speciesOrThrow(species);
   if (typeof loadTexture !== 'function') throw new Error('[seedthree] buildAssets needs a loadTexture(path,{srgb}) function');
   const bark = await loadMaps(loadTexture, assetsDir, 'bark', sp.bark);
@@ -487,18 +505,22 @@ export async function buildAssets({ species, loadTexture, assetsDir = 'assets', 
     const th = await loadMaps(loadTexture, assetsDir, 'bark', sp.thatchBark);
     assets.thatchTexture = th.albedo; assets.thatchNormal = th.normal; assets.thatchRoughness = th.roughness;
   }
-  return composeMaterials(sp, assets, sunLight);
+  composeMaterials(sp, assets, sunLight);
+  // After the materials exist: the mips are solved for each map's real alphaTest.
+  if (coverageMips) assets.coverageMips = applyFoliageAssetMips(assets);
+  return assets;
 }
 
 /**
  * One-call textured tree for a live scene (eidoverse): load the species' PBR maps
  * through your loader, build the real materials, grow the plant. Returns the group
  * ready to scene.add(). Pass `level` to get just one LOD's Object3D (the common
- * case for a hero plant — 'LOD0' is full detail).
+ * case for a hero plant — 'LOD0' is full detail). The foliage maps get
+ * coverage-preserving mips unless `coverageMips: false` (see TEXTURE_OPTIONS).
  */
-export async function createTree({ species, seed = 1, controls = {}, lod = {}, loadTexture, assetsDir = 'assets', sunLight = null, level = null } = {}) {
+export async function createTree({ species, seed = 1, controls = {}, lod = {}, loadTexture, assetsDir = 'assets', sunLight = null, level = null, coverageMips = true } = {}) {
   const assets = loadTexture
-    ? await buildAssets({ species, loadTexture, assetsDir, sunLight })
+    ? await buildAssets({ species, loadTexture, assetsDir, sunLight, coverageMips })
     : placeholderAssets(species, { sunLight });
   const res = generate({ species, seed, controls, lod, assets });
   if (level) {

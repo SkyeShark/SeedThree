@@ -11,6 +11,7 @@ import {
 import { texture, attribute, vec4, float, cameraViewMatrix, normalize, uniform, normalMap, normalView } from 'three/tsl';
 import { Rng } from './rng.js';
 import { grassWindPosition } from './wind.js';
+import { applyCoverageMipSet } from './coverage-mips.js';
 
 // A bushy CLUMP of sprig quads fanning up-and-out from the base, so ONE scattered
 // instance reads as a small shrub built from the leaf-sprig card — not a flat
@@ -49,6 +50,9 @@ function shrubGeometry(quads = 8, width = 1) {
 // One material per shrub species (each has its own alpha card + relief + rim-glow).
 function shrubMaterial(map, normal, translucency, transmitRGB) {
   const mat = new MeshSSSNodeMaterial({ map, alphaTest: 0.42, side: DoubleSide, roughness: 0.96, metalness: 0 });
+  // Coverage-preserving mips at this cutoff (coverage-mips.js): distant scrub
+  // keeps its open sprig silhouette instead of filling into a blob.
+  applyCoverageMipSet(map, [normal, translucency], { cutoff: mat.alphaTest });
   const transmit = uniform(new Color().setRGB(...transmitRGB));
   // Backlit rim glow: the translucency map (thin leaf edges transmit, interior
   // blocks) × per-instance tint. Falls back to a flat 1 if the map is missing.

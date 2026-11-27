@@ -20,49 +20,30 @@
 //
 // WebGPU path: renderer.setRenderTarget + renderAsync + readRenderTargetPixelsAsync.
 // Albedo gets linear→sRGB (render targets skip the output transform); data
-// channels stay linear. Everything gets alpha-edge dilation (kills halos), then
-// lands in CanvasTextures — which GLTFExporter embeds without fuss.
+// channels stay linear. Every channel then gets a coverage-preserving mip chain
+// (coverage-mips.js: alpha-weighted colour, empty texels filled from coarser
+// levels so edges never halo, the albedo's alpha scaled per level to keep level
+// 0's coverage at BAKE_ALPHA_TEST) and lands in a DataTexture that uploads exactly
+// those levels — GLTFExporter writes its level 0.
 
 import {
   Scene, OrthographicCamera, RenderTarget, HemisphereLight, Box3, Vector3, Color,
-  CanvasTexture, DataTexture, RGBAFormat, MeshBasicMaterial, MeshBasicNodeMaterial, MeshSSSNodeMaterial,
-  PlaneGeometry, Mesh, Group, DoubleSide, SRGBColorSpace, NoColorSpace,
-  LinearFilter, LinearMipmapLinearFilter,
+  MeshBasicMaterial, MeshBasicNodeMaterial, MeshSSSNodeMaterial,
+  PlaneGeometry, Mesh, Group, DoubleSide,
 } from 'three/webgpu';
 import { texture, uniform, float, vec3, vec4, mix, positionWorld, normalWorld, cameraViewMatrix, modelWorldMatrix, mrt, output, normalView } from 'three/tsl';
 import { windStrength } from './wind.js';
+import { buildCoverageMips, mipChainTexture } from './coverage-mips.js';
+
+// The alpha test of the materials that sample a bake: the billboard cards here
+// and the branch / rosette cards (branch-cards.js makeCardMaterial). The bakes'
+// mips are solved for this cutoff, so keep the two equal.
+export const BAKE_ALPHA_TEST = 0.35;
 
 const linToSrgb = (u) => {
   const c = u / 255;
   return Math.round(255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055));
 };
-
-// Flood opaque edge colors into transparent margins (color only, alpha stays 0)
-// so filtering at the alpha edge never blends toward black.
-function dilate(data, w, h, passes) {
-  const filled = new Uint8Array(w * h);
-  for (let i = 0; i < w * h; i++) filled[i] = data[i * 4 + 3] > 8 ? 1 : 0;
-  for (let p = 0; p < passes; p++) {
-    const next = filled.slice();
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        const i = y * w + x;
-        if (filled[i]) continue;
-        let r = 0, g = 0, b = 0, n = 0;
-        if (x > 0 && filled[i - 1]) { const k = (i - 1) * 4; r += data[k]; g += data[k + 1]; b += data[k + 2]; n++; }
-        if (x < w - 1 && filled[i + 1]) { const k = (i + 1) * 4; r += data[k]; g += data[k + 1]; b += data[k + 2]; n++; }
-        if (y > 0 && filled[i - w]) { const k = (i - w) * 4; r += data[k]; g += data[k + 1]; b += data[k + 2]; n++; }
-        if (y < h - 1 && filled[i + w]) { const k = (i + w) * 4; r += data[k]; g += data[k + 1]; b += data[k + 2]; n++; }
-        if (n) {
-          const k = i * 4;
-          data[k] = r / n; data[k + 1] = g / n; data[k + 2] = b / n;
-          next[i] = 1;
-        }
-      }
-    }
-    filled.set(next);
-  }
-}
 
 // Readback row order differs by backend. Probed ONCE with a known image (white
 // quad in the top half) instead of guessing from content — a content heuristic
@@ -103,11 +84,18 @@ function flipRows(data, w, h) {
   }
 }
 
-// DOM-FREE pixel processing (sRGB convert + row flip + alpha dilate). Runs in the
-// bake worker too, where `document` doesn't exist — the worker ships these processed
-// arrays back and the main thread builds the CanvasTextures from them.
-export function processPixels(pixels, size, dilatePasses, srgb, flip) {
-  const data = new Uint8ClampedArray(pixels); // copy out of the GPU readback buffer
+// DOM-FREE pixel processing: sRGB convert, row order, then the coverage-preserving
+// mip chain (whose colour fill replaces the old alpha-edge dilation: every empty
+// texel at every level takes foliage colour). Runs in the bake worker too, where
+// `document` doesn't exist — the worker ships the levels back and the main thread
+// wraps them (mipChainTexture). Rows come out BOTTOM-first, three's flipY
+// convention applied, which is what a DataTexture uploads and GLTFExporter writes
+// (the same orientation the old CanvasTexture path gave). Only the albedo's alpha
+// is ever alpha-tested (the card materials cut on map.a), so only the albedo
+// solves its coverage; the data channels share its texels and need just the
+// weighted average and the fill. Returns the levels, level 0 first.
+export function processPixels(pixels, size, srgb, flip, cutoff = BAKE_ALPHA_TEST) {
+  const data = new Uint8Array(pixels); // copy out of the GPU readback buffer
   if (srgb) {
     for (let i = 0; i < data.length; i += 4) {
       data[i] = linToSrgb(data[i]);
@@ -115,46 +103,12 @@ export function processPixels(pixels, size, dilatePasses, srgb, flip) {
       data[i + 2] = linToSrgb(data[i + 2]);
     }
   }
-  if (flip) flipRows(data, size, size);
-  dilate(data, size, size, dilatePasses);
-  return data;
+  if (!flip) flipRows(data, size, size); // the readback came top-first
+  return buildCoverageMips({ data, width: size, height: size }, { cutoff, srgb, preserveCoverage: srgb }).levels;
 }
 
-// Build a texture from already-processed pixels. Browser: a CanvasTexture (the
-// app path — GLTFExporter embeds canvases without fuss). HEADLESS (Deno/
-// eidoverse, Node — no real DOM canvas, or a shimmed one whose ImageData can't
-// cross into the native canvas): fall back to a DataTexture. CanvasTexture
-// uploads with flipY=true and DataTexture doesn't, so the fallback pre-flips
-// the rows to keep the identical orientation.
-export function textureFromProcessedPixels(data, size, srgb) {
-  if (typeof document !== 'undefined' && typeof ImageData !== 'undefined') {
-    try {
-      const canvas = document.createElement('canvas');
-      canvas.width = canvas.height = size;
-      canvas.getContext('2d').putImageData(new ImageData(data, size, size), 0, 0);
-      const tex = new CanvasTexture(canvas);
-      tex.colorSpace = srgb ? SRGBColorSpace : NoColorSpace;
-      tex.anisotropy = 8;
-      tex.needsUpdate = true;
-      return tex;
-    } catch { /* shimmed DOM (headless harness) — use the DataTexture path */ }
-  }
-  const copy = new Uint8ClampedArray(data);
-  flipRows(copy, size, size);
-  const tex = new DataTexture(new Uint8Array(copy.buffer), size, size, RGBAFormat);
-  tex.colorSpace = srgb ? SRGBColorSpace : NoColorSpace;
-  tex.anisotropy = 8;
-  tex.magFilter = LinearFilter;
-  const canMipmap = size > 1 && (size & (size - 1)) === 0;
-  tex.minFilter = canMipmap ? LinearMipmapLinearFilter : LinearFilter;
-  tex.generateMipmaps = canMipmap;
-  tex.needsUpdate = true;
-  return tex;
-}
-
-function pixelsToTexture(pixels, size, dilatePasses, srgb, flip) {
-  const data = processPixels(pixels, size, dilatePasses, srgb, flip);
-  return textureFromProcessedPixels(data, size, srgb);
+function pixelsToTexture(pixels, size, srgb, flip) {
+  return mipChainTexture(processPixels(pixels, size, srgb, flip), { srgb });
 }
 
 // Unlit capture material for a data channel, preserving the source's alpha cutout.
@@ -224,7 +178,7 @@ function makeCardMaterial(t, cardH, transmit = TRANSMIT) {
   // term stays, scaled by the ~0.7 average per-instance thickness the cards get.
   const mat = new MeshSSSNodeMaterial({
     map: t.albedo, roughnessMap: t.rough,
-    alphaTest: 0.35, side: DoubleSide, roughness: 1.0, metalness: 0.0,
+    alphaTest: BAKE_ALPHA_TEST, side: DoubleSide, roughness: 1.0, metalness: 0.0,
   });
   // The species' OWN transmit color — the flat ambient scatter re-tints the
   // whole canopy, so the hardcoded broadleaf green turned grey desert shrubs
@@ -260,10 +214,11 @@ function makeCardMaterial(t, cardH, transmit = TRANSMIT) {
 
 /**
  * Generic multichannel bake: renders `sourceRoot` through each view's camera in
- * albedo/normal/rough/trans channels and returns CanvasTextures per view:
- * { [viewName]: { albedo, normal, rough, trans } }. The root is temporarily
- * reparented into a throwaway flat-lit scene and handed back after.
- * Caller must pause its animation loop — this re-targets the renderer.
+ * albedo/normal/rough/trans channels and returns mip-chained DataTextures per
+ * view: { [viewName]: { albedo, normal, rough, trans } } — or, with
+ * opts.rawPixels, each channel's levels as { levels, srgb } for transfer. The
+ * root is temporarily reparented into a throwaway flat-lit scene and handed back
+ * after. Caller must pause its animation loop — this re-targets the renderer.
  */
 export async function bakeGroupToTextures(renderer, sourceRoot, views, opts = {}) {
   const size = opts.size ?? 1024;
@@ -315,8 +270,8 @@ export async function bakeGroupToTextures(renderer, sourceRoot, views, opts = {}
         await renderer.renderAsync(scene, view.camera);
         const pixels = await renderer.readRenderTargetPixelsAsync(rt, 0, 0, size, size);
         channels[ch] = opts.rawPixels
-          ? { data: processPixels(pixels, size, opts.dilate ?? 12, ch === 'albedo', flip), size, srgb: ch === 'albedo' }
-          : pixelsToTexture(pixels, size, opts.dilate ?? 12, ch === 'albedo', flip);
+          ? { levels: processPixels(pixels, size, ch === 'albedo', flip), srgb: ch === 'albedo' }
+          : pixelsToTexture(pixels, size, ch === 'albedo', flip);
         opts.onProgress?.(++step, total);
         // Hand a frame back to the main loop between bakes so the engine never
         // freezes and the progress readout can repaint (the main loop re-targets
@@ -365,7 +320,7 @@ export async function bakeImpostor(renderer, sourceGroup, opts = {}) {
     cam.lookAt(center);
     views.push({ name, camera: cam });
   }
-  const baked = await bakeGroupToTextures(renderer, clone, views, { size, dilate: opts.dilate ?? 12, onProgress: opts.onProgress, yield: opts.yield });
+  const baked = await bakeGroupToTextures(renderer, clone, views, { size, onProgress: opts.onProgress, yield: opts.yield });
   const viewTextures = { front: baked.front, side: baked.side };
 
   // Two crossed cards spanning the baked framing exactly (same margins).
@@ -390,9 +345,9 @@ export async function bakeImpostor(renderer, sourceGroup, opts = {}) {
   return group;
 }
 
-// MAIN-THREAD assembly of the billboard from the OFF-THREAD bake's raw pixels
-// (see bake-worker.js). Mirrors bakeImpostor's card build, but the 8 RT renders +
-// readbacks already happened on the worker's own GPU queue — no viewer stall.
+// MAIN-THREAD assembly of the billboard from the OFF-THREAD bake's mip levels
+// (see bake-worker.js). Mirrors bakeImpostor's card build, but the 8 RT renders,
+// readbacks and mip chains already happened on the worker — no viewer stall.
 export function assembleBillboardFromRawBake(res, opts = {}) {
   const { baked, center, halfW, halfH } = res;
   const c = new Vector3(center[0], center[1], center[2]);
@@ -400,8 +355,8 @@ export function assembleBillboardFromRawBake(res, opts = {}) {
   for (const v of ['front', 'side']) {
     viewTex[v] = {};
     for (const ch of ['albedo', 'normal', 'rough', 'trans']) {
-      const { data, size, srgb } = baked[v][ch];
-      viewTex[v][ch] = textureFromProcessedPixels(new Uint8ClampedArray(data), size, srgb);
+      const { levels, srgb } = baked[v][ch];
+      viewTex[v][ch] = mipChainTexture(levels, { srgb });
     }
   }
   const group = new Group();

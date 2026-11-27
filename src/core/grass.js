@@ -10,6 +10,7 @@ import {
 import { texture, attribute, vec4, cameraViewMatrix, normalize, uniform, normalMap, normalView } from 'three/tsl';
 import { Rng } from './rng.js';
 import { grassWindPosition } from './wind.js';
+import { applyCoverageMipSet } from './coverage-mips.js';
 
 // Crossed base-anchored quads (y 0..1), up-facing normals. `planes` and `width`
 // give distinct tuft silhouettes so the meadow isn't one shape stamped 13k times.
@@ -58,6 +59,9 @@ export function buildGrass(opts = {}) {
     roughness: 0.95,
     metalness: 0,
   });
+  // Coverage-preserving mips at this cutoff: the far meadow keeps its blades
+  // instead of thickening into a felt (coverage-mips.js).
+  applyCoverageMipSet(opts.tuftTexture, [opts.tuftNormal, opts.tuftRoughness], { cutoff: mat.alphaTest });
   // Backlit translucency, same family as the leaves — low sun through the
   // meadow glows. Per-tuft variance rides the tint's green channel.
   const transmit = uniform(new Color().setRGB(0.45, 0.65, 0.22));

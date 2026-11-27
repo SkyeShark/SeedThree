@@ -37,7 +37,7 @@ decision, not eighty:
 describe()                        // species menu + this quick-start
 describe('joshuaTree')            // that species' one-paragraph brief + folder index
 describe('joshuaTree', 'shape')   // open ONE folder: each dial with range/default
-// folders: shape · advanced · global · material · lod
+// folders: shape · advanced · global · material · lod · textures
 ```
 
 Then set only what the shot needs:
@@ -109,6 +109,14 @@ Pass `placeholders: false` for a branches-only skeleton. The GPU-baked far-LODs
 (branch cards, billboard) render-to-texture and are skipped headless; real-geometry
 LOD0/1/2 are always present.
 
+The textured tier gives the leaf / frond / spine maps **coverage-preserving mips**
+(`core/coverage-mips.js`, the `textures` folder of `describe()`): each level keeps
+the share of texels that passes the material's alpha test, so a distant canopy
+keeps its density instead of thickening into a blob or eroding away. They replace
+whatever mips your loader made (eidoverse's `loadImageTexture` box chain included)
+and need readable pixels — a `DataTexture`, or a browser image. Opt out with
+`createTree({ …, coverageMips: false })`.
+
 ## Stats
 
 ```js
@@ -150,18 +158,18 @@ await Deno.writeFile('tree.glb', new Uint8Array(buf));
 |---|---|
 | `describe(species?, folder?)` | **text menu** — start here (progressive disclosure) |
 | `generate({species,seed,controls,lod,assets,placeholders})` | `{ group, stats, preset, shaped }` |
-| `createTree({…,loadTexture,assetsDir,sunLight,level})` | `{ object, group, stats, assets }` (async) |
+| `createTree({…,loadTexture,assetsDir,sunLight,level,coverageMips})` | `{ object, group, stats, assets }` (async) |
 | `setWind({strength,speed})` | current wind values |
 | `listSpecies()` | species descriptors (JSON) |
 | `getSchema(key)` | full knob vocabulary (JSON) |
 | `defaultControls(key)` | default control object |
 | `skeleton({species,seed,controls})` | stem/tip counts (no meshing) |
 | `placeholderAssets(key,{sunLight})` | placeholder material bag |
-| `buildAssets({species,loadTexture,assetsDir,sunLight})` | textured material bag (async) |
+| `buildAssets({species,loadTexture,assetsDir,sunLight,coverageMips})` | textured material bag (async) |
 | `statsOf(group)` | per-LOD + summary stats |
 | `toPreset(...)` / `fromPreset(preset)` | preset ⇄ design |
 | `exportGLB(object,{binary,exporter})` | glb ArrayBuffer (async) |
-| `SPECIES`, `DEFAULT_SPECIES`, `CROWN_SHAPES`, `LOD_OPTIONS` | constants |
+| `SPECIES`, `DEFAULT_SPECIES`, `CROWN_SHAPES`, `LOD_OPTIONS`, `TEXTURE_OPTIONS` | constants |
 
 The `loadTexture` contract is `(path, { srgb }) => Promise<THREE.Texture|null>`;
 return `null` for a missing optional map (the material factories handle it).

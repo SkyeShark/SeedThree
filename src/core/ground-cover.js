@@ -29,6 +29,7 @@ import {
   vec4,
 } from 'three/tsl';
 import { groundCoverWindPosition, WIND_DIR } from './wind.js';
+import { applyCoverageMipSet } from './coverage-mips.js';
 
 const loader = new TextureLoader();
 const TAU = Math.PI * 2;
@@ -53,7 +54,9 @@ export async function loadGroundCoverTextures(sources, maxAnisotropy = 4) {
 /**
  * Create SeedThree's WebGPU foliage material for an alpha-card clump.
  * positionNode is injectable so engines with their own instance transforms can
- * retain an established wind convention.
+ * retain an established wind convention. Unless `coverageMips` is false, the
+ * texture set gets coverage-preserving mips solved for `alphaTest`
+ * (coverage-mips.js) — call this before the textures' first render.
  */
 export function createGroundCoverMaterial({
   name = 'SeedThree ground cover',
@@ -62,8 +65,12 @@ export function createGroundCoverMaterial({
   windAmount = 0.16,
   positionNode = null,
   alphaTest = 0.38,
+  coverageMips = true,
 } = {}) {
   if (!textures?.albedo) throw new Error('createGroundCoverMaterial requires textures.albedo');
+  if (coverageMips && textures.albedo.userData.coverageMips?.cutoff !== alphaTest) {
+    applyCoverageMipSet(textures.albedo, [textures.normal, textures.roughness, textures.translucency], { cutoff: alphaTest });
+  }
 
   const material = new MeshSSSNodeMaterial({
     map: textures.albedo,
