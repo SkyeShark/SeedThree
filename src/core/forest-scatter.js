@@ -28,7 +28,7 @@
 //   sparseStart .. sparseEnd   the trees with rank < sparseKeep stay and widen to
 //                              keep the canopy closed; every other tree leaves at
 //                              its own distance in the band (dissolving over
-//                              +-dissolve m, alpha to coverage)
+//                              +-dissolve m, its texels leaving one by one)
 //   fadeStart .. fadeEnd       the survivors leave one by one, while
 //   shellStart .. shellEnd     the ground under forest rises to the canopy height
 //                              and wears the crowns-from-above texture
@@ -40,9 +40,9 @@ export const STRIDE = 8; // x, y, z, scale, yaw, species, rank, crown top (m abo
 
 /** Default bands (metres from the view camera). See the header. */
 export const FOREST_BANDS = Object.freeze({
-  // past each species' switch the impostor grows in (opaque, from the core its views agree on
-  // outward) over this share of the switch distance while the LOD2 tree is still drawn: the step
-  // between the two becomes a gradient
+  // past each species' switch the impostor grows in (opaque, from its densest texels outward,
+  // thinned to the LOD2 tree's density and easing back to LOD0's) over this share of the switch
+  // distance while the LOD2 tree is still drawn: the step between the two becomes a gradient
   nearFade: 0.25,
   sparseStart: 550, sparseEnd: 850, sparseKeep: 0.32, dissolve: 14,
   growWidth: 0.75, growHeight: 0.1,
@@ -290,8 +290,8 @@ export function sampleField(field, x, z) {
 
 /**
  * The CPU twin of the impostor shader's bands: is a tree of this rank drawn at
- * distance d as an impostor (show: its alpha-to-coverage share in the far dissolves),
- * how far it has grown in past its species' switch (nearIn: its vote gain's ramp, opaque),
+ * distance d as an impostor (show: the share of its texels kept in the far dissolves),
+ * how far it has grown in past its species' switch (nearIn: the grow-in's ramp, opaque),
  * and how much wider / taller (its survivors widen in the sparse band). nearDist: the switch.
  * @returns {{ show: number, nearIn: number, growW: number, growH: number }}
  */

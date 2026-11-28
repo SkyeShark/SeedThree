@@ -34,9 +34,10 @@ import {
   mix, normalize, dot, abs, smoothstep, pow, max, min, normalView, length, attribute, sin,
 } from 'three/tsl';
 import { buildCoverageMips, mipChainTexture } from './coverage-mips.js';
-import { cropFrame, frameDirection, frameBasis, hemiOctDecodeZ } from './impostor-layout.js';
+import { cropFrame, frameDirection, frameBasis, hemiOctDecode } from './impostor-layout.js';
 import { hashCell, sampleField } from './forest-scatter.js';
 import { sunDirectionUniform } from './wind.js';
+import { farSunParams } from './impostor-material.js';
 
 const SRGB_TO_LIN = new Float32Array(256);
 for (let i = 0; i < 256; i++) { const c = i / 255; SRGB_TO_LIN[i] = c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }
@@ -138,9 +139,8 @@ export function bakeCanopyTexture(species, o) {
         zbuf[q] = height;
         albedo[q * 4] = Math.round(a[0]); albedo[q * 4 + 1] = Math.round(a[1]); albedo[q * 4 + 2] = Math.round(a[2]);
         albedo[q * 4 + 3] = Math.round(a[3]);
-        // the view's shading normal -> tree frame -> world (yaw)
-        const nv = hemiOctDecodeZ((n[0] / 255) * 2 - 1, (n[1] / 255) * 2 - 1);
-        const nt = [0, 1, 2].map((c) => right[c] * nv[0] + up[c] * nv[1] + fwd[c] * nv[2]);
+        // the shading normal, baked in the tree's own frame (impostor.js) -> world (yaw)
+        const nt = hemiOctDecode((n[0] / 255) * 2 - 1, (n[1] / 255) * 2 - 1);
         const nwx = nt[0] * cos + nt[2] * sin, nwz = -nt[0] * sin + nt[2] * cos;
         nh[q * 4] = Math.round((Math.max(-1, Math.min(1, nwx)) * 0.5 + 0.5) * 255);
         nh[q * 4 + 1] = Math.round((Math.max(-1, Math.min(1, nwz)) * 0.5 + 0.5) * 255);
@@ -216,6 +216,9 @@ export function makeCanopyShell(o) {
     uCrownRough: uniform(o.roughness ?? 0.85), // the impostors' (the mix's mean foliage roughness): the same sky sheen
     uUnderShade: uniform(0.5),   // how much sun the forest floor loses under a closed canopy
     uShellGain: uniform(1),      // albedo gain against the far impostors (set from a measurement)
+    // the sun through the crowns, as the far trees take it (impostor-material.js farSunShare), at the
+    // mix's crown opacity (its species' impostors, weighted)
+    uFarSun: uniform(farSunParams(o.opacity ?? 0.5)),
     uEnabled: uniform(1),        // 0 = the shell off (the A/B view): no raise, no crowns
     uDebug: uniform(0),          // 1 = paint the shell's blend weight magenta
   };
@@ -325,10 +328,12 @@ export function applyCanopyShell(mat, shell, opts = {}) {
   const side = normalize(nTop.add(vec3(toCam.x, 0, toCam.z).normalize().mul(0.55)));
   const grazing = float(1).sub(abs(viewDir.y));
   const nCrown = normalize(mix(nTop, side, grazing));
-  // the far impostors' analytic sun term (impostor-material.js: past the shadow map)
-  const sunFacing = dot(nCrown, sunDirectionUniform).mul(0.5).add(0.5);
-  const occl = pow(sunFacing, 1.4).mul(0.78).add(0.22);
-  const crownCol = crownA.xyz.mul(tint).mul(occl).mul(U.uShellGain);
+  // the sun through the crowns, as the far trees take it (impostor-material.js farSunShare: the
+  // sun's light scaled, the sky's not), the crown's surface normal standing for where the point
+  // sits on its crown (s = n . sun); the material is a FarLitSSSMaterial (horizon-terrain.js)
+  const F = U.uFarSun;
+  const crownSun = mix(F.x, F.y, smoothstep(F.z, F.w, dot(nCrown, sunDirectionUniform)));
+  const crownCol = crownA.xyz.mul(tint).mul(U.uShellGain);
   // under the canopy: the forest floor loses sun (the field a crown's height toward the sun), past
   // the shadow map; the gaps of the shell show that same shaded floor, as the trees' gaps do
   const sunOff = sunDirectionUniform.xz.div(max(sunDirectionUniform.y, 0.25)).mul(9);
@@ -346,6 +351,7 @@ export function applyCanopyShell(mat, shell, opts = {}) {
   const nCrownView = normalize(cameraViewMatrix.mul(vec4(nCrown, 0)).xyz);
   mat.normalNode = normalize(mix(baseNormal, nCrownView, crownK));
   mat.roughnessNode = mix(baseRough, U.uCrownRough, crownK);
+  if (mat.isFarLit) mat.sunScaleNode = mix(float(1), crownSun, crownK);
   if ('thicknessColorNode' in mat) { // a MeshSSSNodeMaterial (three gives it no is* flag)
     mat.thicknessColorNode = U.uTransmitHue.mul(crownN.w.mul(crownK));
     mat.thicknessDistortionNode = uniform(0.3);

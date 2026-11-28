@@ -24,10 +24,11 @@
 // the rock gives way to forest floor (the hero plane's rockness too).
 
 import {
-  BufferGeometry, BufferAttribute, Mesh, Group, RepeatWrapping, MeshSSSNodeMaterial,
+  BufferGeometry, BufferAttribute, Mesh, Group, RepeatWrapping,
 } from 'three/webgpu';
 import { texture, positionWorld, attribute, mix, normalMap, float, vec3 } from 'three/tsl';
 import { makeHeightSampler, fbm, valueNoise } from './environment.js';
+import { FarLitSSSMaterial } from './impostor-material.js';
 
 export const HORIZON_TERRAIN = Object.freeze({
   radius: 6400,
@@ -256,12 +257,13 @@ export function buildFarTerrainMeshes(grids, sampler, material, { raise = 60 } =
  * The far terrain's material: the hero ground's grass and base rock (same tiles: 4 m
  * grass, ~7 m rock, a 36 m macro patina), blended by the per-vertex rockness, lit
  * like the hero plane; the canopy shell is applied over it by the caller
- * (canopy-shell.js applyCanopyShell). MeshSSSNodeMaterial so the shell's crowns can
- * carry the impostors' translucency.
+ * (canopy-shell.js applyCanopyShell). An SSS material so the shell's crowns can carry the
+ * impostors' translucency, and the far trees' (FarLitSSSMaterial) so they take the sun as
+ * the far trees do.
  */
 export function farTerrainMaterial({ grass, grassNormal, rock, rockNormal }) {
   for (const t of [grass, grassNormal, rock, rockNormal]) if (t) t.wrapS = t.wrapT = RepeatWrapping;
-  const mat = new MeshSSSNodeMaterial({ roughness: 1, metalness: 0 });
+  const mat = new FarLitSSSMaterial({ roughness: 1, metalness: 0 });
   mat.name = 'far_terrain';
   const g = attribute('aGround', 'vec2');
   const w = g.x.clamp(0, 1);

@@ -13,20 +13,22 @@
 //                     sky of intensity pi, i.e. exactly the diffuse albedo), sRGB
 //                A    coverage (LOD0's own alpha cut)
 //        nd      RG   LOD0's SHADING normal (normalNode / normal map: the leaves'
-//                     canopy dome + relief, the bark's normal map) in the view's
-//                     space, hemi-octahedral pair
+//                     canopy dome + relief, the bark's normal map; ShadingNormalCapture)
+//                     in the tree's own frame, hemi-octahedral pair about +y
 //                B    height of the surface above the view's picture plane
 //                     (through the sphere centre), over [-R, R]
 //                A    luminance of LOD0's thickness colour (translucency x
 //                     per-leaf thickness x transmit; 0 on bark)
 //      Roughness is one constant per species (the foliage maps' mean; see
 //      meanFoliageRoughness): it varies little across a crown and costs a third
-//      atlas. Each atlas gets step 1's coverage-preserving mip chain (the nd
-//      chain averaged by the albedo's coverage), whose push-pull fill gives every
-//      empty texel the colour, normal and depth of the foliage around it, so
-//      filtering never halos an edge. The runtime material is
-//      impostor-material.js; the glTF export carries two crossed cards made from
-//      the +z and +x views plus the whole atlas (exportFallback).
+//      atlas. Both atlases get step 1's mip chain builder: the albedo's alpha
+//      box-filtered (a level's alpha is the share of its footprint LOD0 covers,
+//      which the runtime alpha-tests per texel), the nd chain averaged by the
+//      albedo's coverage; its push-pull fill gives every empty texel the colour,
+//      normal and depth of the foliage around it, so filtering never halos an
+//      edge. The runtime material is impostor-material.js; the glTF export carries
+//      two crossed cards made from the +z and +x views plus the whole atlas
+//      (exportFallback).
 //
 // WebGPU path: renderer.setRenderTarget + renderAsync + readRenderTargetPixelsAsync.
 // The impostor's frames render into one atlas target through per-frame
@@ -40,11 +42,11 @@ import {
   DoubleSide, HalfFloatType, BufferGeometry, BufferAttribute, InstancedBufferAttribute, DataTexture,
   RGBAFormat, UnsignedByteType, SRGBColorSpace, NoColorSpace, LinearFilter, NearestFilter, ClampToEdgeWrapping, DynamicDrawUsage,
 } from 'three/webgpu';
-import { texture, float, vec2, vec3, vec4, normalWorld, normalView, positionView, luminance, abs, max } from 'three/tsl';
+import { texture, float, vec2, vec3, vec4, normalWorld, normalView, positionView, luminance, abs, max, materialNormal } from 'three/tsl';
 import { windStrength } from './wind.js';
 import { buildCoverageMips, mipChainTexture, readTexturePixels } from './coverage-mips.js';
 import {
-  IMPOSTOR_DEFAULTS, frameList, frameBasis, frameDirection, cropFrame, hemiOctDecodeZ, halfToFloat,
+  IMPOSTOR_DEFAULTS, frameList, frameBasis, frameDirection, cropFrame, hemiOctDecode, halfToFloat,
   FRONT_FRAME, SIDE_FRAME,
 } from './impostor-layout.js';
 import { makeImpostorMaterial } from './impostor-material.js';
@@ -262,18 +264,21 @@ export async function bakeGroupToTextures(renderer, sourceRoot, views, opts = {}
 
 // ---- the multi-view impostor ------------------------------------------------
 
-// hemi-oct pair of a view-space normal (z toward the view), as impostor-layout.js
-const hemiOctEncodeZ = (n) => {
-  const s = abs(n.x).add(abs(n.y)).add(max(n.z, 0)).max(1e-6);
-  const px = n.x.div(s), py = n.y.div(s);
-  return vec2(px.add(py), px.sub(py));
+// hemi-oct pair of a normal in the tree's own frame, about +y (impostor-layout.js hemiOctEncode).
+// LOD0's foliage normals all point up (leaf-cards.js: the canopy dome's origin sits under the
+// crown, plus an up-bias), so the fold at the horizon costs them nothing; in a VIEW's space the
+// fold flattened every normal facing away from that view into its picture plane (a sparse crown
+// shows many through its gaps): front-lit crowns read brighter, back-lit ones darker.
+const hemiOctEncodeY = (n) => {
+  const s = abs(n.x).add(abs(n.z)).add(max(n.y, 0)).max(1e-6);
+  const px = n.x.div(s), pz = n.z.div(s);
+  return vec2(px.add(pz), px.sub(pz));
 };
 
 // An unlit material with a source material's own diffuse alpha path and alpha test
 // (its colour / map / opacity nodes, so exactly its cut) and a custom output,
 // written after the alpha test has run.
-function cutoutMaterial(src, outputNode) {
-  const m = new MeshBasicNodeMaterial();
+function cutoutMaterial(src, outputNode, m = new MeshBasicNodeMaterial()) {
   m.side = src.side ?? DoubleSide;
   m.alphaTest = src.alphaTest ?? 0;
   if (src.colorNode) m.colorNode = src.colorNode;
@@ -285,11 +290,25 @@ function cutoutMaterial(src, outputNode) {
   return m;
 }
 
+// three's MeshBasicNodeMaterial.setupNormal() returns the face-flipped GEOMETRIC
+// normal and ignores normalNode and normalMap, so a basic capture's normalView is
+// the leaf card's own orientation: random per card, always facing the bake camera.
+// LOD0's leaves shade with no card orientation at all (leaf-cards.js: the canopy
+// dome + the normal map's relief), so a basic capture baked a different surface
+// (the impostor's normals pointed at the camera, 64 degrees off LOD0's up-facing
+// dome on the white oak). This capture shades with the source's own normal: its
+// normalNode, else its normal map (materialNormal), else the geometric one.
+class ShadingNormalCapture extends MeshBasicNodeMaterial {
+  setupNormal() {
+    return this.normalNode ? vec3(this.normalNode) : materialNormal;
+  }
+}
+
 // The impostor's 'nd' capture: LOD0's own alpha cut (cutoutMaterial), its own
 // shading normal (normalNode, or the normal map), the surface's height above the
 // view's picture plane, and the luminance of its thickness colour.
 function impostorCaptureMaterial(src, plane) {
-  const m = cutoutMaterial(src);
+  const m = cutoutMaterial(src, null, new ShadingNormalCapture());
   if (src.normalNode) m.normalNode = src.normalNode;
   if (src.normalMap) {
     m.normalMap = src.normalMap;
@@ -300,7 +319,8 @@ function impostorCaptureMaterial(src, plane) {
   // (cactus spines multiply theirs by the live sun's shadow map).
   const thick = src.userData?.bakeThicknessNode ?? src.thicknessColorNode ?? null;
   const t = thick ? luminance(vec3(thick)).clamp(0, 1) : float(0);
-  const enc = hemiOctEncodeZ(normalView).mul(0.5).add(0.5);
+  // (the bake scene's world is the tree's frame: the source sits at the origin, unrotated)
+  const enc = hemiOctEncodeY(normalWorld).mul(0.5).add(0.5);
   const h = positionView.z.add(plane.camDist).div(plane.radius).mul(0.5).add(0.5).clamp(0, 1);
   m.outputNode = vec4(enc, h, t);
   return m;
@@ -460,18 +480,44 @@ export async function bakeImpostorAtlas(renderer, sourceRoot, opts = {}) {
   const albedo = atlasBytes(pxAlbedo, side, true, flipped);
   const nd = atlasBytes(pxNd, side, false, flipped);
   pxAlbedo = pxNd = null;
-  const chainA = buildCoverageMips({ data: albedo, width: side, height: side }, { cutoff: BAKE_ALPHA_TEST, srgb: true });
+  // Box-filtered alpha: a level's alpha is the share of its footprint LOD0 covers, which the
+  // runtime alpha-tests texel by texel against a hashed threshold, so that share of the texels
+  // stays (impostor-material.js). (A coverage-preserving
+  // chain rescales alpha so an alpha TEST keeps level 0's share, and fills that share with the
+  // densest texels first: at range only the trunk-near core passed.)
+  const chainA = buildCoverageMips({ data: albedo, width: side, height: side }, { cutoff: BAKE_ALPHA_TEST, srgb: true, preserveCoverage: false });
   const chainN = buildCoverageMips({ data: nd, width: side, height: side }, { weights: chainA.alpha, preserveCoverage: false, alphaIsData: true });
   const t1 = now();
   return {
     grid, frameSize: fs, side,
     center: center.toArray(), radius, height: box.max.y,
     albedo: chainA.levels, nd: chainN.levels,
+    opacity: crownOpacity(chainA.levels, grid, fs),
     stats: {
       frames: frames.length, renderMs: tRead - tRender, readbackMs: tMips - tRead, mipsMs: t1 - tMips, totalMs: t1 - t0,
       coverage: chainA.coverage[0],
     },
   };
+}
+
+/**
+ * How opaque the crown is seen from the side: the mean coverage of the occupied 4 x 4 blocks
+ * (level 2 of the box-filtered chain, blocks over 5 % covered) of the horizon views. The white
+ * oak's crown is 0.72, the pines' 0.30. The far trees' sun stand-in (impostor-material.js
+ * farSunShare) darkens a denser crown's far side more.
+ */
+export function crownOpacity(levels, grid, fs) {
+  const lv = levels[Math.min(2, levels.length - 1)];
+  const f = Math.max(1, fs >> 2), w = lv.width;
+  let sum = 0, n = 0;
+  for (let j = 0; j < grid; j++) for (let i = 0; i < grid; i++) {
+    if (i !== 0 && j !== 0 && i !== grid - 1 && j !== grid - 1) continue; // the horizon ring
+    for (let y = 0; y < f; y++) for (let x = 0; x < f; x++) {
+      const a = lv.data[((j * f + y) * w + i * f + x) * 4 + 3] / 255;
+      if (a > 0.05) { sum += a; n++; }
+    }
+  }
+  return n ? sum / n : 0.5;
 }
 
 // ---- assembly ---------------------------------------------------------------
@@ -562,7 +608,7 @@ export function createImpostor(bake, opts = {}) {
   const roughness = opts.roughness ?? 0.85;
   const params = {
     grid, frameSize, center, radius, height, canopy: opts.canopy, transmit, roughness, windWeight: opts.windWeight,
-    cutoff: BAKE_ALPHA_TEST,
+    opacity: bake.opacity ?? 0.5,
   };
   const { material, uniforms, nodes } = makeImpostorMaterial({ albedo, nd }, params);
   const bandMats = new Map(); // band uniforms -> { full, cheap } material variants (horizon forest)
@@ -584,6 +630,7 @@ export function createImpostor(bake, opts = {}) {
   const handle = {
     grid, frameSize, side, center, radius, height, material, uniforms, nodes, textures: { albedo, nd },
     bakeStats: bake.stats ?? null,
+    opacity: bake.opacity ?? 0.5, // crownOpacity: the far sun stand-in's density
     gpuBytes: [bake.albedo, bake.nd].reduce((n, lv) => n + lv.reduce((m, l) => m + l.data.length, 0), 0),
     /**
      * A grove bucket: an InstancedMesh of `capacity` trees sharing this impostor's
@@ -685,17 +732,17 @@ export function disposeBillboard(group) {
 /**
  * Match the impostor's density to the rung it replaces, at the switch. The views
  * hold LOD0 at about the switch's scale, but LOD2 does not always look like LOD0
- * there (measured at the switch: the white oak's LOD2 covers 0.76 of LOD0's
- * pixels, the Douglas fir's 1.29), and how much the three-view blend keeps
- * depends on the foliage (thin needles disagree between views, broad leaves
- * don't). So: from `directions` cameras at `distance` (the app's fov and pixel
- * density), count the pixels the rung at least half covers (4x MSAA, its alpha cut
- * drawn as coverage only: the faint pixels of thin twigs count as the viewer sees
- * them) and read the impostor's weighted votes before its alpha test, then set
- * uCoverGain so that as many impostor pixels pass. One gain per bake;
- * the content stays LOD0's. The rung renders as a clone with coverage-only
- * materials (the live tree never flashes) and the impostor at the tree's
- * transform, so the caller's loop may keep running between the readbacks.
+ * there (the white oak's LOD2 covers ~0.7 of LOD0's pixels at its switch). So: from
+ * `directions` cameras at `distance` (the app's fov and pixel density), count the
+ * pixels the rung at least half covers (4x MSAA, its alpha cut drawn as coverage
+ * only: the faint pixels of thin twigs count as the viewer sees them) and sum the
+ * impostor's coverage over its pixels (a pixel keeps its texel where coverage x gain
+ * beats a uniform threshold, so that sum is how many it keeps), then set uCoverGain
+ * so the two match, and uNearDist to `distance`: the material applies the gain at
+ * the switch and eases it to 1 (LOD0's density) over a quarter of that distance
+ * past it. One gain per bake; the content stays LOD0's. The rung renders as a clone
+ * with coverage-only materials (the live tree never flashes) and the impostor at the
+ * tree's transform, so the caller's loop may keep running between the readbacks.
  * @param {object} o  { rung: the last mesh LOD's Object3D, tree: the LOD, distance, fov=50, canvasHeight }
  * @returns {Promise<{gain:number, rungPx:number, impostorPx:number, size:number, distance:number}|null>}
  */
@@ -741,7 +788,7 @@ export async function calibrateImpostorCoverage(renderer, group, o) {
   const lit = mesh.material;
   // (the wind keeps running: the host's frames go on between these renders)
   const prev = { rt: renderer.getRenderTarget(), color: renderer.getClearColor(new Color()), alpha: renderer.getClearAlpha() };
-  const covered = [];
+  let impostorPx = 0;
   let rungPx = 0;
   try {
     renderer.setClearColor(0x000000, 0);
@@ -760,7 +807,9 @@ export async function calibrateImpostorCoverage(renderer, group, o) {
       await renderer.renderAsync(group, cam);
       mesh.material = lit;
       const a2 = await renderer.readRenderTargetPixelsAsync(rt, 0, 0, size, size);
-      for (let i = 0; i < size * size * 4; i += 4) if (a2[i + 3] > 127 && a2[i] > 0) covered.push(a2[i] / 255);
+      // a pixel keeps its texel where coverage x gain beats a uniform threshold: its expected
+      // share is the coverage itself
+      for (let i = 0; i < size * size * 4; i += 4) if (a2[i + 3] > 0) impostorPx += a2[i] / 255;
     }
   } finally {
     mesh.material = lit;
@@ -773,17 +822,14 @@ export async function calibrateImpostorCoverage(renderer, group, o) {
     group.position.copy(prevT.p); group.quaternion.copy(prevT.q); group.scale.copy(prevT.s);
     group.updateMatrixWorld(true);
   }
-  if (!rungPx || !covered.length) return null;
-  // the impostor passes where votes x gain >= the alpha test: the gain that lets exactly
-  // rungPx pixels through is the cutoff over the rungPx-th largest vote. It thins toward
-  // a sparser rung only down to what most of the views agree on (votes >= 0.6): past
-  // that only what all three share is left, and the crown shrinks (the Douglas fir to a
-  // narrow column, the white oak to a smaller blob) instead of thinning out
-  covered.sort((x, y) => y - x);
-  const t = covered[Math.min(covered.length - 1, rungPx - 1)];
-  const gain = Math.min(2.5, Math.max(BAKE_ALPHA_TEST / 0.6, BAKE_ALPHA_TEST / Math.max(1e-3, t)));
+  if (!rungPx || !(impostorPx > 0)) return null;
+  // the gain that covers as many pixels as the rung at the switch. It thins (or thickens) the
+  // impostor evenly, texel by texel, and only at the switch: the material eases it to 1 (LOD0's
+  // own density) over a quarter of the switch distance past it (uNearDist = this distance)
+  const gain = Math.min(1.5, Math.max(0.5, rungPx / impostorPx));
   h.uniforms.uCoverGain.value = gain;
-  h.calibration = { gain, rungPx, impostorPx: covered.filter((v) => v * gain >= BAKE_ALPHA_TEST).length, size, distance };
+  h.uniforms.uNearDist.value = distance;
+  h.calibration = { gain, rungPx, impostorPx: Math.round(impostorPx), size, distance };
   return h.calibration;
 }
 
@@ -821,12 +867,15 @@ function buildExportFallback(handle, bake, name, transmit, roughness) {
     const albedo = cropFrame(A0, side, fs, i, j);
     const nd = cropFrame(N0, side, fs, i, j);
     const normal = new Uint8Array(fs * fs * 4), trans = new Uint8Array(fs * fs * 4);
+    const { right: rt, up: ut, fwd: ft } = frameBasis(frameDirection(i, j, grid));
     for (let p = 0; p < fs * fs * 4; p += 4) {
-      // the view's own space IS the card's tangent space (x right, y up, z out of the card)
-      const n = hemiOctDecodeZ((nd[p] / 255) * 2 - 1, (nd[p + 1] / 255) * 2 - 1);
+      // the tree-frame normal in the view's own space, which IS the card's tangent space
+      // (x right, y up, z out of the card)
+      const nt = hemiOctDecode((nd[p] / 255) * 2 - 1, (nd[p + 1] / 255) * 2 - 1);
+      const n = [nt[0] * rt[0] + nt[1] * rt[1] + nt[2] * rt[2], nt[0] * ut[0] + nt[1] * ut[1] + nt[2] * ut[2], nt[0] * ft[0] + nt[1] * ft[1] + nt[2] * ft[2]];
       normal[p] = Math.round((n[0] * 0.5 + 0.5) * 255);
       normal[p + 1] = Math.round((n[1] * 0.5 + 0.5) * 255);
-      normal[p + 2] = Math.round((n[2] * 0.5 + 0.5) * 255);
+      normal[p + 2] = Math.round((Math.max(0, n[2]) * 0.5 + 0.5) * 255);
       normal[p + 3] = 255;
       const t = Math.min(255, Math.round(nd[p + 3] / lum));
       trans[p] = trans[p + 1] = trans[p + 2] = t; trans[p + 3] = 255;

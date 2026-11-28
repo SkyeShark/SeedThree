@@ -23,7 +23,7 @@
 
 import {
   InstancedMesh, InstancedBufferAttribute, BufferGeometry, BufferAttribute, Group, Matrix4, Vector3,
-  Quaternion, Box3, DynamicDrawUsage, MeshSSSNodeMaterial, DoubleSide, Color,
+  Quaternion, Box3, DynamicDrawUsage, DoubleSide, Color, Vector4,
 } from 'three/webgpu';
 import {
   attribute, texture, vec3, vec4, float, uniform, positionLocal, positionWorld, cameraViewMatrix,
@@ -32,8 +32,8 @@ import {
 import { impostorOf, bakeImpostor, calibrateImpostorCoverage, meanFoliageRoughness } from './impostor.js';
 import { forestBarkMaterial, buildTree, MESHQ_DEFAULT } from './tree.js';
 import { bakeBranchCards } from './branch-cards.js';
-import { groveTint, forestBandUniforms } from './impostor-material.js';
-import { swayAt, windStrength, windSpeed, WIND_DIR, sunDirectionUniform } from './wind.js';
+import { groveTint, forestBandUniforms, FarLitSSSMaterial, farSunShare, farSunParams } from './impostor-material.js';
+import { swayAt, windStrength, windSpeed, WIND_DIR } from './wind.js';
 import { STRIDE, FOREST_BANDS, partitionTile, bandReach, scatterForest, canopyField } from './forest-scatter.js';
 import { zenithView, crownFromAbove, bakeCanopyTexture, makeCanopyShell, applyCanopyShell } from './canopy-shell.js';
 import { horizonGrids, buildFarTerrainMeshes, farTerrainMaterial } from './horizon-terrain.js';
@@ -114,11 +114,17 @@ const mergedMats = new WeakMap();
 function mergedCardMaterial(srcMat) {
   let mat = mergedMats.get(srcMat);
   if (mat) return mat;
-  mat = new MeshSSSNodeMaterial({
+  mat = new FarLitSSSMaterial({
     map: srcMat.map, normalMap: srcMat.normalMap, roughnessMap: srcMat.roughnessMap,
     alphaTest: srcMat.alphaTest || 0.35, side: DoubleSide, roughness: 1.0, metalness: 0.0,
   });
   mat.name = 'forest_cards_merged';
+  // the species' crown sphere (its impostor's: centre height, radius, in the tree's frame; and
+  // 1 / |the canopy origin|, which gives each tree's scale) and its far-sun parameters, set
+  // per species by assembleHorizonForest (farCrown)
+  const uFarCrown = uniform(new Vector4(0, 6, 6, 1 / 6));
+  const uFarSun = uniform(farSunParams());
+  mat.userData.farCrown = uFarCrown; mat.userData.farSun = uFarSun;
   const slotA = attribute('aSlotA', 'vec4'); // tree base (world), wind heading x (tree frame, / scale)
   const slotB = attribute('aSlotB', 'vec4'); // canopy dome origin (world), wind heading z
   const card = attribute('aCard', 'vec3');   // thickness, sway weight, height above the card anchor (m)
@@ -132,11 +138,16 @@ function mergedCardMaterial(srcMat) {
   const base = positionWorld.sub(slotB.xyz).normalize().add(vec3(0, 0.45, 0));
   const detail = srcMat.normalMap ? texture(srcMat.normalMap).xyz.mul(2).sub(1) : vec3(0, 0, 0);
   mat.normalNode = cameraViewMatrix.mul(vec4(base.add(detail.mul(0.45)).normalize(), 0)).xyz.normalize();
-  const sunFacing = base.normalize().dot(sunDirectionUniform).mul(0.5).add(0.5);
-  const occl = mix(float(1), sunFacing.pow(1.4).mul(0.78).add(0.22), slotB.xz.length().smoothstep(float(60), float(90)));
+  // past the shadow map (60-90 m from the origin) the sun reaches the crown through the crown
+  // itself, as the impostors take it (farSunShare, on the same sphere): the sun's light scaled, the
+  // sky's not. (The albedo darkened by the canopy dome's sun term left the sun on the crown's far
+  // side and its translucency unshadowed: back-lit crowns glowed white, the pan's near trees.)
+  const farW = slotB.xz.length().smoothstep(float(60), float(90));
+  const treeScale = slotB.xyz.sub(slotA.xyz).length().mul(uFarCrown.w);
+  mat.sunScaleNode = farSunShare(positionWorld, slotA.xyz.add(vec3(0, uFarCrown.y.mul(treeScale), 0)), uFarCrown.z.mul(treeScale), farW, uFarSun);
   const tint = groveTint(slotA.xz);
   const albedo = texture(srcMat.map);
-  mat.colorNode = vec4(mix(albedo.rgb.mul(tint).mul(occl), vec3(1, 0.15, 0.1).mul(albedo.g.mul(1.6).add(0.1)), nearDebug), albedo.a);
+  mat.colorNode = vec4(mix(albedo.rgb.mul(tint), vec3(1, 0.15, 0.1).mul(albedo.g.mul(1.6).add(0.1)), nearDebug), albedo.a);
   const dtMap = srcMat.userData.gltfDiffuseTransmission?.map;
   mat.thicknessColorNode = (dtMap ? texture(dtMap).r : float(1)).mul(card.x).mul(uniform(new Color().setRGB(...TRANSMIT)));
   mat.thicknessDistortionNode = uniform(0.3);
@@ -148,6 +159,22 @@ function mergedCardMaterial(srcMat) {
   srcMat.addEventListener('dispose', () => { mat.dispose(); mergedMats.delete(srcMat); });
   mergedMats.set(srcMat, mat);
   return mat;
+}
+
+/**
+ * Give card materials (the forest's merged ones, the grove's forestCardMaterial) their species'
+ * crown sphere and far-sun parameters, from its impostor: past the shadow map the cards and the
+ * impostors take the sun through the same crown (impostor-material.js farSunShare).
+ * @param {Material[]} mats  materials carrying userData.farCrown / farSun (others are skipped)
+ * @param {object} h  the species' impostor handle (impostor.js impostorOf)
+ * @param {Vector3} centerLocal  the canopy origin in the tree's frame (the cards' dome origin)
+ */
+export function farCrown(mats, h, centerLocal) {
+  for (const m of mats) {
+    if (!m?.userData?.farCrown) continue;
+    m.userData.farCrown.value.set(0, h.center[1], h.radius, 1 / Math.max(1e-3, centerLocal.length()));
+    m.userData.farSun.value.copy(farSunParams(h.opacity));
+  }
 }
 
 /**
@@ -260,6 +287,7 @@ export function createHorizonForest(o) {
     const nearCap = o.nearCap ?? 900;
     const near = makeNearBucket(rung, nearCap, `${scatter.seed}:${k}`);
     for (const im of near.meshes) group.add(im);
+    farCrown(near.meshes.map((im) => im.material), h, sp.centerLocal ?? new Vector3(0, 6, 0));
     const total = scatter.perSpecies[k];
     const mk = (cheap, cap) => {
       const im = h.makeBandInstances(Math.max(16, cap), { bands: U, cheap });
@@ -468,7 +496,8 @@ export function assembleHorizonForest(o) {
   const wsum = entries.reduce((s, e) => s + e.weight, 0) || 1;
   const transmit = [0, 1, 2].map((c) => entries.reduce((s, e) => s + e.transmit[c] * e.weight, 0) / wsum);
   const roughness = entries.reduce((s, e) => s + impOf(e).uniforms.uRoughness.value * e.weight, 0) / wsum;
-  const shell = makeCanopyShell({ field, canopy, bands, weights: spec.map((s) => s.weight), viewPosUniform: bandU.uViewPos, transmit, roughness });
+  const opacity = entries.reduce((s, e) => s + impOf(e).opacity * e.weight, 0) / wsum;
+  const shell = makeCanopyShell({ field, canopy, bands, weights: spec.map((s) => s.weight), viewPosUniform: bandU.uViewPos, transmit, roughness, opacity });
   const forest = createHorizonForest({ species: entries, scatter, bands, uniforms: bandU, shell });
   const farMat = farTerrainMaterial(o.terrain ?? {});
   applyCanopyShell(farMat, shell);

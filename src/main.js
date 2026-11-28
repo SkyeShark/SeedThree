@@ -17,7 +17,7 @@ import { bakeBranchCards, bakeRosetteCards, disposeBranchCards, forestCardMateri
 import { makeHorizonSampler, horizonHazeFactor, HORIZON_TERRAIN } from './core/horizon-terrain.js';
 import { FOREST_BANDS } from './core/forest-scatter.js';
 import { applyCanopyShell, floorShadeAttribute } from './core/canopy-shell.js';
-import { growForestSpecies, assembleHorizonForest } from './core/horizon-forest.js';
+import { growForestSpecies, assembleHorizonForest, farCrown } from './core/horizon-forest.js';
 import { FOREST_MIXES, DEFAULT_FOREST_MIX } from './species/mixes.js';
 import { buildRocks } from './core/rocks.js';
 import { buildFallenLimbs } from './core/fallen-limbs.js';
@@ -1311,6 +1311,8 @@ async function main() {
     const bbLevel = tree.levels.find((l) => l.object.userData.isBillboard)?.object;
     const imp = bbLevel ? impostorOf(bbLevel) : null;
     if (imp) {
+      // past the shadow map the grove's cards take the sun through the impostor's own crown sphere
+      farCrown(lod2Set.cards.map((c) => c.material), imp, centerLocal);
       const untinted = lod2Set.cards.some((c) => c.material === c.userData.src?.material); // rosettes: the hero's own material
       const im = imp.makeInstances(N, { tint: untinted ? 0 : 1 });
       bbSet.push(im);

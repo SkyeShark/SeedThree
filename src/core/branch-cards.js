@@ -15,7 +15,7 @@
 
 import {
   Group, Mesh, InstancedMesh, BufferGeometry, BufferAttribute, InstancedBufferAttribute,
-  OrthographicCamera, Box3, Vector3, Quaternion, Matrix4, Color, DoubleSide, MeshSSSNodeMaterial,
+  OrthographicCamera, Box3, Vector3, Vector4, Quaternion, Matrix4, Color, DoubleSide, MeshSSSNodeMaterial,
 } from 'three/webgpu';
 import {
   texture, uniform, positionWorld, attribute, cameraViewMatrix, vec3, vec4, float, mix, mrt, output, normalView,
@@ -28,8 +28,8 @@ import { buildBranchGeometry } from './branch-mesh.js';
 import { buildFoliage, addThicknessAttribute } from './leaf-cards.js';
 import { buildFruits } from './fruit.js';
 import { bakeGroupToTextures } from './impostor.js';
-import { groveTint } from './impostor-material.js';
-import { foliageWindPosition, sunDirectionUniform, WIND_DIR } from './wind.js';
+import { groveTint, FarLitSSSMaterial, farSunShare, farSunParams } from './impostor-material.js';
+import { foliageWindPosition, WIND_DIR } from './wind.js';
 
 const MAX_CARD_INSTANCES = 4096; // aThickness allocation on the shared geometry
 const TRANSMIT = [0.42, 0.62, 0.24];
@@ -802,7 +802,7 @@ const forestMats = new WeakMap();
 export function forestCardMaterial(srcMat) {
   let mat = forestMats.get(srcMat);
   if (mat) return mat;
-  mat = new MeshSSSNodeMaterial({
+  mat = new FarLitSSSMaterial({
     map: srcMat.map, normalMap: srcMat.normalMap, roughnessMap: srcMat.roughnessMap,
     alphaTest: srcMat.alphaTest, side: DoubleSide, roughness: 1.0, metalness: 0.0,
   });
@@ -810,17 +810,22 @@ export function forestCardMaterial(srcMat) {
   const detail = srcMat.normalMap ? texture(srcMat.normalMap).xyz.mul(2).sub(1) : vec3(0, 0, 0);
   const nWorld = base.add(detail.mul(0.45)).normalize();
   mat.normalNode = cameraViewMatrix.mul(vec4(nWorld, 0)).xyz.normalize();
-  // Trees INSIDE the shadow frustum (world r < ~74) self-shadow with the real
-  // map; beyond it no shadows exist, so the analytic sun-occlusion fades in by
-  // world radius to carry the same look — one material, both regimes.
-  const treeOrigin = attribute('aTreeOrigin', 'vec3');
-  const sunFacing = base.normalize().dot(sunDirectionUniform).mul(0.5).add(0.5);
-  const analytic = sunFacing.pow(1.4).mul(0.78).add(0.22);
-  const occl = mix(float(1), analytic, treeOrigin.xz.length().smoothstep(float(60), float(90)));
+  // Trees INSIDE the shadow frustum (world r < ~74) self-shadow with the real map; beyond it
+  // the sun reaches each crown through the crown itself, as the grove's impostors take it
+  // (impostor-material.js farSunShare, on the impostor's own crown sphere: main.js sets it with
+  // horizon-forest.js farCrown): the sun's light scaled, the sky's not. (The albedo darkened by
+  // the canopy dome's sun term left the sun on the crown's far side and the translucency
+  // unshadowed: back-lit crowns glowed white past the map.)
+  const treeOrigin = attribute('aTreeOrigin', 'vec3'), anchor = attribute('aAnchorPos', 'vec3');
+  const farW = treeOrigin.xz.length().smoothstep(float(60), float(90));
+  const uFarCrown = uniform(new Vector4(0, 6, 6, 1 / 6)), uFarSun = uniform(farSunParams());
+  mat.userData.farCrown = uFarCrown; mat.userData.farSun = uFarSun;
+  const treeScale = treeOrigin.sub(anchor).length().mul(uFarCrown.w);
+  mat.sunScaleNode = farSunShare(positionWorld, anchor.add(vec3(0, uFarCrown.y.mul(treeScale), 0)), uFarCrown.z.mul(treeScale), farW, uFarSun);
   // per-tree foliage tint keyed on the slot's base (aAnchorPos): the grove's far
   // impostor applies the same one, so a tree keeps its colour across the switch
-  const tint = groveTint(attribute('aAnchorPos', 'vec3').xz);
-  mat.colorNode = texture(srcMat.map).mul(vec4(tint.mul(occl), 1));
+  const tint = groveTint(anchor.xz);
+  mat.colorNode = texture(srcMat.map).mul(vec4(tint, 1));
   const transmit = uniform(new Color().setRGB(...TRANSMIT));
   const dtMap = srcMat.userData.gltfDiffuseTransmission?.map;
   mat.thicknessColorNode = (dtMap ? texture(dtMap).r : uniform(1)).mul(attribute('aThickness', 'float')).mul(transmit);
