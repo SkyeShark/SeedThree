@@ -123,8 +123,9 @@ and need readable pixels — a `DataTexture`, or a browser image. Opt out with
 The app's last rung is an impostor baked from the tree's own LOD0: 144 views over
 the sky above the plant (a 12 × 12 hemi-octahedral grid: the horizon round its
 edge, straight down in its middle), two atlases (albedo + coverage; shading normal
-+ depth + translucency) with coverage-preserving mips, drawn as one camera-facing
-quad (2 triangles) that blends the three nearest views per pixel. It is lit by your
++ depth + translucency) with box-filtered coverage mips, drawn as one camera-facing
+quad (2 triangles) that shows the three nearest views, one picked per pixel by
+weight, alpha-tested texel by texel like LOD0's leaves. It is lit by your
 scene's own lights and shadows, casts and receives shadows, and sways with the same
 wind uniforms as the near rungs. Baking needs a renderer (render-to-texture), so it
 is a separate call after `createTree()`:

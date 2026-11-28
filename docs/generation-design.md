@@ -75,8 +75,9 @@ July 2026 research synthesis. Confidence flagged where sources were thin.
 - **LOD:** `THREE.LOD` full mesh → reduced mesh → billboard/impostor. Distant = **octahedral
   impostors** (hemi-octahedral variant since trees aren't viewed from below); bake albedo/normal/
   depth into an atlas, nearest-3-view blend removes popping. **Done:** `core/impostor.js` +
-  `impostor-material.js` (12 × 12 views of LOD0, depth-corrected 3-view blend, shadows received
-  and cast from the surface, density calibrated to LOD2 at the switch; see `foliage-materials.md`).
+  `impostor-material.js` (12 × 12 views of LOD0, depth-corrected, one of the 3 nearest views
+  picked per pixel by weight, shadows received and cast from the surface, density calibrated to
+  LOD2 just past the switch; see `foliage-materials.md`).
 
 ## Wind (TSL vertex)
 
