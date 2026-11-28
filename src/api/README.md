@@ -37,7 +37,7 @@ decision, not eighty:
 describe()                        // species menu + this quick-start
 describe('joshuaTree')            // that species' one-paragraph brief + folder index
 describe('joshuaTree', 'shape')   // open ONE folder: each dial with range/default
-// folders: shape · advanced · global · material · lod · textures
+// folders: shape · advanced · global · material · lod · textures · impostor
 ```
 
 Then set only what the shot needs:
@@ -106,8 +106,9 @@ Headless `generate()` self-supplies **placeholder 1×1 textures** through the re
 material factories, so the whole plant grows and headless stats/bounds match the
 app exactly (bare `{}` used to grow a leafless skeleton — misleading numbers).
 Pass `placeholders: false` for a branches-only skeleton. The GPU-baked far-LODs
-(branch cards, billboard) render-to-texture and are skipped headless; real-geometry
-LOD0/1/2 are always present.
+(branch cards, the impostor) render-to-texture and are skipped by `generate()`;
+real-geometry LOD0/1/2 are always present. With a renderer, `bakeImpostorLevel()`
+adds the far LOD (below).
 
 The textured tier gives the leaf / frond / spine maps **coverage-preserving mips**
 (`core/coverage-mips.js`, the `textures` folder of `describe()`): each level keeps
@@ -116,6 +117,37 @@ keeps its density instead of thickening into a blob or eroding away. They replac
 whatever mips your loader made (eidoverse's `loadImageTexture` box chain included)
 and need readable pixels — a `DataTexture`, or a browser image. Opt out with
 `createTree({ …, coverageMips: false })`.
+
+## The far LOD: a multi-view impostor
+
+The app's last rung is an impostor baked from the tree's own LOD0: 144 views over
+the sky above the plant (a 12 × 12 hemi-octahedral grid: the horizon round its
+edge, straight down in its middle), two atlases (albedo + coverage; shading normal
++ depth + translucency) with coverage-preserving mips, drawn as one camera-facing
+quad (2 triangles) that blends the three nearest views per pixel. It is lit by your
+scene's own lights and shadows, casts and receives shadows, and sways with the same
+wind uniforms as the near rungs. Baking needs a renderer (render-to-texture), so it
+is a separate call after `createTree()`:
+
+```js
+const res = await st.createTree({ species: 'whiteOak', seed: 42, loadTexture, assetsDir: '../SeedThree/assets' });
+// pause your render loop while it runs: it re-targets the renderer
+const { level, stats } = await st.bakeImpostorLevel({
+    renderer, group: res.group, assets: res.assets,   // assets: its foliage roughness map
+    grid: 12, frameSize: 128, distance: 120,         // describe(species, 'impostor')
+});
+scene.add(res.group); // a THREE.LOD: LOD0 … LOD2, then the impostor from 120 m
+```
+
+`stats` reports the bake (`renderMs`, `mipsMs`, `totalMs`), its GPU bytes and the
+density match against the rung it replaces (`calibration.gain`: the impostor's
+summed coverage made equal to that rung's at the switch distance). A second call
+replaces the first impostor. `exportGLB()` writes the far LOD as two crossed cards
+(the impostor's own +z and +x views).
+
+*Not yet run under eidoverse's Deno engine*; run in the browser (WebGPU, headless
+Chrome) on `generate()`'s placeholder materials and the app's renderer: bake,
+calibration, LOD chain and `exportGLB()`.
 
 ## Stats
 
@@ -166,10 +198,11 @@ await Deno.writeFile('tree.glb', new Uint8Array(buf));
 | `skeleton({species,seed,controls})` | stem/tip counts (no meshing) |
 | `placeholderAssets(key,{sunLight})` | placeholder material bag |
 | `buildAssets({species,loadTexture,assetsDir,sunLight,coverageMips})` | textured material bag (async) |
+| `bakeImpostorLevel({renderer,group,assets,grid,frameSize,distance})` | `{ level, stats }` — adds the far LOD (async; needs a renderer) |
 | `statsOf(group)` | per-LOD + summary stats |
 | `toPreset(...)` / `fromPreset(preset)` | preset ⇄ design |
 | `exportGLB(object,{binary,exporter})` | glb ArrayBuffer (async) |
-| `SPECIES`, `DEFAULT_SPECIES`, `CROWN_SHAPES`, `LOD_OPTIONS`, `TEXTURE_OPTIONS` | constants |
+| `SPECIES`, `DEFAULT_SPECIES`, `CROWN_SHAPES`, `LOD_OPTIONS`, `TEXTURE_OPTIONS`, `IMPOSTOR_OPTIONS` | constants |
 
 The `loadTexture` contract is `(path, { srgb }) => Promise<THREE.Texture|null>`;
 return `null` for a missing optional map (the material factories handle it).

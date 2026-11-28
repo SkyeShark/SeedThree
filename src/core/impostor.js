@@ -1,45 +1,60 @@
-// Crossplane billboard impostor — the classic SpeedTree far LOD. Bakes the LOD0
-// tree into FOUR texture channels per view (front + side):
+// Bakes. Two consumers share the render-to-texture plumbing here:
 //
-//   albedo       lit flat-white → base color, re-lights at runtime
-//   normal       per-pixel GEOMETRIC normals in WORLD space — leaf-clump
-//                lumpiness and trunk curvature, used as detail
-//   roughness    from each source material's roughness map
-//   translucency from each source material's diffuse-transmission map — baked
-//                for pipeline symmetry but NOT applied to the live card or the
-//                export (SSS on a flat far card black-crushed the shadow side
-//                and bloomed backlit; see makeCardMaterial)
+//   1. bakeGroupToTextures — the multichannel orthographic baker the branch and
+//      rosette cards use (branch-cards.js): albedo / normal / roughness /
+//      translucency per named view, each a coverage-mipped DataTexture.
 //
-// Shading shape: a per-pixel canopy-dome normalNode evaluated from WORLD
-// position (makeCardMaterial) — rotation-symmetric, so the front and side cards
-// agree wherever they coincide in world space (no seam at the cross
-// intersection), and immune to the DoubleSide back-face normal flip that turned
-// a card viewed from behind solid black. No SSS/translucency and no normal-map
-// detail on the live card; the corner vertex dome in bentNormalCardGeometry
-// rides the glTF export for engines that can't run the shader.
+//   2. The far LOD of every plant: a MULTI-VIEW IMPOSTOR baked from LOD0
+//      (bakeImpostorAtlas -> createImpostor). LOD0 is rendered from grid x grid
+//      directions over the upper hemisphere (impostor-layout.js: a
+//      hemi-octahedral grid, the horizon around its edge, the zenith in its
+//      centre) into two atlases:
+//        albedo  RGB  LOD0's base colour (its own materials under a flat white
+//                     sky of intensity pi, i.e. exactly the diffuse albedo), sRGB
+//                A    coverage (LOD0's own alpha cut)
+//        nd      RG   LOD0's SHADING normal (normalNode / normal map: the leaves'
+//                     canopy dome + relief, the bark's normal map) in the view's
+//                     space, hemi-octahedral pair
+//                B    height of the surface above the view's picture plane
+//                     (through the sphere centre), over [-R, R]
+//                A    luminance of LOD0's thickness colour (translucency x
+//                     per-leaf thickness x transmit; 0 on bark)
+//      Roughness is one constant per species (the foliage maps' mean; see
+//      meanFoliageRoughness): it varies little across a crown and costs a third
+//      atlas. Each atlas gets step 1's coverage-preserving mip chain (the nd
+//      chain averaged by the albedo's coverage), whose push-pull fill gives every
+//      empty texel the colour, normal and depth of the foliage around it, so
+//      filtering never halos an edge. The runtime material is
+//      impostor-material.js; the glTF export carries two crossed cards made from
+//      the +z and +x views plus the whole atlas (exportFallback).
 //
 // WebGPU path: renderer.setRenderTarget + renderAsync + readRenderTargetPixelsAsync.
-// Albedo gets linear→sRGB (render targets skip the output transform); data
-// channels stay linear. Every channel then gets a coverage-preserving mip chain
-// (coverage-mips.js: alpha-weighted colour, empty texels filled from coarser
-// levels so edges never halo, the albedo's alpha scaled per level to keep level
-// 0's coverage at BAKE_ALPHA_TEST) and lands in a DataTexture that uploads exactly
-// those levels — GLTFExporter writes its level 0.
+// The impostor's frames render into one atlas target through per-frame
+// viewports (autoClear off, one clear per channel), so each channel is one
+// readback. Rows leave every bake BOTTOM-first, three's flipY convention, which
+// is what a DataTexture uploads and GLTFExporter writes.
 
 import {
-  Scene, OrthographicCamera, RenderTarget, HemisphereLight, Box3, Vector3, Color,
-  MeshBasicMaterial, MeshBasicNodeMaterial, MeshSSSNodeMaterial,
-  PlaneGeometry, Mesh, Group, DoubleSide,
+  Scene, OrthographicCamera, PerspectiveCamera, RenderTarget, HemisphereLight, Box3, Vector2, Vector3, Color, Matrix4, Sphere, Quaternion,
+  MeshBasicMaterial, MeshBasicNodeMaterial, MeshStandardMaterial, PlaneGeometry, Mesh, InstancedMesh, Group,
+  DoubleSide, HalfFloatType, BufferGeometry, BufferAttribute, InstancedBufferAttribute, DataTexture,
+  RGBAFormat, UnsignedByteType, SRGBColorSpace, NoColorSpace, LinearFilter, ClampToEdgeWrapping, DynamicDrawUsage,
 } from 'three/webgpu';
-import { texture, uniform, float, vec3, vec4, mix, positionWorld, normalWorld, cameraViewMatrix, modelWorldMatrix, mrt, output, normalView } from 'three/tsl';
+import { texture, float, vec2, vec3, vec4, normalWorld, normalView, positionView, luminance, abs, max } from 'three/tsl';
 import { windStrength } from './wind.js';
-import { buildCoverageMips, mipChainTexture } from './coverage-mips.js';
+import { buildCoverageMips, mipChainTexture, readTexturePixels } from './coverage-mips.js';
+import {
+  IMPOSTOR_DEFAULTS, frameList, frameBasis, frameDirection, cropFrame, hemiOctDecodeZ, halfToFloat,
+  FRONT_FRAME, SIDE_FRAME,
+} from './impostor-layout.js';
+import { makeImpostorMaterial } from './impostor-material.js';
 
-// The alpha test of the materials that sample a bake: the billboard cards here
-// and the branch / rosette cards (branch-cards.js makeCardMaterial). The bakes'
-// mips are solved for this cutoff, so keep the two equal.
+// The alpha test of the materials that sample a bake: the impostor here and the
+// branch / rosette cards (branch-cards.js makeCardMaterial). The bakes' mips are
+// solved for this cutoff, so keep the two equal.
 export const BAKE_ALPHA_TEST = 0.35;
 
+const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 const linToSrgb = (u) => {
   const c = u / 255;
   return Math.round(255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055));
@@ -74,6 +89,42 @@ async function probeReadbackRowOrder(renderer) {
   return readbackFlipped;
 }
 
+// Where a render-target viewport's y lands, probed the same way: a full-frame
+// quad drawn through the viewport (0, 0, 8, 4) of an 8x8 target, read back and
+// put bottom-first. Content in the top half means viewport y counts from the
+// top (WebGPU's convention, which three's WebGL2 backend mirrors).
+let viewportFromTop = null;
+async function probeViewportRows(renderer) {
+  const flipped = await probeReadbackRowOrder(renderer);
+  if (viewportFromTop !== null) return { flipped, fromTop: viewportFromTop };
+  const scene = new Scene();
+  const quad = new Mesh(new PlaneGeometry(2, 2), new MeshBasicMaterial({ color: 0xffffff }));
+  scene.add(quad);
+  const cam = new OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
+  cam.position.z = 2;
+  const prev = { rt: renderer.getRenderTarget(), color: renderer.getClearColor(new Color()), alpha: renderer.getClearAlpha(), autoClear: renderer.autoClear };
+  const rt = new RenderTarget(8, 8);
+  try {
+    renderer.setClearColor(0x000000, 0);
+    renderer.setRenderTarget(rt);
+    renderer.clear();
+    renderer.autoClear = false;
+    rt.viewport.set(0, 0, 8, 4);
+    await renderer.renderAsync(scene, cam);
+    const px = new Uint8Array(await renderer.readRenderTargetPixelsAsync(rt, 0, 0, 8, 8));
+    if (!flipped) flipRows(px, 8, 8);
+    viewportFromTop = px[(7 * 8) * 4 + 3] > 128; // the top row (bottom-first: row 7) is covered
+  } finally {
+    renderer.autoClear = prev.autoClear;
+    renderer.setRenderTarget(prev.rt);
+    renderer.setClearColor(prev.color, prev.alpha);
+    rt.dispose();
+    quad.geometry.dispose();
+    quad.material.dispose();
+  }
+  return { flipped, fromTop: viewportFromTop };
+}
+
 function flipRows(data, w, h) {
   const row = new Uint8Array(w * 4);
   for (let y = 0; y < h >> 1; y++) {
@@ -87,13 +138,11 @@ function flipRows(data, w, h) {
 // DOM-FREE pixel processing: sRGB convert, row order, then the coverage-preserving
 // mip chain (whose colour fill replaces the old alpha-edge dilation: every empty
 // texel at every level takes foliage colour). Runs in the bake worker too, where
-// `document` doesn't exist — the worker ships the levels back and the main thread
-// wraps them (mipChainTexture). Rows come out BOTTOM-first, three's flipY
-// convention applied, which is what a DataTexture uploads and GLTFExporter writes
-// (the same orientation the old CanvasTexture path gave). Only the albedo's alpha
-// is ever alpha-tested (the card materials cut on map.a), so only the albedo
-// solves its coverage; the data channels share its texels and need just the
-// weighted average and the fill. Returns the levels, level 0 first.
+// `document` doesn't exist. Rows come out BOTTOM-first, three's flipY convention
+// applied, which is what a DataTexture uploads and GLTFExporter writes. Only the
+// albedo's alpha is ever alpha-tested (the card materials cut on map.a), so only
+// the albedo solves its coverage; the data channels share its texels and need
+// just the weighted average and the fill. Returns the levels, level 0 first.
 export function processPixels(pixels, size, srgb, flip, cutoff = BAKE_ALPHA_TEST) {
   const data = new Uint8Array(pixels); // copy out of the GPU readback buffer
   if (srgb) {
@@ -129,87 +178,6 @@ function captureMaterial(srcMesh, channel) {
     m.colorNode = vec4(vec3(dtMap ? texture(dtMap).r : float(0)), alpha);
   }
   return m;
-}
-
-// Bent vertex normals for the glTF EXPORT only — a coarse dome for engines that
-// can't run our shader. The LIVE card ignores them: DoubleSide back faces flip
-// vertex normals (black-card bug), so live shading uses the per-pixel dome
-// normalNode in makeCardMaterial instead. Radial in the card plane with the
-// sphere centre dropped (up-bias) — crucially z=0 and rotation-symmetric, so the
-// front and side cards agree wherever they coincide (no seam at the intersection).
-function bentNormalCardGeometry(w, h) {
-  // A billboard is exactly two flat alpha cards → ONE quad each (4 verts, 2 tris).
-  // The live dome is per-pixel in the shader, so subdividing buys nothing on
-  // screen; the 4 corner normals below are only the export fallback. Previously
-  // 6×6 = 72 tris/plane (144/billboard) for zero live gain.
-  const geo = new PlaneGeometry(w, h, 1, 1);
-  const pos = geo.attributes.position;
-  const nrm = geo.attributes.normal;
-  const v = new Vector3();
-  for (let i = 0; i < pos.count; i++) {
-    // Sphere centre dropped BELOW the card (0.55h > half height) so no normal
-    // ever points downward — a down normal was blacking out the trunk base.
-    v.set(pos.getX(i), pos.getY(i) + h * 0.55, 0);
-    if (v.lengthSq() < 1e-6) v.set(0, 1, 0);
-    v.normalize();
-    nrm.setXYZ(i, v.x, v.y, v.z);
-  }
-  return geo;
-}
-
-const TRANSMIT = [0.42, 0.62, 0.24]; // broadleaf default — species may override
-
-function makeCardMaterial(t, cardH, transmit = TRANSMIT) {
-  // Live volume shading = the analytic canopy-dome normalNode below. It must be a
-  // normalNode (not the mesh vertex normals): DoubleSide materials FLIP vertex
-  // normals on back faces, so whichever crossed card you viewed from behind had
-  // its up-biased dome pointed DOWN → the whole card rendered solid black. The
-  // normalNode bypasses the flip — a volume's dark side is the side away from the
-  // SUN, never the side away from the camera. Evaluated from WORLD position
-  // relative to the card origin, so both crossed cards sample the identical field
-  // (no seam at the intersection). The corner vertex dome in
-  // bentNormalCardGeometry remains for the glTF EXPORT only.
-  //
-  // NO DIRECTIONAL TRANSLUCENCY on the impostor: the backlit power term BLOOMED
-  // whenever the sun sat behind the card (glowing patches) — thicknessScale is
-  // pinned to 0. But the near LODs' foliage all carries the flat AMBIENT scatter
-  // tint (thicknessAmbient × transmitted green), and without it the billboard's
-  // leaves read a DIFFERENT COLOR at the last switch — so that one non-directional
-  // term stays, scaled by the ~0.7 average per-instance thickness the cards get.
-  const mat = new MeshSSSNodeMaterial({
-    map: t.albedo, roughnessMap: t.rough,
-    alphaTest: BAKE_ALPHA_TEST, side: DoubleSide, roughness: 1.0, metalness: 0.0,
-  });
-  // The species' OWN transmit color — the flat ambient scatter re-tints the
-  // whole canopy, so the hardcoded broadleaf green turned grey desert shrubs
-  // green at the billboard switch (the blackbrush report).
-  mat.thicknessColorNode = texture(t.trans).r.mul(0.7).mul(uniform(new Color().setRGB(...transmit)));
-  mat.thicknessDistortionNode = uniform(0.0);
-  mat.thicknessAmbientNode = uniform(0.16); // scatter floor — matches leaf/card LODs
-  mat.thicknessAttenuationNode = uniform(1.0);
-  mat.thicknessPowerNode = uniform(6.0);
-  mat.thicknessScaleNode = uniform(0.0);    // directional backlit bloom OFF
-  // Canopy-sphere normal with the SAME up-bias as the live branch cards (+0.45
-  // additive up — brightness parity across the LOD chain). CRUCIAL: the model
-  // origin here is the CARD CENTRE (mid-canopy), not the tree base — the forest
-  // twin reads a per-instance tree-base origin, which is why distant impostors
-  // lit fine while the hero's trunk went BLACK: pixels below the card centre got
-  // downward radials. Drop the sphere centre 0.55·cardH below the card (bottom
-  // edge is 0.5h) so no radial ever points down — the original trunk-base fix.
-  const origin = modelWorldMatrix.mul(vec4(0, 0, 0, 1)).xyz;
-  const dome = positionWorld.sub(origin).add(vec3(0, cardH * 0.55, 0)).normalize()
-    .add(vec3(0, 0.45, 0)).normalize();
-  // Baked world-space geometric normals ride on top as ADDITIVE low-strength
-  // per-pixel detail — trunk roundness and leaf-clump lumpiness respond to the
-  // sun at the same per-pixel resolution as the albedo, while the dome keeps the
-  // volume shape (additive tilt, not a lerp, so it never dilutes the base).
-  const detail = texture(t.normal).xyz.mul(2).sub(1);
-  const nWorld = dome.add(detail.mul(0.55)).normalize();
-  mat.normalNode = cameraViewMatrix.mul(vec4(nWorld, 0)).xyz.normalize();
-  // N8AO exclusion: write aomask=0 to the scene MRT so screen-space AO skips the flat
-  // card entirely — no whole-card blackout, no dark X-seam at the crossed-card crease.
-  mat.mrtNode = mrt({ output, normal: normalView, aomask: float(0) });
-  return mat;
 }
 
 /**
@@ -292,100 +260,536 @@ export async function bakeGroupToTextures(renderer, sourceRoot, views, opts = {}
   return out;
 }
 
+// ---- the multi-view impostor ------------------------------------------------
+
+// hemi-oct pair of a view-space normal (z toward the view), as impostor-layout.js
+const hemiOctEncodeZ = (n) => {
+  const s = abs(n.x).add(abs(n.y)).add(max(n.z, 0)).max(1e-6);
+  const px = n.x.div(s), py = n.y.div(s);
+  return vec2(px.add(py), px.sub(py));
+};
+
+// An unlit material with a source material's own diffuse alpha path and alpha test
+// (its colour / map / opacity nodes, so exactly its cut) and a custom output,
+// written after the alpha test has run.
+function cutoutMaterial(src, outputNode) {
+  const m = new MeshBasicNodeMaterial();
+  m.side = src.side ?? DoubleSide;
+  m.alphaTest = src.alphaTest ?? 0;
+  if (src.colorNode) m.colorNode = src.colorNode;
+  if (src.map) m.map = src.map;
+  if (src.color) m.color.copy(src.color);
+  if (src.opacityNode) m.opacityNode = src.opacityNode;
+  m.opacity = src.opacity ?? 1;
+  if (outputNode) m.outputNode = outputNode;
+  return m;
+}
+
+// The impostor's 'nd' capture: LOD0's own alpha cut (cutoutMaterial), its own
+// shading normal (normalNode, or the normal map), the surface's height above the
+// view's picture plane, and the luminance of its thickness colour.
+function impostorCaptureMaterial(src, plane) {
+  const m = cutoutMaterial(src);
+  if (src.normalNode) m.normalNode = src.normalNode;
+  if (src.normalMap) {
+    m.normalMap = src.normalMap;
+    m.normalMapType = src.normalMapType ?? 0;
+    m.normalScale = src.normalScale?.clone?.() ?? new Vector2(1, 1);
+  }
+  // A material may name a shadow-free twin of its thickness colour for bakes
+  // (cactus spines multiply theirs by the live sun's shadow map).
+  const thick = src.userData?.bakeThicknessNode ?? src.thicknessColorNode ?? null;
+  const t = thick ? luminance(vec3(thick)).clamp(0, 1) : float(0);
+  const enc = hemiOctEncodeZ(normalView).mul(0.5).add(0.5);
+  const h = positionView.z.add(plane.camDist).div(plane.radius).mul(0.5).add(0.5).clamp(0, 1);
+  m.outputNode = vec4(enc, h, t);
+  return m;
+}
+
+/** Bounding-sphere radius about `center` over every vertex (instances by their bounding spheres). */
+function sphereRadiusAbout(root, center) {
+  const v = new Vector3(), m = new Matrix4(), s = new Sphere();
+  let r = 0;
+  root.updateMatrixWorld(true);
+  root.traverse((o) => {
+    if (!o.isMesh || !o.geometry?.attributes?.position) return;
+    const g = o.geometry;
+    if (o.isInstancedMesh) {
+      if (!g.boundingSphere) g.computeBoundingSphere();
+      for (let i = 0; i < o.count; i++) {
+        o.getMatrixAt(i, m);
+        m.premultiply(o.matrixWorld);
+        s.copy(g.boundingSphere).applyMatrix4(m);
+        r = Math.max(r, s.center.distanceTo(center) + s.radius);
+      }
+    } else {
+      const pos = g.attributes.position;
+      for (let i = 0; i < pos.count; i++) r = Math.max(r, v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld).distanceTo(center));
+    }
+  });
+  return r;
+}
+
+let HALF_TO_SRGB8 = null, HALF_TO_UNORM8 = null;
+function halfTables() {
+  if (HALF_TO_SRGB8) return;
+  HALF_TO_SRGB8 = new Uint8Array(65536); HALF_TO_UNORM8 = new Uint8Array(65536);
+  for (let h = 0; h < 65536; h++) {
+    const f = halfToFloat(h);
+    const c = Number.isFinite(f) ? Math.min(1, Math.max(0, f)) : 0;
+    HALF_TO_SRGB8[h] = Math.round(255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055));
+    HALF_TO_UNORM8[h] = Math.round(255 * c);
+  }
+}
+
+// A readback (rows padded to 256 bytes) -> tight RGBA8 rows, bottom-first.
+function atlasBytes(px, side, half, flipped) {
+  const elem = half ? 2 : 1;
+  const rowElems = Math.ceil((side * 4 * elem) / 256) * 256 / elem;
+  const out = new Uint8Array(side * side * 4);
+  if (half) halfTables();
+  for (let y = 0; y < side; y++) {
+    const s0 = (flipped ? y : side - 1 - y) * rowElems, d0 = y * side * 4;
+    if (!half) { out.set(px.subarray(s0, s0 + side * 4), d0); continue; }
+    for (let x = 0; x < side * 4; x += 4) {
+      out[d0 + x] = HALF_TO_SRGB8[px[s0 + x]];
+      out[d0 + x + 1] = HALF_TO_SRGB8[px[s0 + x + 1]];
+      out[d0 + x + 2] = HALF_TO_SRGB8[px[s0 + x + 2]];
+      out[d0 + x + 3] = HALF_TO_UNORM8[px[s0 + x + 3]];
+    }
+  }
+  return out;
+}
+
 /**
- * Bake front + side impostor cards from a tree level (research says bake from
- * LOD1 — matching silhouettes hide the final transition).
- * Caller must pause its animation loop while this runs — it re-targets the renderer.
- *
- * @returns {Promise<Group>} 2 crossed cards, named for export as `<Species>_LOD3`.
+ * Bake `sourceRoot` (LOD0, in the tree's own frame, base at the origin) from
+ * every view of the grid into the two impostor atlases and their coverage mip
+ * chains. Runs on the bake worker's own device or, without one, on the main
+ * renderer (the caller pauses its loop). Returns plain data (transferable).
+ * @returns {Promise<{grid, frameSize, side, center: number[], radius, height, albedo: object[], nd: object[], stats}>}
+ */
+export async function bakeImpostorAtlas(renderer, sourceRoot, opts = {}) {
+  const grid = opts.grid ?? IMPOSTOR_DEFAULTS.grid;
+  const fs = opts.frameSize ?? IMPOSTOR_DEFAULTS.frameSize;
+  const side = grid * fs;
+  // Each view renders LOD0 at about the scale the viewer sees it at the switch
+  // (one texel ~ one pixel), so it holds the coverage LOD0 itself shows there.
+  // (Measured: a 2x supersampled bake made the white oak denser than LOD0 and the
+  // Douglas fir sparser; see docs/foliage-materials.md.)
+  const t0 = now();
+  const { flipped, fromTop } = await probeViewportRows(renderer);
+
+  // The sphere sits on the trunk axis (plants grow from their origin), at the
+  // box's mid-height; its radius reaches the farthest vertex.
+  sourceRoot.updateMatrixWorld(true);
+  const box = new Box3().setFromObject(sourceRoot);
+  const center = new Vector3(0, (box.min.y + box.max.y) / 2, 0);
+  const radius = sphereRadiusAbout(sourceRoot, center) * 1.01;
+  const plane = { camDist: radius + 1, radius };
+
+  const scene = new Scene();
+  scene.add(sourceRoot);
+  // Lambert under a uniform white sky of intensity pi returns the albedo itself.
+  scene.add(new HemisphereLight(0xffffff, 0xffffff, Math.PI));
+  const meshes = [];
+  sourceRoot.traverse((o) => { if (o.isMesh) meshes.push(o); });
+  const original = new Map(meshes.map((m) => [m, m.material]));
+  const captures = new Map(meshes.map((m) => [m, impostorCaptureMaterial(m.material, plane)]));
+
+  const prev = {
+    rt: renderer.getRenderTarget(), color: renderer.getClearColor(new Color()), alpha: renderer.getClearAlpha(),
+    autoClear: renderer.autoClear, wind: windStrength.value,
+  };
+  const rtAlbedo = new RenderTarget(side, side, { type: HalfFloatType });
+  const rtNd = new RenderTarget(side, side);
+  // three (r184) skips setViewport when a viewport equals the CANVAS's drawing-buffer
+  // rect, even while rendering to a target: on the bake worker's 64 x 64 canvas, the
+  // 64-texel view at (0, 0) drew across the whole atlas. Shrink the canvas while baking.
+  const dbs = renderer.getDrawingBufferSize(new Vector2());
+  const canvasSize = dbs.x === fs && dbs.y === fs ? renderer.getSize(new Vector2()) : null;
+  if (canvasSize) renderer.setSize(1, 1, false);
+  const cam = new OrthographicCamera(-radius, radius, radius, -radius, 0.05, plane.camDist + radius + 1);
+  const frames = frameList(grid);
+  const total = frames.length * 2;
+  let step = 0;
+  let pxAlbedo, pxNd;
+  const tRender = now();
+  let tRead = tRender;
+  try {
+    renderer.setClearColor(0x000000, 0);
+    windStrength.value = 0; // a still tree
+    for (const [ch, rt] of [['albedo', rtAlbedo], ['nd', rtNd]]) {
+      for (const m of meshes) m.material = ch === 'albedo' ? original.get(m) : captures.get(m);
+      renderer.setRenderTarget(rt);
+      rt.viewport.set(0, 0, side, side);
+      renderer.autoClear = true;
+      renderer.clear();
+      renderer.autoClear = false; // every frame keeps the others
+      for (const fr of frames) {
+        rt.viewport.set(fr.i * fs, (fromTop ? grid - 1 - fr.j : fr.j) * fs, fs, fs);
+        cam.position.set(center.x + fr.dir[0] * plane.camDist, center.y + fr.dir[1] * plane.camDist, center.z + fr.dir[2] * plane.camDist);
+        cam.up.set(fr.basis.up[0], fr.basis.up[1], fr.basis.up[2]);
+        cam.lookAt(center);
+        cam.updateMatrixWorld();
+        await renderer.renderAsync(scene, cam);
+        opts.onProgress?.(++step, total);
+        if (opts.yield && step % 24 === 0) {
+          renderer.autoClear = prev.autoClear; // the host's own frame clears as usual
+          await opts.yield();
+          renderer.autoClear = false;
+          renderer.setRenderTarget(rt);
+        }
+      }
+    }
+    tRead = now();
+    pxAlbedo = await renderer.readRenderTargetPixelsAsync(rtAlbedo, 0, 0, side, side);
+    pxNd = await renderer.readRenderTargetPixelsAsync(rtNd, 0, 0, side, side);
+  } finally {
+    for (const m of meshes) m.material = original.get(m);
+    for (const c of captures.values()) c.dispose();
+    if (canvasSize) renderer.setSize(canvasSize.x, canvasSize.y, false);
+    renderer.autoClear = prev.autoClear;
+    renderer.setRenderTarget(prev.rt);
+    renderer.setClearColor(prev.color, prev.alpha);
+    windStrength.value = prev.wind;
+    rtAlbedo.dispose();
+    rtNd.dispose();
+    scene.remove(sourceRoot);
+  }
+  const tMips = now();
+  const albedo = atlasBytes(pxAlbedo, side, true, flipped);
+  const nd = atlasBytes(pxNd, side, false, flipped);
+  pxAlbedo = pxNd = null;
+  const chainA = buildCoverageMips({ data: albedo, width: side, height: side }, { cutoff: BAKE_ALPHA_TEST, srgb: true });
+  const chainN = buildCoverageMips({ data: nd, width: side, height: side }, { weights: chainA.alpha, preserveCoverage: false, alphaIsData: true });
+  const t1 = now();
+  return {
+    grid, frameSize: fs, side,
+    center: center.toArray(), radius, height: box.max.y,
+    albedo: chainA.levels, nd: chainN.levels,
+    stats: {
+      frames: frames.length, renderMs: tRead - tRender, readbackMs: tMips - tRead, mipsMs: t1 - tMips, totalMs: t1 - t0,
+      coverage: chainA.coverage[0],
+    },
+  };
+}
+
+// ---- assembly ---------------------------------------------------------------
+
+const IMPOSTORS = new WeakMap(); // BB group -> its impostor handle (kept out of userData: clone() JSON-copies that)
+
+/** The impostor handle of a BB level (or of any object inside it), else null. */
+export function impostorOf(obj) {
+  for (let o = obj; o; o = o.parent) { const h = IMPOSTORS.get(o); if (h) return h; }
+  return null;
+}
+
+// One quad (2 triangles) whose corners the material places, plus the
+// per-instance data: aImpOrigin (tree base, scale) and aImpParams (yaw, far
+// analytic share, tint amount, wind phase mode). The hero draws it once; the
+// grove's InstancedMesh draws it per tree (its instance matrices stay identity:
+// the material builds the world position itself).
+function impostorGeometry(capacity) {
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
+  g.setAttribute('normal', new BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]), 3));
+  g.setAttribute('uv', new BufferAttribute(new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), 2));
+  g.setIndex([0, 1, 2, 0, 2, 3]);
+  const origin = new InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
+  const params = new InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
+  for (let i = 0; i < capacity; i++) origin.setW(i, 1);
+  if (capacity > 1) { origin.setUsage(DynamicDrawUsage); params.setUsage(DynamicDrawUsage); }
+  g.setAttribute('aImpOrigin', origin);
+  g.setAttribute('aImpParams', params);
+  return g;
+}
+
+function dataTexture(bytes, size, srgb) {
+  const t = new DataTexture(bytes, size, size, RGBAFormat, UnsignedByteType);
+  t.colorSpace = srgb ? SRGBColorSpace : NoColorSpace;
+  t.magFilter = LinearFilter; t.minFilter = LinearFilter;
+  t.wrapS = t.wrapT = ClampToEdgeWrapping;
+  t.flipY = false;
+  t.needsUpdate = true;
+  return t;
+}
+
+/**
+ * The BB level from a bake (bakeImpostorAtlas's result, from the worker or the
+ * main thread): a Group holding one impostor Mesh, flagged like the crossed
+ * cards were (userData.lodName 'BB', isBillboard) plus isImpostor.
+ * @param {object} bake
+ * @param {object} [opts]  name, lodName, transmit, roughness, windWeight, canopy (tree-frame canopy origin)
+ */
+export function createImpostor(bake, opts = {}) {
+  const { grid, frameSize, side, center, radius, height } = bake;
+  const albedo = mipChainTexture(bake.albedo, { srgb: true, anisotropy: 1 });
+  const nd = mipChainTexture(bake.nd, { srgb: false, anisotropy: 1 });
+  for (const t of [albedo, nd]) t.wrapS = t.wrapT = ClampToEdgeWrapping;
+  const transmit = opts.transmit ?? [0.42, 0.62, 0.24];
+  const roughness = opts.roughness ?? 0.85;
+  const { material, uniforms, nodes } = makeImpostorMaterial({ albedo, nd }, {
+    grid, frameSize, center, radius, height, canopy: opts.canopy, transmit, roughness, windWeight: opts.windWeight,
+    cutoff: BAKE_ALPHA_TEST,
+  });
+  const geometry = impostorGeometry(1);
+  geometry.boundingSphere = new Sphere(new Vector3(...center), radius * 1.05);
+  const mesh = new Mesh(geometry, material);
+  mesh.name = 'impostor';
+  mesh.castShadow = true;    // the hero's shadow must not vanish at the last switch
+  mesh.receiveShadow = true; // received at each pixel's surface point, not the quad
+  const group = new Group();
+  group.name = `${(opts.name ?? 'tree').replace(/\s+/g, '_')}_${opts.lodName ?? 'LOD3'}`;
+  group.userData.lodName = 'BB';
+  group.userData.isBillboard = true;
+  group.userData.isImpostor = true;
+  group.add(mesh);
+
+  const grove = new Set();
+  const handle = {
+    grid, frameSize, side, center, radius, height, material, uniforms, nodes, textures: { albedo, nd },
+    bakeStats: bake.stats ?? null,
+    gpuBytes: [bake.albedo, bake.nd].reduce((n, lv) => n + lv.reduce((m, l) => m + l.data.length, 0), 0),
+    /**
+     * A grove bucket: an InstancedMesh of `capacity` trees sharing this impostor's
+     * material. `tint` 0 when the grove's near rung draws its foliage untinted
+     * (rosettes share the hero's own material there).
+     */
+    makeInstances(capacity, { tint = 1 } = {}) {
+      const g = impostorGeometry(capacity);
+      g.userData.impostorInstances = true;
+      const im = new InstancedMesh(g, material, capacity);
+      im.name = 'impostor_grove';
+      im.count = 0;
+      im.frustumCulled = false; // counts churn with the camera
+      im.castShadow = true;
+      im.receiveShadow = true;
+      const o = g.attributes.aImpOrigin, p = g.attributes.aImpParams;
+      // slot i: tree base (world), uniform scale, yaw; grove trees take the tint,
+      // the far analytic sun term and one wind phase per tree (as their LOD2 does)
+      im.userData.setSlot = (i, x, y, z, s, yaw) => { o.setXYZW(i, x, y, z, s); p.setXYZW(i, yaw, 1, tint, 1); };
+      im.userData.commit = (n) => {
+        im.count = n;
+        for (const a of [o, p]) { a.clearUpdateRanges(); if (n) { a.addUpdateRange(0, n * 4); a.needsUpdate = true; } }
+      };
+      grove.add(im);
+      return im;
+    },
+    /** Two crossed cards (the +z and +x views) + the whole atlas, for the glTF export. */
+    exportFallback() { return buildExportFallback(handle, bake, group.name, transmit, roughness); },
+    dispose() {
+      albedo.dispose(); nd.dispose(); material.dispose(); geometry.dispose();
+      for (const im of grove) { im.geometry.dispose(); im.dispose(); }
+      grove.clear();
+    },
+  };
+  IMPOSTORS.set(group, handle);
+  return group;
+}
+
+/**
+ * Bake + assemble on the given renderer in one call (no worker). Caller must
+ * pause its animation loop while this runs — it re-targets the renderer.
+ * @returns {Promise<Group>} the BB level, named for export as `<Species>_LOD3`
  */
 export async function bakeImpostor(renderer, sourceGroup, opts = {}) {
-  const size = opts.size ?? 1024;
-
   const clone = sourceGroup.clone(true);
   clone.visible = true; // the source level may be LOD-hidden right now
   clone.position.set(0, 0, 0);
-
-  const box = new Box3().setFromObject(clone);
-  const center = box.getCenter(new Vector3());
-  const sz = box.getSize(new Vector3());
-  const halfW = (Math.max(sz.x, sz.z) / 2) * 1.03;
-  const halfH = (sz.y / 2) * 1.03;
-  const depth = Math.max(sz.x, sz.z) + 5;
-
-  const views = [];
-  for (const [name, dir] of [['front', new Vector3(0, 0, 1)], ['side', new Vector3(1, 0, 0)]]) {
-    const cam = new OrthographicCamera(-halfW, halfW, halfH, -halfH, 0.1, depth * 2);
-    cam.position.copy(center).addScaledVector(dir, depth);
-    cam.lookAt(center);
-    views.push({ name, camera: cam });
-  }
-  const baked = await bakeGroupToTextures(renderer, clone, views, { size, onProgress: opts.onProgress, yield: opts.yield });
-  const viewTextures = { front: baked.front, side: baked.side };
-
-  // Two crossed cards spanning the baked framing exactly (same margins).
-  const group = new Group();
-  group.name = `${(opts.name ?? 'tree').replace(/\s+/g, '_')}_${opts.lodName ?? 'LOD3'}`;
-  group.userData.lodName = 'BB';
-  group.userData.isBillboard = true;
-  const cardGeo = bentNormalCardGeometry(halfW * 2, halfH * 2);
-  for (const [i, t] of [viewTextures.front, viewTextures.side].entries()) {
-    const card = new Mesh(cardGeo, makeCardMaterial(t, halfH * 2, opts.transmit));
-    card.name = i === 0 ? 'billboard_front' : 'billboard_side';
-    card.position.copy(center);
-    if (i === 1) card.rotation.y = -Math.PI / 2;
-    // Cast (the crossed cards throw a plausible canopy blob, and the hero's
-    // shadow vanishing at the last LOD switch is a visible pop); don't receive
-    // (self-shadow banding across flat cards is what actually looks bad).
-    card.castShadow = true;
-    card.receiveShadow = false;
-    card.userData.isBillboardCard = true;
-    group.add(card);
-  }
-  return group;
-}
-
-// MAIN-THREAD assembly of the billboard from the OFF-THREAD bake's mip levels
-// (see bake-worker.js). Mirrors bakeImpostor's card build, but the 8 RT renders,
-// readbacks and mip chains already happened on the worker — no viewer stall.
-export function assembleBillboardFromRawBake(res, opts = {}) {
-  const { baked, center, halfW, halfH } = res;
-  const c = new Vector3(center[0], center[1], center[2]);
-  const viewTex = {};
-  for (const v of ['front', 'side']) {
-    viewTex[v] = {};
-    for (const ch of ['albedo', 'normal', 'rough', 'trans']) {
-      const { levels, srgb } = baked[v][ch];
-      viewTex[v][ch] = mipChainTexture(levels, { srgb });
-    }
-  }
-  const group = new Group();
-  group.name = `${(opts.name ?? 'tree').replace(/\s+/g, '_')}_${opts.lodName ?? 'LOD3'}`;
-  group.userData.lodName = 'BB';
-  group.userData.isBillboard = true;
-  const cardGeo = bentNormalCardGeometry(halfW * 2, halfH * 2);
-  for (const [i, t] of [viewTex.front, viewTex.side].entries()) {
-    const card = new Mesh(cardGeo, makeCardMaterial(t, halfH * 2, opts.transmit));
-    card.name = i === 0 ? 'billboard_front' : 'billboard_side';
-    card.position.copy(c);
-    if (i === 1) card.rotation.y = -Math.PI / 2;
-    card.castShadow = true;
-    card.receiveShadow = false;
-    card.userData.isBillboardCard = true;
-    group.add(card);
-  }
-  return group;
-}
-
-export function disposeBillboard(group) {
-  group.traverse((o) => {
-    if (o.userData.isBillboardCard) {
-      o.material.map?.dispose();
-      o.material.normalMap?.dispose();
-      o.material.roughnessMap?.dispose();
-      o.material.userData.gltfDiffuseTransmission?.map?.dispose();
-      o.material.dispose();
-      o.geometry.dispose();
-    }
+  const bake = await bakeImpostorAtlas(renderer, clone, {
+    grid: opts.grid, frameSize: opts.frameSize, onProgress: opts.onProgress, yield: opts.yield,
   });
+  return createImpostor(bake, opts);
+}
+
+/** Dispose a BB level's impostor (textures, material, its grove buckets). */
+export function disposeBillboard(group) {
+  impostorOf(group)?.dispose();
+}
+
+/**
+ * Match the impostor's density to the rung it replaces, at the switch. The views
+ * hold LOD0 at about the switch's scale, but LOD2 does not always look like LOD0
+ * there (measured at the switch: the white oak's LOD2 covers 0.76 of LOD0's
+ * pixels, the Douglas fir's 1.29), and how much the three-view blend keeps
+ * depends on the foliage (thin needles disagree between views, broad leaves
+ * don't). So: from `directions` cameras at `distance` (the app's fov and pixel
+ * density), count the pixels the rung at least half covers (4x MSAA, its alpha cut
+ * drawn as coverage only: the faint pixels of thin twigs count as the viewer sees
+ * them) and read the impostor's weighted votes before its alpha test, then set
+ * uCoverGain so that as many impostor pixels pass. One gain per bake;
+ * the content stays LOD0's. The rung renders as a clone with coverage-only
+ * materials (the live tree never flashes) and the impostor at the tree's
+ * transform, so the caller's loop may keep running between the readbacks.
+ * @param {object} o  { rung: the last mesh LOD's Object3D, tree: the LOD, distance, fov=50, canvasHeight }
+ * @returns {Promise<{gain:number, rungPx:number, impostorPx:number, size:number, distance:number}|null>}
+ */
+export async function calibrateImpostorCoverage(renderer, group, o) {
+  const h = impostorOf(group);
+  if (!h || !o?.rung || !o?.tree || !(o.distance > 0)) return null;
+  const { rung, tree, distance } = o;
+  const fov = o.fov ?? 50;
+  const canvasH = o.canvasHeight ?? renderer.getDrawingBufferSize(new Vector2()).y;
+  tree.updateMatrixWorld(true);
+  const pos = new Vector3(), quat = new Quaternion(), scl = new Vector3();
+  tree.matrixWorld.decompose(pos, quat, scl);
+  const prevT = { p: group.position.clone(), q: group.quaternion.clone(), s: group.scale.clone() };
+  group.position.copy(pos); group.quaternion.copy(quat); group.scale.copy(scl);
+  group.updateMatrixWorld(true);
+  const C = new Vector3(...h.center).applyMatrix4(tree.matrixWorld);
+  const R = h.radius * scl.x;
+  // a square view just holding the sphere, at the app's pixel density at this distance
+  const half = Math.atan((1.05 * R) / distance);
+  const size = Math.max(32, Math.min(512, Math.round((canvasH * Math.tan(half)) / Math.tan((fov * Math.PI) / 360))));
+  const cam = new PerspectiveCamera((2 * half * 180) / Math.PI, 1, Math.max(0.05, distance - 2 * R), distance + 2 * R);
+  const rt = new RenderTarget(size, size, { samples: 4 });
+  const mesh = group.children.find((c) => c.isMesh);
+  // the rung where it stands, every mesh drawing its own alpha cut as opaque white: new
+  // meshes on its geometry (a clone() would JSON-copy userData, where the dichotomous
+  // builder keeps mesh references), each with its own copy of the instance matrices
+  rung.updateMatrixWorld(true);
+  const probeRung = new Group();
+  const cuts = new Map();
+  rung.traverse((m) => {
+    if (!m.isMesh) return;
+    if (!cuts.has(m.material)) cuts.set(m.material, cutoutMaterial(m.material, vec4(1, 1, 1, 1)));
+    const pm = m.isInstancedMesh ? new InstancedMesh(m.geometry, cuts.get(m.material), m.count) : new Mesh(m.geometry, cuts.get(m.material));
+    if (m.isInstancedMesh) pm.instanceMatrix.array.set(m.instanceMatrix.array.subarray(0, m.count * 16));
+    m.matrixWorld.decompose(pm.position, pm.quaternion, pm.scale);
+    pm.frustumCulled = false;
+    probeRung.add(pm);
+  });
+  probeRung.updateMatrixWorld(true);
+  const probe = new MeshBasicNodeMaterial({ side: DoubleSide });
+  probe.positionNode = h.material.positionNode;
+  probe.colorNode = vec4(h.nodes.coverRaw.clamp(0, 1), 0, 0, 1);
+  const lit = mesh.material;
+  // (the wind keeps running: the host's frames go on between these renders)
+  const prev = { rt: renderer.getRenderTarget(), color: renderer.getClearColor(new Color()), alpha: renderer.getClearAlpha() };
+  const covered = [];
+  let rungPx = 0;
+  try {
+    renderer.setClearColor(0x000000, 0);
+    // four cameras round the horizon, two raised ones
+    for (const [az, elDeg] of o.directions ?? [[20, 10], [110, 10], [200, 10], [290, 10], [65, 40], [245, 70]]) {
+      const a = (az * Math.PI) / 180, el = (elDeg * Math.PI) / 180;
+      cam.position.set(C.x + Math.cos(a) * Math.cos(el) * distance, C.y + Math.sin(el) * distance, C.z + Math.sin(a) * Math.cos(el) * distance);
+      cam.lookAt(C);
+      cam.updateMatrixWorld();
+      renderer.setRenderTarget(rt);
+      await renderer.renderAsync(probeRung, cam);
+      const a1 = await renderer.readRenderTargetPixelsAsync(rt, 0, 0, size, size);
+      for (let i = 3; i < size * size * 4; i += 4) if (a1[i] >= 112) rungPx++; // >= 2 of 4 samples
+      mesh.material = probe;
+      renderer.setRenderTarget(rt);
+      await renderer.renderAsync(group, cam);
+      mesh.material = lit;
+      const a2 = await renderer.readRenderTargetPixelsAsync(rt, 0, 0, size, size);
+      for (let i = 0; i < size * size * 4; i += 4) if (a2[i + 3] > 127 && a2[i] > 0) covered.push(a2[i] / 255);
+    }
+  } finally {
+    mesh.material = lit;
+    probe.dispose();
+    for (const m of cuts.values()) m.dispose();
+    for (const m of probeRung.children) if (m.isInstancedMesh) m.dispose(); // its own instance matrices only
+    rt.dispose();
+    renderer.setRenderTarget(prev.rt);
+    renderer.setClearColor(prev.color, prev.alpha);
+    group.position.copy(prevT.p); group.quaternion.copy(prevT.q); group.scale.copy(prevT.s);
+    group.updateMatrixWorld(true);
+  }
+  if (!rungPx || !covered.length) return null;
+  // the impostor passes where votes x gain >= the alpha test: the gain that lets exactly
+  // rungPx pixels through is the cutoff over the rungPx-th largest vote. It thins toward
+  // a sparser rung only down to what most of the views agree on (votes >= 0.6): past
+  // that only what all three share is left, and the crown shrinks (the Douglas fir to a
+  // narrow column, the white oak to a smaller blob) instead of thinning out
+  covered.sort((x, y) => y - x);
+  const t = covered[Math.min(covered.length - 1, rungPx - 1)];
+  const gain = Math.min(2.5, Math.max(BAKE_ALPHA_TEST / 0.6, BAKE_ALPHA_TEST / Math.max(1e-3, t)));
+  h.uniforms.uCoverGain.value = gain;
+  h.calibration = { gain, rungPx, impostorPx: covered.filter((v) => v * gain >= BAKE_ALPHA_TEST).length, size, distance };
+  return h.calibration;
+}
+
+/**
+ * The species' foliage roughness for the impostor: the foliage roughness map's
+ * mean over the leaf's own coverage (green channel, as the leaf material reads
+ * it), else the material's scalar. Measured once per bake.
+ */
+export function meanFoliageRoughness(assets) {
+  const mat = assets?.leafMat ?? assets?.rosetteMat ?? assets?.spineMat ?? null;
+  const fallback = mat?.roughnessMap ? 0.85 : (mat?.roughness ?? 0.85);
+  const r = assets?.leafRoughness ? readTexturePixels(assets.leafRoughness) : null;
+  const a = assets?.leafTexture ? readTexturePixels(assets.leafTexture) : null;
+  if (!r) return fallback;
+  let sum = 0, w = 0;
+  const sameSize = a && a.width === r.width && a.height === r.height;
+  for (let i = 0; i < r.width * r.height; i++) {
+    const wt = sameSize ? a.data[i * 4 + 3] / 255 : 1;
+    sum += (r.data[i * 4 + 1] / 255) * wt; w += wt;
+  }
+  return w > 0 ? Math.min(1, Math.max(0.3, sum / w)) : fallback;
+}
+
+// ---- glTF export: two crossed cards from the impostor's own views ----------
+
+const hidden = (obj, key, value) => Object.defineProperty(obj, key, { value, enumerable: false, configurable: true });
+
+function buildExportFallback(handle, bake, name, transmit, roughness) {
+  const { grid, frameSize: fs, side, center, radius } = handle;
+  const A0 = bake.albedo[0].data, N0 = bake.nd[0].data;
+  const lum = Math.max(1e-3, 0.2126 * transmit[0] + 0.7152 * transmit[1] + 0.0722 * transmit[2]);
+  const disposables = [];
+  const tex = (bytes, srgb) => { const t = dataTexture(bytes, fs, srgb); disposables.push(t); return t; };
+  const card = ([i, j], label) => {
+    const albedo = cropFrame(A0, side, fs, i, j);
+    const nd = cropFrame(N0, side, fs, i, j);
+    const normal = new Uint8Array(fs * fs * 4), trans = new Uint8Array(fs * fs * 4);
+    for (let p = 0; p < fs * fs * 4; p += 4) {
+      // the view's own space IS the card's tangent space (x right, y up, z out of the card)
+      const n = hemiOctDecodeZ((nd[p] / 255) * 2 - 1, (nd[p + 1] / 255) * 2 - 1);
+      normal[p] = Math.round((n[0] * 0.5 + 0.5) * 255);
+      normal[p + 1] = Math.round((n[1] * 0.5 + 0.5) * 255);
+      normal[p + 2] = Math.round((n[2] * 0.5 + 0.5) * 255);
+      normal[p + 3] = 255;
+      const t = Math.min(255, Math.round(nd[p + 3] / lum));
+      trans[p] = trans[p + 1] = trans[p + 2] = t; trans[p + 3] = 255;
+    }
+    const mat = new MeshStandardMaterial({
+      map: tex(albedo, true), normalMap: tex(normal, false), roughness, metalness: 0,
+      alphaTest: BAKE_ALPHA_TEST, side: DoubleSide,
+    });
+    mat.name = `${name}_${label}`;
+    // export-glb.js plugins read these; non-enumerable, so GLTFExporter's userData
+    // -> extras copy (JSON.stringify) never serializes the textures inline
+    hidden(mat.userData, 'gltfDiffuseTransmission', { factor: 1, color: transmit, map: tex(trans, false) });
+    disposables.push(mat);
+    // the card lies in the view's picture plane through the sphere centre: U along
+    // the view's right, V along its up, spanning its [-R, R] framing exactly
+    const { right, up, fwd } = frameBasis(frameDirection(i, j, grid));
+    const c = new Vector3(...center), r = new Vector3(...right).multiplyScalar(radius), u = new Vector3(...up).multiplyScalar(radius);
+    const corners = [c.clone().sub(r).sub(u), c.clone().add(r).sub(u), c.clone().add(r).add(u), c.clone().sub(r).add(u)];
+    const geo = new BufferGeometry();
+    geo.setAttribute('position', new BufferAttribute(new Float32Array(corners.flatMap((v) => v.toArray())), 3));
+    geo.setAttribute('normal', new BufferAttribute(new Float32Array([0, 1, 2, 3].flatMap(() => fwd)), 3));
+    geo.setAttribute('uv', new BufferAttribute(new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), 2));
+    geo.setIndex([0, 1, 2, 0, 2, 3]);
+    disposables.push(geo);
+    const mesh = new Mesh(geo, mat);
+    mesh.name = `billboard_${label}`;
+    return mesh;
+  };
+  const group = new Group();
+  group.name = name;
+  const front = card(FRONT_FRAME(grid), 'front');
+  const sideCard = card(SIDE_FRAME(grid), 'side');
+  // the whole atlas rides the front card's material (SEEDTHREE_impostor, export-glb.js)
+  const albedoAtlas = dataTexture(A0, side, true), ndAtlas = dataTexture(N0, side, false);
+  disposables.push(albedoAtlas, ndAtlas);
+  hidden(front.material.userData, 'seedthreeImpostor', {
+    layout: 'hemi-octahedral', grid, frameSize: fs, radius, center, albedo: albedoAtlas, normalDepth: ndAtlas,
+  });
+  group.add(front, sideCard);
+  return { group, dispose: () => disposables.forEach((d) => d.dispose()) };
 }

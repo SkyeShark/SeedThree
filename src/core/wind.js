@@ -32,15 +32,16 @@ export const windSpeed = uniform(1.0);    // gust tempo multiplier (GUI)
 // Fixed heading, exported so instance builders can pre-transform it into each
 // instance's local frame (see aWindVec above).
 export const WIND_DIR = new Vector3(0.85, 0, 0.53).normalize();
-const windDir = uniform(WIND_DIR.clone());
+export const windDir = uniform(WIND_DIR.clone());
 
 // Shared sun direction (main.js updateSun writes it) — lets far materials that
 // sit OUTSIDE the shadow frustum fake their own sun occlusion analytically.
 export const sunDirectionUniform = uniform(new Vector3(0.5, 0.7, 0.5));
 
 // Two-octave sway at an explicit phase-driving world position, so the canopy
-// ripples instead of rocking as one rigid body.
-function swayAt(phaseWorld, phaseScale = 1) {
+// ripples instead of rocking as one rigid body. (The far impostor samples it at
+// each pixel's reconstructed surface point, so it sways in step with LOD0.)
+export function swayAt(phaseWorld, phaseScale = 1) {
   const t = time.mul(windSpeed);
   const phase = phaseWorld.x.mul(0.35).add(phaseWorld.z.mul(0.27)).mul(phaseScale);
   return sin(t.mul(1.15).add(phase)).mul(0.72)

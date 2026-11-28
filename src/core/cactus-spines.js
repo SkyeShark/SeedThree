@@ -54,6 +54,7 @@ export function makeSpineMaterial(assets, sunLight = null) {
   // shadow() needs BOTH the light AND its shadow object (shadow(light, light.shadow)) —
   // passing only the light returns "lit" everywhere (why the back spines still glowed).
   mat.thicknessColorNode = (sunLight && sunLight.shadow) ? transBase.mul(shadow(sunLight, sunLight.shadow)) : transBase;
+  mat.userData.bakeThicknessNode = transBase; // the impostor bake's shadow-free twin (impostor.js)
   mat.thicknessDistortionNode = uniform(0.35);
   mat.thicknessAmbientNode = uniform(0.03); // low floor → shadow-side spines stay dark
   mat.thicknessAttenuationNode = uniform(1.0);

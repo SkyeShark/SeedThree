@@ -58,7 +58,8 @@ test('N8AO runtime imports are local and card receivers remain explicitly masked
 
   const main = await readFile(new URL('../src/main.js', import.meta.url), 'utf8');
   const branchCards = await readFile(new URL('../src/core/branch-cards.js', import.meta.url), 'utf8');
-  const impostor = await readFile(new URL('../src/core/impostor.js', import.meta.url), 'utf8');
+  // the far LOD's runtime material (the multi-view impostor)
+  const impostor = await readFile(new URL('../src/core/impostor-material.js', import.meta.url), 'utf8');
 
   assert.match(main, /import\s+\{\s*N8AONode\s*\}\s+from\s+'\.\/vendor\/n8ao\/N8AONode\.js'/);
   assert.doesNotMatch(main, /GTAONode/);

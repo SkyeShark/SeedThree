@@ -348,7 +348,7 @@ export function buildGUI(opts) {
       'LOD0 — full detail': 0,
       'LOD1 — reduced geometry': 1,
       'LOD2 — baked cards': 2,
-      'LOD3 — billboard': 3,
+      'LOD3 — impostor': 3,
     }).name('Preview level').onChange(() => onOpt('preview'));
     // Mobile target keeps the full mesh ladder built but hidden and promotes a
     // cheaper near rung. Temperate trees use branch cards; rosettes use their
@@ -373,7 +373,10 @@ export function buildGUI(opts) {
     // Bake quality: card res/variants invalidate the card cache → rebake+rebuild.
     cCardRes = opt.add(optState, 'cardRes', { '256²': 256, '512²': 512, '1024²': 1024 }).name('Card bake res').onChange(() => onOpt('rebuild'));
     cCardVariants = opt.add(optState, 'cardVariants', { 2: 2, 3: 3, 4: 4 }).name('Card variants').onChange(() => onOpt('rebuild'));
-    opt.add(optState, 'billboardRes', { '512²': 512, '1024²': 1024, '2048²': 2048 }).name('Billboard res').onChange(() => onOpt('rebake'));
+    // The far impostor: views per side of its hemi-octahedral grid (grid² views
+    // over the sky above the plant) and texels per view. Re-bakes the hero's.
+    opt.add(optState, 'impostorGrid', { '8 × 8': 8, '12 × 12': 12, '16 × 16': 16 }).name('Impostor views').onChange(() => onOpt('rebake'));
+    opt.add(optState, 'impostorFrame', { '64²': 64, '128²': 128, '256²': 256 }).name('Impostor view res').onChange(() => onOpt('rebake'));
     applyMobileUI(); // reflect the initial species + mode after every dynamic controller exists
   }
 

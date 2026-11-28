@@ -39,6 +39,8 @@ import { makeSpineMaterial } from '../core/cactus-spines.js';
 import { generateSkeleton } from '../core/weber-penn.js';
 import { generateDichotomous } from '../core/dichotomous.js';
 import { applyFoliageAssetMips } from '../core/coverage-mips.js';
+import { bakeImpostor, impostorOf, meanFoliageRoughness, calibrateImpostorCoverage } from '../core/impostor.js';
+import { IMPOSTOR_DEFAULTS, IMPOSTOR_GRIDS, IMPOSTOR_FRAME_SIZES, atlasBytes } from '../core/impostor-layout.js';
 import { Rng } from '../core/rng.js';
 import { windStrength, windSpeed } from '../core/wind.js';
 import {
@@ -139,6 +141,17 @@ export const TEXTURE_OPTIONS = [
   { key: 'coverageMips', name: 'Coverage-preserving foliage mips', type: 'bool', default: true },
 ];
 
+// The far LOD: a multi-view impostor baked from LOD0 (core/impostor.js). Needs a
+// renderer (render-to-texture): bakeImpostorLevel({ renderer, group, ... }).
+export const IMPOSTOR_OPTIONS = [
+  // grid x grid views over the hemisphere above the plant (horizon around the
+  // edge, straight down in the middle); each frame blends the three nearest
+  { key: 'grid', name: 'Impostor views per side', options: Object.fromEntries(IMPOSTOR_GRIDS.map((g) => [`${g} x ${g}`, g])), default: IMPOSTOR_DEFAULTS.grid },
+  // texels per view; atlas = grid * frameSize square, two RGBA8 atlases + mips
+  { key: 'frameSize', name: 'Impostor texels per view', options: Object.fromEntries(IMPOSTOR_FRAME_SIZES.map((s) => [`${s}`, s])), default: IMPOSTOR_DEFAULTS.frameSize },
+  { key: 'distance', name: 'Impostor at (m)', min: 30, max: 300, step: 1, default: 120 },
+];
+
 /**
  * The full knob vocabulary for a species: exactly what the UI exposes, as data.
  *   shape    — the species' own headline dials (branch density, fork generations…)
@@ -148,6 +161,7 @@ export const TEXTURE_OPTIONS = [
  *   material — live tint/alpha/flat dials (leaf, bark, frond, spine)
  *   lod      — the LOD/optimization options for generate()'s `lod` arg
  *   textures — map preparation for the textured tier (buildAssets / createTree)
+ *   impostor — the far LOD's bake (bakeImpostorLevel; needs a renderer)
  */
 export function getSchema(speciesKey) {
   const sp = speciesOrThrow(speciesKey);
@@ -186,6 +200,7 @@ export function getSchema(speciesKey) {
     shape, advanced, global: globalKnobs(sp),
     lod: LOD_OPTIONS.filter((o) => !o.temperateOnly || !rosette),
     textures: TEXTURE_OPTIONS,
+    impostor: IMPOSTOR_OPTIONS,
   };
 }
 
@@ -212,7 +227,7 @@ const fmtKnob = (k) => {
 /**
  * Text menu for agents. Call with no args for the species list; with a species
  * key for its quick-start + folder index; with (species, folder) to open one
- * folder ('shape' | 'advanced' | 'global' | 'material' | 'lod' | 'textures').
+ * folder ('shape' | 'advanced' | 'global' | 'material' | 'lod' | 'textures' | 'impostor').
  */
 export function describe(speciesKey = null, folder = null) {
   if (!speciesKey) {
@@ -232,7 +247,7 @@ export function describe(speciesKey = null, folder = null) {
   const folders = {
     shape: schema.shape, advanced: schema.advanced, global: schema.global.filter((k) => k.group === 'global'),
     material: schema.global.filter((k) => k.group === 'material'), lod: schema.lod,
-    textures: schema.textures,
+    textures: schema.textures, impostor: schema.impostor,
   };
   if (folder) {
     const knobs = folders[folder];
@@ -243,7 +258,9 @@ export function describe(speciesKey = null, folder = null) {
         ? "\nPass these as generate()'s `lod` argument, not inside `controls`."
         : folder === 'textures'
           ? '\nPass these to createTree() / buildAssets() (the textured tier), e.g.\n  createTree({ species, seed, loadTexture, coverageMips: false })'
-          : '';
+          : folder === 'impostor'
+            ? '\nThe far LOD needs a renderer (render-to-texture); after createTree():\n  await bakeImpostorLevel({ renderer, group: res.group, assets: res.assets, grid: 12, frameSize: 128, distance: 120 })'
+            : '';
     return [`${schema.name} — ${folder} (${knobs.length} dials):`, ...knobs.map(fmtKnob)].join('\n') + hint;
   }
   const counts = Object.entries(folders).map(([n, arr]) => `${n} (${arr.length})`).join(' · ');
@@ -533,6 +550,49 @@ export async function createTree({ species, seed = 1, controls = {}, lod = {}, l
   return res;
 }
 
+/**
+ * Bake the far LOD and add it to a tree as its last level: the multi-view
+ * impostor the app draws past its billboard distance, baked from this tree's
+ * own LOD0 (core/impostor.js; options in describe(species, 'impostor')). Needs a
+ * live three.js renderer (render-to-texture); pause your render loop while it
+ * runs. A second call replaces the first impostor.
+ * @param {object} o
+ * @param {object} o.renderer  a WebGPURenderer (WebGPU or its WebGL2 backend), initialised
+ * @param {THREE.LOD} o.group  from generate() / createTree()
+ * @param {object} [o.assets]  the material bag (createTree's res.assets) — its foliage roughness map
+ * @param {number} [o.grid=12] views per side; [o.frameSize=128] texels per view; [o.distance=120] switch (m)
+ * @returns {Promise<{ level: THREE.Group, stats: object }>}
+ */
+export async function bakeImpostorLevel({ renderer, group, assets = null, grid, frameSize, distance = 120, onProgress } = {}) {
+  if (!renderer) throw new Error('[seedthree] bakeImpostorLevel needs a renderer (render-to-texture)');
+  if (!group?.isLOD) throw new Error('[seedthree] bakeImpostorLevel needs the THREE.LOD from generate()/createTree()');
+  const old = group.levels.findIndex((l) => l.object.userData?.isImpostor);
+  if (old >= 0) {
+    const o = group.levels[old].object;
+    group.levels.splice(old, 1);
+    group.remove(o);
+    impostorOf(o)?.dispose();
+  }
+  const geomLevels = group.levels.filter((l) => !l.object.userData?.isBillboard);
+  const source = (geomLevels.find((l) => l.object.userData?.lodName === 'LOD0') ?? geomLevels[0]).object;
+  const sp = Object.values(SPECIES).find((s) => s.name === group.userData.species);
+  const level = await bakeImpostor(renderer, source, {
+    name: group.userData.species ?? 'tree', lodName: `LOD${geomLevels.length}`,
+    grid: grid ?? IMPOSTOR_DEFAULTS.grid, frameSize: frameSize ?? IMPOSTOR_DEFAULTS.frameSize,
+    transmit: sp?.foliage?.transmit, roughness: meanFoliageRoughness(assets),
+    windWeight: group.userData.foliageWind, onProgress,
+  });
+  // the impostor's density matched to the rung it replaces (the last one before its
+  // distance), at the switch (fov 50)
+  const shown = geomLevels.filter((l) => !l.object.userData?.hiddenInApp).sort((a, b) => a.distance - b.distance);
+  const before = shown.filter((l) => l.distance < distance);
+  const rung = (before.length ? before : shown)[(before.length ? before : shown).length - 1].object;
+  const calibration = await calibrateImpostorCoverage(renderer, level, { rung, tree: group, distance });
+  group.addLevel(level, distance, 0.05);
+  const h = impostorOf(level);
+  return { level, stats: { ...(h.bakeStats ?? {}), gpuBytes: h.gpuBytes, atlas: atlasBytes(h.grid, h.frameSize), calibration } };
+}
+
 // ---- presets (app-compatible seedthree-preset/1) --------------------------
 
 /** Serialize a design to the exact JSON the app's Save preset writes. */
@@ -595,8 +655,22 @@ export async function exportGLB(object, { binary = true, exporter = null } = {})
   const scene = new Scene();
   const proxyColor = new MeshStandardMaterial({ color: 0x6a7f4f, roughness: 1 });
   const barkColor = new MeshStandardMaterial({ color: 0x6b4f3a, roughness: 1 });
+  const fallbacks = [];
   object.traverse((o) => {
-    if (!o.isMesh) return;
+    // a baked far LOD is a shader impostor: its glTF stand-in is the two crossed cards
+    if (o.userData?.isImpostor) {
+      const fb = impostorOf(o).exportFallback();
+      fallbacks.push(fb);
+      o.updateWorldMatrix(true, false);
+      for (const card of fb.group.children) {
+        const m = new Mesh(card.geometry, proxyColor);
+        m.name = card.name;
+        m.applyMatrix4(o.matrixWorld);
+        scene.add(m);
+      }
+      return;
+    }
+    if (!o.isMesh || impostorOf(o)) return;
     const clone = o.isInstancedMesh
       ? Object.assign(o.clone(), { material: /leaf|card|frond|rosette|spine|cluster/i.test(o.name) ? proxyColor : barkColor })
       : new Mesh(o.geometry, /bark|branch|trunk/i.test(o.name) ? barkColor : proxyColor);
@@ -606,5 +680,9 @@ export async function exportGLB(object, { binary = true, exporter = null } = {})
     scene.add(clone);
   });
   const exp = new GLTFExporter();
-  return await new Promise((res, rej) => exp.parse(scene, res, rej, { binary }));
+  try {
+    return await new Promise((res, rej) => exp.parse(scene, res, rej, { binary }));
+  } finally {
+    for (const fb of fallbacks) fb.dispose();
+  }
 }

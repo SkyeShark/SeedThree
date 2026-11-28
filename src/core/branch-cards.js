@@ -28,6 +28,7 @@ import { buildBranchGeometry } from './branch-mesh.js';
 import { buildFoliage, addThicknessAttribute } from './leaf-cards.js';
 import { buildFruits } from './fruit.js';
 import { bakeGroupToTextures } from './impostor.js';
+import { groveTint } from './impostor-material.js';
 import { foliageWindPosition, sunDirectionUniform, WIND_DIR } from './wind.js';
 
 const MAX_CARD_INSTANCES = 4096; // aThickness allocation on the shared geometry
@@ -816,7 +817,10 @@ export function forestCardMaterial(srcMat) {
   const sunFacing = base.normalize().dot(sunDirectionUniform).mul(0.5).add(0.5);
   const analytic = sunFacing.pow(1.4).mul(0.78).add(0.22);
   const occl = mix(float(1), analytic, treeOrigin.xz.length().smoothstep(float(60), float(90)));
-  mat.colorNode = texture(srcMat.map).mul(vec4(occl, occl, occl, 1));
+  // per-tree foliage tint keyed on the slot's base (aAnchorPos): the grove's far
+  // impostor applies the same one, so a tree keeps its colour across the switch
+  const tint = groveTint(attribute('aAnchorPos', 'vec3').xz);
+  mat.colorNode = texture(srcMat.map).mul(vec4(tint.mul(occl), 1));
   const transmit = uniform(new Color().setRGB(...TRANSMIT));
   const dtMap = srcMat.userData.gltfDiffuseTransmission?.map;
   mat.thicknessColorNode = (dtMap ? texture(dtMap).r : uniform(1)).mul(attribute('aThickness', 'float')).mul(transmit);

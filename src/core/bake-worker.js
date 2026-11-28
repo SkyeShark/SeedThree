@@ -1,19 +1,39 @@
 // Off-main-thread impostor baker. Runs on its OWN thread with its OWN WebGPU
-// device/queue (via an OffscreenCanvas), so baking the far-LOD billboard never
+// device/queue (via an OffscreenCanvas), so baking the far-LOD impostor never
 // stalls the queue that draws the viewer — the UX stays smooth while a fresh,
 // full-resolution (WYSIWYG) impostor is baked for the current plant.
 //
 // Protocol (main ↔ worker):
 //   main → { type:'init', canvas: OffscreenCanvas }
 //   worker → { type:'ready', backend }
-//   main → { type:'bake', id, size, meshes, bitmaps, center, foliageCfg }  (serializeSource)
-//   worker → { type:'baked', id, baked:{front,side}, center, halfW, halfH }  (per channel: { levels, srgb },
-//            the coverage-preserving mip chain built here, off the viewer's thread)
+//   main → { type:'bake', id, impostor:{grid, frameSize}, meshes, bitmaps, center, foliageCfg }  (serializeSource)
+//   worker → { type:'baked', id, impostor }  (bakeImpostorAtlas's result: both atlases' coverage-preserving
+//            mip chains, built here off the viewer's thread, every level's buffer transferred)
 //   worker → { type:'error', id, where, message }
 
-import { WebGPURenderer, Vector3, Box3, OrthographicCamera } from 'three/webgpu';
+import { WebGPURenderer, Vector3, LinearMipmapLinearFilter } from 'three/webgpu';
 import { reconstructSource, bitmapsToTextures } from './bake-transfer.js';
-import { bakeGroupToTextures } from './impostor.js';
+import { bakeImpostorAtlas } from './impostor.js';
+import { applyCoverageMipSet, applyCoverageMips } from './coverage-mips.js';
+
+// The impostor renders LOD0 at about the size the viewer sees it at the switch
+// (a 128-texel view of a 20 m sphere), so its leaf maps are minified ~8x and
+// need the same mip chains the viewer's copies have: the foliage set gets step
+// 1's coverage-preserving chain at the leaf material's own cutoff (else the alpha
+// test aliases into a sparse, dotted crown with the bark showing through), every
+// other map the GPU's box chain.
+function prepareBakeTextures(assets, cfg) {
+  const cutoff = cfg?.alphaTest ?? 0.4;
+  if (assets.leafTexture) {
+    applyCoverageMipSet(assets.leafTexture, [assets.leafNormal, assets.leafRoughness, assets.leafTranslucency], { cutoff });
+  }
+  for (const k of ['leafDryTexture', 'leafDryestTexture']) if (assets[k]) applyCoverageMips(assets[k], { cutoff });
+  for (const t of Object.values(assets)) {
+    if (!t?.isTexture || t.mipmaps?.length) continue;
+    t.generateMipmaps = true;
+    t.minFilter = LinearMipmapLinearFilter;
+  }
+}
 import { makeBarkMaterial } from './tree.js';
 import { makeFoliageMaterial } from './leaf-cards.js';
 import { makeYuccaMaterial } from './yucca-leaves.js';
@@ -37,6 +57,7 @@ self.onmessage = async (e) => {
       const assets = bitmapsToTextures(msg.bitmaps);
       const center = new Vector3(msg.center[0], msg.center[1], msg.center[2]);
       const cfg = msg.foliageCfg || {};
+      prepareBakeTextures(assets, cfg);
 
       // Rebuild the ACTUAL materials from the transferred textures so the impostor
       // is WYSIWYG with what the viewer draws.
@@ -58,33 +79,15 @@ self.onmessage = async (e) => {
       };
       const group = reconstructSource(msg, buildMat);
 
-      // Fit an ortho front + side view CENTERED ON THE TRUNK AXIS (x=0,z=0 — plants grow
-      // from their origin), NOT the bounding-box center. An asymmetric crown (Joshua
-      // arms) shifts the box center off the trunk, which drew the trunk off-center in
-      // each card so the two crossed cards' trunks didn't meet at the intersection. With
-      // the axis centered, the trunk is dead-center in both views → they align.
-      const box = new Box3().setFromObject(group);
-      const bc = box.getCenter(new Vector3());
-      const c = new Vector3(0, bc.y, 0);
-      const halfW = Math.max(Math.abs(box.min.x), Math.abs(box.max.x), Math.abs(box.min.z), Math.abs(box.max.z)) * 1.03;
-      const halfH = ((box.max.y - box.min.y) / 2) * 1.03;
-      const depth = halfW * 2 + 5;
-      const views = [];
-      for (const [name, dir] of [['front', new Vector3(0, 0, 1)], ['side', new Vector3(1, 0, 0)]]) {
-        const cam = new OrthographicCamera(-halfW, halfW, halfH, -halfH, 0.1, depth * 2);
-        cam.position.copy(c).addScaledVector(dir, depth);
-        cam.lookAt(c);
-        views.push({ name, camera: cam });
-      }
-
-      const baked = await bakeGroupToTextures(renderer, group, views, { size: msg.size ?? 1024, rawPixels: true });
+      // Every view frames the plant's bounding sphere, centred ON THE TRUNK AXIS
+      // (x = z = 0: plants grow from their origin), so an asymmetric crown (Joshua
+      // arms) keeps its trunk on the same line in every view.
+      const impostor = await bakeImpostorAtlas(renderer, group, { grid: msg.impostor?.grid, frameSize: msg.impostor?.frameSize });
 
       // Transfer every mip level's buffer back (zero-copy).
       const transfers = [];
-      for (const v of ['front', 'side']) for (const ch of ['albedo', 'normal', 'rough', 'trans']) {
-        for (const level of baked[v][ch].levels) transfers.push(level.data.buffer);
-      }
-      self.postMessage({ type: 'baked', id: msg.id, baked, center: [c.x, c.y, c.z], halfW, halfH }, transfers);
+      for (const ch of ['albedo', 'nd']) for (const level of impostor[ch]) transfers.push(level.data.buffer);
+      self.postMessage({ type: 'baked', id: msg.id, impostor }, transfers);
 
       // tidy: bakeGroupToTextures already removed its scene root; drop the group + textures
       group.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose?.(); } });

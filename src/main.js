@@ -9,7 +9,8 @@ import { makeSpineMaterial } from './core/cactus-spines.js';
 import { buildEnvironment } from './core/environment.js';
 import { buildTerrainArrays, buildTerrainMaterial } from './core/terrain-material.js';
 import { buildVolumetricClouds } from './core/clouds.js';
-import { bakeImpostor, disposeBillboard, assembleBillboardFromRawBake } from './core/impostor.js';
+import { bakeImpostor, createImpostor, disposeBillboard, impostorOf, meanFoliageRoughness, calibrateImpostorCoverage } from './core/impostor.js';
+import { IMPOSTOR_DEFAULTS } from './core/impostor-layout.js';
 import { applyFoliageAssetMips, applyCoverageMips } from './core/coverage-mips.js';
 import { serializeSource } from './core/bake-transfer.js';
 import { bakeBranchCards, bakeRosetteCards, disposeBranchCards, forestCardMaterial } from './core/branch-cards.js';
@@ -219,20 +220,15 @@ function countTriangles(group) {
   return Math.round(tris);
 }
 
-function disposeTree(group) {
+function disposeTree(group, keep = null) {
   // Geometry only — tree materials are cached per species and reused across
-  // rebuilds. Billboard cards are the exception: their baked textures/materials
-  // are per-tree, so they go too.
+  // rebuilds. The far impostor is the exception: its baked atlases and material
+  // are per-tree, so they go too — unless the grove still draws them (`keep`).
   group.traverse((o) => {
+    if (o.userData.isImpostor) { if (o !== keep) disposeBillboard(o); return; }
+    if (impostorOf(o)) return; // inside an impostor level: its handle owns it
     // Shared geometry (baked branch-card quads) is cached across rebuilds.
     if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose();
-    if (o.userData.isBillboardCard) {
-      o.material.map?.dispose();
-      o.material.normalMap?.dispose();
-      o.material.roughnessMap?.dispose();
-      o.material.userData.gltfDiffuseTransmission?.map?.dispose();
-      o.material.dispose();
-    }
   });
 }
 
@@ -603,7 +599,8 @@ async function main() {
     lod1Density: 1, lod1Prune: 0,     // look dials (budget compensates)
     lod2Density: 1, lod2Prune: 0.35,
     cardRes: 512, cardVariants: 3,
-    billboardRes: 1024,
+    // far impostor: views per side of the hemi-octahedral grid, texels per view
+    impostorGrid: IMPOSTOR_DEFAULTS.grid, impostorFrame: IMPOSTOR_DEFAULTS.frameSize,
     mobileTarget: false, // card-first LOD ladder (LOD2 baked cards → LOD0 + 2 cheaper LODs)
   };
   let currentTree = null;
@@ -825,7 +822,7 @@ async function main() {
       }, reuse);
       const speciesChanged = forestSpecies !== state.speciesKey;
       if (speciesChanged) clearForest(); // release old grove (shares old billboard mats) before disposing the tree
-      if (currentTree && currentTree !== group) { scene.remove(currentTree); disposeTree(currentTree); }
+      if (currentTree && currentTree !== group) { scene.remove(currentTree); disposeTree(currentTree, groveBillboard); }
       currentTree = group;
       if (!group.parent) scene.add(group);
       applyLodMobile(group); // mobile: park hidden mesh LODs, retarget card-LOD distances
@@ -894,7 +891,7 @@ async function main() {
   // so the engine stays responsive; a small readout shows progress under the panel.
   const bakeHud = document.createElement('div');
   bakeHud.id = 'bake-progress'; // styled in theme.css to match the HUD/panel (retints per biome)
-  bakeHud.innerHTML = '<span class="bake-label">Baking billboard…</span><span class="bake-track"><i class="bake-fill" id="bake-fill"></i></span>';
+  bakeHud.innerHTML = '<span class="bake-label">Baking impostor…</span><span class="bake-track"><i class="bake-fill" id="bake-fill"></i></span>';
   document.body.appendChild(bakeHud);
   const setBakeProgress = (frac) => {
     bakeHud.style.opacity = frac == null ? '0' : '1';
@@ -929,26 +926,47 @@ async function main() {
       // is the near CARD rung — baking cards-of-cards gave the billboard giant
       // flat leaves. The desktop-max mesh always exists (hiddenInApp, still built).
       const source = (geomLevels.find((l) => l.object.userData.lodName === 'LOD0') ?? geomLevels[0]).object;
+      const species = SPECIES[state.speciesKey];
+      const assets = assetCache.get(species.name);
+      const center = currentCards?.centerUniform?.value ?? new THREE.Vector3(0, 6, 0);
       const opts = {
-        name: SPECIES[state.speciesKey].name, lodName: `LOD${geomLevels.length}`,
-        // The billboard card's ambient scatter must use the SPECIES transmit —
-        // the broadleaf-green default re-tinted grey desert shrubs at range.
-        transmit: SPECIES[state.speciesKey].foliage?.transmit,
+        name: species.name, lodName: `LOD${geomLevels.length}`,
+        grid: optState.impostorGrid, frameSize: optState.impostorFrame,
+        // The far LOD's translucency is re-tinted with the SPECIES transmit — the
+        // broadleaf-green default re-tinted grey desert shrubs at range.
+        transmit: species.foliage?.transmit,
+        roughness: meanFoliageRoughness(assets),
+        windWeight: tree.userData.foliageWind,
+        canopy: center.toArray(), // the cards' dome origin: the grove's far analytic sun term
       };
+      const t0 = performance.now();
       if (bakeWorker) {
-        // OFF-THREAD: serialize the source geometry + textures, bake full-res on the
-        // worker's OWN GPU queue (viewer never stalls), assemble the cards here from
-        // the returned raw pixels.
-        const assets = assetCache.get(SPECIES[state.speciesKey].name);
-        const center = currentCards?.centerUniform?.value ?? new THREE.Vector3(0, 6, 0);
-        const { payload, transfers } = await serializeSource(source, { ...assets, foliageCfg: SPECIES[state.speciesKey].foliage }, center);
-        payload.id = ++bakeReqId; payload.size = optState.billboardRes;
+        // OFF-THREAD: serialize the source geometry + textures, bake on the worker's
+        // OWN GPU queue (viewer never stalls), build the impostor here from the
+        // returned atlases (their mip chains already made on the worker).
+        const { payload, transfers } = await serializeSource(source, { ...assets, foliageCfg: species.foliage }, center);
+        payload.id = ++bakeReqId;
+        payload.impostor = { grid: opts.grid, frameSize: opts.frameSize };
         setBakeProgress(0.5);
         const res = await new Promise((resolve, reject) => { bakePending.set(payload.id, { resolve, reject }); bakeWorker.postMessage(payload, transfers); });
-        bb = assembleBillboardFromRawBake(res, opts);
+        bb = createImpostor(res.impostor, opts);
       } else {
         // Fallback (no worker): bake on the main renderer — briefly pauses the viewer.
-        bb = await bakeImpostor(renderer, source, { ...opts, size: optState.billboardRes, onProgress: (n, t) => setBakeProgress(n / t) });
+        bb = await bakeImpostor(renderer, source, { ...opts, onProgress: (n, t) => setBakeProgress(n / t) });
+      }
+      const h = impostorOf(bb);
+      if (h) h.bakeWallMs = performance.now() - t0; // serialize + bake + transfer + upload prep (rigs read it)
+      // Density at the switch: match the impostor's coverage to the last rung the viewer
+      // sees before it (LOD2, or the mobile ladder's LOD4), at the switch distance.
+      const shown = tree.levels.filter((l) => !l.object.userData.isBillboard && !l.object.userData.hiddenInApp)
+        .sort((a, b) => a.distance - b.distance);
+      const last = shown[shown.length - 1]?.object;
+      if (h && last && token === bakeToken && currentTree === tree) {
+        try {
+          const t1 = performance.now();
+          await calibrateImpostorCoverage(renderer, bb, { rung: last, tree, distance: optState.billboardDist, fov: camera.fov });
+          if (h.calibration) h.calibration.ms = performance.now() - t1;
+        } catch (e) { console.warn('[SeedThree] impostor coverage calibration failed (gain 1):', e); }
       }
     } catch (e) {
       console.error('[SeedThree] billboard bake failed:', e);
@@ -1105,7 +1123,8 @@ async function main() {
     scene.remove(forest);
     forest.traverse((o) => {
       if (!o.isInstancedMesh) return;
-      if (o.geometry.userData.forestClone) o.geometry.dispose(); // cloned card quads only
+      // cloned card quads and the impostor bucket's own per-tree buffers only
+      if (o.geometry.userData.forestClone || o.geometry.userData.impostorInstances) o.geometry.dispose();
       o.dispose(); // instance buffers; geometry/materials belong to the live tree (twins are cached)
     });
     forest = null;
@@ -1236,32 +1255,25 @@ async function main() {
       }
     }
 
-    // Billboard bucket — usable once the bake exists (until then every slot
-    // renders as LOD2; the post-bake updateForest call re-adds this set).
+    // Impostor bucket — usable once the bake exists (until then every slot
+    // renders as LOD2; the post-bake updateForest call re-adds this set). One
+    // InstancedMesh of the hero's own impostor material: per tree its base,
+    // scale and yaw (the slot's), a foliage tint keyed on its base position
+    // (the forest cards take the same one) and one wind phase per tree.
     const bbSet = [];
-    let halfH = 0;
     const bbLevel = tree.levels.find((l) => l.object.userData.isBillboard)?.object;
-    if (bbLevel) {
-      const cards = bbLevel.children.filter((c) => c.userData.isBillboardCard);
-      if (cards.length) {
-        cards[0].geometry.computeBoundingBox();
-        halfH = cards[0].geometry.boundingBox.max.y;
-        for (const card of cards) {
-          const im = new THREE.InstancedMesh(card.geometry, card.material, N);
-          im.castShadow = true;    // canopy blob shadows (mostly beyond the frustum anyway)
-          im.receiveShadow = false;
-          im.frustumCulled = false;
-          im.userData.rotY = card.rotation.y;
-          bbSet.push(im);
-          g.add(im);
-        }
-        groveBillboard = bbLevel; // grove holds this billboard's geo+mat — keep it alive across center re-bakes
-      }
+    const imp = bbLevel ? impostorOf(bbLevel) : null;
+    if (imp) {
+      const untinted = lod2Set.cards.some((c) => c.material === c.userData.src?.material); // rosettes: the hero's own material
+      const im = imp.makeInstances(N, { tint: untinted ? 0 : 1 });
+      bbSet.push(im);
+      g.add(im);
+      groveBillboard = bbLevel; // grove draws this impostor's material — keep it alive across hero re-bakes
     }
 
     scene.add(g);
     forest = g;
-    forestData = { slots, lod2Set, bbSet, halfH };
+    forestData = { slots, lod2Set, bbSet };
     rebinForest(true);
   }
 
@@ -1282,7 +1294,7 @@ async function main() {
     if (!force && (now - _binTime < 250 || camera.position.distanceToSquared(_binPos) < 4)) return;
     _binTime = now;
     _binPos.copy(camera.position);
-    const { slots, lod2Set, bbSet, halfH } = forestData;
+    const { slots, lod2Set, bbSet } = forestData;
     const near = [], far = [];
     for (const s of slots) {
       (bbSet.length && camera.position.distanceTo(s.pos) > optState.billboardDist ? far : near).push(s);
@@ -1336,18 +1348,10 @@ async function main() {
       wvec.needsUpdate = true;
       apos.needsUpdate = true;
     }
-    const q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
-    const Y = new THREE.Vector3(0, 1, 0);
+    // the impostor stands exactly where the slot's LOD2 does: its base, scale and yaw
     for (const im of bbSet) {
-      far.forEach((s, i) => {
-        q.setFromAxisAngle(Y, s.rot + im.userData.rotY);
-        p.set(s.pos.x, currentSampler.heightAt(s.pos.x, s.pos.z) + s.s * (halfH - 0.4), s.pos.z);
-        sc.setScalar(s.s);
-        _binOut.compose(p, q, sc);
-        im.setMatrixAt(i, _binOut);
-      });
-      im.count = far.length;
-      im.instanceMatrix.needsUpdate = true;
+      far.forEach((s, i) => im.userData.setSlot(i, s.pos.x, s.pos.y, s.pos.z, s.s, s.rot));
+      im.userData.commit(far.length);
     }
   }
 
@@ -1528,7 +1532,7 @@ async function main() {
     renderFrame(); // N8AO or plain beauty; billboard bake is off-thread
   });
 
-  Object.assign(window, { THREE, scene, camera, renderer, state, optState, envState, postProcessing, aoPass, scenePass, setAOOutput, applyAA, assetCache, rebuild: () => { needsRebuild = true; }, _rebuildNow: rebuild, applyPreset });
+  Object.assign(window, { THREE, scene, camera, renderer, state, optState, envState, postProcessing, aoPass, scenePass, setAOOutput, applyAA, assetCache, rebuild: () => { needsRebuild = true; }, _rebuildNow: rebuild, rebakeFar: () => scheduleBillboardBake(), applyPreset });
 }
 
 main().catch((e) => fail(`Init failed: ${e?.stack || e}`));

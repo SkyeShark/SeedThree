@@ -38,6 +38,15 @@ function removeTransientGroup(parent, key) {
   parent.userData[key] = null;
 }
 
+// The mean wind weight along the terminal stems — the twigs the foliage hangs
+// from (leaf-cards anchors interpolate stem.winds), so the far impostor's crown
+// sways with LOD0's foliage amplitude (shrubs' windWeightScale included).
+function meanFoliageWind(terminalStems) {
+  let sum = 0, n = 0;
+  for (const s of terminalStems ?? []) for (const w of s.winds ?? []) { sum += w; n++; }
+  return n ? sum / n : 0.9;
+}
+
 function cardGeometries(cards) {
   const out = [];
   for (const variant of cards?.variants ?? []) {
@@ -390,6 +399,7 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
   lod.position.y = -(species.plantSink ?? 0.2);
   lod.userData = {
     species: species.name, seed,
+    foliageWind: meanFoliageWind(terminalStems), // the far impostor sways its foliage by this
     mobileBuilt: !!lodOpts.mobileTarget, // reuse only when the mobile state matches (LOD distances differ)
     stemCount: stems.length, tipCount: terminalStems.length,
     leafInstances: stats[0].leafInstances, levels: stats,
@@ -1055,6 +1065,7 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
 
   lod.userData = {
     species: species.name, seed,
+    foliageWind: meanFoliageWind(terminalStems), // the far impostor sways its foliage by this
     stemCount: stems.length, tipCount: tips.length,
     leafInstances: levelStats[0]?.leafInstances ?? 0,
     levels: levelStats,

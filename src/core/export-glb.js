@@ -8,6 +8,7 @@
 import { Box3, Vector3, Group, Mesh, Matrix4, Texture } from 'three/webgpu';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { impostorOf } from './impostor.js';
 
 // GLTFExporter plugin: writes KHR_materials_diffuse_transmission (the glTF leaf/
 // paper translucency extension) from material.userData.gltfDiffuseTransmission,
@@ -22,6 +23,31 @@ class DiffuseTransmissionExtension {
     if (dt.map) ext.diffuseTransmissionColorTexture = { index: await this.writer.processTextureAsync(dt.map) };
     materialDef.extensions = materialDef.extensions || {};
     materialDef.extensions[this.name] = ext;
+    this.writer.extensionsUsed[this.name] = true;
+  }
+}
+
+// GLTFExporter plugin: SEEDTHREE_impostor — the far LOD's whole multi-view atlas
+// on the material of its front fallback card, for engines that run an octahedral
+// impostor shader (the cards themselves are plain glTF for every other engine):
+//   layout 'hemi-octahedral', grid (views per side), frameSize (texels per view),
+//   center / radius (the bounding sphere every view frames, node space),
+//   albedoTexture (RGB base colour, A coverage, sRGB) and normalDepthTexture
+//   (RG hemi-oct shading normal in the view's space, B height above the view's
+//   plane over [-radius, radius], A translucency luminance), both level 0, view
+//   (i, j) at texels [i, j] * frameSize from the image's first row. impostor-layout.js
+//   is the reference for the view directions and bases.
+class ImpostorAtlasExtension {
+  constructor(writer) { this.writer = writer; this.name = 'SEEDTHREE_impostor'; }
+  async writeMaterialAsync(material, materialDef) {
+    const imp = material.userData && material.userData.seedthreeImpostor;
+    if (!imp) return;
+    materialDef.extensions = materialDef.extensions || {};
+    materialDef.extensions[this.name] = {
+      layout: imp.layout, grid: imp.grid, frameSize: imp.frameSize, center: imp.center, radius: imp.radius,
+      albedoTexture: { index: await this.writer.processTextureAsync(imp.albedo) },
+      normalDepthTexture: { index: await this.writer.processTextureAsync(imp.normalDepth) },
+    };
     this.writer.extensionsUsed[this.name] = true;
   }
 }
@@ -150,9 +176,19 @@ function buildExportTree(lodRoot) {
     lg.name = src.name;
     lg.visible = true;
 
+    // The far LOD is a shader impostor: export its glTF fallback instead (two
+    // crossed cards baked from its own +z / +x views, the atlas riding along).
+    const impostor = impostorOf(src);
+    let content = src;
+    if (impostor) {
+      const fb = impostor.exportFallback();
+      disposables.push({ dispose: fb.dispose });
+      content = fb.group;
+    }
+
     const instanced = [];   // foliage/card InstancedMeshes → baked into _leaves
-    const plain = [];       // bark cylinders (and billboard cards) → kept as real meshes
-    src.traverse((o) => {
+    const plain = [];       // bark cylinders (and the far LOD's cards) → kept as real meshes
+    content.traverse((o) => {
       if (!o.isMesh) return;
       (o.isInstancedMesh ? instanced : plain).push(o);
     });
@@ -202,6 +238,7 @@ export async function exportGLB(object3d) {
   const baked = object3d.isLOD ? buildExportTree(object3d) : null;
   const exporter = new GLTFExporter();
   exporter.register((writer) => new DiffuseTransmissionExtension(writer));
+  exporter.register((writer) => new ImpostorAtlasExtension(writer));
   exporter.register((writer) => new MSFTLodExtension(writer, object3d));
   if (baked) {
     try {
