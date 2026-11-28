@@ -149,6 +149,38 @@ replaces the first impostor. `exportGLB()` writes the far LOD as two crossed car
 Chrome) on `generate()`'s placeholder materials and the app's renderer: bake,
 calibration, LOD chain and `exportGLB()`.
 
+## A forest to the horizon
+
+A species mix (`FOREST_MIXES`: `broadleaf`, `conifer`) planted out to a rim kilometres
+away and drawn in bands by distance from the camera: each species' LOD2 near, its
+impostor, a sparse widening subset, then a canopy shell on the terrain under the forest
+(raised to the canopy height, wearing crowns seen from above baked from the mix's own
+impostors). It is the app's *Forest to the horizon* (notes in
+[`docs/horizon-forest.md`](../../docs/horizon-forest.md)), built by the same functions:
+
+```js
+// pause your render loop: every species bakes its cards, impostor and calibration (~1.4 s each)
+const f = await st.buildHorizonForest({ renderer, mix: 'conifer', seed: 1, loadTexture, assetsDir: '../SeedThree/assets',
+    bands: { sparseKeep: 0.3 },                     // describe(species, 'forest')
+    groundTextures: { grass, grassNormal, rock, rockNormal } });
+scene.add(f.forest.group, f.far);                   // the trees; the far terrain rings wearing the shell
+// every frame (the bands read the VIEW camera; the shadow pass sees the same trees)
+f.forest.update(camera);
+// your own terrain (at the origin, unrotated) can wear the shell too:
+st.applyCanopyShell(myTerrainMaterial, f.shell);
+```
+
+The terrain it plants on is `makeHorizonSampler(seed)` (the app's hills, extended; pass
+your own `sampler` with `heightAt`, `forestAt`, `rocknessAt`, `standsAt` and `slopeAt` to
+plant on another). Planning needs no GPU: `horizonGrids(sampler)` (the drawn surface's
+exact heights and the forest cover), `scatterForest({...})` (every tree: position, scale,
+yaw, species, rank, per tile), `canopyField(...)` (canopy coverage, height and species
+shares per 16 m cell, from those trees) and `bandState(d, rank)` (which trees the bands
+draw at a distance).
+
+*Not yet run under eidoverse's Deno engine*; run in headless Chrome (WebGPU) through the
+app, and its pure parts in Node (`test/horizon-forest.test.js`).
+
 ## Stats
 
 ```js
@@ -199,10 +231,13 @@ await Deno.writeFile('tree.glb', new Uint8Array(buf));
 | `placeholderAssets(key,{sunLight})` | placeholder material bag |
 | `buildAssets({species,loadTexture,assetsDir,sunLight,coverageMips})` | textured material bag (async) |
 | `bakeImpostorLevel({renderer,group,assets,grid,frameSize,distance})` | `{ level, stats }` — adds the far LOD (async; needs a renderer) |
+| `buildHorizonForest({renderer,mix,seed,loadTexture,assetsDir,sampler,bands,extent,nearMax,groundTextures})` | `{ forest, far, shell, scatter, field, canopy, grids, timings, dispose }` (async; needs a renderer) |
+| `makeHorizonSampler(seed)`, `horizonGrids(sampler)`, `scatterForest({...})`, `canopyField(...)`, `bandState(d,rank)` | forest planning, no GPU |
+| `growForestSpecies`, `assembleHorizonForest`, `createHorizonForest`, `bakeCanopyTexture`, `makeCanopyShell`, `applyCanopyShell` | the forest's parts, as `buildHorizonForest` chains them |
 | `statsOf(group)` | per-LOD + summary stats |
 | `toPreset(...)` / `fromPreset(preset)` | preset ⇄ design |
 | `exportGLB(object,{binary,exporter})` | glb ArrayBuffer (async) |
-| `SPECIES`, `DEFAULT_SPECIES`, `CROWN_SHAPES`, `LOD_OPTIONS`, `TEXTURE_OPTIONS`, `IMPOSTOR_OPTIONS` | constants |
+| `SPECIES`, `DEFAULT_SPECIES`, `CROWN_SHAPES`, `LOD_OPTIONS`, `TEXTURE_OPTIONS`, `IMPOSTOR_OPTIONS`, `FOREST_OPTIONS`, `FOREST_MIXES`, `FOREST_BANDS`, `HORIZON_TERRAIN` | constants |
 
 The `loadTexture` contract is `(path, { srgb }) => Promise<THREE.Texture|null>`;
 return `null` for a missing optional map (the material factories handle it).

@@ -29,6 +29,7 @@ A fully procedural tree and plant generator: pick a species, tune its parameters
 - **LOD chain + impostors.** LOD0 full geometry → reduced-geometry LOD1 → baked branch-card LOD2 → a **multi-view impostor**: LOD0 photographed from 144 directions over the sky above the plant (a hemi-octahedral grid, horizon to straight down), drawn as one camera-facing quad that blends the three nearest views with depth-corrected parallax, so an orbit or a fly-over never swaps a picture. It is lit by the scene's own sun, sky and shadows on LOD0's baked shading normals, self-shadows and casts from its own sun-facing views, glows when backlit, sways with LOD0's wind, and its density is matched to the rung it replaces at the switch as far as most of its views agree; past the switch it holds LOD0's density instead of thickening. Baked off-thread in a Web Worker (~0.5 s) so the viewer never stalls; the grove draws every far tree as one instanced impostor. Per-LOD density & branch-prune dials. ([notes](docs/foliage-materials.md#multi-view-impostors-implemented-the-far-lod-baked-from-lod0-from-144-directions))
 - **Foliage that holds up at range.** Every alpha-cut foliage texture — leaves, sprays, needles, fronds, spines, grass, scrub, the baked branch cards and the impostor — gets a [coverage-preserving mip chain](src/core/coverage-mips.js): colour averaged by alpha, empty texels filled from coarser levels, and each level's alpha scaled so the share passing the material's cutoff matches level 0. Distant crowns keep the density and colour they have up close instead of thickening into dark blobs.
 - **A living scene.** Instanced forest ring with per-instance LOD, wind-animated grass & desert scrub, procedural rocks, fallen dead limbs resting on the terrain, PBR terrain with slope/height material blending, volumetric-ish clouds, and a movable sun.
+- **Forests to the horizon.** *Environment → Forest to the horizon* plants a species mix (broadleaf: white oak, red maple, tulip poplar, sweetgum; conifer: Douglas fir, ponderosa and loblolly pine) on hills extended to a hazy rim 6 km out, and draws it in bands from the camera: each species' LOD2 near, its multi-view impostor (growing in over the LOD2 tree), a sparse subset that widens to keep the canopy closed, then a **canopy shell**: the terrain under forest rises to the canopy height and wears crowns seen from above, baked from the mix's own impostors and driven by a canopy field made from the very trees the forest draws, so its stands and clearings line up with them. Matched to the trees it replaces within ±3.5 % luminance from any height and sun direction; 300-475 k trees for +1.7 to +3.3 ms of GPU at 720p; the shell itself is free. Also in the headless API (`buildHorizonForest`). ([notes](docs/horizon-forest.md))
 - **Ambient audio.** Per-biome wind bed (seamless loop) + randomly interspersed bird calls, with a mute toggle.
 - **glTF export.** One click writes a `.glb` with merged per-LOD meshes and standard `KHR_materials_*` extensions (incl. leaf transmission). The far LOD exports as two crossed cards cut from the impostor's own views (colour, normal map, transmission), with the whole impostor atlas in a `SEEDTHREE_impostor` material extension for engines that run an impostor shader.
 
@@ -129,8 +130,9 @@ That's the whole loop: **preset in → textures generated → registered → it'
 
 ```
 src/
-  core/        generators (weber-penn, dichotomous), meshing, LOD, cards, impostor, wind, terrain, grass…
-  species/     one preset file per plant
+  core/        generators (weber-penn, dichotomous), meshing, LOD, cards, impostor, wind, terrain, grass,
+               the horizon forest (forest-scatter, horizon-terrain, canopy-shell, horizon-forest)…
+  species/     one preset file per plant; mixes.js = the horizon forest's species mixes
   audio/       ambient soundscape (wind bed + bird scheduler)
   ui/          control panel
 scripts/
