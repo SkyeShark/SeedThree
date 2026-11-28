@@ -17,7 +17,7 @@ function hash2(ix, iz, seed) {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 const smooth = (t) => t * t * (3 - 2 * t);
-function valueNoise(x, z, seed) {
+export function valueNoise(x, z, seed) {
   const ix = Math.floor(x), iz = Math.floor(z);
   const fx = x - ix, fz = z - iz;
   const a = hash2(ix, iz, seed), b = hash2(ix + 1, iz, seed);
@@ -25,7 +25,7 @@ function valueNoise(x, z, seed) {
   const u = smooth(fx), v = smooth(fz);
   return (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v;
 }
-function fbm(x, z, seed) {
+export function fbm(x, z, seed) {
   let sum = 0, amp = 0.5, freq = 1;
   for (let o = 0; o < 4; o++) { sum += amp * valueNoise(x * freq, z * freq, seed + o * 17); amp *= 0.5; freq *= 2; }
   return sum;
@@ -88,7 +88,8 @@ export function buildEnvironment(opts = {}) {
   const R = opts.radius ?? 75;
   const flatR = opts.flatRadius ?? 15;
   const hillH = opts.hillHeight ?? 12;
-  const sampler = makeHeightSampler(seed, { R, flatR, hillH });
+  // a caller may bring its own sampler (horizon-terrain.js: the same hills, extended)
+  const sampler = opts.sampler ?? makeHeightSampler(seed, { R, flatR, hillH });
 
   const group = new Group();
   group.name = 'environment';
@@ -256,6 +257,7 @@ export function buildEnvironment(opts = {}) {
     catch (e) { console.warn('[env] SPOM tangents failed, using inline terrain material:', e); }
   }
   const terrain = new Mesh(geo, activeMat);
+  terrain.name = 'terrain';
   terrain.receiveShadow = true;
   group.add(terrain);
 
@@ -280,5 +282,5 @@ export function buildEnvironment(opts = {}) {
 
   // Clouds are built separately (volumetric, see core/clouds.js) and added once.
 
-  return { group, fog: b.fog, sampler };
+  return { group, fog: b.fog, sampler, terrain, sky: skyMesh, horizonColor: b.horizon };
 }

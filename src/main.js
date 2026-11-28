@@ -14,6 +14,11 @@ import { IMPOSTOR_DEFAULTS } from './core/impostor-layout.js';
 import { applyFoliageAssetMips, applyCoverageMips } from './core/coverage-mips.js';
 import { serializeSource } from './core/bake-transfer.js';
 import { bakeBranchCards, bakeRosetteCards, disposeBranchCards, forestCardMaterial } from './core/branch-cards.js';
+import { makeHorizonSampler, horizonHazeFactor, HORIZON_TERRAIN } from './core/horizon-terrain.js';
+import { FOREST_BANDS } from './core/forest-scatter.js';
+import { applyCanopyShell, floorShadeAttribute } from './core/canopy-shell.js';
+import { growForestSpecies, assembleHorizonForest } from './core/horizon-forest.js';
+import { FOREST_MIXES, DEFAULT_FOREST_MIX } from './species/mixes.js';
 import { buildRocks } from './core/rocks.js';
 import { buildFallenLimbs } from './core/fallen-limbs.js';
 import { buildGrass } from './core/grass.js';
@@ -27,7 +32,7 @@ import { controlsFromSpecies, applySpeciesControls, buildGUI } from './ui/contro
 import { mountPanelFX } from './ui/panel-fx.js';
 import { mountAmbience } from './audio/ambience.js';
 import './ui/theme.css';
-import { fog as tslFog, positionWorld, uniform, float, pass, mrt, output, normalView, mix, vec3, vec4 } from 'three/tsl';
+import { fog as tslFog, positionWorld, uniform, float, pass, mrt, output, normalView, mix, vec3, vec4, cameraPosition } from 'three/tsl';
 import { N8AONode } from './vendor/n8ao/N8AONode.js';
 
 const hud = document.getElementById('hud');
@@ -329,7 +334,10 @@ async function main() {
   scene.add(scaleRef);
   // Keep the historical `gtao` preset key for compatibility; the implementation
   // behind it is now the exact locally vendored Eidoverse N8AO node.
-  const envState = { showScaleRef: false, fog: true, forestCount: 64, spom: false, gtao: false, aa: true }; // SPOM + N8AO OFF by default; MSAA ON
+  const envState = { showScaleRef: false, fog: true, forestCount: 64, spom: false, gtao: false, aa: true, // SPOM + N8AO OFF by default; MSAA ON
+    // the horizon forest (temperate biome): a species mix planted to a fogged rim
+    // kilometres out, in bands, on a canopy shell (core/horizon-forest.js)
+    horizon: false, forestMix: DEFAULT_FOREST_MIX, canopyShell: true, bandDebug: false };
 
   // ---- Post-processing: N8AO ------------------------------------------------
   // Eidoverse's local uncommitted N8AO fork consumes this MRT's beauty, view
@@ -380,8 +388,11 @@ async function main() {
   aoPass.configuration.intensity = 2.5;
   // Card pixels use untouched beauty; real receivers use N8AO's composited beauty.
   const AO_OUTPUT = mix(scenePassColor, aoPass.getTextureNode(), aoMask.r);
+  // The canvas is opaque: the horizon forest's dissolving impostors carry their fade in
+  // alpha (alpha to coverage), which must not reach the page behind the canvas.
+  const opaqueOut = (c) => vec4(c.rgb, 1);
   const setAOOutput = () => { // swap composite on toggle (one-time recompile)
-    postProcessing.outputNode = envState.gtao ? AO_OUTPUT : scenePassColor;
+    postProcessing.outputNode = opaqueOut(envState.gtao ? AO_OUTPUT : scenePassColor);
     postProcessing.needsUpdate = true;
   };
   setAOOutput();
@@ -428,7 +439,15 @@ async function main() {
       .add(hazeRadial.smoothstep(float(245), float(278)))
       .clamp(0, 1)
   );
-  const applyFog = () => { scene.fogNode = (envState.fog && optState.preview === 'auto') ? hazeNode : null; };
+  // The horizon world (envState.horizon): aerial perspective by distance from the
+  // camera instead of the ring wall, so the far hills and their forest fade into the
+  // sky; full haze only at the extended rim (horizon-terrain.js).
+  const horizonHazeDensity = uniform(1 / 5500);
+  const horizonHazeNode = tslFog(hazeColor, horizonHazeFactor({ cameraPosition, radius: HORIZON_TERRAIN.radius, density: horizonHazeDensity }));
+  let horizonActive = false; // the biome on screen was built as the horizon world
+  const applyFog = () => {
+    scene.fogNode = (envState.fog && optState.preview === 'auto') ? (horizonActive ? horizonHazeNode : hazeNode) : null;
+  };
 
   function updateSun() {
     const dir = sunDirWorld();
@@ -441,6 +460,8 @@ async function main() {
     sunLight.intensity = 2.2 + 1.1 * t;
     const s = environment?.getObjectByName('sun');
     if (s) s.position.copy(dir).multiplyScalar(700); // outside the far hills, inside the 850 sky dome
+    // the hero plane's forest-floor shade leans away from the sun (horizon world)
+    if (horizon && horizonActive && biomeRefs.terrain?.geometry.attributes.aFloorShade) floorShadeAttribute(biomeRefs.terrain.geometry, horizon.shell, dir);
   }
 
   // Environment (sky, terrain ring, biome ground+rock, sun, clouds) — per biome.
@@ -505,14 +526,24 @@ async function main() {
     } catch (e) { console.warn('[biome] SPOM terrain build failed → inline material:', e); }
     console.log('[biome] terrain material:', terrainMaterial ? 'SPOM (parallax on)'
       : (envState.spom ? 'INLINE FALLBACK (SPOM build failed)' : 'INLINE (SPOM off — default)'));
-    const { group, fog, sampler } = buildEnvironment({
+    // The horizon world (temperate only): the same hills, extended to a rim kilometres
+    // out (horizon-terrain.js); the far rings, the forest and its shell come with the
+    // forest (ensureHorizonForest), after the hero is built.
+    const horizonOn = envState.horizon && !isDesert;
+    const { group, fog, sampler, terrain, sky } = buildEnvironment({
       groundTexture, groundNormal, groundRoughness, rockTexture, rockNormal, rockRoughness,
       rockTexture2, rockTexture3, rockNormal2, rockNormal3,
       rockTexture4, rockNormal4, rockTexture5, rockNormal5, blendBrush, terrainMaterial,
       sunDirection: sunDirWorld(), biome: species.biome ?? 'temperate', seed: state.controls.seed,
       radius: 280, // big world — decoration + haze + camera lock are scaled to it
+      sampler: horizonOn ? makeHorizonSampler(state.controls.seed) : null,
     });
     currentSampler = sampler;
+    horizonActive = horizonOn;
+    biomeRefs = { terrain, sky, sun: group.getObjectByName('sun'), inlineTerrain: !terrainMaterial, groundTexture, groundNormal, rockTexture, rockNormal };
+    camera.far = horizonOn ? 9000 : 1600;
+    camera.updateProjectionMatrix();
+    controls.maxDistance = horizonOn ? 2500 : 300;
     // Scene decoration: scatter rocks always; grass only in grassy biomes. Both
     // live inside the environment group so biome swaps dispose them, and both
     // follow the terrain height sampler out across the hills.
@@ -579,10 +610,11 @@ async function main() {
     // fogged-out forest read as leafless). Match it to the sky and push it back so it
     // reads as gentle distance haze, not a black curtain over the grove.
     scene.fog.color.set(fog);
-    scene.fog.near = isDesert ? 55 : 95;
-    scene.fog.far = isDesert ? 230 : 300;
+    scene.fog.near = horizonOn ? 1500 : (isDesert ? 55 : 95);
+    scene.fog.far = horizonOn ? 8000 : (isDesert ? 230 : 300);
     environment = group;
   }
+  let biomeRefs = {}; // the biome's terrain / sky / sun and its ground textures (the horizon world reuses them)
 
   // ---- state + rebuild ----------------------------------------------------
   const state = {
@@ -855,7 +887,14 @@ async function main() {
 
   let statsText = '';
   let fpsDisplay = '—';
-  const refreshHud = () => { hud.textContent = `${fpsDisplay} fps\n${statsText}`; };
+  const refreshHud = () => {
+    let forestLine = '';
+    if (horizon && horizonActive) {
+      const s = horizon.forest.stats();
+      forestLine = `\n${FOREST_MIXES[horizon.mixKey]?.name ?? 'forest'}: ${horizon.scatter.count.toLocaleString()} trees · ${s.nearTrees} LOD2 · ${s.impostorSlots.toLocaleString()} impostor slots`;
+    }
+    hud.textContent = `${fpsDisplay} fps\n${statsText}${forestLine}`;
+  };
   function updateStats(species, group) {
     const u = group.userData;
     // Show only the levels the app actually RENDERS. Mobile Target parks the full
@@ -1089,6 +1128,13 @@ async function main() {
       await stageStep('Baking distant impostor', 0.86);
       clearTimeout(bakeTimer);                      // fold the normally-deferred billboard bake in too
       await bakeBillboard();                        // its RT readback + material compile also hide here
+      if (horizonActive) {
+        await ensureHorizonForest(stageStep);       // the species mix, its bakes, the scatter and the shell
+      } else if (horizon || forestEntries.size) {
+        // left the horizon world (mode off, or a desert species): free it unless it may come back
+        if (envState.horizon) detachHorizon(); else disposeHorizon(true);
+        if (!forest) updateForest(currentTree);
+      }
       postProcessing.render();                       // re-render incl. the freshly-baked billboard card
       setStage('Ready', 1);
       // Hold until the render LOOP itself is producing smooth frames — the heavy
@@ -1134,7 +1180,8 @@ async function main() {
   function updateForest(tree) {
     clearForest();
     forestData = null;
-    if (!tree || !currentSampler || !envState.forestCount) return;
+    // the horizon world plants its own forest (a species mix, ensureHorizonForest) instead of the grove
+    if (!tree || !currentSampler || !envState.forestCount || horizonActive) return;
     // The REAL tree, GPU-instanced, with PER-INSTANCE LOD: two pre-allocated
     // bucket sets (LOD2 geometry / billboard cards) that rebinForest() below
     // re-partitions by CAMERA distance — the grove follows the same LOD chain
@@ -1355,6 +1402,117 @@ async function main() {
     }
   }
 
+  // ---- the horizon forest -----------------------------------------------------
+  // In the horizon world the grove gives way to a forest of the biome's species mix
+  // (species/mixes.js), planted out to the rim and drawn in bands (core/horizon-forest.js):
+  // each species' LOD2 near, its impostor, a sparse widening subset, then the canopy
+  // shell on the terrain. Each species is grown from its defaults and baked once
+  // (branch cards on this renderer, its impostor on the bake worker, calibrated at the
+  // forest's own switch distance), then kept across species switches and mixes.
+  const FOREST_NEAR_MAX = 95; // m: no species' LOD2 band reaches further (its own switch may be nearer)
+  const FOREST_EXTENT = 4000;  // m: the instanced trees' square (the shell's field covers the whole world)
+  let horizon = null;          // the built forest (ensureHorizonForest)
+  const forestEntries = new Map(); // species key -> its forest tree, cards, impostor (kept while the mode is on)
+  async function bakeWorkerImpostor(source, assets, foliageCfg, center, opts) {
+    const { payload, transfers } = await serializeSource(source, { ...assets, foliageCfg }, center);
+    payload.id = ++bakeReqId;
+    payload.impostor = { grid: opts.grid, frameSize: opts.frameSize };
+    const res = await new Promise((resolve, reject) => { bakePending.set(payload.id, { resolve, reject }); bakeWorker.postMessage(payload, transfers); });
+    return createImpostor(res.impostor, opts);
+  }
+  async function buildForestEntry(key) {
+    const sp = SPECIES[key];
+    const assets = await loadSpeciesAssets(sp, sunLight);
+    const controls = controlsFromSpecies(sp);
+    return growForestSpecies(renderer, {
+      key, species: sp, shaped: applySpeciesControls(sp, controls), seed: controls.seed, assets,
+      cardRes: optState.cardRes, cardVariants: optState.cardVariants,
+      grid: optState.impostorGrid, frameSize: optState.impostorFrame,
+      nearMax: FOREST_NEAR_MAX, fov: camera.fov,
+      bakeImpostorFn: bakeWorker ? (source, center, opts) => bakeWorkerImpostor(source, assets, sp.foliage, center, opts) : null,
+    });
+  }
+  function disposeForestEntry(e) {
+    disposeTree(e.tree);
+    if (e.cards) disposeBranchCards(e.cards);
+  }
+  function detachHorizon() {
+    if (!horizon) return;
+    scene.remove(horizon.forest.group);
+    scene.remove(horizon.far);
+  }
+  function disposeHorizon(entriesToo = false) {
+    if (horizon) {
+      detachHorizon();
+      horizon.dispose();
+      horizon = null;
+    }
+    if (entriesToo) { for (const e of forestEntries.values()) disposeForestEntry(e); forestEntries.clear(); }
+  }
+  function attachHorizon() {
+    if (!horizon) return;
+    if (!horizon.forest.group.parent) scene.add(horizon.forest.group);
+    if (!horizon.far.parent) scene.add(horizon.far);
+    // the hero's own plane takes the forest floor's shade under the canopy (its rock blend
+    // leaves room for one texture; it lies inside the tree range of every framed camera)
+    const t = biomeRefs.terrain;
+    if (t && biomeRefs.inlineTerrain && t.material.userData.canopyShellOf !== horizon.shell) {
+      floorShadeAttribute(t.geometry, horizon.shell, sunDirectionUniform.value);
+      applyCanopyShell(t.material, horizon.shell, { shadeOnly: true });
+      t.material.userData.canopyShellOf = horizon.shell;
+      t.material.needsUpdate = true;
+    }
+    clearForest();
+    horizon.shell.uniforms.uEnabled.value = envState.canopyShell ? 1 : 0;
+    horizon.forest.setDebug(envState.bandDebug);
+    horizon.forest.update(camera, true);
+  }
+  async function ensureHorizonForest(onStage = null) {
+    const seed = state.controls.seed; // the biome's terrain (and so its forest) is seeded by it
+    const mixKey = envState.forestMix;
+    if (horizon && horizon.mixKey === mixKey && horizon.seed === seed) { attachHorizon(); return horizon; }
+    disposeHorizon();
+    while (baking) await new Promise((r) => setTimeout(r, 40));
+    baking = true; // holds the hero's far-LOD bake off the worker meanwhile
+    const T = { t0: performance.now() };
+    try {
+      const mix = FOREST_MIXES[mixKey] ?? FOREST_MIXES[DEFAULT_FOREST_MIX];
+      const entries = [];
+      for (const [i, s] of mix.species.entries()) {
+        await onStage?.(`Growing the forest: ${SPECIES[s.key].name}`, 0.87 + (0.08 * i) / mix.species.length);
+        if (!forestEntries.has(s.key)) forestEntries.set(s.key, await buildForestEntry(s.key));
+        entries.push({ ...forestEntries.get(s.key), weight: s.weight });
+      }
+      T.species = performance.now();
+      // The forest draws its species' LOD2 cards, bark and impostors, never their leaf atlases:
+      // free those GPU copies once baked, except the hero's (three uploads them again if the
+      // hero becomes one of these species; the images stay).
+      for (const e of entries) {
+        if (e.species === SPECIES[state.speciesKey]) continue;
+        const a = assetCache.get(e.species.name);
+        for (const k of ['leafTexture', 'leafNormal', 'leafRoughness', 'leafTranslucency']) a?.[k]?.dispose();
+      }
+      await onStage?.('Planting the forest to the horizon', 0.96);
+      const built = assembleHorizonForest({
+        entries, sampler: currentSampler, seed, bands: FOREST_BANDS, extent: FOREST_EXTENT,
+        terrain: { grass: biomeRefs.groundTexture, grassNormal: biomeRefs.groundNormal, rock: biomeRefs.rockTexture, rockNormal: biomeRefs.rockNormal },
+      });
+      T.built = performance.now();
+      horizon = {
+        ...built, mixKey, seed,
+        timings: {
+          speciesMs: T.species - T.t0, ...built.timings, totalMs: T.built - T.t0,
+          perSpecies: entries.map((e) => ({ key: e.key, ...e.timings })),
+        },
+      };
+      console.log('[horizon] forest', mixKey, JSON.stringify({ trees: built.scatter.count, spacing: +built.scatter.spacing.toFixed(2), ...horizon.timings, perSpecies: undefined }));
+    } finally {
+      baking = false;
+    }
+    attachHorizon();
+    return horizon;
+  }
+
   function onOpt(kind) {
     if (kind === 'preview') {
       applyFog();
@@ -1418,9 +1576,19 @@ async function main() {
       try {
         await nextPaint();
         await buildBiome(SPECIES[state.speciesKey]);
+        if (horizonActive) attachHorizon(); // the new hero plane takes the shell (inline material only)
         postProcessing.render();
         await waitForSmoothFrames();
       } finally { hideLoading(); }
+    },
+    // The horizon forest (Environment folder): toggling the mode or the mix rebuilds the
+    // biome behind the loading overlay; the shell and the band colours are live uniforms.
+    forestMixes: Object.fromEntries(Object.entries(FOREST_MIXES).map(([k, m]) => [m.name, k])),
+    onHorizon: (kind) => {
+      if (kind === 'shell') { if (horizon) horizon.shell.uniforms.uEnabled.value = envState.canopyShell ? 1 : 0; return; }
+      if (kind === 'debug') { horizon?.forest.setDebug(envState.bandDebug); return; }
+      if (kind === 'mix' && !horizonActive) return;
+      heavyRebuild(envState.horizon ? 'Planting the forest to the horizon…' : 'Back to the grove…', () => buildBiome(SPECIES[state.speciesKey]));
     },
     onChange: (speciesChanged) => {
       if (speciesChanged) {
@@ -1508,6 +1676,12 @@ async function main() {
     }
     controls.update();
     rebinForest(); // per-instance forest LOD follows the camera (throttled)
+    if (horizon && horizonActive) {
+      horizon.forest.update(camera); // the bands' view position every frame; near / far rebins as it travels
+      // the sky dome and the sun ride with the camera: the world is far bigger than the dome
+      biomeRefs.sky?.position.copy(camera.position);
+      if (biomeRefs.sun) biomeRefs.sun.position.copy(sunDirectionUniform.value).multiplyScalar(700).add(camera.position);
+    }
     // LOD selection is driven HERE from the view camera, never by the renderer
     // (autoUpdate off): the shadow pass would otherwise re-pick the level from
     // the SUN's camera ~100m out, casting a low-LOD shadow under a LOD0 tree.
@@ -1532,7 +1706,8 @@ async function main() {
     renderFrame(); // N8AO or plain beauty; billboard bake is off-thread
   });
 
-  Object.assign(window, { THREE, scene, camera, renderer, state, optState, envState, postProcessing, aoPass, scenePass, setAOOutput, applyAA, assetCache, rebuild: () => { needsRebuild = true; }, _rebuildNow: rebuild, rebakeFar: () => scheduleBillboardBake(), applyPreset });
+  Object.assign(window, { THREE, scene, camera, renderer, state, optState, envState, postProcessing, aoPass, scenePass, setAOOutput, applyAA, assetCache, rebuild: () => { needsRebuild = true; }, _rebuildNow: rebuild, rebakeFar: () => scheduleBillboardBake(), applyPreset,
+    horizonForest: () => horizon, horizonHazeDensity });
 }
 
 main().catch((e) => fail(`Init failed: ${e?.stack || e}`));

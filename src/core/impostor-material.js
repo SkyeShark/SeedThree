@@ -33,14 +33,24 @@
 // luminance) and re-tinted with the species transmit colour; the SSS constants
 // are the leaf / card ones. Past the shadow frustum (grove trees over ~60-90 m
 // from the centre) the same analytic sun term as the forest cards takes over.
+//
+// BANDS (p.bands, the horizon forest: forest-scatter.js). Per instance, from its
+// rank (aImpBand) and its distance to the VIEW camera (a uniform, so the sun's
+// shadow pass sees the same trees): in the sparse band the trees of rank < keep
+// widen (the quad and its picture stretch about the crown's centre: the picture's
+// own geometry is the unstretched tree), every other tree leaves at its own
+// distance, and far out the survivors leave one by one. A leaving tree dissolves
+// through alpha to coverage (the scene pass's 4x MSAA: a share of each pixel's
+// samples, no screen-space pattern); a gone tree's quad collapses. p.cheap drops
+// the per-pixel depth and the received shadow (trees past the shadow map).
 
-import { MeshSSSNodeMaterial, DoubleSide, Color, Vector3 } from 'three/webgpu';
+import { MeshSSSNodeMaterial, DoubleSide, Color, Vector3, Vector4 } from 'three/webgpu';
 import {
   Fn, uniform, attribute, texture, vec2, vec3, vec4, float, varyingProperty,
   cameraPosition, cameraWorldMatrix, cameraProjectionMatrix, cameraViewMatrix,
   modelWorldMatrix, modelWorldMatrixInverse, positionGeometry,
-  abs, max, clamp, mix, normalize, cross, dot, length, log2, exp2, floor,
-  select, dFdx, dFdy, sin, cos, atan, fract, smoothstep, pow, mrt, output, normalView,
+  abs, max, min, clamp, mix, normalize, cross, dot, length, log2, exp2, floor,
+  select, dFdx, dFdy, sin, cos, atan, fract, smoothstep, pow, mrt, output, normalView, luminance,
 } from 'three/tsl';
 import { windStrength, windDir, swayAt, sunDirectionUniform } from './wind.js';
 
@@ -71,6 +81,22 @@ const frameRight = (f) => {
   return vec3(rn.x, 0, rn.y);
 };
 
+/**
+ * The band uniforms one horizon forest shares across its species' impostors and its
+ * canopy shell (forest-scatter.js FOREST_BANDS). uViewPos is the VIEW camera's
+ * position, written every frame (the shadow pass must thin the same trees).
+ */
+export function forestBandUniforms(b, viewPos = new Vector3()) {
+  return {
+    uViewPos: uniform(viewPos),
+    uSparse: uniform(new Vector4(b.sparseKeep, b.sparseStart, b.sparseEnd, b.dissolve)),
+    // survivors' widening and heightening; z: the impostor's grow-in window past the switch, a share of it
+    uGrow: uniform(new Vector3(b.growWidth, b.growHeight, b.nearFade ?? 0.3)),
+    uFar: uniform(new Vector3(b.fadeStart, b.fadeEnd, b.fadeDissolve)),
+    uDebug: uniform(0),
+  };
+}
+
 // Grove variation: a per-tree foliage tint keyed on the tree's base position in
 // the world, so the forest cards (branch-cards.js forestCardMaterial) and this
 // impostor give the same tree the same colour across the grove's LOD switch.
@@ -94,6 +120,8 @@ export function groveTint(xz) {
  * @param {number} [p.roughness=0.85]
  * @param {number} [p.windWeight=0.9]  foliage sway weight (LOD0's twig weights)
  * @param {number} [p.cutoff=0.35]  the cutoff the atlas's coverage chain holds (impostor.js BAKE_ALPHA_TEST)
+ * @param {object} [p.bands]  horizon-forest bands (forestBandUniforms): instances carry aImpBand (rank)
+ * @param {boolean} [p.cheap=false]  no per-pixel depth, no received shadow (trees past the shadow map)
  */
 export function makeImpostorMaterial(tex, p) {
   const uGrid = uniform(p.grid);
@@ -112,6 +140,7 @@ export function makeImpostorMaterial(tex, p) {
   const uShadowBias = uniform(2.5 / 127.5);
   const viewCutoff = p.cutoff ?? 0.35;
   const uCoverGain = uniform(1);
+  const uNearDist = uniform(0); // bands: this species' switch distance (the impostor grows in past it)
 
   const vA = varyingProperty('vec4', 'vImpA');       // frame A: uv, parallax slope
   const vB = varyingProperty('vec4', 'vImpB');
@@ -122,9 +151,11 @@ export function makeImpostorMaterial(tex, p) {
   const vRot = varyingProperty('vec4', 'vImpRot');     // cos yaw, sin yaw, tint amount, phase mode
   const vBase = varyingProperty('vec4', 'vImpBase');   // tree base (world), height (scaled)
   const vCan = varyingProperty('vec4', 'vImpCan');     // canopy origin (world), far-analytic share
+  const BD = p.bands ?? null;
+  const vBand = BD ? varyingProperty('vec4', 'vImpBand') : null; // show (dissolve), sparse thinning, survivor, -
 
   const mat = new MeshSSSNodeMaterial({ side: DoubleSide, alphaTest: 0.35, roughness: 1, metalness: 0 });
-  mat.name = 'impostor';
+  mat.name = BD ? (p.cheap ? 'impostor_forest_far' : 'impostor_forest') : 'impostor';
 
   mat.positionNode = Fn(() => {
     const aO = attribute('aImpOrigin', 'vec4'); // tree base (object space), scale
@@ -136,7 +167,27 @@ export function makeImpostorMaterial(tex, p) {
     const cY = cos(yaw), sY = sin(yaw);
     const base = modelWorldMatrix.mul(vec4(aO.xyz, 1)).xyz;
     const s = aO.w.mul(mScale);
-    const C = base.add(rotY(uCenter, cY, sY).mul(s));
+    // bands: the tree's share of the sparse band, its widening, its dissolve
+    let growW = null, growH = null, show = null;
+    if (BD) {
+      const rank = attribute('aImpBand', 'float');
+      const dv = length(base.sub(BD.uViewPos));
+      const thin = smoothstep(BD.uSparse.y, BD.uSparse.z, dv);
+      const survivor = rank.lessThan(BD.uSparse.x);
+      growW = select(survivor, thin.mul(BD.uGrow.x).add(1), float(1));
+      growH = select(survivor, thin.mul(BD.uGrow.y).add(1), float(1));
+      const gone = mix(BD.uSparse.y, BD.uSparse.z, fract(rank.mul(91.73)));
+      const leave = float(1).sub(smoothstep(gone.sub(BD.uSparse.w), gone.add(BD.uSparse.w), dv));
+      const last = mix(BD.uFar.x, BD.uFar.y.sub(BD.uFar.z), fract(rank.mul(37.17)));
+      // past the species' switch the impostor grows in over its LOD2 tree (the near bucket
+      // draws it out to the end of this window, horizon-forest.js): opaque, from the core its
+      // three views agree on outward (its vote gain ramps up), never see-through
+      const nearIn = smoothstep(uNearDist, uNearDist.mul(BD.uGrow.z.add(1)), dv);
+      show = select(survivor, float(1), leave).mul(float(1).sub(smoothstep(last.sub(BD.uFar.z), last.add(BD.uFar.z), dv)))
+        .mul(select(nearIn.greaterThan(0), float(1), float(0)));
+      vBand.assign(vec4(show, thin, select(survivor, float(1), float(0)), nearIn));
+    }
+    const C = BD ? base.add(rotY(uCenter, cY, sY).mul(s).mul(vec3(1, growH, 1))) : base.add(rotY(uCenter, cY, sY).mul(s));
     const Rs = uRadius.mul(s);
     // which camera: perspective (main view) or orthographic (the sun's shadow camera)
     const ortho = cameraProjectionMatrix.element(3).w;
@@ -147,7 +198,6 @@ export function makeImpostorMaterial(tex, p) {
     const rl = length(rh);
     const right = select(rl.greaterThan(1e-4), vec3(rh.x, 0, rh.y).div(rl.max(1e-4)), normalize(cameraWorldMatrix.element(0).xyz));
     const up = cross(d, right);
-    const P = C.add(right.mul(positionGeometry.x).add(up.mul(positionGeometry.y)).mul(Rs.mul(1.02)));
     // the three views of the triangle the view direction falls in
     const k = uGrid.sub(1);
     const g = clamp(hemiOctEncodeY(unrotY(d, cY, sY)).mul(0.5).add(0.5).mul(k), 0, k);
@@ -159,6 +209,28 @@ export function makeImpostorMaterial(tex, p) {
     const cellC = select(upper, cell.add(vec2(1, 0)), cell.add(vec2(0, 1)));
     const wA = select(upper, f.x.add(f.y).sub(1), float(1).sub(f.x).sub(f.y));
     const wB = select(upper, float(1).sub(f.x), f.x);
+    let qx = positionGeometry.x, qy = positionGeometry.y;
+    if (tex.rects) {
+      // trimmed quad (forest buckets): only the union of the three views' covered rectangles
+      // (impostor.js frameCoverRects), projected on the quad's own axes, plus a margin for the
+      // depth parallax (views <= ~12 degrees apart shift a texel by <= 0.21 R) and the sway
+      const extent = (cellK) => {
+        const fl = hemiOctDecodeY(cellK.div(k).mul(2).sub(1));
+        const rL = frameRight(fl);
+        const rw = rotY(rL, cY, sY), uw = rotY(cross(fl, rL), cY, sY);
+        const r = texture(tex.rects, cellK.add(0.5).div(uGrid)).level(0).mul(2).sub(1); // [-1, 1] of the frame
+        const px = dot(rw, right), qxx = dot(uw, right), py = dot(rw, up), qyy = dot(uw, up);
+        const lo = vec2(min(r.x.mul(px), r.z.mul(px)).add(min(r.y.mul(qxx), r.w.mul(qxx))), min(r.x.mul(py), r.z.mul(py)).add(min(r.y.mul(qyy), r.w.mul(qyy))));
+        const hi = vec2(max(r.x.mul(px), r.z.mul(px)).add(max(r.y.mul(qxx), r.w.mul(qxx))), max(r.x.mul(py), r.z.mul(py)).add(max(r.y.mul(qyy), r.w.mul(qyy))));
+        return vec4(lo, hi);
+      };
+      const eA = extent(cellA), eB = extent(cellB), eC = extent(cellC);
+      const lo = min(min(eA.xy, eB.xy), eC.xy).div(1.02).sub(0.22).max(-1);
+      const hi = max(max(eA.zw, eB.zw), eC.zw).div(1.02).add(0.22).min(1);
+      qx = mix(lo.x, hi.x, positionGeometry.x.mul(0.5).add(0.5));
+      qy = mix(lo.y, hi.y, positionGeometry.y.mul(0.5).add(0.5));
+    }
+    const P = C.add(right.mul(qx).add(up.mul(qy)).mul(Rs.mul(1.02)));
     // each view's picture plane: where this corner's ray crosses it
     const O = mix(cameraPosition, P, ortho);
     const ray = mix(P.sub(cameraPosition), camBack.negate(), ortho);
@@ -183,7 +255,11 @@ export function makeImpostorMaterial(tex, p) {
     vBase.assign(vec4(base, uHeight.mul(s)));
     const canopy = base.add(rotY(uCanopy, cY, sY).mul(s));
     vCan.assign(vec4(canopy, smoothstep(60, 90, length(canopy.xz)).mul(aP.y)));
-    return modelWorldMatrixInverse.mul(vec4(P, 1)).xyz;
+    if (!BD) return modelWorldMatrixInverse.mul(vec4(P, 1)).xyz;
+    // the drawn quad: widened about the crown's centre (the picture's rays stay the
+    // unwidened tree's, so the picture stretches with it); a gone tree collapses
+    const Pg = C.add(P.sub(C).mul(vec3(growW, growH, growW)).mul(select(show.greaterThan(0.002), float(1), float(0))));
+    return modelWorldMatrixInverse.mul(vec4(Pg, 1)).xyz;
   })();
 
   // ---- fragment: three views, parallax-aligned, wind-shifted, blended ---------
@@ -258,7 +334,29 @@ export function makeImpostorMaterial(tex, p) {
   const domeDir = normalize(normalize(surf.sub(vCan.xyz)).add(vec3(0, 0.45, 0)));
   const sunFacing = dot(domeDir, sunDirectionUniform).mul(0.5).add(0.5);
   const occl = mix(float(1), pow(sunFacing, 1.4).mul(0.78).add(0.22), vCan.w);
-  mat.colorNode = vec4(albedo.mul(tint).mul(occl), cover);
+  const lit = albedo.mul(tint).mul(occl);
+  if (BD) {
+    // Two discards. First a cheap one (the mask runs before any colour work): none of the three
+    // views has coverage near this ray at mip 4 (a texel = 1/8 of a view, wider than any depth
+    // parallax shift) -> the empty parts of the quad cost three fetches, not twelve. Then the
+    // real alpha test on the votes (it discards in the shadow pass too, through the colour's
+    // alpha). Alpha carries the dissolve to the samples (alpha to coverage), so a leaving tree
+    // fades out per pixel.
+    const coarse = (cellRaw, vk) => texture(tex.albedo, floor(cellRaw.add(0.5)).add(clamp(vk.xy, 0, 1)).div(uGrid)).level(float(4).min(uMaxLod)).w;
+    mat.maskNode = max(max(coarse(vCells.xy, vA), coarse(vCells.zw, vB)), coarse(vCellW.xy, vC)).greaterThan(0.004);
+    // band colours (debug): every tree green until the sparse band; there survivors blue, leavers yellow
+    const dbg = select(vBand.y.lessThan(0.001), vec3(0.2, 0.85, 0.3), select(vBand.z.greaterThan(0.5), vec3(0.2, 0.45, 1), vec3(1, 0.78, 0.1)));
+    mat.alphaTest = 0;
+    mat.alphaToCoverage = true;
+    // growing in past the switch: the gain ramps from "all three views agree" (0.35) to the calibrated one
+    const coverIn = coverRaw.mul(mix(float(0.35), uCoverGain, vBand.w));
+    mat.colorNode = Fn(() => {
+      coverIn.lessThanEqual(0.35).discard();
+      return vec4(mix(lit, dbg.mul(luminance(lit).mul(1.6).add(0.08)), BD.uDebug), vBand.x);
+    })();
+  } else {
+    mat.colorNode = vec4(lit, cover);
+  }
   mat.normalNode = normalize(cameraViewMatrix.mul(vec4(nWorld, 0)).xyz);
   mat.roughnessNode = uRoughness;
   mat.metalnessNode = float(0);
@@ -272,15 +370,17 @@ export function makeImpostorMaterial(tex, p) {
   // of mip level `lod` averages 2^lod x 2^lod texels' depths, deeper into the crown
   // than its front leaves (at a constant bias the far crown self-shadowed more with
   // every halving: the white oak's far LOD fell to 0.74 of LOD0's luminance at 6x)
-  mat.receivedShadowPositionNode = surf.add(sunDirectionUniform.mul(uShadowBias.mul(Rs).mul(exp2(lod))));
-  const clip = cameraProjectionMatrix.mul(cameraViewMatrix).mul(vec4(surf, 1));
-  mat.depthNode = clip.z.div(clip.w);
+  if (!p.cheap) {
+    mat.receivedShadowPositionNode = surf.add(sunDirectionUniform.mul(uShadowBias.mul(Rs).mul(exp2(lod))));
+    const clip = cameraProjectionMatrix.mul(cameraViewMatrix).mul(vec4(surf, 1));
+    mat.depthNode = clip.z.div(clip.w);
+  }
   // N8AO: the scene MRT's receiver mask stays 0 here, as for every baked card
   mat.mrtNode = mrt({ output, normal: normalView, aomask: float(0) });
 
   return {
     material: mat,
-    uniforms: { uGrid, uFrame, uMaxLod, uCenter, uRadius, uHeight, uCanopy, uTransmitHue, uRoughness, uWindWeight, uShadowBias, uCoverGain },
+    uniforms: { uGrid, uFrame, uMaxLod, uCenter, uRadius, uHeight, uCanopy, uTransmitHue, uRoughness, uWindWeight, uShadowBias, uCoverGain, uNearDist },
     // the blend's intermediate values, for the coverage calibration and debug views (an unlit material
     // can show them through this material's positionNode): blended albedo, coverage (before and after
     // the gain), world normal, surface point, translucency, mip level

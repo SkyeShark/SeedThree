@@ -395,6 +395,14 @@ export function buildGUI(opts) {
       if (onGtao) env.add(envState, 'gtao').name('Ambient occlusion (N8AO)').onChange(() => onGtao());
       if (onAA) env.add(envState, 'aa').name('Antialiasing (MSAA)').onChange(() => onAA());
       if (onForest) env.add(envState, 'forestCount', 0, 96, 8).name('Forest trees').onChange(() => onForest());
+      // The horizon forest (temperate): a species mix out to a fogged rim kilometres away,
+      // LOD2 near, impostors, a sparse subset, then the canopy shell on the terrain.
+      if (opts.onHorizon) {
+        env.add(envState, 'horizon').name('Forest to the horizon').onChange(() => opts.onHorizon('toggle'));
+        if (opts.forestMixes) env.add(envState, 'forestMix', opts.forestMixes).name('Forest mix').onChange(() => opts.onHorizon('mix'));
+        env.add(envState, 'canopyShell').name('Canopy shell').onChange(() => opts.onHorizon('shell'));
+        env.add(envState, 'bandDebug').name('Show forest bands').onChange(() => opts.onHorizon('debug'));
+      }
     }
   }
 

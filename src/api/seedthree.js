@@ -43,12 +43,25 @@ import { bakeImpostor, impostorOf, meanFoliageRoughness, calibrateImpostorCovera
 import { IMPOSTOR_DEFAULTS, IMPOSTOR_GRIDS, IMPOSTOR_FRAME_SIZES, atlasBytes } from '../core/impostor-layout.js';
 import { Rng } from '../core/rng.js';
 import { windStrength, windSpeed } from '../core/wind.js';
+import { FOREST_MIXES, DEFAULT_FOREST_MIX } from '../species/mixes.js';
+import { FOREST_BANDS, scatterForest, canopyField, sampleField, bandState } from '../core/forest-scatter.js';
+import { makeHorizonSampler, horizonGrids, HORIZON_TERRAIN } from '../core/horizon-terrain.js';
+import { zenithView, crownFromAbove, bakeCanopyTexture, makeCanopyShell, applyCanopyShell } from '../core/canopy-shell.js';
+import { growForestSpecies, assembleHorizonForest, createHorizonForest } from '../core/horizon-forest.js';
 import {
   Box3, Vector3, Scene, Mesh, Group, MeshStandardMaterial,
   DataTexture, RGBAFormat, SRGBColorSpace,
 } from 'three/webgpu';
 
 export { SPECIES, DEFAULT_SPECIES, CROWN_SHAPES };
+// The horizon forest's building blocks (core/forest-scatter.js, horizon-terrain.js, canopy-shell.js,
+// horizon-forest.js): pure planning runs headless; baking and drawing need a renderer.
+export {
+  FOREST_MIXES, DEFAULT_FOREST_MIX, FOREST_BANDS, HORIZON_TERRAIN,
+  scatterForest, canopyField, sampleField, bandState, makeHorizonSampler, horizonGrids,
+  zenithView, crownFromAbove, bakeCanopyTexture, makeCanopyShell, applyCanopyShell,
+  growForestSpecies, assembleHorizonForest, createHorizonForest,
+};
 
 const speciesOrThrow = (key) => {
   const sp = SPECIES[key];
@@ -152,6 +165,64 @@ export const IMPOSTOR_OPTIONS = [
   { key: 'distance', name: 'Impostor at (m)', min: 30, max: 300, step: 1, default: 120 },
 ];
 
+// The horizon forest (buildHorizonForest; the app's Environment > Forest to the horizon): a
+// species mix planted on a world kilometres wide, drawn in bands by distance from the camera.
+const B = FOREST_BANDS;
+export const FOREST_OPTIONS = [
+  { key: 'mix', name: 'Forest mix', options: Object.fromEntries(Object.entries(FOREST_MIXES).map(([k, m]) => [m.name, k])), default: DEFAULT_FOREST_MIX },
+  { key: 'seed', name: 'Terrain + forest seed', min: 1, max: 9999, step: 1, default: 1 },
+  { key: 'extent', name: 'Planted square, half-size (m)', min: 1000, max: 6000, step: 100, default: 4000 },
+  // each species' LOD2 band ends at its own framed switch distance, capped here; its impostor grows in
+  // (opaque, from its core) over nearFade x that distance while the LOD2 tree still stands
+  { key: 'nearMax', name: 'LOD2 band reaches at most (m)', min: 40, max: 200, step: 5, default: 95 },
+  { key: 'bands.nearFade', name: 'Impostor grow-in window (share of the switch)', min: 0, max: 0.6, step: 0.05, default: B.nearFade },
+  { key: 'bands.sparseStart', name: 'Sparse band starts (m)', min: 200, max: 3000, step: 10, default: B.sparseStart },
+  { key: 'bands.sparseEnd', name: 'Sparse band ends (m)', min: 300, max: 4000, step: 10, default: B.sparseEnd },
+  { key: 'bands.sparseKeep', name: 'Share of trees kept past the sparse band', min: 0.1, max: 1, step: 0.01, default: B.sparseKeep },
+  { key: 'bands.growWidth', name: 'Survivors widen by', min: 0, max: 1.5, step: 0.05, default: B.growWidth },
+  { key: 'bands.fadeStart', name: 'Last trees start leaving (m)', min: 500, max: 6000, step: 10, default: B.fadeStart },
+  { key: 'bands.fadeEnd', name: 'Last trees gone (m)', min: 600, max: 6500, step: 10, default: B.fadeEnd },
+  { key: 'bands.shellStart', name: 'Canopy shell starts rising (m)', min: 400, max: 6000, step: 10, default: B.shellStart },
+  { key: 'bands.shellEnd', name: 'Canopy shell fully risen (m)', min: 500, max: 7000, step: 10, default: B.shellEnd },
+];
+
+/**
+ * A horizon forest for a live scene: grows and bakes each species of a mix (the app's own
+ * builders: core/horizon-forest.js growForestSpecies), plants it on the extended terrain
+ * (makeHorizonSampler: the hero's hills out to a rim kilometres away) and builds its bands,
+ * its canopy shell and the far terrain rings. Needs a renderer (card, impostor and calibration
+ * bakes); pause your render loop while it runs. Options: describe(species, 'forest').
+ * @param {object} o
+ * @param {object} o.renderer
+ * @param {string} [o.mix]  a FOREST_MIXES key ('broadleaf' | 'conifer')
+ * @param {number} [o.seed=1]  terrain + forest seed
+ * @param {Function} [o.loadTexture]  as createTree (without it the species use placeholder maps)
+ * @param {string} [o.assetsDir='assets']
+ * @param {object} [o.sampler]  a height sampler (makeHorizonSampler(seed) by default)
+ * @param {object} [o.bands]  overrides of FOREST_BANDS; [o.extent=4000]; [o.nearMax=95]
+ * @param {object} [o.groundTextures]  { grass, grassNormal, rock, rockNormal } for the far terrain
+ * @returns {Promise<object>} { forest: { group, update(camera), stats(), setDebug(on), dispose() }, far (Group),
+ *   shell, scatter, field, canopy, grids, timings, dispose() }: add forest.group and far to your scene and call
+ *   forest.update(camera) every frame
+ */
+export async function buildHorizonForest({ renderer, mix = DEFAULT_FOREST_MIX, seed = 1, loadTexture = null, assetsDir = 'assets', sampler = null, bands = {}, extent = 4000, nearMax = 95, grid, frameSize, groundTextures = {} } = {}) {
+  if (!renderer) throw new Error('[seedthree] buildHorizonForest needs a renderer (card, impostor and calibration bakes)');
+  const m = FOREST_MIXES[mix];
+  if (!m) throw new Error(`[seedthree] unknown forest mix "${mix}". Known: ${Object.keys(FOREST_MIXES).join(', ')}`);
+  const entries = [];
+  for (const s of m.species) {
+    const sp = speciesOrThrow(s.key);
+    const assets = loadTexture ? await buildAssets({ species: s.key, loadTexture, assetsDir }) : placeholderAssets(s.key);
+    const controls = controlsFromSpecies(sp);
+    const e = await growForestSpecies(renderer, {
+      key: s.key, species: sp, shaped: applySpeciesControls(sp, controls), seed: controls.seed, assets,
+      nearMax, grid: grid ?? IMPOSTOR_DEFAULTS.grid, frameSize: frameSize ?? IMPOSTOR_DEFAULTS.frameSize,
+    });
+    entries.push({ ...e, weight: s.weight });
+  }
+  return assembleHorizonForest({ entries, sampler: sampler ?? makeHorizonSampler(seed), seed, bands, extent, terrain: groundTextures });
+}
+
 /**
  * The full knob vocabulary for a species: exactly what the UI exposes, as data.
  *   shape    — the species' own headline dials (branch density, fork generations…)
@@ -162,6 +233,7 @@ export const IMPOSTOR_OPTIONS = [
  *   lod      — the LOD/optimization options for generate()'s `lod` arg
  *   textures — map preparation for the textured tier (buildAssets / createTree)
  *   impostor — the far LOD's bake (bakeImpostorLevel; needs a renderer)
+ *   forest   — a species mix to the horizon, in bands (buildHorizonForest; needs a renderer)
  */
 export function getSchema(speciesKey) {
   const sp = speciesOrThrow(speciesKey);
@@ -201,6 +273,7 @@ export function getSchema(speciesKey) {
     lod: LOD_OPTIONS.filter((o) => !o.temperateOnly || !rosette),
     textures: TEXTURE_OPTIONS,
     impostor: IMPOSTOR_OPTIONS,
+    forest: FOREST_OPTIONS,
   };
 }
 
@@ -247,7 +320,7 @@ export function describe(speciesKey = null, folder = null) {
   const folders = {
     shape: schema.shape, advanced: schema.advanced, global: schema.global.filter((k) => k.group === 'global'),
     material: schema.global.filter((k) => k.group === 'material'), lod: schema.lod,
-    textures: schema.textures, impostor: schema.impostor,
+    textures: schema.textures, impostor: schema.impostor, forest: schema.forest,
   };
   if (folder) {
     const knobs = folders[folder];
@@ -260,7 +333,12 @@ export function describe(speciesKey = null, folder = null) {
           ? '\nPass these to createTree() / buildAssets() (the textured tier), e.g.\n  createTree({ species, seed, loadTexture, coverageMips: false })'
           : folder === 'impostor'
             ? '\nThe far LOD needs a renderer (render-to-texture); after createTree():\n  await bakeImpostorLevel({ renderer, group: res.group, assets: res.assets, grid: 12, frameSize: 128, distance: 120 })'
-            : '';
+            : folder === 'forest'
+              ? '\nA forest of a species mix to the horizon (not of this species alone); needs a renderer:\n'
+                + "  const f = await buildHorizonForest({ renderer, mix: 'conifer', seed: 1, loadTexture, bands: { sparseKeep: 0.3 } })\n"
+                + '  scene.add(f.forest.group, f.far); every frame: f.forest.update(camera)\n'
+                + 'Planning without a GPU: makeHorizonSampler(seed), horizonGrids(sampler), scatterForest({...}), canopyField(...)'
+              : '';
     return [`${schema.name} — ${folder} (${knobs.length} dials):`, ...knobs.map(fmtKnob)].join('\n') + hint;
   }
   const counts = Object.entries(folders).map(([n, arr]) => `${n} (${arr.length})`).join(' · ');

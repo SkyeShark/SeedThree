@@ -38,7 +38,7 @@ import {
   Scene, OrthographicCamera, PerspectiveCamera, RenderTarget, HemisphereLight, Box3, Vector2, Vector3, Color, Matrix4, Sphere, Quaternion,
   MeshBasicMaterial, MeshBasicNodeMaterial, MeshStandardMaterial, PlaneGeometry, Mesh, InstancedMesh, Group,
   DoubleSide, HalfFloatType, BufferGeometry, BufferAttribute, InstancedBufferAttribute, DataTexture,
-  RGBAFormat, UnsignedByteType, SRGBColorSpace, NoColorSpace, LinearFilter, ClampToEdgeWrapping, DynamicDrawUsage,
+  RGBAFormat, UnsignedByteType, SRGBColorSpace, NoColorSpace, LinearFilter, NearestFilter, ClampToEdgeWrapping, DynamicDrawUsage,
 } from 'three/webgpu';
 import { texture, float, vec2, vec3, vec4, normalWorld, normalView, positionView, luminance, abs, max } from 'three/tsl';
 import { windStrength } from './wind.js';
@@ -504,6 +504,38 @@ function impostorGeometry(capacity) {
   return g;
 }
 
+/**
+ * Each view's covered rectangle in its own frame, [u0, v0, u1, v1] over [0, 1] (bottom-first
+ * rows), as a grid x grid RGBA8 texture (frame (i, j) at texel (i, j)), rounded outward. The
+ * horizon forest's impostors shrink their quad to the union of their three views' rectangles.
+ */
+export function frameCoverRects(albedoLevel0, side, grid, frameSize, cutoff = BAKE_ALPHA_TEST) {
+  const out = new Uint8Array(grid * grid * 4);
+  const cut = Math.ceil(cutoff * 255);
+  for (let j = 0; j < grid; j++) for (let i = 0; i < grid; i++) {
+    let x0 = frameSize, y0 = frameSize, x1 = -1, y1 = -1;
+    for (let y = 0; y < frameSize; y++) {
+      const row = ((j * frameSize + y) * side + i * frameSize) * 4;
+      for (let x = 0; x < frameSize; x++) {
+        if (albedoLevel0[row + x * 4 + 3] < cut) continue;
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      }
+    }
+    const o = (j * grid + i) * 4;
+    if (x1 < 0) { out[o] = out[o + 1] = 128; out[o + 2] = out[o + 3] = 128; continue; } // an empty view: a point
+    out[o] = Math.floor((x0 / frameSize) * 255); out[o + 1] = Math.floor((y0 / frameSize) * 255);
+    out[o + 2] = Math.ceil(((x1 + 1) / frameSize) * 255); out[o + 3] = Math.ceil(((y1 + 1) / frameSize) * 255);
+  }
+  const t = new DataTexture(out, grid, grid, RGBAFormat, UnsignedByteType);
+  t.colorSpace = NoColorSpace;
+  t.magFilter = t.minFilter = NearestFilter;
+  t.wrapS = t.wrapT = ClampToEdgeWrapping;
+  t.flipY = false;
+  t.generateMipmaps = false;
+  t.needsUpdate = true;
+  return t;
+}
+
 function dataTexture(bytes, size, srgb) {
   const t = new DataTexture(bytes, size, size, RGBAFormat, UnsignedByteType);
   t.colorSpace = srgb ? SRGBColorSpace : NoColorSpace;
@@ -528,10 +560,13 @@ export function createImpostor(bake, opts = {}) {
   for (const t of [albedo, nd]) t.wrapS = t.wrapT = ClampToEdgeWrapping;
   const transmit = opts.transmit ?? [0.42, 0.62, 0.24];
   const roughness = opts.roughness ?? 0.85;
-  const { material, uniforms, nodes } = makeImpostorMaterial({ albedo, nd }, {
+  const params = {
     grid, frameSize, center, radius, height, canopy: opts.canopy, transmit, roughness, windWeight: opts.windWeight,
     cutoff: BAKE_ALPHA_TEST,
-  });
+  };
+  const { material, uniforms, nodes } = makeImpostorMaterial({ albedo, nd }, params);
+  const bandMats = new Map(); // band uniforms -> { full, cheap } material variants (horizon forest)
+  let rects = null;           // per-view covered rectangles (frameCoverRects), made with the first band variant
   const geometry = impostorGeometry(1);
   geometry.boundingSphere = new Sphere(new Vector3(...center), radius * 1.05);
   const mesh = new Mesh(geometry, material);
@@ -575,12 +610,52 @@ export function createImpostor(bake, opts = {}) {
       grove.add(im);
       return im;
     },
+    /**
+     * A horizon-forest bucket (horizon-forest.js): like makeInstances, plus the band logic
+     * (impostor-material.js p.bands: `bands` = forestBandUniforms, shared by the forest)
+     * and each tree's rank (aImpBand). `cheap` = the variant for trees past the shadow map:
+     * no per-pixel depth, no received or cast shadow. The variant takes this bake's
+     * calibrated density gain.
+     */
+    makeBandInstances(capacity, { bands, cheap = false, tint = 1 } = {}) {
+      let set = bandMats.get(bands);
+      if (!set) { set = {}; bandMats.set(bands, set); }
+      const key = cheap ? 'cheap' : 'full';
+      if (!rects) rects = frameCoverRects(bake.albedo[0].data, side, grid, frameSize);
+      if (!set[key]) {
+        set[key] = makeImpostorMaterial({ albedo, nd, rects }, { ...params, bands, cheap });
+        set[key].uniforms.uCoverGain.value = uniforms.uCoverGain.value;
+      }
+      const g = impostorGeometry(capacity);
+      const rank = new InstancedBufferAttribute(new Float32Array(capacity), 1);
+      if (capacity > 1) rank.setUsage(DynamicDrawUsage);
+      g.setAttribute('aImpBand', rank);
+      g.userData.impostorInstances = true;
+      const im = new InstancedMesh(g, set[key].material, capacity);
+      im.name = cheap ? 'impostor_forest_far' : 'impostor_forest';
+      im.count = 0;
+      im.frustumCulled = false;
+      im.castShadow = !cheap;
+      im.receiveShadow = !cheap;
+      const o = g.attributes.aImpOrigin, p = g.attributes.aImpParams;
+      im.userData.arrays = { origin: o.array, params: p.array, rank: rank.array, tint };
+      im.userData.commit = (n) => {
+        im.count = n;
+        for (const a of [o, p, rank]) { a.clearUpdateRanges(); if (n) { a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; } }
+      };
+      im.userData.bandMaterial = set[key];
+      grove.add(im);
+      return im;
+    },
     /** Two crossed cards (the +z and +x views) + the whole atlas, for the glTF export. */
     exportFallback() { return buildExportFallback(handle, bake, group.name, transmit, roughness); },
     dispose() {
       albedo.dispose(); nd.dispose(); material.dispose(); geometry.dispose();
       for (const im of grove) { im.geometry.dispose(); im.dispose(); }
       grove.clear();
+      for (const set of bandMats.values()) for (const v of Object.values(set)) v.material.dispose();
+      bandMats.clear();
+      rects?.dispose();
     },
   };
   IMPOSTORS.set(group, handle);
