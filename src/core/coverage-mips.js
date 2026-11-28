@@ -30,8 +30,11 @@
 // three r184 (WebGPU and WebGL2 backends) uploads texture.mipmaps level by level
 // when the array is non-empty and generateMipmaps is false: a DataTexture's
 // levels go through queue.writeTexture (exact bytes), an image texture's through
-// copyExternalImageToTexture (an ImageData level keeps straight alpha). The
-// level count must be the full chain, which mipLevelSizes() gives.
+// copyExternalImageToTexture (an ImageData level keeps straight alpha). It
+// allocates exactly texture.mipmaps.length levels (texStorage2D's level count
+// on WebGL2) and the sampler clamps at the last one, so a chain may stop early:
+// applyCoverageMips ends it at the last level that still holds level 0's share
+// (heldLevels). The sizes are mipLevelSizes()'s.
 
 import {
   DataTexture, RGBAFormat, UnsignedByteType, LinearFilter, LinearMipmapLinearFilter,
@@ -54,6 +57,7 @@ const FILL_EPS = 0.02;       // a texel with less coverage than this borrows its
 const HIST_BINS = 4096;      // alpha resolution of the coverage solve
 const MIN_SOLVE_SIZE = 4;    // levels smaller than 4x4 keep the last solved scale
 const DEFAULT_SCALE_RANGE = [0.25, 6];
+const HELD_TOLERANCE = 0.5;  // a level whose passing share is off level 0's by more than half of it ends the chain
 
 /** The mip level sizes WebGPU and three allocate: halve with floor, never below 1, down to 1x1. */
 export function mipLevelSizes(width, height) {
@@ -135,6 +139,9 @@ function solveScale(a, target, minByte, range) {
  *        unless `weights` is given)
  * @param {boolean} [opts.keepBase=false]  the caller keeps its own level 0 (skip the
  *        level-0 colour fill; levels[0] still carries the source bytes)
+ * @param {boolean} [opts.alphaIsData=false]  with `weights`: this map's alpha holds data
+ *        (the impostor's translucency), not coverage, so it is averaged and filled
+ *        exactly like the colour channels
  * @param {number[]} [opts.scaleRange=[0.25, 6]]  clamp on the solved alpha scale
  * @returns {{levels: Array<{data: Uint8Array, width: number, height: number}>,
  *   coverage: number[], boxCoverage: number[], scales: number[], alpha: Float32Array[], ms: number}}
@@ -151,6 +158,7 @@ export function buildCoverageMips(image, opts = {}) {
   const weights = opts.weights ?? null;
   const preserve = opts.preserveCoverage ?? !weights;
   const keepBase = !!opts.keepBase;
+  const alphaIsData = !!opts.alphaIsData && !!weights;
   const range = opts.scaleRange ?? DEFAULT_SCALE_RANGE;
   const minByte = passingByte(cutoff);
   const sizes = mipLevelSizes(width, height);
@@ -186,20 +194,20 @@ export function buildCoverageMips(image, opts = {}) {
       const y0 = sy.lo[y], y1 = sy.hi[y];
       for (let x = 0; x < dw; x++) {
         const x0 = sx.lo[x], x1 = sx.hi[x];
-        let r = 0, g = 0, b = 0, wsum = 0, ur = 0, ug = 0, ub = 0, asum = 0, cnt = 0;
+        let r = 0, g = 0, b = 0, wsum = 0, ur = 0, ug = 0, ub = 0, asum = 0, wa = 0, cnt = 0;
         for (let yy = y0; yy < y1; yy++) {
           for (let xx = x0, i = yy * sw + x0; xx < x1; xx++, i++) {
             const w = swt[i], q = i * 3;
             const cr = srgbIn[q], cg = srgbIn[q + 1], cb = srgbIn[q + 2];
             r += cr * w; g += cg * w; b += cb * w; wsum += w;
             ur += cr; ug += cg; ub += cb;
-            asum += sa[i]; cnt++;
+            asum += sa[i]; wa += sa[i] * w; cnt++;
           }
         }
         const o = y * dw + x, q = o * 3;
         if (wsum > 1e-7) { rgb[q] = r / wsum; rgb[q + 1] = g / wsum; rgb[q + 2] = b / wsum; }
         else { rgb[q] = ur / cnt; rgb[q + 1] = ug / cnt; rgb[q + 2] = ub / cnt; }
-        a[o] = asum / cnt;
+        a[o] = alphaIsData && wsum > 1e-7 ? wa / wsum : asum / cnt;
       }
     }
     chain.push({ w: dw, h: dh, rgb, a, wt: weights ? weights[k] : a });
@@ -217,6 +225,7 @@ export function buildCoverageMips(image, opts = {}) {
         if (lv.wt[i] > FILL_EPS) continue;
         const q = i * 3, p = (rowUp + sx.parent[x]) * 3;
         lv.rgb[q] = up.rgb[p]; lv.rgb[q + 1] = up.rgb[p + 1]; lv.rgb[q + 2] = up.rgb[p + 2];
+        if (alphaIsData) lv.a[i] = up.a[rowUp + sx.parent[x]];
       }
     }
   }
@@ -249,7 +258,7 @@ export function buildCoverageMips(image, opts = {}) {
         const v = Math.min(1, Math.max(0, lv.rgb[q + c]));
         out[p + c] = srgb ? LINEAR_TO_SRGB[Math.round(v * LINEAR_STEPS)] : Math.round(v * 255);
       }
-      out[p + 3] = k === 0 ? src[p + 3] : Math.round(Math.min(1, lv.a[i] * s) * 255);
+      out[p + 3] = k === 0 && !alphaIsData ? src[p + 3] : Math.round(Math.min(1, lv.a[i] * s) * 255);
     }
     levels.push({ data: out, width: lv.w, height: lv.h });
     if (k > 0) {
@@ -307,19 +316,44 @@ export function readTexturePixels(texture) {
 }
 
 /**
+ * How many leading levels of a chain hold level 0's passing share (`coverage` as
+ * buildCoverageMips reports it). A 2x2 or 1x1 level can't hold a share like a
+ * needle atlas's 31 %: it rounds to none of its texels (or all of them), so a card
+ * a pixel or two across sampled nothing there. The Douglas fir's 0.6 m needle cards
+ * vanished from its impostor's every view that way (and thinned its LOD1 near the
+ * LOD2 switch); all 26 foliage atlases end in such a level at a 0.4 cutoff, most
+ * dropping to nothing, some (rosettes, dogwood) turning solid. Ending the chain at
+ * the last level that holds the share makes the sampler clamp there, so a tiny card
+ * keeps it as a speckle of the right density. A texture with no or full coverage
+ * keeps every level.
+ */
+export function heldLevels(coverage, tolerance = HELD_TOLERANCE) {
+  const c0 = coverage[0];
+  if (!(c0 > 0) || c0 >= 1) return coverage.length;
+  let k = 1;
+  while (k < coverage.length && Math.abs(coverage[k] - c0) <= tolerance * c0) k++;
+  return k;
+}
+
+/**
  * Replace a texture's mips with a coverage-preserving chain, in place, before its
  * first upload. Level 0 stays the texture's own image (bit-identical up close);
- * levels 1+ come from buildCoverageMips. Returns the chain (its `alpha` feeds
- * companion maps) or null when the pixels can't be read (the GPU mips stay).
+ * levels 1+ come from buildCoverageMips, down to the last level that holds level
+ * 0's share (heldLevels; `opts.levels` sets the count instead, as a companion map
+ * follows its albedo). Returns the chain, with `held` = the levels kept (its
+ * `alpha` feeds companion maps), or null when the pixels can't be read (the GPU
+ * mips stay).
  */
 export function applyCoverageMips(texture, opts = {}) {
   const px = readTexturePixels(texture);
   if (!px) return null;
   const srgb = opts.srgb ?? texture.colorSpace === SRGBColorSpace;
   const chain = buildCoverageMips(px, { ...opts, srgb, keepBase: true });
+  const preserve = opts.preserveCoverage ?? !opts.weights;
+  chain.held = Math.max(1, Math.min(chain.levels.length, opts.levels ?? (preserve ? heldLevels(chain.coverage) : chain.levels.length)));
   const fromImage = px.source === 'canvas';
   const mips = [texture.image];
-  for (let k = 1; k < chain.levels.length; k++) {
+  for (let k = 1; k < chain.held; k++) {
     const l = chain.levels[k];
     mips.push(fromImage
       ? new ImageData(new Uint8ClampedArray(l.data.buffer, l.data.byteOffset, l.data.length), l.width, l.height)
@@ -331,7 +365,7 @@ export function applyCoverageMips(texture, opts = {}) {
   texture.needsUpdate = true;
   texture.userData.coverageMips = {
     cutoff: chain.cutoff, coverage: chain.coverage, boxCoverage: chain.boxCoverage,
-    scales: chain.scales, ms: chain.ms,
+    scales: chain.scales, levels: chain.held, ms: chain.ms,
   };
   return chain;
 }
@@ -352,7 +386,7 @@ export function applyCoverageMipSet(albedo, companions = [], opts = {}) {
     if (!tex) { out.push(null); continue; }
     const sameSize = base && tex.image?.width === albedo.image?.width && tex.image?.height === albedo.image?.height;
     out.push(applyCoverageMips(tex, sameSize
-      ? { weights: base.alpha, preserveCoverage: false, srgb: tex.colorSpace === SRGBColorSpace }
+      ? { weights: base.alpha, preserveCoverage: false, srgb: tex.colorSpace === SRGBColorSpace, levels: base.held }
       : { cutoff: opts.cutoff, preserveCoverage: false }));
   }
   const t1 = typeof performance !== 'undefined' ? performance.now() : Date.now();

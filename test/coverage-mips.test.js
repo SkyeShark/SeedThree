@@ -6,6 +6,7 @@ import path from 'node:path';
 import { DataTexture, RGBAFormat, SRGBColorSpace, LinearMipmapLinearFilter } from 'three/webgpu';
 import {
   buildCoverageMips, mipLevelSizes, mipChainTexture, applyCoverageMips, applyCoverageMipSet, applyFoliageAssetMips,
+  heldLevels,
 } from '../src/core/coverage-mips.js';
 import { getSchema, describe as describeSpecies, TEXTURE_OPTIONS } from '../src/api/seedthree.js';
 
@@ -138,16 +139,29 @@ test('mipChainTexture and applyCoverageMips hand three an explicit chain', () =>
   assert.equal(tex.colorSpace, SRGBColorSpace);
   assert.equal(tex.image.data, levels[0].data);
 
-  // A loaded DataTexture (eidoverse's loader): level 0 stays its own image.
+  // A loaded DataTexture (eidoverse's loader): level 0 stays its own image, and the
+  // chain stops at the last level that holds level 0's 20 % share (a 1x1 level can't).
   const loaded = new DataTexture(new Uint8Array(src.data), 64, 64, RGBAFormat);
   loaded.colorSpace = SRGBColorSpace;
   const chain = applyCoverageMips(loaded, { cutoff: 0.35 });
   assert.ok(chain);
   assert.equal(loaded.mipmaps[0], loaded.image);
-  assert.equal(loaded.mipmaps.length, 7);
-  assert.deepEqual(loaded.mipmaps.slice(1).map((m) => m.width), [32, 16, 8, 4, 2, 1]);
+  assert.equal(chain.held, heldLevels(chain.coverage));
+  assert.ok(chain.held < 7, `held ${chain.held} of 7: ${chain.coverage.map((c) => c.toFixed(2))}`);
+  assert.equal(loaded.mipmaps.length, chain.held);
+  assert.deepEqual(loaded.mipmaps.slice(1).map((m) => m.width), [32, 16, 8, 4, 2, 1].slice(0, chain.held - 1));
+  for (let k = 0; k < chain.held; k++) assert.ok(Math.abs(chain.coverage[k] - chain.coverage[0]) <= 0.5 * chain.coverage[0]);
   assert.equal(loaded.userData.coverageMips.cutoff, 0.35);
+  assert.equal(loaded.userData.coverageMips.levels, chain.held);
   assert.equal(loaded.generateMipmaps, false);
+});
+
+test('heldLevels ends a chain where a level loses level 0\'s share', () => {
+  assert.equal(heldLevels([0.31, 0.31, 0.31, 0.38, 0, 0]), 4); // the fir's needles: 2x2 and 1x1 drop to nothing
+  assert.equal(heldLevels([0.35, 0.35, 0.38, 1, 1]), 3);        // a rosette: its 2x2 turns solid
+  assert.equal(heldLevels([0.42, 0.42, 0.5, 1]), 3);            // a 50 % 2x2 still holds a 42 % share
+  assert.equal(heldLevels([0, 0, 0]), 3);                       // nothing to hold
+  assert.equal(heldLevels([1, 1, 1]), 3);                       // opaque
 });
 
 test('a species asset bag gets its atlas, companions and dry albedos', () => {
@@ -166,9 +180,12 @@ test('a species asset bag gets its atlas, companions and dry albedos', () => {
     rosetteMat: { alphaTest: 0.4 },
   };
   assert.ok(applyFoliageAssetMips(bag));
-  for (const k of ['leafTexture', 'leafNormal', 'leafTranslucency', 'leafDryTexture']) {
-    assert.equal(bag[k].mipmaps.length, 6, k);
+  const held = bag.leafTexture.userData.coverageMips.levels;
+  assert.ok(held >= 4 && held <= 6, `held ${held}`);
+  for (const k of ['leafTexture', 'leafNormal', 'leafTranslucency']) {
+    assert.equal(bag[k].mipmaps.length, held, k); // the companions follow the albedo's chain
   }
+  assert.equal(bag.leafDryTexture.mipmaps.length, bag.leafDryTexture.userData.coverageMips.levels);
   assert.equal(bag.leafTexture.userData.coverageMips.cutoff, 0.4);
   assert.equal(applyFoliageAssetMips({ leafTexture: bag.leafTexture }), null); // no material, no cutoff
   const set = applyCoverageMipSet(null, [bag.leafNormal], { cutoff: 0.4 });
