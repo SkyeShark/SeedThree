@@ -566,7 +566,8 @@ async function main() {
     // own static material — no wind on grounded wood). Bark maps are loaded
     // directly: buildBiome runs BEFORE the species asset pipeline on a switch,
     // and the loader caches by URL so this costs nothing once assets land.
-    {
+    // A species that drops no branches (palms shed whole fronds) sets fallenLimbs: false.
+    if (species.fallenLimbs !== false) {
       const limbBase = species.bark.replace('_albedo.png', '');
       const [limbA, limbN, limbR] = await Promise.all([
         loadTex(barkUrl(species.bark), true).catch(() => null),

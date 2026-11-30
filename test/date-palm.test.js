@@ -56,6 +56,23 @@ test('date palm dials: dates off, skirt, and forking stays disabled', () => {
   assert.ok(group.userData.stems.every((s) => s.children.length <= 1), 'the trunk never forks');
 });
 
+test('date palm dead skirt shades out from the trunk, not down from the crown dome', () => {
+  const { group } = generate({ species: 'datePalm', seed: 2, controls: { deadSkirt: 1 } });
+  const leaves = meshesOf(lodObject(group, 'LOD0')).find((m) => m.name.endsWith('_leaves'));
+  const { aSkirt, normal, position } = leaves.geometry.attributes;
+  assert.ok(aSkirt, 'the leaves carry the skirt flag');
+  let skirt = 0, live = 0, down = 0;
+  for (let i = 0; i < aSkirt.count; i++) {
+    if (aSkirt.getX(i) === 1) {
+      skirt++;
+      if (normal.getY(i) < 0) down++; // an engine-facing normal pointing at the ground shades the skirt black
+    } else live++;
+  }
+  assert.ok(skirt > 1000 && live > skirt, `skirt ${skirt} / live ${live} vertices`);
+  assert.equal(down, 0, `${down} skirt normals point down`);
+  assert.equal(aSkirt.count, position.count);
+});
+
 test('date palm schema + presets round-trip', () => {
   const schema = getSchema('datePalm');
   assert.ok(schema.shape.some((k) => k.key === 'dates'));

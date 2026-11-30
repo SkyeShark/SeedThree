@@ -307,7 +307,7 @@ export function layoutCrown(top, base, cfg, rng) {
 // ---------------------------------------------------------------------------
 
 function barkAcc() { return { pos: [], nrm: [], uv: [], wind: [], center: [], idx: [] }; }
-function leafAcc() { return { pos: [], nrm: [], uv: [], windVec: [], anchor: [], thick: [], idx: [] }; }
+function leafAcc() { return { pos: [], nrm: [], uv: [], windVec: [], anchor: [], thick: [], skirt: [], idx: [] }; }
 
 function accToBarkGeometry(a) {
   if (!a.idx.length) return null;
@@ -330,6 +330,9 @@ function accToLeafGeometry(a) {
   g.setAttribute('aWindVec', new BufferAttribute(new Float32Array(a.windVec), 3));
   g.setAttribute('aAnchorPos', new BufferAttribute(new Float32Array(a.anchor), 3));
   g.setAttribute('aThickness', new BufferAttribute(new Float32Array(a.thick), 1));
+  // 1 on the dead skirt's leaflets: the leaf material shades them outward from the trunk axis instead of from the
+  // crown's dome centre, which they hang below (leaf-cards.js makeFoliageMaterial, mode 'fronds')
+  g.setAttribute('aSkirt', new BufferAttribute(new Float32Array(a.skirt), 1));
   g.setIndex(a.idx);
   g.computeBoundingSphere();
   g.computeBoundingBox();
@@ -432,7 +435,7 @@ function emitRachis(fr, cfg, spec, acc, domeOrigin) {
 }
 
 // One V-folded leaflet strip. rows = segments + 1; fold=false → a flat 2-vertex row.
-function emitLeaflet(acc, basePos, d, nb, len, width, rect, sag, segs, fold, foldAng, windW, anchor, thick, domeOrigin) {
+function emitLeaflet(acc, basePos, d, nb, len, width, rect, sag, segs, fold, foldAng, windW, anchor, thick, domeOrigin, skirt = 0) {
   _w.crossVectors(d, nb).normalize();
   const hw = width * 0.5;
   const cf = Math.cos(foldAng), sf = Math.sin(foldAng);
@@ -448,7 +451,10 @@ function emitLeaflet(acc, basePos, d, nb, len, width, rect, sag, segs, fold, fol
       // Export normal: the blade's face normal bent strongly toward the canopy
       // dome (the live shader ignores geometric normals — see leaf-cards.js; this
       // is what engines shade with, same 0.85 bend export-glb gives instanced leaves).
-      _dome.set(x - domeOrigin.x, y - domeOrigin.y, z - domeOrigin.z).normalize();
+      // The dead skirt hangs below the dome centre, where the dome points down (black):
+      // it faces out from the trunk axis at its own height, as the live shader shades it.
+      if (skirt) _dome.set(x - domeOrigin.x, 0, z - domeOrigin.z).normalize();
+      else _dome.set(x - domeOrigin.x, y - domeOrigin.y, z - domeOrigin.z).normalize();
       _dome.y += 0.45; _dome.normalize();
       _n.copy(nb).multiplyScalar(0.15).addScaledVector(_dome, 0.85).normalize();
       acc.nrm.push(_n.x, _n.y, _n.z);
@@ -457,6 +463,7 @@ function emitLeaflet(acc, basePos, d, nb, len, width, rect, sag, segs, fold, fol
       acc.windVec.push(_wv.x, _wv.y, _wv.z);
       acc.anchor.push(anchor.x, anchor.y, anchor.z);
       acc.thick.push(thick);
+      acc.skirt.push(skirt);
     };
     if (fold) {
       _e.copy(_w).multiplyScalar(-hw * cf).addScaledVector(nb, hw * sf).add(_c);
@@ -533,7 +540,7 @@ function emitLeaflets(fr, cfg, spec, acc, domeOrigin) {
       const rect = rects[Math.floor(rR * rects.length) % rects.length];
       const width = len * cfg.leafletWidth * (spec.widthMul ?? 1) * (fr.dead ? (spec.deadWidthMul ?? 1) : 1);
       emitLeaflet(acc, basePos, _d, _nb, len, width, rect, sag, segs, fold, cfg.leafletFold * DEG,
-        windAt(fr, s), _f.pos, 0.4 + 0.6 * rTh, domeOrigin);
+        windAt(fr, s), _f.pos, 0.4 + 0.6 * rTh, domeOrigin, fr.dead ? 1 : 0);
       count++;
     }
   }
@@ -604,6 +611,7 @@ function emitBunch(b, cfg, acc, domeOrigin) {
       acc.windVec.push(_wv.x, _wv.y, _wv.z);
       acc.anchor.push(b.top.x, b.top.y, b.top.z);
       acc.thick.push(0.25);
+      acc.skirt.push(0);
     }
     acc.idx.push(first, first + 1, first + 2, first, first + 2, first + 3);
   }
@@ -847,6 +855,8 @@ export function buildFrondCardFoliage(layout, cards, opts = {}) {
     bunchGeo.setAttribute('aThickness', new InstancedBufferAttribute(thick, 1));
     bunchGeo.setAttribute('aWindVec', new InstancedBufferAttribute(new Float32Array(n * 3), 3));
     bunchGeo.setAttribute('aAnchorPos', new InstancedBufferAttribute(new Float32Array(n * 3), 3));
+    // the live leaf material reads aSkirt (the dead-skirt shading): bunches are crown, not skirt
+    bunchGeo.setAttribute('aSkirt', new InstancedBufferAttribute(new Float32Array(n), 1));
     const im = new InstancedMesh(bunchGeo, opts.bunchMaterial, n);
     im.name = 'bunches';
     const weights = new Float32Array(n);

@@ -160,7 +160,15 @@ export function makeFoliageMaterial(assets, cfg) {
   const centerUniform = uniform(new Vector3());
   // Up-biased canopy dome: no foliage normal ever points down (down-facing
   // normals sample the dark ground hemisphere → pitch-black lower canopy).
-  const domeWorld = normalize(positionWorld.sub(centerUniform)).add(vec3(0, 0.45, 0));
+  let domeWorld = normalize(positionWorld.sub(centerUniform)).add(vec3(0, 0.45, 0));
+  if (c.mode === 'fronds') {
+    // A palm's dead skirt hangs metres below the crown's dome centre, where the dome points at the ground and the
+    // skirt shaded black. Its leaflets (aSkirt = 1, frond-builder.js) face out from the trunk axis at their own
+    // height instead, which is also the normal the frond builder writes for engines.
+    const axis = vec3(centerUniform.x, positionWorld.y, centerUniform.z);
+    const outward = normalize(positionWorld.sub(axis).add(vec3(1e-4, 0, 0))).add(vec3(0, 0.45, 0));
+    domeWorld = mix(domeWorld, outward, attribute('aSkirt', 'float'));
+  }
   // Foliage shades PURELY by canopy-dome position + per-pixel leaf relief.
   // Any geometric-card-normal share lets crossed neighbors disagree (one card
   // lit, its intersecting partner dark — the crosshatch bug), so the card

@@ -73,6 +73,10 @@ droopPow, length, roll, dead, wBase, age, key, scale? }`.
   rachis, `deadKeep` of them left, as flat single cards (`deadWidthMul` wider).
   The skirt fills a FIXED band `skirtDepth` below the live crown whatever the
   count, so a high count thickens it instead of stretching it down the trunk.
+  The skirt hangs metres below the crown's dome centre, where the canopy dome
+  normal points at the ground, so its leaflets carry `aSkirt = 1` and shade
+  outward from the trunk axis at their own height instead (the leaf material in
+  `fronds` mode; the builder writes the same outward normal for engines).
 - **Fruit** — each bunch rides a **peduncle**: a flattened strap tube (bark slot,
   its own orange-yellow atlas strip `peduncleUV`) that leaves a leaf axil in the
   `peduncleSeat` band (fraction of `crownDepth`), arches out at `peduncleElev`

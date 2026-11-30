@@ -62,6 +62,7 @@ export const datePalm = {
   // (sky, ground, soundscape) — a new biome value would ripple into scenes and
   // audio, so a dedicated riverine/oasis biome is left for later.
   biome: 'desert',
+  fallenLimbs: false,     // palms shed whole fronds, not branches: no forked dead limbs under them
   groundTexture: 'desert_ground_albedo.png',
   rockTexture: 'desert_rock_albedo.png',
   foliageType: 'fronds',
