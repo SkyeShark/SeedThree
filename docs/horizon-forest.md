@@ -91,8 +91,15 @@ the trees line up (`fin_*_bounds_*`, `dbg3_*_shelldbg_*` stills).
   three fetches (depth, then albedo and normal at the parallax-corrected point). Neither changes
   the picture (mean |ΔRGB| 1.2 over the frame, the clouds' drift).
 - **rebins**: the near set when the camera has moved 6 m (0.3-0.9 ms: the tiles within the
-  largest switch distance); the impostor buckets when it has moved 160 m (4-8 ms: every tree
-  the bands can still draw, nearest tiles first). An impostor grows in from its switch while
+  largest switch distance); the impostor buckets from 0.85 x 160 m of travel on (every tree
+  the bands can still draw, nearest tiles first: 4-8 ms of work in all). That rebuild is a job
+  of about 1 ms a frame (`farBudgetMs`, `farLead`) that fills each bucket's hidden BACK copy and
+  flags each chunk it writes for upload, so the instance data reaches the GPU over the job's
+  frames; its commit only swaps the front and back counts. Done in one frame, the ~1.5 MB upload
+  stalled the page about 15 ms (a 27 ms frame at 4K, about every 160 m of a flight). A back copy
+  is shown, at count 0, only while a rebuild fills it: idle, it would cost the renderer a pass
+  over it every frame. If the camera passes the full 160 m first, the job finishes at once.
+  An impostor grows in from its switch while
   the near bucket draws its LOD2 tree out to the end of the window plus that 6 m, so a tree
   never has neither.
 - **the shell** (`applyCanopyShell`): the far terrain's vertex stage reads the field and lifts
@@ -185,7 +192,12 @@ rebuild and far-LOD re-bake): 12.1 s broadleaf, 11.3 s conifer. Per species: bra
 510-670 ms, tree 13-28 ms, impostor on the worker 540-860 ms, calibration 135-170 ms. On the
 CPU: grids 50 ms, scatter 140-190 ms, field 120-140 ms, crown tile 190-225 ms (610-740 ms in
 all); materials and meshes 140-150 ms. Kept across species switches and mixes while the mode is
-on. Rebins in flight: the near set 0.3-0.9 ms, the impostor buckets 4-8 ms.
+on. Rebins in flight: the near set 0.3-0.9 ms; the impostor buckets about 1 ms a frame over a
+few frames. A 30 s flight at 30 m/s over the conifer mix (RTX 5090 laptop, headless Chrome,
+uncapped), one-frame rebuild against the spread one: at 3840x2160 the median 76 / 74 fps, the
+1 % low 48 / 57 fps, p99 18.4 / 15.4 ms and 3 / 0 hitches (frames over twice the median); at
+1920x1080 the median 141 / 141 fps, the 1 % low 76 / 82 fps and 5 / 2 hitches (the two left
+are garbage collections).
 
 **Memory** (GPU textures and buffers created by the mode, JS heap): broadleaf +346 MB, +60 MB,
 +307 MB; conifer +306 MB, +52 MB, +252 MB. Per species about 24 MiB of impostor atlas, 17 MB of

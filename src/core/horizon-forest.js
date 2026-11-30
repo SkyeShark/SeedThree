@@ -294,9 +294,15 @@ export function createHorizonForest(o) {
       group.add(im);
       return im;
     };
+    const fullCap = Math.min(total, 4096), farCap = Math.min(total, o.farCapGuess?.[k] ?? 65536);
+    // each impostor bucket twice: the one drawn, and a back one the next rebuild fills; the commit swaps
+    // them. A back bucket is hidden while idle (a count-0 mesh still costs the renderer a pass over it
+    // every frame) and shown, still at count 0, only while a rebuild fills it, so its chunk uploads run.
+    const fullBack = mk(false, fullCap), farBack = mk(true, farCap);
+    fullBack.visible = false; farBack.visible = false;
     return {
       key: sp.key, k, sp, h, near, nearDist: sp.nearDist, centerLocal: sp.centerLocal ?? new Vector3(0, 6, 0),
-      full: mk(false, Math.min(total, 4096)), far: mk(true, Math.min(total, o.farCapGuess?.[k] ?? 65536)),
+      full: mk(false, fullCap), far: mk(true, farCap), fullBack, farBack,
       nearIdx: new Int32Array(nearCap), nearN: 0, nearTris: near.triangles,
     };
   });
@@ -307,57 +313,126 @@ export function createHorizonForest(o) {
   for (const p of per) for (const im of [p.full, p.far]) im.userData.bandMaterial.uniforms.uNearDist.value = p.nearDist;
   let lastNear = null, lastFar = null;
   const camArr = [0, 0, 0];
-  const statsNow = { nearTrees: 0, impostorSlots: 0, rebinsNear: 0, rebinsFar: 0, nearMs: 0, farMs: 0 };
+  const statsNow = { nearTrees: 0, impostorSlots: 0, rebinsNear: 0, rebinsFar: 0, nearMs: 0, farMs: 0, farSliceMaxMs: 0 };
 
-  function grow(p, which, need) {
-    const old = p[which];
-    const cap = Math.ceil(need * 1.4);
+  // A back bucket with room for `need` slots, in place of the old back one: in the scene at once with
+  // count 0, so its buffers are made and filled chunk by chunk while the front bucket still draws.
+  function growBack(p, which, need) {
+    const key = which === 'full' ? 'fullBack' : 'farBack';
+    const old = p[key];
     group.remove(old);
     old.geometry.dispose(); old.dispose();
-    const im = p.h.makeBandInstances(cap, { bands: U, cheap: which === 'far' });
+    const im = p.h.makeBandInstances(Math.ceil(need * 1.4), { bands: U, cheap: which === 'far' });
     im.userData.bandMaterial.uniforms.uNearDist.value = p.nearDist;
     group.add(im);
-    p[which] = im;
+    p[key] = im;
     return im;
   }
 
-  // the impostor buckets: every tree the bands can still draw from this camera, nearest tiles first
-  function rebuildFar(cam) {
-    const t0 = performance.now();
+  // flag slots [from, to) of a bucket's three instance attributes for upload at its next render
+  function flagSlots(im, from, to) {
+    if (to <= from) return;
+    const g = im.geometry.attributes;
+    for (const a of [g.aImpOrigin, g.aImpParams, g.aImpBand]) {
+      a.addUpdateRange(from * a.itemSize, (to - from) * a.itemSize);
+      a.needsUpdate = true;
+    }
+  }
+
+  // The impostor buckets: every tree the bands can still draw from this camera, nearest tiles first.
+  // Rebuilt as a job that runs a slice a frame (farBudgetMs) from farLead x farStep of travel on. It
+  // writes each bucket's BACK copy and flags every chunk it writes for upload, so the instance data
+  // reaches the GPU over the job's frames (one ~1.5 MB upload in one frame stalled the page ~15 ms);
+  // the commit only swaps the front and back counts. If the camera passes farStep before the job is
+  // done, update() finishes it at once (the last set only covers farStep of travel).
+  // Index lists are typed arrays kept between rebuilds: the old per-rebuild push lists fed the GC.
+  const farBudgetMs = o.farBudgetMs ?? 1, farLead = o.farLead ?? 0.85;
+  const lists = per.map(() => ({ full: new Int32Array(1024), far: new Int32Array(4096) }));
+  const zero = per.map(() => -1); // impostors take every tree; the shader hides the near ones
+  const noop = () => {};
+  const CHUNK = 4096; // trees (or slots) between yields
+  let farJob = null, farJobCpu = 0, farSliceMax = 0, backsWarm = 0;
+
+  function* rebuildFarJob(cam) {
     const order = scatter.tiles.map((t, i) => {
       const dx = Math.max(t.x0 - cam[0], 0, cam[0] - (t.x0 + t.size)), dz = Math.max(t.z0 - cam[2], 0, cam[2] - (t.z0 + t.size));
       return [Math.hypot(dx, dz), i];
-    }).filter(([d]) => d <= bandReach(bands) + farStep).sort((a, b) => a[0] - b[0]);
-    const lists = per.map(() => ({ full: [], far: [] }));
+    }).filter(([dd]) => dd <= bandReach(bands) + farStep).sort((a, b) => a[0] - b[0]);
+    yield;
+    const counts = per.map(() => ({ full: 0, far: 0 }));
     const d = scatter.data;
-    const zero = per.map(() => -1); // impostors take every tree; the shader hides the near ones
+    const push = (t) => {
+      const o = t * STRIDE;
+      const k = d[o + 5] | 0;
+      const which = Math.hypot(d[o], d[o + 2]) < shadowR ? 'full' : 'far';
+      let L = lists[k][which];
+      const c = counts[k][which];
+      if (c >= L.length) { const G = new Int32Array(L.length * 2); G.set(L); lists[k][which] = L = G; }
+      L[c] = t;
+      counts[k][which] = c + 1;
+    };
+    let since = 0;
     for (const [, ti] of order) {
-      partitionTile(scatter.tiles[ti], cam, zero, bands, farStep, () => {}, (t) => {
-        const o = t * STRIDE;
-        const k = d[o + 5] | 0;
-        (Math.hypot(d[o], d[o + 2]) < shadowR ? lists[k].full : lists[k].far).push(t);
-      });
+      since += partitionTile(scatter.tiles[ti], cam, zero, bands, farStep, noop, push);
+      if (since >= CHUNK) { since = 0; yield; }
     }
-    let slots = 0;
+    yield;
     for (const p of per) {
       for (const which of ['full', 'far']) {
-        const list = lists[p.k][which];
-        let im = p[which];
-        if (list.length > im.instanceMatrix.count) im = grow(p, which, list.length);
+        const n = counts[p.k][which], L = lists[p.k][which];
+        let im = p[which === 'full' ? 'fullBack' : 'farBack'];
+        if (n > im.instanceMatrix.count) im = growBack(p, which, n);
+        im.visible = true; // still count 0: drawn as nothing, but its flagged chunks upload
         const { origin, params, rank } = im.userData.arrays;
-        for (let i = 0; i < list.length; i++) {
-          const o = list[i] * STRIDE;
+        let from = 0;
+        for (let i = 0; i < n; i++) {
+          const o = L[i] * STRIDE;
           origin[i * 4] = d[o]; origin[i * 4 + 1] = d[o + 1]; origin[i * 4 + 2] = d[o + 2]; origin[i * 4 + 3] = d[o + 3];
           params[i * 4] = d[o + 4]; params[i * 4 + 1] = 1; params[i * 4 + 2] = 1; params[i * 4 + 3] = 1;
           rank[i] = d[o + 6];
+          if ((i & (CHUNK - 1)) === CHUNK - 1) { flagSlots(im, from, i + 1); from = i + 1; yield; }
         }
-        im.userData.commit(list.length);
-        slots += list.length;
+        flagSlots(im, from, n);
+        yield;
+      }
+    }
+    // the commit: the back buckets (filled and uploaded over the job's frames) become the drawn ones
+    let slots = 0;
+    for (const p of per) {
+      for (const which of ['full', 'far']) {
+        const backKey = which === 'full' ? 'fullBack' : 'farBack';
+        const front = p[which], back = p[backKey];
+        back.count = counts[p.k][which];
+        front.count = 0;
+        front.visible = false;
+        p[which] = back;
+        p[backKey] = front;
+        slots += counts[p.k][which];
       }
     }
     statsNow.impostorSlots = slots;
     statsNow.rebinsFar++;
-    statsNow.farMs = performance.now() - t0;
+    return cam;
+  }
+
+  // Runs `job` for up to budgetMs (Infinity: to the end); returns its result once it is done, else null.
+  function runFarJob(job, budgetMs) {
+    const t0 = performance.now();
+    for (;;) {
+      const r = job.next();
+      if (r.done || performance.now() - t0 >= budgetMs) {
+        const ms = performance.now() - t0;
+        farJobCpu += ms;
+        farSliceMax = Math.max(farSliceMax, ms);
+        if (r.done) {
+          statsNow.farMs = farJobCpu;
+          statsNow.farSliceMaxMs = farSliceMax;
+          farJobCpu = 0; farSliceMax = 0;
+          return r.value;
+        }
+        return null;
+      }
+    }
   }
 
   // the near set: the trees within each species' switch distance of the camera
@@ -386,9 +461,21 @@ export function createHorizonForest(o) {
     update(camera, force = false) {
       U.uViewPos.value.copy(camera.position);
       camArr[0] = camera.position.x; camArr[1] = camera.position.y; camArr[2] = camera.position.z;
-      if (force || !lastFar || Math.hypot(camArr[0] - lastFar[0], camArr[2] - lastFar[2]) > farStep) {
-        rebuildFar(camArr);
-        lastFar = camArr.slice();
+      const moved = lastFar ? Math.hypot(camArr[0] - lastFar[0], camArr[2] - lastFar[2]) : Infinity;
+      if (force || !lastFar) {
+        farJob = null; farJobCpu = 0; farSliceMax = 0;
+        lastFar = runFarJob(rebuildFarJob(camArr.slice()), Infinity);
+        // the back buckets drawn (as nothing) for a few frames, so their GPU buffers are made now, while
+        // loading, and not by the first rebuild in flight
+        for (const p of per) { p.fullBack.visible = true; p.farBack.visible = true; }
+        backsWarm = 3;
+      } else {
+        if (backsWarm > 0 && --backsWarm === 0 && !farJob) for (const p of per) { p.fullBack.visible = false; p.farBack.visible = false; }
+        if (!farJob && moved > farStep * farLead) farJob = rebuildFarJob(camArr.slice());
+        if (farJob) {
+          const done = runFarJob(farJob, moved > farStep ? Infinity : farBudgetMs);
+          if (done) { lastFar = done; farJob = null; }
+        }
       }
       if (force || !lastNear || Math.hypot(camArr[0] - lastNear[0], camArr[1] - lastNear[1], camArr[2] - lastNear[2]) > nearStep) {
         rebinNear(camArr);
@@ -408,9 +495,10 @@ export function createHorizonForest(o) {
       };
     },
     dispose() {
+      farJob = null;
       for (const p of per) {
         p.near.dispose();
-        for (const im of [p.full, p.far]) { im.geometry.dispose(); im.dispose(); }
+        for (const im of [p.full, p.far, p.fullBack, p.farBack]) { im.geometry.dispose(); im.dispose(); }
       }
       group.clear();
     },
