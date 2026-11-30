@@ -1,16 +1,21 @@
 {
   "asset": "raspberry_cluster",
-  "source": "authored procedural Blender source; decimated retopology; Cycles bake",
-  "triangles": 3199,
+  "source": "scripts/bake_shrub_fruit.py: procedural high, authored lathe low (no decimation), Cycles bake",
+  "triangles": 531,
   "dimensionsMeters": [
-    0.018796520307660103,
-    0.018998736515641212,
-    0.026462312787771225
+    0.0177,
+    0.01744,
+    0.03002
   ],
   "maps": [
     "base_color",
     "normal",
     "roughness"
   ],
-  "mapSize": 512
+  "mapSize": 512,
+  "bakeCoverage": {
+    "base_color": 0.778,
+    "normal": 0.778,
+    "roughness": 0.778
+  }
 }

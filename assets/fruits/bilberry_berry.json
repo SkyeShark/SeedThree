@@ -1,16 +1,21 @@
 {
   "asset": "bilberry_berry",
-  "source": "authored procedural Blender source; decimated retopology; Cycles bake",
-  "triangles": 480,
+  "source": "scripts/bake_shrub_fruit.py: procedural high, authored lathe low (no decimation), Cycles bake",
+  "triangles": 126,
   "dimensionsMeters": [
-    0.010013654828071594,
-    0.01006021723151207,
-    0.015860937535762787
+    0.00756,
+    0.00768,
+    0.01197
   ],
   "maps": [
     "base_color",
     "normal",
     "roughness"
   ],
-  "mapSize": 512
+  "mapSize": 512,
+  "bakeCoverage": {
+    "base_color": 0.735,
+    "normal": 0.735,
+    "roughness": 0.735
+  }
 }

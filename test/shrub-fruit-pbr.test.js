@@ -16,6 +16,9 @@ for (const key of ['commonJuniper','bilberry','raspberry']) {
     assert.ok(m.normalTexture);
     assert.equal(p.attributes.COLOR_0,undefined);
     assert.ok(j.images.every(i=>Number.isInteger(i.bufferView)), 'maps must be embedded');
+    // authored lows at game weight: a berry 100-150 triangles, the raspberry under 800 (scripts/bake_shrub_fruit.py)
+    const tris=j.accessors[p.indices].count/3;
+    assert.ok(tris<=(key==='raspberry'?800:150), `${key} fruit is ${tris} triangles`);
     const d=a.max.map((v,i)=>v-a.min[i]);
     assert.ok(d.every(v=>Number.isFinite(v)&&v>0&&v<.06), 'GLB must be authored in metres');
     assert.ok(sp.fruit.startFrac>=.6);

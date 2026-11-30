@@ -1,16 +1,21 @@
 {
   "asset": "juniper_berry",
-  "source": "authored procedural Blender source; decimated retopology; Cycles bake",
-  "triangles": 479,
+  "source": "scripts/bake_shrub_fruit.py: procedural high, authored lathe low (no decimation), Cycles bake",
+  "triangles": 121,
   "dimensionsMeters": [
-    0.008018242195248604,
-    0.007911153137683868,
-    0.014026004821062088
+    0.00794,
+    0.00806,
+    0.0093
   ],
   "maps": [
     "base_color",
     "normal",
     "roughness"
   ],
-  "mapSize": 512
+  "mapSize": 512,
+  "bakeCoverage": {
+    "base_color": 0.737,
+    "normal": 0.737,
+    "roughness": 0.737
+  }
 }
