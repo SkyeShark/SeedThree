@@ -54,7 +54,7 @@ export const fig = {
     mergeExportPiles: true, // GLB export: leaves + accents + atlas fruit write ONE leaves primitive (export-glb.js)
     clustersPerBranch: 3, clusterSize: 0.8, clusterSizeVar: 0.25, clusterQuads: 2,
     tint: 0xffffff, leavesPerBranch: 13, size: 0.24, sizeVar: 0.22, widthRatio: 1.014, quads: 2,
-    taper: 0.15, startFrac: 0.4, downAngle: 56, downAngleV: 16, droop: 16, bend: 0.3,
+    taper: 0.15, startFrac: 0.2, downAngle: 56, downAngleV: 16, droop: 16, bend: 0.3,
     trunkClearRadius: 0.3,
     transmit: [0.4, 0.58, 0.22],
   },
@@ -71,7 +71,7 @@ export const fig = {
     downAngle: [0,    58,     46], downAngleV: [0, 12, 14],
     downAngleProgress: [0, -18, 0],
     rotate:    [0,    140,    140], rotateV: [0, 30, 30],
-    branches:  [0,    7,      17],
+    branches:  [0,    7,      24], // shoots crowd the limbs: a garden fig is a mound of leaves hiding its limbs
     radialSegments: [12, 9, 6],
     branchStart: [0, 0.18, 0.12], branchEnd: [1, 0.95, 0.98],
     branchJitter: [0, 0.03, 0.02],
