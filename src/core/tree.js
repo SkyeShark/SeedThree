@@ -387,7 +387,9 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
       const frng = new Rng(`${species.name}:${seed}:fruit${i}`);
       const fcfg = i === 0 ? species.fruit
         : { ...species.fruit, maxCount: Math.max(1, Math.round((species.fruit.maxCount ?? 120) * 0.35)) };
-      const fruit = buildFruits(terminalStems, fcfg, frng, assets.fruitGeo, assets.fruitMat, stems);
+      // the level's spray clusters: fruit with `outside` set moves out to their outer face (fruit.js)
+      const sprays = species.foliageType === 'sprayClusters' ? [level.userData.folGroup] : null;
+      const fruit = buildFruits(terminalStems, fcfg, frng, assets.fruitGeo, assets.fruitMat, stems, sprays);
       if (fruit) {
         leafInstances += fruit.count;
         level.add(fruit);

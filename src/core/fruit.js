@@ -55,6 +55,8 @@ const DEFAULTS = {
   scaleVar: 0.15,
   tiltVar: 12,      // random hang tilt (deg) off straight down
   maxCount: 120,    // hard cap — a big tree has thousands of twigs, not fruits
+  outside: 0,       // spray-cluster shrubs: > 0 moves each fruit out to the face of the sprays around it, to this
+                    // fraction of a spray card's half-size past the card's centre (see buildFruits)
 };
 
 /**
@@ -67,7 +69,7 @@ const DEFAULTS = {
  * @param {Array} [obstacles]    ALL rendered stems — fruit whose body would
  *                               overlap any branch is rejected (no clipping)
  */
-export function buildFruits(terminalStems, cfg, rng, geometry, material, obstacles = null) {
+export function buildFruits(terminalStems, cfg, rng, geometry, material, obstacles = null, sprays = null) {
   const c = { ...DEFAULTS, ...cfg };
   if (!terminalStems.length || c.perBranch <= 0) return null;
   // Thin the per-attempt chance so the expected total respects maxCount.
@@ -96,6 +98,14 @@ export function buildFruits(terminalStems, cfg, rng, geometry, material, obstacl
   const anchorPos = new Float32Array(cap * 3);
   const mesh = new InstancedMesh(geo, material, cap);
   mesh.name = 'fruit';
+  // Bodies already placed: a fruit never interpenetrates its neighbour.
+  const placed = [];
+  const minGap2 = (bodyR * 1.9) ** 2;
+  // Spray-cluster shrubs (cfg.outside, a fraction of a card's half-size): the sprays are pictures of leafy twigs
+  // clustered round the terminal stems, so fruit hung from the stem itself ends up inside a cluster, hidden from
+  // every side. Each fruit moves out from the plant's axis to the outer face of the sprays around it, where it
+  // hangs from the pictured twigs.
+  const cards = c.outside > 0 && sprays ? sprayCards(sprays) : null;
 
   let idx = 0;
   for (const stem of terminalStems) {
@@ -113,13 +123,29 @@ export function buildFruits(terminalStems, cfg, rng, geometry, material, obstacl
       // twigs are STRAIGHTENED vertical, and the whole card rotates at place
       // time anyway, so the gate would reject every baked fruit.)
       _tan.subVectors(pts[fseg + 1], pts[fseg]).normalize();
-      if (!c.bakeCard && Math.abs(_tan.y) > 0.72) continue;
+      // (Fruit moved out to the sprays' face no longer hangs alongside its own twig: no gate there either.)
+      if (!c.bakeCard && !(c.outside > 0) && Math.abs(_tan.y) > 0.72) continue;
       qFrame.copy(oris[fseg]).slerp(oris[fseg + 1], ft);
       // drop the anchor to the twig's UNDERSIDE (full radius; tiny bite keeps
       // contact) so the stem tip meets bark instead of centreline air
       const twigR = stem.radii
         ? stem.radii[fseg] * (1 - ft) + stem.radii[fseg + 1] * ft : 0.01;
       pos.y -= twigR * 0.95;
+      if (cards) {
+        const rp = Math.hypot(pos.x, pos.z);
+        if (rp > 1e-4) {
+          const ox = pos.x / rp, oz = pos.z / rp;
+          let reach = rp;
+          for (let k = 0; k < cards.n; k++) {
+            const cx = cards.c[k * 3], cy = cards.c[k * 3 + 1], cz = cards.c[k * 3 + 2], h = cards.half[k];
+            const dx = cx - pos.x, dy = cy - pos.y, dz = cz - pos.z;
+            if (dx * dx + dy * dy + dz * dz > (h * 1.5) ** 2) continue;
+            reach = Math.max(reach, cx * ox + cz * oz + h * c.outside);
+          }
+          pos.x += ox * (reach - rp); pos.z += oz * (reach - rp);
+        }
+      }
+      if (placed.some((p) => p.distanceToSquared(pos) < minGap2)) continue;
       // Anti-clip: reject anchors whose fruit BODY sphere would overlap any
       // rendered branch (obstacles = all mesh stems, their own twig excluded
       // by the fruit hanging below it).
@@ -158,6 +184,7 @@ export function buildFruits(terminalStems, cfg, rng, geometry, material, obstacl
       anchorPos[idx * 3 + 2] = pos.z;
       m.compose(pos, q, scl);
       mesh.setMatrixAt(idx++, m);
+      placed.push(pos.clone());
     }
   }
   if (idx === 0) return null;
@@ -169,6 +196,31 @@ export function buildFruits(terminalStems, cfg, rng, geometry, material, obstacl
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   return mesh;
+}
+
+// The spray cards of a shrub as centres + half-sizes (tree space): each instance's matrix applied to its card
+// geometry's own bounding box, so base-anchored cards report the middle of the picture, not its foot.
+const _sm = new Matrix4(), _sc = new Vector3(), _sp = new Vector3(), _sq = new Quaternion(), _ss = new Vector3();
+function sprayCards(meshes) {
+  const list = [];
+  for (const root of meshes) {
+    root?.traverse?.((o) => {
+      if (!o.isInstancedMesh || !o.count) return;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      const bb = o.geometry.boundingBox;
+      const size = Math.max(bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z);
+      bb.getCenter(_sc);
+      for (let i = 0; i < o.count; i++) {
+        o.getMatrixAt(i, _sm);
+        _sm.decompose(_sp, _sq, _ss);
+        const p = _sc.clone().applyMatrix4(_sm);
+        list.push([p.x, p.y, p.z, 0.5 * size * Math.max(_ss.x, _ss.y, _ss.z)]);
+      }
+    });
+  }
+  const c = new Float32Array(list.length * 3), half = new Float32Array(list.length);
+  list.forEach(([x, y, z, h], i) => { c[i * 3] = x; c[i * 3 + 1] = y; c[i * 3 + 2] = z; half[i] = h; });
+  return { n: list.length, c, half };
 }
 
 // ---- atlas fruit: procedural, leaf-slot geometry ---------------------------
