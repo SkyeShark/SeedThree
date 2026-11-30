@@ -487,6 +487,15 @@ tamarisk are built this way:
   `dilate-alpha --fill --fill-rect <plume>` → `derive-pbr` →
   `derive-translucency` with the flower rect at `--gain 0.8` (pale petals do
   transmit; zeroing them rendered the spikes dark brown).
+- **Brightness** — an atlas species keeps `tint: 0xffffff` (a tint would grey its
+  fruit and flowers too), so its leaf rect is graded into the library's range
+  instead: the other broadleaves' effective leaf albedo (texture × tint, linear,
+  over the alpha) runs 0.07–0.22 luminance at hue 81–93°. The pomegranate's
+  spray is graded to 0.083 (`--hue 90 --pull 0.5 --sat 1.05 --gain 0.78`, just
+  darker than the apple, as its glossy foliage is), the fig's leaf to 0.104
+  (`--gain 0.85`), the tamarisk's plume to a greyer green, hue 60° → 79°
+  (`--hue 92 --pull 0.6 --sat 0.9 --gain 0.88`). Then `derive-translucency`
+  again, and the fruit/flower rects re-zeroed.
 
 ## Dome normals in other engines
 
