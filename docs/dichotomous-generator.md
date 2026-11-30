@@ -72,6 +72,11 @@ Arm bend (elbow) · Arm/segment length · Arm curl-up (tropism toward vertical) 
 First-fork height (bare trunk) · Trunks (default 1) · Trunk thickness · Rosette
 size · Rosette variation · Show leaves · Bark tiling.
 
+Multi-stem shrubs splay their stems by `trunkSplayDeg`, all from one point unless
+`rootCrownRadius` is set: then each stem rises from its own point on a ring that
+wide, on the side it leans toward, so the sheaf opens from a stool's rim (the
+coppiced hornbeam) instead of a single crotch.
+
 ## 6. Reuse — saguaro cactus (later)
 This generator is **generic/parameterized**, not Joshua-specific. Saguaro
 cactus reuses the same dichotomous branching but with **more curved arms**

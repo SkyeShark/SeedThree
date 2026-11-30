@@ -52,6 +52,7 @@ const DEFAULTS = {
   segCurveRes: 4,         // rings along one (bent) segment — mesh detail, not forks
   trunks: 1,              // multi-trunk is rare
   trunkSplayDeg: 14,
+  rootCrownRadius: 0,     // >0: multiple stems rise from a ring this wide (m) rather than one point (coppice stools, clumps)
   tileWorldSize: 0.8,     // bark UV tile (m)
   windWeightScale: 1,     // scales the whole wind field: the flexGain ramp is
                           // tuned for metre-scale trees; sub-metre SHRUBS get
@@ -324,14 +325,21 @@ export function generateDichotomous(userParams, rng) {
   const nTrunks = Math.max(1, p.trunks | 0);
   for (let t = 0; t < nTrunks; t++) {
     const dir = UP.clone();
+    const base = new Vector3(0, 0, 0);
     if (nTrunks > 1) {
       const az = (Math.PI * 2 * t) / nTrunks;
       dir.applyAxisAngle(X, (p.trunkSplayDeg * Math.PI) / 180).applyAxisAngle(UP, az).normalize();
+      // A root crown with a width (a coppice stool, a clump): each stem rises from its own point on the ring, on
+      // the side it leans toward, so the sheaf opens from the stool's rim instead of from one point.
+      if ((p.rootCrownRadius ?? 0) > 0) {
+        const r = p.rootCrownRadius * (0.55 + 0.45 * rng.next());
+        base.set(Math.sin(az) * r, 0, Math.cos(az) * r);
+      }
     }
     // windBase 0: the ground-contact ring is PINNED. Any base weight makes the
     // trunk slide laterally against the ground plane in the wind — invisible
     // on a fat Joshua trunk, an obvious "broken ankle" on 2 cm shrub stems.
-    grow(new Vector3(0, 0, 0), dir, p.trunkRadius, trunkLen, p.forkGenerations, 0, 0, 0, false, true);
+    grow(base, dir, p.trunkRadius, trunkLen, p.forkGenerations, 0, 0, 0, false, true);
   }
 
   // Post-scale the wind field (bark aWind + foliage/fruit anchors all read
