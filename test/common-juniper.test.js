@@ -12,7 +12,7 @@ test('common juniper is a registered, foliated dichotomous shrub', () => {
   assert.equal(SPECIES.commonJuniper, commonJuniper);
   assert.equal(commonJuniper.foliageType, 'sprayClusters');
   assert.equal(commonJuniper.fruit.mesh, 'juniper_berry.glb');
-  assert.equal(commonJuniper.fruit.maxCount, 90);
+  assert.ok(commonJuniper.fruit.maxCount > 0 && commonJuniper.fruit.outside > 0, 'cones sit on the outside of the sprays');
   const grown = generate({ species: 'commonJuniper', seed: 7 });
   assert.equal(grown.stats.summary.lodCount, 3);
   assert.ok(grown.group.userData.leafInstances > 0);

@@ -1,5 +1,7 @@
 // European red raspberry (Rubus idaeus) — arching multi-cane temperate shrub
 // with compound-leaf sprays and real drupelet fruit clusters.
+import { shrubControls, shrubAdvancedControls } from './shrub-controls.js';
+
 export const raspberry = {
   name: 'European Red Raspberry',
   latin: 'Rubus idaeus',
@@ -10,18 +12,21 @@ export const raspberry = {
   tileWorldSize: 0.35,
   plantSink: 0.012,
   foliageType: 'sprayClusters',
+  controls: shrubControls({ stems: [3, 16], armLength: [0.1, 0.6] }),
+  advancedControls: shrubAdvancedControls(),
   fruit: {
     mesh: 'raspberry_cluster.glb',
     perBranch: 4,
     chance: 1,
-    startFrac: 0.72,
-    maxCount: 100,
+    startFrac: 0.6,
+    maxCount: 24,
+    outside: 0.7,       // fruit hangs from the laterals on the outside of the canes, not buried in the sprays
   },
   foliage: {
-    clustersPerBranch: 3,
-    clusterSize: 0.2,
+    clustersPerBranch: 4,
+    clusterSize: 0.24,
     clusterSizeVar: 0.24,
-    clusterQuads: 1,
+    clusterQuads: 2,
     alphaTest: 0.38,
     tint: 0xffffff,
     transmit: [0.34, 0.5, 0.2],
@@ -29,21 +34,23 @@ export const raspberry = {
     downAngleV: 16,
     droop: 18,
     startFrac: 0.12,
-    parentSprays: 0.55,
+    parentSprays: 1,
     rotate: 137,
   },
   params: {
-    trunks: 6,
-    trunkSplayDeg: 32,
-    firstForkHeight: 0.08,
-    armLength: 0.27,
-    armFalloff: 0.88,
-    forkGenerations: 4,
-    branchiness: 0.66,
-    forkSpread: 21,
+    // canes: long unbranched first-year runs from a spreading crown, short fruiting laterals near the top
+    trunks: 8,
+    trunkSplayDeg: 14,
+    rootCrownRadius: 0.16,
+    firstForkHeight: 0.62,
+    armLength: 0.2,
+    armFalloff: 0.86,
+    forkGenerations: 3,
+    branchiness: 0.55,
+    forkSpread: 34,
     forkTriChance: 0.04,
-    curlUp: 0.18,
-    armBend: 16,
+    curlUp: 0.04,       // canes arch outward and their tips nod: the fruiting laterals present an underside
+    armBend: 22,
     gnarliness: 9,
     continuationKink: 8,
     forkRadiusKeep: 0.72,
@@ -54,7 +61,6 @@ export const raspberry = {
     radialSegs: 6,
     segCurveRes: 4,
     tileWorldSize: 0.35,
-    barkGrainU: true,
     windWeightScale: 0.28,
   },
 };

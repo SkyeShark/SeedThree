@@ -1,5 +1,7 @@
 // Common juniper (Juniperus communis) — irregular prostrate/upright mountain
 // scrub with needle-spray cards and sparse glaucous berry cones.
+import { shrubControls, shrubAdvancedControls } from './shrub-controls.js';
+
 export const commonJuniper = {
   name: 'Common Juniper',
   latin: 'Juniperus communis',
@@ -10,18 +12,21 @@ export const commonJuniper = {
   tileWorldSize: 0.4,
   plantSink: 0.015,
   foliageType: 'sprayClusters',
+  controls: shrubControls({ stems: [3, 10] }),
+  advancedControls: shrubAdvancedControls(),
   fruit: {
     mesh: 'juniper_berry.glb',
-    perBranch: 2,
+    perBranch: 3,
     chance: 1,
     startFrac: 0.72,
-    maxCount: 90,
+    maxCount: 60,
+    outside: 0.85,      // the cones sit on the shoots among the needles: out on the sprays' face, not inside them
   },
   foliage: {
-    clustersPerBranch: 3,
-    clusterSize: 0.24,
+    clustersPerBranch: 5,
+    clusterSize: 0.34,
     clusterSizeVar: 0.32,
-    clusterQuads: 1,
+    clusterQuads: 2,
     alphaTest: 0.48,
     tint: 0xc4d4b6,
     transmit: [0.18, 0.28, 0.16],
@@ -29,7 +34,7 @@ export const commonJuniper = {
     downAngleV: 18,
     droop: 8,
     startFrac: 0.12,
-    parentSprays: 0.35,
+    parentSprays: 0.7,
     rotate: 137,
   },
   params: {
@@ -54,7 +59,6 @@ export const commonJuniper = {
     radialSegs: 6,
     segCurveRes: 3,
     tileWorldSize: 0.4,
-    barkGrainU: true,
     windWeightScale: 0.18,
   },
 };

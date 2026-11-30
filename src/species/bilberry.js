@@ -1,5 +1,7 @@
 // Bilberry (Vaccinium myrtillus) — low, many-stemmed temperate ground-cover
 // shrub with dense foliage sprays and sparse real fruit beneath the canopy.
+import { shrubControls, shrubAdvancedControls } from './shrub-controls.js';
+
 export const bilberry = {
   name: 'Bilberry',
   latin: 'Vaccinium myrtillus',
@@ -10,18 +12,21 @@ export const bilberry = {
   tileWorldSize: 0.35,
   plantSink: 0.012,
   foliageType: 'sprayClusters',
+  controls: shrubControls({ stems: [3, 12], armLength: [0.06, 0.3], spraySize: [0.08, 0.3] }),
+  advancedControls: shrubAdvancedControls(),
   fruit: {
     mesh: 'bilberry_berry.glb',
     perBranch: 2,
     chance: 1,
     startFrac: 0.72,
-    maxCount: 70,
+    maxCount: 40,
+    outside: 0.7,       // berries hang under the leaves along the stems: out on the sprays' face, not inside them
   },
   foliage: {
-    clustersPerBranch: 3,
-    clusterSize: 0.12,
+    clustersPerBranch: 4,
+    clusterSize: 0.17,
     clusterSizeVar: 0.28,
-    clusterQuads: 1,
+    clusterQuads: 2,
     alphaTest: 0.44,
     tint: 0xd8efbb,
     transmit: [0.28, 0.46, 0.18],
@@ -29,7 +34,7 @@ export const bilberry = {
     downAngleV: 14,
     droop: 12,
     startFrac: 0.18,
-    parentSprays: 0.25,
+    parentSprays: 0.5,
     rotate: 137,
   },
   params: {
@@ -47,14 +52,13 @@ export const bilberry = {
     gnarliness: 13,
     continuationKink: 10,
     forkRadiusKeep: 0.76,
-    trunkRadius: 0.008,
+    trunkRadius: 0.0028,     // V. myrtillus: many green angular stems a few millimetres across
     trunkFlare: 1.15,
     branchRepel: 0.5,
-    minRadius: 0.0018,
+    minRadius: 0.0012,
     radialSegs: 5,
     segCurveRes: 3,
     tileWorldSize: 0.35,
-    barkGrainU: true,
     windWeightScale: 0.22,
   },
 };

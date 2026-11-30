@@ -12,12 +12,12 @@ test('raspberry is a registered, foliated dichotomous shrub', () => {
   assert.equal(SPECIES.raspberry, raspberry);
   assert.equal(raspberry.foliageType, 'sprayClusters');
   assert.equal(raspberry.fruit.mesh, 'raspberry_cluster.glb');
-  assert.equal(raspberry.fruit.maxCount, 100);
+  assert.ok(raspberry.fruit.maxCount > 0 && raspberry.fruit.outside > 0, 'fruit hangs on the outside of the canes');
   const grown = generate({ species: 'raspberry', seed: 7 });
   assert.equal(grown.stats.summary.lodCount, 3);
   assert.ok(grown.group.userData.leafInstances > 0);
   assert.ok(grown.stats.summary.widthMeters > 0.6);
-  assert.ok(grown.stats.summary.heightMeters > 0.4);
+  assert.ok(grown.stats.summary.heightMeters > 1.4, 'fruiting canes stand 1.5-2 m');
 });
 
 test('raspberry owns complete cane, foliage, and binary fruit assets', () => {

@@ -1,5 +1,7 @@
 // Common hornbeam (Carpinus betulus) — a single young coppiced stool.
 // Row placement and interlocking neighbours belong to the host application.
+import { shrubControls, shrubAdvancedControls } from './shrub-controls.js';
+
 export const commonHornbeam = {
   name: 'Coppiced Common Hornbeam',
   latin: 'Carpinus betulus',
@@ -10,24 +12,8 @@ export const commonHornbeam = {
   tileWorldSize: 0.42,
   plantSink: 0.018,
   foliageType: 'sprayClusters',
-  controls: [
-    { key: 'stems', name: 'Stems from crown', min: 3, max: 16, step: 1, get: (s) => s.params.trunks, set: (s, v) => { s.params.trunks = Math.round(v); } },
-    { key: 'stemSplay', name: 'Stem splay (°)', min: 6, max: 40, step: 1, get: (s) => s.params.trunkSplayDeg, set: (s, v) => { s.params.trunkSplayDeg = v; } },
-    { key: 'armLength', name: 'Segment length (m)', min: 0.1, max: 0.5, step: 0.02, get: (s) => s.params.armLength, set: (s, v) => { s.params.armLength = v; } },
-    { key: 'forkGenerations', name: 'Fork generations', min: 2, max: 6, step: 1, get: (s) => s.params.forkGenerations, set: (s, v) => { s.params.forkGenerations = Math.round(v); } },
-    { key: 'curlUp', name: 'Upsweep', min: 0, max: 0.8, step: 0.05, get: (s) => s.params.curlUp, set: (s, v) => { s.params.curlUp = v; } },
-    { key: 'branchiness', name: 'Branchiness', min: 0.4, max: 0.95, step: 0.05, get: (s) => s.params.branchiness, set: (s, v) => { s.params.branchiness = v; } },
-    { key: 'sprayCount', name: 'Sprays per twig', min: 1, max: 8, step: 1, get: (s) => s.foliage.clustersPerBranch, set: (s, v) => { s.foliage.clustersPerBranch = Math.round(v); } },
-    { key: 'spraySize', name: 'Spray size', min: 0.1, max: 0.45, step: 0.02, get: (s) => s.foliage.clusterSize, set: (s, v) => { s.foliage.clusterSize = v; } },
-  ],
-  advancedControls: [
-    { key: 'forkSpread', name: 'Fork spread (°)', min: 10, max: 40, step: 1, get: (s) => s.params.forkSpread ?? 25, set: (s, v) => { s.params.forkSpread = v; } },
-    { key: 'gnarliness', name: 'Gnarliness', min: 0, max: 24, step: 1, get: (s) => s.params.gnarliness ?? 9, set: (s, v) => { s.params.gnarliness = v; } },
-    { key: 'armFalloff', name: 'Segment falloff / gen', min: 0.6, max: 1, step: 0.02, get: (s) => s.params.armFalloff ?? 0.84, set: (s, v) => { s.params.armFalloff = v; } },
-    { key: 'trunkFlare', name: 'Stem base flare', min: 1, max: 2, step: 0.05, get: (s) => s.params.trunkFlare ?? 1.2, set: (s, v) => { s.params.trunkFlare = v; } },
-    { key: 'startFrac', name: 'Foliage start', min: 0, max: 0.6, step: 0.02, get: (s) => s.foliage.startFrac ?? 0.16, set: (s, v) => { s.foliage.startFrac = v; } },
-    { key: 'parentSprays', name: 'Inner sprays', min: 0, max: 1, step: 0.05, get: (s) => s.foliage.parentSprays ?? 0.62, set: (s, v) => { s.foliage.parentSprays = v; } },
-  ],
+  controls: shrubControls({ stemSplay: [6, 40], armLength: [0.1, 0.5], spraySize: [0.1, 0.45] }),
+  advancedControls: shrubAdvancedControls(),
   foliage: {
     clustersPerBranch: 3,
     clusterSize: 0.22,

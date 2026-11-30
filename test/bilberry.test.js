@@ -12,7 +12,7 @@ test('bilberry is a registered, foliated dichotomous shrub', () => {
   assert.equal(SPECIES.bilberry, bilberry);
   assert.equal(bilberry.foliageType, 'sprayClusters');
   assert.equal(bilberry.fruit.mesh, 'bilberry_berry.glb');
-  assert.equal(bilberry.fruit.maxCount, 70);
+  assert.ok(bilberry.fruit.maxCount > 0 && bilberry.fruit.outside > 0, 'berries hang on the outside of the sprays');
   const grown = generate({ species: 'bilberry', seed: 7 });
   assert.equal(grown.stats.summary.lodCount, 3);
   assert.ok(grown.group.userData.leafInstances > 0);
