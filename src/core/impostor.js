@@ -21,7 +21,7 @@
 //                     per-leaf thickness x transmit; 0 on bark)
 //      Roughness is one constant per species (the foliage maps' mean; see
 //      meanFoliageRoughness): it varies little across a crown and costs a third
-//      atlas. Both atlases get step 1's mip chain builder: the albedo's alpha
+//      atlas. Both atlases get the coverage-preserving mip chain: the albedo's alpha
 //      box-filtered (a level's alpha is the share of its footprint LOD0 covers,
 //      which the runtime alpha-tests per texel), the nd chain averaged by the
 //      albedo's coverage; its push-pull fill gives every empty texel the colour,

@@ -8,7 +8,7 @@ bands by distance from the camera:
 |---|---|---|
 | near | to each species' switch (its framed billboard distance, at most 95 m) | the species' LOD2 rung, one instance per tree |
 | grow-in | switch → switch × 1.25 | LOD2 still drawn; the impostor grows in over it, opaque, from its densest texels outward, at LOD2's density easing to LOD0's |
-| impostor | → 550 m | every tree's multi-view impostor (step 2) |
+| impostor | → 550 m | every tree's multi-view impostor |
 | sparse | 550 → 850 m | trees of rank < 0.32 stay and widen (×1.75 across, ×1.1 up); every other tree leaves at its own distance in the band, dissolving over ±14 m |
 | far | 850 → 1500 m | the survivors |
 | shell | 1350 → 2050 m | the ground under forest rises to the canopy height and wears crowns seen from above; the survivors leave one by one between 1500 and 1850 m |
@@ -77,7 +77,7 @@ the trees line up (`fin_*_bounds_*`, `dbg3_*_shelldbg_*` stills).
   card. The look is the grove's forest-card twin (per-tree canopy dome, `groveTint`, the
   crown-sphere sun share past the shadow map, below). Triangles per tree = the species' LOD2.
 - **impostors**, two buckets per species: within 100 m of the origin (the shadow map's reach)
-  the full step-2 material, casting and receiving; past it a variant without per-pixel depth or
+  the full impostor material, casting and receiving; past it a variant without per-pixel depth or
   received shadow. Both carry the bands in the vertex stage, from the tree's rank and its
   distance to the *view* camera (a uniform, so the sun's shadow pass thins the same trees):
   survivors widen about the crown's centre (the quad and its picture stretch; the picture's
@@ -110,7 +110,7 @@ the trees line up (`fin_*_bounds_*`, `dbg3_*_shelldbg_*` stills).
 - **the crown tile** (`bakeCanopyTexture`, CPU, 190-225 ms): 16 × 16 cells of the scatter's
   spacing (135-170 m), each a tree of the mix (its shares, scales, yaws) drawn from its
   impostor's top view, the highest crown surface winning per texel, wrapping at the edges;
-  512² RGBA8 albedo + coverage and normal / height / translucency, with step 1's
+  512² RGBA8 albedo + coverage and normal / height / translucency, with the
   coverage-preserving chains (the tile's crown share, 0.82 broadleaf, 0.67 conifer, holds at
   every level).
 
@@ -140,10 +140,9 @@ floor on the far side set by the species' crown opacity from its bake (0.08 the 
 0.25 the sparsest; `FarLitSSSMaterial`, `farSunShare`, `farCrown`). The impostors and the near
 bucket's LOD2 cards take the same sphere, so a tree keeps its light across the switch; the shell
 takes it on its crown normals. Calibrated against LOD0 under its real shadow (the tree moved past
-the map, the same camera): within 0.92–1.21 of it front- and back-lit, where step 3's term (the
-albedo dimmed by a sun-facing factor, the specular and translucency left whole) read 1.2–1.8×,
-and the near LOD2 crowns toward the sun flashed white at the end of the broadleaf pan
-(`foliage-materials.md`, *The look against LOD0*). The forest floor between the trees loses half
+the map, the same camera): within 0.92–1.21 of it front- and back-lit, where a term that dimmed
+only the albedo by a sun-facing factor (leaving the specular and translucency whole) read 1.2–1.8×
+and made the near LOD2 crowns toward the sun glow white (`foliage-materials.md`, *Matching LOD0*). The forest floor between the trees loses half
 its sun under a closed canopy (the field's coverage here and a crown's height toward the sun: a
 coarse top-down light field). The hero plane takes that floor shade as a vertex attribute
 (`floorShadeAttribute`): its 5-way rock blend already holds all 16 of WebGPU's samplers.
@@ -174,18 +173,18 @@ every quad to a speck leaves 0.03 ms of vertex work): the trimmed quads and the 
 discard took 14-34 % and 18-20 % off it. Submit: 0.57-0.65 ms default, 1.08-1.43 ms with the
 forest.
 
-**Step 4** (the impostors matched to LOD0: one view per pixel, the per-texel alpha test, the
-crown-sphere sun share) made the frame lighter, not heavier. Back to back, the loop paused, each
-frame's passes timed after advancing the node frame (median of three blocks of 25 frames), HEAD
-2b89f41 → step 4, GPU ms per frame (the impostors' share in brackets, from hiding them):
+With the impostors as they are (one view per pixel, the per-texel alpha test, the crown-sphere
+sun share), timed back to back with the loop paused, each frame's passes timed after advancing the
+node frame (median of three blocks of 25 frames), GPU ms per frame (the impostors' share in
+brackets, from hiding them):
 
 | | hero | pan | high (140 m up) | inside a stand |
 |---|---|---|---|---|
-| broadleaf | 2.89 (1.17) → 2.75 (1.01) | 2.95 (1.26) → 2.77 (1.06) | 3.44 (2.64) → 3.06 (2.23) | 3.21 (2.24) → 2.87 (1.92) |
-| conifer | 3.25 (1.42) → 3.21 (1.16) | 3.47 (1.59) → 3.37 (1.45) | 4.35 (3.53) → 4.17 (3.35) | 3.91 (3.09) → 3.76 (2.89) |
+| broadleaf | 2.75 (1.01) | 2.77 (1.06) | 3.06 (2.23) | 2.87 (1.92) |
+| conifer | 3.21 (1.16) | 3.37 (1.45) | 4.17 (3.35) | 3.76 (2.89) |
 
-(This rig reads up to 0.2 ms under the table above for the same scene; the near LOD2 trees'
-share is unchanged within the runs' noise, 0.25-1.18 ms where they are drawn.)
+(This way of timing reads up to 0.2 ms under the table above for the same scene; the near LOD2
+trees take 0.25-1.18 ms where they are drawn.)
 
 **Build** (a mode switch, behind the loading overlay; the wall time includes the hero's own
 rebuild and far-LOD re-bake): 12.1 s broadleaf, 11.3 s conifer. Per species: branch cards
@@ -218,35 +217,27 @@ mixes; the forest's near rung is exactly the species' LOD2.
 | ponderosa pine | 34 928 | 21 980 | 5 112 | 2 |
 | loblolly pine | 28 816 | 17 524 | 4 402 | 2 |
 
-With the mode off the scene is the step-2 scene: the default views render pixel-identical to
-it (wind stilled).
+With the mode off nothing changes: the default views render pixel-identical to the scene without
+the mode (wind stilled).
 
 ## Seen in motion
 
-A slow pan from 60 m over the hero's clearing to the horizon and a flyover from under the
-canopy out over the forest, for both mixes (the review's `horizon_*_pan.mp4`,
-`horizon_*_flyover.mp4`, and a band-coloured flyover). Over the high part of each flyover no
-40 × 40 block of any frame changes by more than 2.3× its row's median (rows move alike with the
-camera, so a tree popping in or out would stand far above them); the large changes are the
-near crowns the camera climbs through.
-
-Re-rendered for step 4 (the same paths): the white flash of the near crowns at the end of the
-broadleaf pan is gone (they stay green; a few sunlit tops read pale green). Frame to frame, the
-worst 40 × 40 block over the frame's median block: broadleaf pan median 4.8 / max 10.2, flyover
-4.9 / 14.6; conifer pan 3.9 / 7.2, flyover 4.7 / 11.2. Each worst run is consecutive frames at the
-frame's lower edge, where the nearest crowns move fastest, not a single frame (step 3's flyovers
-peaked at 130 and 190 for one frame each). The medians are higher than step 3's (1.6-3.3): the
-crowns are a speckle of whole pixels now, as LOD0's leaves are, and a moving speckle changes more
-pixels than step 3's blended, smoother crowns did.
+Checked frame by frame on a slow pan from 60 m over the hero's clearing to the horizon and a
+flyover from under the canopy out over the forest, for both mixes. Frame to frame, the worst
+40 × 40 block over the frame's median block: broadleaf pan median 4.8 / max 10.2, flyover 4.9 /
+14.6; conifer pan 3.9 / 7.2, flyover 4.7 / 11.2. Each worst run is consecutive frames at the
+frame's lower edge, where the nearest crowns move fastest, never a single frame, so no tree pops
+in or out. The crowns are a speckle of whole pixels, as LOD0's leaves are, and a moving speckle
+changes more pixels from frame to frame than a blended crown would.
 
 ## Limits
 
-- **The LOD2 → impostor step**: since step 4 the impostor grows in at LOD2's density and eases
+- **The LOD2 → impostor step**: the impostor grows in at LOD2's density and eases
   to LOD0's over the window, but LOD2's own luminance departs from LOD0's (the white oak's 1.24×,
   the red maple's 1.14×), so the broadleaf crowns still darken a little as they grow in.
 - **Cost**: +1.5 to +3.1 ms of GPU over the default scene at 720p on a high-end laptop GPU, most
-  of it the impostors' per-pixel work under overdraw (since step 4 one view's three fetches after
-  the three coarse ones); a cheaper far impostor (fewer views, no parallax past a distance) is the
+  of it the impostors' per-pixel work under overdraw (one view's three fetches after the three
+  coarse ones); a cheaper far impostor (fewer views, no parallax past a distance) is the
   next lever.
 - **The skyline beyond the last trees is the shell's**: individual tree tops end at 1.85 km.
 - The hero plane takes the floor shade but not the shell (its sampler budget): a camera flown

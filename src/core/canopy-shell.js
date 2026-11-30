@@ -9,7 +9,7 @@
 // `tileMeters` square is planted on the scatter's own jittered grid with the
 // mix's species shares, scales and random yaws, every crown drawn from its top
 // view, the highest surface winning per texel (a depth buffer), wrapping at the
-// edges so the tile repeats. Two RGBA8 maps with step 1's coverage-preserving mip
+// edges so the tile repeats. Two RGBA8 maps with the coverage-preserving mip
 // chains (coverage-mips.js), so far away the crowns keep their share of the tile:
 //   albedo  RGB crown colour (sRGB), A crown coverage (the impostor's own cut)
 //   nh      RG crown normal (world x, z), B crown-surface height / heightScale, A translucency

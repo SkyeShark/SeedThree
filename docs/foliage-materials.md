@@ -125,7 +125,7 @@ levels read back texel for texel (alpha exact, RGB within 0.001 linear).
   (sub-pixel needles: even LOD0 covers a quarter of the billboard at 270 m); and a horizontal
   two-plane bake looks through the whole crown, denser than an elevated camera sees it.
 
-**The chain's tail** (added with the impostors, step 2). A 2×2 or 1×1 level can't hold a share
+**The chain's tail.** A 2×2 or 1×1 level can't hold a share
 like a needle atlas's 31 %: rounding to its few texels, it passes none of them (or all). At a 0.4
 cutoff every one of the 26 foliage atlases ends that way: most drop to nothing at 2×2 / 1×1
 (white oak 0.34 → 0, Douglas fir 0.31 → 0, creosote 0.11 → 0), the rosettes and the dogwood turn
@@ -173,10 +173,10 @@ a channel render into one target through per-view viewports, then one readback p
   own frame as a hemi-octahedral pair about +y (RG); the surface's height above the view's picture
   plane over ±R (B); the luminance of LOD0's thickness colour (A: translucency × per-leaf thickness
   × transmit, 0 on bark). Roughness is one value per species (the foliage roughness map's mean over
-  its coverage): it varies little across a crown and would cost a third atlas. (Until step 4 the
-  capture was a plain `MeshBasicNodeMaterial`, whose `normalView` is the face-flipped *geometric*
-  normal whatever `normalNode` says, in the view's space: see *The look against LOD0*, below.)
-- both atlases get step 1's chain builder: the albedo's alpha **box-filtered** (a level's alpha is
+  its coverage): it varies little across a crown and would cost a third atlas. (A plain
+  `MeshBasicNodeMaterial` can't capture it: its `normalView` is the face-flipped *geometric*
+  normal whatever `normalNode` says; see *Matching LOD0*, below.)
+- both atlases get the coverage-preserving chain (`coverage-mips.js`): the albedo's alpha **box-filtered** (a level's alpha is
   the share of its footprint LOD0 covers, which the runtime alpha-tests texel by texel), the
   normal atlas averaged by the albedo's coverage, its translucency averaged and filled like colour
   (`alphaIsData`); the push-pull fill gives every empty texel the colour, normal and depth of the
@@ -237,7 +237,7 @@ a channel render into one target through per-view viewports, then one readback p
   sparseness is gaps between clusters), easing back to LOD0's density by 1.25× the switch distance;
   a gain over 1 (an impostor thinner than its rung) thickens the part-covered texels instead. The
   shadow camera always draws gain 1, or the switch would thin the tree's shadow;
-- tried and dropped, before step 4 (*The look against LOD0*, below): votes per view at the chain's
+- tried and dropped (*Matching LOD0*, below): votes per view at the chain's
   cutoff, one mip level coarser, added up by weight (kept the trunk-near core, the fir a column);
   alpha to coverage on the share itself (a pale see-through crown); a screen-space dither (a
   screen-door lattice);
@@ -266,9 +266,9 @@ Measured (125–150 ms per bake, on the main thread):
 | red maple (127 m) | 0.58 | 8 132 | 14 076 |
 | pine (261 m) | 0.58 | 3 254 | 5 596 |
 
-(Until step 4 the gain moved the vote threshold, floored at 0.58, "most of the views agree": every
+(A gain that moved a vote threshold between the views, floored at 0.58, was tried first: every
 species but the creosote sat on the floor, so the impostors stayed 1.4–1.7× as dense as the rung
-they replaced. Thinning past that floor shrank the crown instead of thinning it.)
+they replaced, and thinning past that floor shrank the crown instead of thinning it.)
 
 **The layout, chosen by measurement** (LOD0 against the impostor over 36 directions between
 views, at the billboard distance; image error = mean |ΔRGB| over the union of both silhouettes,
@@ -287,46 +287,23 @@ app lens):
 View resolution matters more than the view count at the switch (64-texel views lose the oak's
 crown), and past 12 × 12 views the gain is small; 12 × 128 costs about half the crossed cards'
 44.7 MB (2 views × 4 channels × 1024², mipped). Both are panel options (*Impostor views*,
-*Impostor view res*). (The table was measured before the chain's tail cut, the per-view votes
-and step 4, which move its numbers, the fir's most; it was not re-run.) A 2× supersampled bake was
-tried, before the calibration existed, and dropped: it
-made the oak denser than LOD0 and the fir sparser, for 3× the bake time.
+*Impostor view res*). (The table was measured on an earlier version of the coverage chain and the
+view pick, which move its numbers, the fir's most; it has not been re-run.) A 2× supersampled bake
+was tried and dropped: it made the oak denser than LOD0 and the fir sparser, for 3× the bake time.
 
-**At the switch, and past it, in step 2** (before = step 1's head, the two crossed cards; after =
-step 2's impostor; step 4's numbers follow. App lens, fov 50, 1280 × 720, at the billboard distance, 13 directions per species from
-the horizon to straight down; image error = mean |ΔRGB| over the union of both silhouettes):
+**Against the crossed cards it replaces** (app lens, fov 50, 1280 × 720):
+- **from above** the crossed cards vanished (0.01–0.05 of LOD2's pixels at 89°); the impostor has
+  a view straight down;
+- **past the switch** the crossed cards thickened with distance (far LOD / LOD0 pixels at 1–6× the
+  billboard distance: white oak 1.05 → 2.84, Douglas fir 4.0 → 4.7, creosote 1.24 → 4.1); the
+  impostor keeps LOD0's density (*Matching LOD0*, below);
+- **in an orbit** the views blend continuously and nothing swaps;
+- **wind**: the crossed cards did not sway; the impostor sways with LOD0's own sway field
+  (correlation with LOD0's motion at the switch 0.85–0.99).
 
-| | far / LOD2 pixels | far / LOD2 luminance | silhouette IoU | image error |
-|---|---|---|---|---|
-| white oak | 0.63 → 1.35 | 1.26 → 0.88 | 0.50 → 0.64 | 86 → 82 |
-| Douglas fir | 1.01 → 1.28 | 0.83 → 0.75 | 0.28 → 0.38 | 96 → 97 |
-| creosote | 0.58 → 1.02 | 1.00 → 0.84 | 0.44 → 0.59 | 80 → 71 |
-
-(The fir's 1.01 before was a solid green cone the size of LOD2's sparse one: IoU 0.28.)
-- **In motion**, the dolly through every switch (the frame-to-frame change at the switch over the
-  dolly's median step): white oak 2.7 → 2.9, Douglas fir 3.3 → 1.9, creosote 1.9 → 1.6; the
-  LOD0 → LOD1 → LOD2 switches are 0.9–2.9 for reference. The oak's last switch is as visible as
-  before: its denser, darker crown replaces LOD2's sparser one.
-- **From above** the crossed cards vanished (0.01–0.05 of LOD2's pixels at 89°); the impostor has
-  a view straight down.
-- **Past the switch** (far LOD / LOD0 pixels at 1–6× the billboard distance, three directions):
-  the crossed cards thickened with distance (white oak 1.05 → 2.84, Douglas fir 4.0 → 4.7, creosote
-  1.24 → 4.1); the impostor holds its density (white oak 0.85–0.99, Douglas fir 0.72–0.90, creosote
-  0.99–1.28 to 3×; at 4–6× the creosote is under 15 px and LOD0's own sub-pixel twigs drop out of
-  the count) and its luminance (0.74–0.90 of LOD0's; the crossed cards 1.1–1.9).
-- **Orbit** at 1.1× the billboard distance (480 frames for 360°): the views blend continuously,
-  nothing swaps; the far LOD's largest frame-to-frame change (white oak 3.5, Douglas fir 3.8,
-  creosote 3.5) is about LOD0's own (median 3.4 / 3.3 / 4.3, from the camera's motion), its
-  median half that or less.
-- **Wind** (the upper crown's motion over 3 s at the switch, correlation with LOD0's; amplitude):
-  white oak 0.85 (0.65 px against LOD0's 1.11), Douglas fir 0.93 (0.90 / 0.73), creosote 0.99
-  (6.04 / 6.81). The crossed cards did not sway at all.
-
-**The look against LOD0 (step 4).** Next to LOD0 from the same camera the step-2 impostor read as
-another tree: crowns darker than LOD0 (the white oak at 128 m worst, against the light), dark
-camouflage blotches across them, the Douglas fir a narrow column instead of a cone, and at the end
-of the broadleaf horizon pan the near crowns flashed white. Each cause was found by switching one
-term at a time, LOD0 against the impostor from the same camera, front- and back-lit:
+**Matching LOD0.** Whether the impostor reads as the same tree as LOD0 from the same camera came
+down to four things, each found by switching one term at a time, LOD0 against the impostor from
+the same camera, front- and back-lit:
 - *dark crowns and blotches: the baked normals were the cards'.* The capture material was a plain
   `MeshBasicNodeMaterial`, whose `normalView` is the face-flipped geometric normal whatever
   `normalNode` says, so the atlas held each leaf card's flat orientation instead of the canopy dome
@@ -359,66 +336,60 @@ term at a time, LOD0 against the impostor from the same camera, front- and back-
 
 LOD0 against the impostor, the same camera, 13 directions (8 round the horizon at 8°, 4 at 35°,
 one at 80°) at 1.5× the switch distance, each front- and back-lit, tele lens (the plant ~500 px
-tall) and the app's (fov 50); HEAD 2b89f41 → step 4. Luminance: the impostor's over LOD0's, display
-luma over the pixels each covers. Shape IoU: the two coverage maps box-blurred over 4 % of the
-plant's height (where the silhouette and its density agree); pixel IoU counts whether two speckles
-land on the same pixel, which two speckled crowns of the same density mostly don't. Blotches:
-pixels whose 3 × 3 mean falls under 0.65 of LOD0's local mean (LOD0's own share by the same test
-in brackets).
+tall) and the app's (fov 50). Luminance: the impostor's over LOD0's, display luma over the pixels
+each covers. Shape IoU: the two coverage maps box-blurred over 4 % of the plant's height (where
+the silhouette and its density agree); pixel IoU counts whether two speckles land on the same
+pixel, which two speckled crowns of the same density mostly don't. Blotches: pixels whose 3 × 3
+mean falls under 0.65 of LOD0's local mean (LOD0's own share by the same test in brackets).
 
 | tele lens | luminance, all (front / back) | shape IoU | pixel IoU | coverage | blotches |
 |---|---|---|---|---|---|
-| white oak | 0.88 (1.09 / 0.67) → 1.01 (1.04 / 0.97) | 0.87 → 0.93 | 0.80 → 0.80 | 0.97 → 1.05 | 0.37 → 0.12 (0.20) |
-| Douglas fir | 0.90 (1.05 / 0.76) → 1.03 (1.04 / 1.02) | 0.54 → 0.88 | 0.44 → 0.51 | 0.62 → 0.97 | 0.28 → 0.11 (0.20) |
-| creosote | 0.86 (1.06 / 0.67) → 0.97 (0.98 / 0.97) | 0.79 → 0.82 | 0.66 → 0.60 | 0.87 → 0.83 | 0.28 → 0.08 (0.05) |
-| red maple | 0.94 (1.13 / 0.74) → 1.04 (1.08 / 0.99) | 0.84 → 0.91 | 0.72 → 0.73 | 0.96 → 1.07 | 0.30 → 0.10 (0.21) |
-| pine | 0.90 (1.07 / 0.73) → 1.07 (1.09 / 1.05) | 0.35 → 0.80 | 0.29 → 0.39 | 0.40 → 0.92 | 0.23 → 0.11 (0.23) |
+| white oak | 1.01 (1.04 / 0.97) | 0.93 | 0.80 | 1.05 | 0.12 (0.20) |
+| Douglas fir | 1.03 (1.04 / 1.02) | 0.88 | 0.51 | 0.97 | 0.11 (0.20) |
+| creosote | 0.97 (0.98 / 0.97) | 0.82 | 0.60 | 0.83 | 0.08 (0.05) |
+| red maple | 1.04 (1.08 / 0.99) | 0.91 | 0.73 | 1.07 | 0.10 (0.21) |
+| pine | 1.07 (1.09 / 1.05) | 0.80 | 0.39 | 0.92 | 0.11 (0.23) |
 
 | app lens | luminance, all (front / back) | shape IoU | pixel IoU | coverage | blotches |
 |---|---|---|---|---|---|
-| white oak | 0.91 (1.17 / 0.65) → 0.99 (1.06 / 0.92) | 0.86 → 0.91 | 0.80 → 0.78 | 0.97 → 1.00 | 0.32 → 0.10 (0.06) |
-| Douglas fir | 1.01 (1.24 / 0.77) → 1.07 (1.14 / 1.00) | 0.54 → 0.68 | 0.46 → 0.42 | 0.94 → 1.07 | 0.16 → 0.07 (0.05) |
-| creosote | 0.89 (1.13 / 0.65) → 0.99 (1.03 / 0.96) | 0.75 → 0.83 | 0.58 → 0.51 | 1.22 → 1.06 | 0.26 → 0.03 (0.05) |
-| red maple | 0.95 (1.21 / 0.68) → 1.01 (1.09 / 0.94) | 0.73 → 0.85 | 0.68 → 0.69 | 0.88 → 0.98 | 0.25 → 0.08 (0.04) |
-| pine | 1.18 (1.37 / 0.98) → 1.22 (1.28 / 1.17) | 0.48 → 0.62 | 0.37 → 0.32 | 0.95 → 1.12 | 0.08 → 0.07 (0.13) |
+| white oak | 0.99 (1.06 / 0.92) | 0.91 | 0.78 | 1.00 | 0.10 (0.06) |
+| Douglas fir | 1.07 (1.14 / 1.00) | 0.68 | 0.42 | 1.07 | 0.07 (0.05) |
+| creosote | 0.99 (1.03 / 0.96) | 0.83 | 0.51 | 1.06 | 0.03 (0.05) |
+| red maple | 1.01 (1.09 / 0.94) | 0.85 | 0.69 | 0.98 | 0.08 (0.04) |
+| pine | 1.22 (1.28 / 1.17) | 0.62 | 0.32 | 1.12 | 0.07 (0.13) |
 
 **At the switch** (1.02× the switch distance, app lens, 8 directions round the horizon, the app's
-sun), the impostor now has the rung's density, and what is left of the step is mostly LOD2's own
-departure from LOD0 (its luminance, which this step leaves alone):
+sun) the impostor has the rung's density; what is left of the step is mostly LOD2's own departure
+from LOD0 (its luminance):
 
 | | impostor / LOD2 luminance | impostor / LOD2 pixels | LOD2 / LOD0 luminance, pixels |
 |---|---|---|---|
-| white oak | 0.71 → 0.86 | 1.41 → 1.03 | 1.24, 0.69 |
-| Douglas fir | 0.91 → 1.16 | 1.50 → 1.01 | 0.93, 0.54 |
-| creosote | 0.73 → 0.94 | 1.16 → 1.01 | 1.02, 0.94 |
-| red maple | 0.81 → 0.98 | 1.68 → 1.03 | 1.14, 0.56 |
-| pine | 0.96 → 1.25 | 0.91 → 0.93 | 0.98, 0.69 |
+| white oak | 0.86 | 1.03 | 1.24, 0.69 |
+| Douglas fir | 1.16 | 1.01 | 0.93, 0.54 |
+| creosote | 0.94 | 1.01 | 1.02, 0.94 |
+| red maple | 0.98 | 1.03 | 1.14, 0.56 |
+| pine | 1.25 | 0.93 | 0.98, 0.69 |
 
-- **In motion.** The dolly through every switch (the change at each switch over the dolly's own
-  motion around it): LOD2 → impostor, white oak 3.62 → 3.37, Douglas fir 3.35 → 2.29, creosote
-  2.58 → 2.33 (LOD1 → LOD2 is 2.91 / 1.91 / 1.08): still each dolly's largest step, the oak's
-  for LOD2's brightness. The slow orbit at 1.3× the switch (480 frames for 360°; the mean change
-  between frames over the plant, median / max): white oak 13.3 / 26.5 → 20.6 / 25.8 (LOD0 24.3 /
-  28.0), Douglas fir 17.1 / 60.6 → 29.6 / 36.3 (LOD0 32.0 / 33.4), creosote 16.3 / 33.8 → 24.9 /
-  33.4 (LOD0 35.9 / 42.1): the speckle now moves about as LOD0's leaves do, and the fir's swells
-  at each view direction are gone.
-- **Tried and dropped in step 4**: the pick's noise per texel-sized cell of the quad instead of
+- **In motion.** A dolly through every switch (the change at each switch over the dolly's own
+  motion around it): LOD2 → impostor, white oak 3.37, Douglas fir 2.29, creosote 2.33 (LOD1 →
+  LOD2 is 2.91 / 1.91 / 1.08): still each dolly's largest step, the oak's for LOD2's brightness.
+  A slow orbit at 1.3× the switch (480 frames for 360°; the mean change between frames over the
+  plant, median / max): white oak 20.6 / 25.8 (LOD0 24.3 / 28.0), Douglas fir 29.6 / 36.3 (LOD0
+  32.0 / 33.4), creosote 24.9 / 33.4 (LOD0 35.9 / 42.1): the speckle moves about as LOD0's
+  leaves do.
+- **Tried and dropped**: the pick's noise per texel-sized cell of the quad instead of
   per pixel (magnified, the texel grid showed as square blocks), thinning at the switch texel by
   texel (a pale dust; whole 4 × 4 clumps now).
 
 **Costs** (measured, headless Chrome WebGPU, RTX 5090 laptop):
-- **bake**, on the worker (144 views, two readbacks, both coverage chains): white oak 426 ms,
-  Douglas fir 377 ms, creosote 418 ms (render 33–47, readback 68–162, chains 204–311). The app's
-  whole far-LOD rebake, from the request to the impostor on screen with its calibration: 520–595 ms
-  over three runs each, against 437–600 ms for the crossed cards;
-  Step 4 leaves the bake where it was (the shading-normal capture is the same pass with another
-  material, the chains the same builder): on the worker white oak 363–427 → 378–445 ms, Douglas
-  fir 359–381 → 363–379 ms, creosote 451–466 → 445–461 ms; the app's whole rebake in step 4's rig
-  647–762 → 658–767 ms (three runs each);
-- **calibration**: 125–150 ms on the main thread, once per bake (110 ms in step 2);
-- **memory**: 24 MiB of atlas per species (two 1536² RGBA8 chains; unchanged by step 4) against
-  the crossed cards' 44.7 MB; the rig's page, three species loaded in turn, tracked 499 MB of GPU
-  textures against 667 MB before;
+- **bake**, on the worker (144 views, two readbacks, both coverage chains): white oak 378–445 ms,
+  Douglas fir 363–379 ms, creosote 445–461 ms over three runs (render 33–47, readback 68–162,
+  chains 204–311). The app's whole far-LOD rebake, from the request to the impostor on screen
+  with its calibration: about 0.65–0.77 s;
+- **calibration**: 125–150 ms on the main thread, once per bake;
+- **memory**: 24 MiB of atlas per species (two 1536² RGBA8 chains) against the crossed cards'
+  44.7 MB; a page with three species loaded in turn tracked 499 MB of GPU textures against 667 MB
+  with the crossed cards;
 - **triangles**: the far rung 4 → 2 for all 20 species, desktop and mobile ladders; every other
   rung unchanged (never higher);
 - **frame time** (GPU, median of three runs; white oak / Douglas fir / creosote scenes): grove walk
@@ -426,9 +397,9 @@ departure from LOD0 (its luminance, which this step leaves alone):
   hero at its billboard distance 0.68 / 0.65 / 0.62 → 0.59 / 0.53 / 0.58 ms: no worse, within the
   ±0.15 ms one build varies between runs (one quad per tree instead of two, a heavier fragment).
   The grove orbit (white oak, back to back): GPU 0.52–0.59 → 0.53–0.57 ms over eight positions,
-  frame interval p95 6.6–6.7 → 6.8–6.9 ms, the grove's far LOD 50 → 25 instances. Step 4's
-  fragment fetches one view (three fetches) where step 2's fetched three views and their votes
-  (twelve): the horizon forest's impostors cost 5–18 % less (`horizon-forest.md`, *Costs*);
+  frame interval p95 6.6–6.7 → 6.8–6.9 ms, the grove's far LOD 50 → 25 instances. The fragment
+  fetches one view (three fetches), where blending three views with their votes took twelve, 5–18 %
+  more in the horizon forest (`horizon-forest.md`, *Costs*);
 - **glTF**: white oak 18.7 → 20.1 MB, Douglas fir 18.1 → 18.5 MB, creosote 12.7 → 13.3 MB (the
   atlas extension's two images).
 
@@ -453,6 +424,6 @@ own shadow. The per-pixel IoU fell for the speckled crowns at the app lens (thei
 other pixels than LOD0's) while the shape IoU rose for every species. Magnified past ~2× the
 speckle is texel-sized squares. The pick's noise is per screen pixel: in motion the views' shares
 move across the crown, measured as about LOD0's own frame-to-frame change. The far crown still
-sways at ~0.6 of LOD0's amplitude (not addressed in step 4). Not tested: MSAA off (the soft band
+sways at ~0.6 of LOD0's amplitude. Not tested: MSAA off (the soft band
 about each texel's threshold then has no samples), the WebGL2 fallback backend, and
 `bakeImpostorLevel` under eidoverse's Deno engine.

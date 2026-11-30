@@ -125,8 +125,8 @@ export class FarLitSSSMaterial extends MeshSSSNodeMaterial {
  * `far` (0 inside the shadow map, where the real shadow does this). The impostors and the forest's
  * and grove's LOD2 cards take the same sphere (the impostor's), so a tree keeps its light across
  * the switch. (The canopy dome can't tell the sides apart: its origin sits under the crown, so it
- * points up everywhere.) farSunParams calibrated against LOD0 under its real shadow (step 4: the
- * tree moved past the map, the same camera, front- and back-lit).
+ * points up everywhere.) farSunParams calibrated against LOD0 under its real shadow (the tree
+ * moved past the map, the same camera, front- and back-lit).
  */
 // F (a vec4 uniform, farSunParams): x the share on the crown's far side, y on its sun side,
 // z..w the s over which it ramps
