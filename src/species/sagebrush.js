@@ -1,8 +1,9 @@
-// Big sagebrush (Artemisia tridentata) — SHRUB category: the upswept silver
-// vase. Few stout fibrous stems, strong curl-up so everything reaches for the
-// sky, dense small silver-lobed spray cards low AND high (its foliage starts
-// near the crown, not only at the tips). Borrows blackbrush's branch bark for
-// now (its own shredded-fiber set is a future asset).
+// Big sagebrush (Artemisia tridentata) — SHRUB category: an upright, rounded
+// mound of fine silver-grey foliage, a third wider than tall, on several
+// crooked stems that split from a short trunk at the ground; the leafy mantle
+// covers the sides down to the lowest fifth, where the bare stems show.
+// Borrows blackbrush's branch bark for now (its own shredded-fiber set is a
+// future asset).
 
 export const sagebrush = {
   name: 'Big Sagebrush',
@@ -18,12 +19,12 @@ export const sagebrush = {
   foliageType: 'sprayClusters',
   controls: [
     { key: 'stems', name: 'Stems from crown', min: 2, max: 6, step: 1, get: (s) => s.params.trunks, set: (s, v) => { s.params.trunks = Math.round(v); } },
-    { key: 'stemSplay', name: 'Stem splay (°)', min: 10, max: 30, step: 1, get: (s) => s.params.trunkSplayDeg, set: (s, v) => { s.params.trunkSplayDeg = v; } },
+    { key: 'stemSplay', name: 'Stem splay (°)', min: 10, max: 45, step: 1, get: (s) => s.params.trunkSplayDeg, set: (s, v) => { s.params.trunkSplayDeg = v; } },
     { key: 'armLength', name: 'Segment length (m)', min: 0.2, max: 0.6, step: 0.02, get: (s) => s.params.armLength, set: (s, v) => { s.params.armLength = v; } },
     { key: 'forkGenerations', name: 'Fork generations', min: 3, max: 6, step: 1, get: (s) => s.params.forkGenerations, set: (s, v) => { s.params.forkGenerations = Math.round(v); } },
     { key: 'curlUp', name: 'Upsweep', min: 0.2, max: 0.8, step: 0.05, get: (s) => s.params.curlUp, set: (s, v) => { s.params.curlUp = v; } },
     { key: 'branchiness', name: 'Branchiness', min: 0.5, max: 0.9, step: 0.05, get: (s) => s.params.branchiness, set: (s, v) => { s.params.branchiness = v; } },
-    { key: 'sprayCount', name: 'Sprays per twig', min: 2, max: 6, step: 1, get: (s) => s.foliage.clustersPerBranch, set: (s, v) => { s.foliage.clustersPerBranch = Math.round(v); } },
+    { key: 'sprayCount', name: 'Sprays per twig', min: 2, max: 14, step: 1, get: (s) => s.foliage.clustersPerBranch, set: (s, v) => { s.foliage.clustersPerBranch = Math.round(v); } },
     { key: 'spraySize', name: 'Spray size', min: 0.15, max: 0.5, step: 0.02, get: (s) => s.foliage.clusterSize, set: (s, v) => { s.foliage.clusterSize = v; } },
   ],
   advancedControls: [
@@ -33,42 +34,51 @@ export const sagebrush = {
     { key: 'startFrac', name: 'Foliage start', min: 0, max: 0.6, step: 0.05, get: (s) => s.foliage.startFrac ?? 0.15, set: (s, v) => { s.foliage.startFrac = v; } },
   ],
   foliage: {
-    // Matched to eidoverse SHRUB_GEN.sagebrush — leafy through the middle.
-    clustersPerBranch: 3,
-    clusterSize: 0.48,
+    // The leaves are 1-4 cm wedges crowded on short shoots all along the outer
+    // branches: a fine grey haze, not big lobed fronds. Small sprays, many of
+    // them, spaced by each shoot's length so short shoots never pile up.
+    clustersPerBranch: 10,
+    clusterSize: 0.24,
     clusterSizeVar: 0.3,
     clusterQuads: 2,
+    lengthScaled: 1,
     alphaTest: 0.42,
-    tint: 0xffffff,
+    // A sagebrush stand is a silver-grey with only a hint of green, a little
+    // darker than the soil it grows on; the untinted sheet rendered
+    // frost-white. tint = target (127,131,125) / sheet mean (173,174,155).
+    tint: 0xbabecc,
     transmit: [0.32, 0.40, 0.20], // muted desert backlight (scrub.js twin)
-    downAngle: 30,          // silver lobes sweep upward with the stems
-    downAngleV: 12,
-    droop: 10,
-    startFrac: 0.15,        // foliage begins low on the twig, not only at tips
-    parentSprays: 0.6,
+    downAngle: 28,          // erect leafy shoots, their leaves fanned out all round:
+    downAngleV: 16,         // a grey mass from the side and from above
+    droop: 6,
+    startFrac: 0.08,        // leafy from the base of each shoot
+    parentSprays: 1,        // the older wood under the tips is leafy too
+    trunkClearRadius: 0.15, // the base of the clump is bare crooked wood
     rotate: 137,
   },
   params: {
-    // Values matched to eidoverse SHRUB_GEN.sagebrush — upswept silver vase.
-    trunks: 3,
-    trunkSplayDeg: 26,
-    firstForkHeight: 0.15,
-    armLength: 0.36,
-    armFalloff: 0.86,
+    // A short trunk splits at the ground into several crooked stems that
+    // spread and climb, so the grey mantle reaches well down the sides and
+    // only the base of the clump shows wood.
+    trunks: 5,
+    trunkSplayDeg: 30,
+    firstForkHeight: 0.05,
+    armLength: 0.42,
+    armFalloff: 0.88,
     forkGenerations: 4,
-    branchiness: 0.8,
-    forkSpread: 24,
+    branchiness: 0.78,
+    forkSpread: 28,          // forks fill the gaps between the stems: round from above
     forkTriChance: 0.08,
-    curlUp: 0.28,            // the vase upsweep
-    armBend: 10,
-    gnarliness: 10,
-    continuationKink: 8,
+    curlUp: 0.3,             // the branches ascend: an upright, brushy mound
+    armBend: 14,
+    gnarliness: 16,          // twisted, gnarled stems
+    continuationKink: 14,
     forkRadiusKeep: 0.78,
     trunkRadius: 0.02,
     trunkFlare: 1.15,
     branchRepel: 0.55,
     minRadius: 0.004,
-    radialSegs: 7,
+    radialSegs: 6,           // stems of a few cm still read round at six sides
     segCurveRes: 3,
     tileWorldSize: 0.45,
     windWeightScale: 0.3,   // sub-metre plant: tree wind amplitudes = jello
