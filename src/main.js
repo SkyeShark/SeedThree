@@ -1054,7 +1054,7 @@ async function main() {
       if (h && last && token === bakeToken && currentTree === tree) {
         try {
           const t1 = performance.now();
-          await calibrateImpostorCoverage(renderer, bb, { rung: last, tree, distance: optState.billboardDist, fov: camera.fov });
+          await calibrateImpostorCoverage(renderer, bb, { rung: last, tree, distance: optState.billboardDist, fov: camera.fov, minGain: species.impostorMinGain });
           if (h.calibration) h.calibration.ms = performance.now() - t1;
         } catch (e) { console.warn('[SeedThree] impostor coverage calibration failed (gain 1):', e); }
       }

@@ -12,6 +12,7 @@ export const saguaro = {
   spine: 'saguaro_spines_albedo.png', // areole spine-cluster alpha card (Codex)
   leaf: 'saguaro_spines_albedo.png',  // satisfies the asset loader; spines are placed by the cactus path, not as a rosette
   biome: 'desert',
+  impostorMinGain: 1,   // a solid body: the far impostor's density match may thicken it, never punch holes in it
   groundTexture: 'desert_ground_albedo.png',
   rockTexture: 'desert_rock_albedo.png',
   tileWorldSize: 0.9,

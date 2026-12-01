@@ -866,7 +866,9 @@ export async function calibrateImpostorCoverage(renderer, group, o) {
   // the gain that covers as many pixels as the rung at the switch. It thins (or thickens) the
   // impostor evenly, texel by texel, and only at the switch: the material eases it to 1 (LOD0's
   // own density) over a quarter of the switch distance past it (uNearDist = this distance)
-  const gain = Math.min(1.5, Math.max(0.5, rungPx / impostorPx));
+  // o.minGain (a species' impostorMinGain): a solid plant (a cactus) has nothing to thin: its impostor, baked from LOD0,
+  // carries a fringe of spines its LOD2 lacks, and a gain below 1 punched holes through the opaque body.
+  const gain = Math.min(1.5, Math.max(o.minGain ?? 0.5, rungPx / impostorPx));
   h.uniforms.uCoverGain.value = gain;
   h.uniforms.uNearDist.value = distance;
   h.calibration = { gain, rungPx, impostorPx: Math.round(impostorPx), size, distance };

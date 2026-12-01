@@ -547,7 +547,7 @@ export async function growForestSpecies(renderer, o) {
   const bb = o.bakeImpostorFn ? await o.bakeImpostorFn(source, center, opts) : await bakeImpostor(renderer, source, opts);
   tree.addLevel(bb, nearDist, 0.05);
   const t3 = performance.now();
-  const calibration = await calibrateImpostorCoverage(renderer, bb, { rung: lastMeshRung(tree), tree, distance: nearDist, fov })
+  const calibration = await calibrateImpostorCoverage(renderer, bb, { rung: lastMeshRung(tree), tree, distance: nearDist, fov, minGain: sp.impostorMinGain })
     .catch((e) => { console.warn('[horizon] calibration failed (gain 1):', e); return null; });
   const t4 = performance.now();
   const crown = crownFromAbove(zenithView(impostorOf(bb))); // its outline from above spaces the stand

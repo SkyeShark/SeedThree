@@ -676,7 +676,7 @@ export async function bakeImpostorLevel({ renderer, group, assets = null, grid, 
   const sp = Object.values(SPECIES).find((s) => s.name === group.userData.species);
   const level = await bakeImpostor(renderer, source, {
     name: group.userData.species ?? 'tree', lodName: `LOD${geomLevels.length}`,
-    grid: grid ?? IMPOSTOR_DEFAULTS.grid, frameSize: frameSize ?? IMPOSTOR_DEFAULTS.frameSize,
+    grid: grid ?? IMPOSTOR_DEFAULTS.grid, frameSize: frameSize ?? IMPOSTOR_DEFAULTS.frameSize, supersample: sp?.impostorSupersample,
     transmit: sp?.foliage?.transmit, roughness: meanFoliageRoughness(assets),
     windWeight: group.userData.foliageWind, onProgress,
   });
@@ -685,7 +685,7 @@ export async function bakeImpostorLevel({ renderer, group, assets = null, grid, 
   const shown = geomLevels.filter((l) => !l.object.userData?.hiddenInApp).sort((a, b) => a.distance - b.distance);
   const before = shown.filter((l) => l.distance < distance);
   const rung = (before.length ? before : shown)[(before.length ? before : shown).length - 1].object;
-  const calibration = await calibrateImpostorCoverage(renderer, level, { rung, tree: group, distance });
+  const calibration = await calibrateImpostorCoverage(renderer, level, { rung, tree: group, distance, minGain: sp?.impostorMinGain });
   group.addLevel(level, distance, 0.05);
   const h = impostorOf(level);
   return { level, stats: { ...(h.bakeStats ?? {}), gpuBytes: h.gpuBytes, atlas: atlasBytes(h.grid, h.frameSize), calibration } };
