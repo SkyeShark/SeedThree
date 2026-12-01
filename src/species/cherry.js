@@ -20,6 +20,8 @@ export const cherry = {
   controls: broadleafControls,
   // Deepest order = leaf-placement twigs, not renderable wood (beech recipe).
   terminalStemsAreGuides: true,
+  crossedLod2Cards: true, // LOD2's cards as crossed pairs: single ones left the crown at 0.8 of LOD0's at the switch
+
   // Orrery-generated cherry-pair GLB (retopoed + baked) dangling from the twigs.
   fruit: { mesh: 'cherry_pair.glb', perBranch: 1, chance: 0.6, startFrac: 0.3, maxCount: 130 },
   foliage: {

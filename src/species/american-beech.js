@@ -14,6 +14,9 @@ export const americanBeech = {
   // The deepest order is a compact leaf-placement axis, not renderable wood.
   // Keeping it out of the tube mesh prevents hair-thin pendant wire silhouettes.
   terminalStemsAreGuides: true,
+  // Its LOD2 cards stand as crossed pairs, as real twigs' do: a single card per leaf spray left the beech's flat, open
+  // sprays at about 0.6 of LOD0's crown at the switch, bare limbs showing.
+  crossedLod2Cards: true,
   foliage: {
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.3, clusterSizeVar: 0.3, clusterQuads: 2,
     tint: 0xd6e6b0, leavesPerBranch: 4, size: 0.42, sizeVar: 0.20,
