@@ -199,16 +199,24 @@ async function loadSpeciesAssets(species, sunLight = null) {
   }
   // Fruit GLB (orchard species): Orrery-generated, retopoed + baked. Loaded
   // once per species; geometry re-origined to the stem tip so instances hang.
-  if (species.fruit?.mesh) {
+  // A palm's modelled date bunch (foliage.bunchMesh) loads the same way, kept on its own origin: the top of its
+  // rachis, where the fruit stalk ends; hangLength = how far it hangs below (the frond builder scales it to the bunch).
+  const fruitMesh = species.fruit?.mesh ?? species.foliage?.bunchMesh;
+  if (fruitMesh) {
     try {
-      const gltf = await new GLTFLoader().loadAsync(fruitUrl(species.fruit.mesh));
+      const gltf = await new GLTFLoader().loadAsync(fruitUrl(fruitMesh));
       gltf.scene.updateMatrixWorld(true);
       let src = null;
       gltf.scene.traverse((o) => { if (o.isMesh && !src) src = o; });
       if (src) {
         const geo = src.geometry.clone();
         geo.applyMatrix4(src.matrixWorld); // bake node transforms (rescale op)
-        assets.fruitGeo = prepareFruitGeometry(geo);
+        if (species.fruit?.mesh) assets.fruitGeo = prepareFruitGeometry(geo);
+        else {
+          geo.computeBoundingBox(); geo.computeBoundingSphere();
+          geo.userData.hangLength = -geo.boundingBox.min.y;
+          assets.fruitGeo = geo;
+        }
         assets.fruitMat = makeFruitMaterial(src.material);
         // Loose texture keys for the off-thread billboard bake (serializeSource
         // ships assets.* textures by key; the worker rebuilds the material).

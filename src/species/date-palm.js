@@ -121,6 +121,9 @@ export const datePalm = {
     skirtDepth: 1.6,
     bunchCount: DATE_BUNCHES,
     bunchLength: 1.0,
+    // LOD0 hangs MODELLED bunches (scripts/bake_tree_fruit.py date_bunch: ~250 dates on some thirty strands, smooth
+    // golden among wrinkled brown, as the atlas card shows); the lighter rungs keep the crossed cards.
+    bunchMesh: 'date_palm_bunch.glb',
     // Fruit stalks: long flattened orange-yellow peduncles arching out of the
     // crown; the bunches hang from their ends, below/outside the lower fronds.
     peduncleLength: 2.3,

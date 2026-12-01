@@ -24,6 +24,8 @@ Kinds:
 - european_ash (Fraxinus excelsior): a bunch of sixteen narrow, twisted keys on a branched panicle.
 - walnut (Juglans regia): two green, lenticelled husks at a shoot's tip.
 - olive (Olea europaea): three drupes on a short axis, two green and one turning violet.
+- date_bunch (Phoenix dactylifera): the bunch the date palm's LOD0 hangs from each fruit stalk: a short rachis, some
+  thirty hanging strands splayed into a broom and about two hundred dates on them, smooth golden among wrinkled brown.
 
 A cluster is built as bake units (one key, one acorn, a stalk...), each high and low baked in its own slot along X so
 no ray reaches a neighbour; copies of the baked units are then placed into the cluster, sharing their texels.
@@ -893,6 +895,133 @@ elif kind == 'olive':
         return Matrix.Translation(p) @ Matrix.Rotation(yaw, 4, 'Z') @ Matrix.Rotation(math.radians(tilt), 4, 'Y') @ Matrix.Translation((0, 0, -top))
     places = [(2, Matrix()), (0, hang(Vector(axis_p[-1]), 0.2, 12)),
               (0, hang(Vector(axis_p[1]), 2.3, 55)), (1, hang(Vector(axis_p[1]).lerp(Vector(axis_p[2]), 0.6), 4.3, 50))]
+    assemble = make_assemble(places)
+
+elif kind == 'date_bunch':
+    # Phoenix dactylifera: the bunch at the end of the orange-yellow fruit stalk. A short main axis (rachis) carries
+    # some thirty thin strands (rachillae) that hang down and splay into a broom; along each, oblong dates 3-4 cm long
+    # hang on short stalks under a three-lobed calyx, ripening unevenly: smooth, glossy golden ones among wrinkled
+    # brown ones (as the leaf atlas's bunch card shows, so the near and far bunches match). Built as four units (a
+    # golden date, a brown date, a strand, the rachis); ~200 dates and the strands are placed from them.
+    NAME = 'date_palm_bunch'
+    RX, RZ = 0.0125, 0.021                    # a date 4.2 cm long, 2.5 cm across
+    PED, CAL = 0.007, 0.0042                  # its stalk's length, the calyx's radius
+    GOLD, BROWN = (0.55, 0.30, 0.04), (0.19, 0.085, 0.035)
+    STRAND_COL = ((0.45, 0.25, 0.025), (0.61, 0.35, 0.032))
+    STRAND_L, RACHIS_L = 0.5, 0.22
+    UV = {'gold': (0.0, 0.55, 0.46, 1.0), 'gold_cal': (0.0, 0.47, 0.2, 0.53), 'gold_ped': (0.22, 0.47, 0.46, 0.53),
+          'brown': (0.5, 0.55, 0.96, 1.0), 'brown_cal': (0.5, 0.47, 0.7, 0.53), 'brown_ped': (0.72, 0.47, 0.96, 0.53),
+          'strand': (0.0, 0.0, 0.46, 0.44), 'rachis': (0.5, 0.0, 0.96, 0.44)}
+    gold_mat = vcol_material('golden date', 0.32, var=0.07, scale=600.0)
+    brown_mat = vcol_material('brown date', 0.5, var=0.1, scale=900.0)
+    calyx_mat = flat_m('calyx', (0.22, 0.12, 0.02), (0.34, 0.2, 0.035), 0.7, 2500.0)
+    strand_mat = flat_m('strand', STRAND_COL[0], STRAND_COL[1], 0.6, 400.0)
+
+    def gold_color(n):
+        f = 0.25 * max(0.0, -n.z) ** 2           # a little deeper toward the tip
+        return tuple(c * (1 - f) for c in GOLD)
+
+    def brown_disp(n):                            # the ripe date's wrinkled skin: creases along its length, a few across
+        a = math.atan2(n.y, n.x)
+        along = abs(math.sin(9 * a + 2.0 * n.z + 0.7 * math.sin(5 * n.z)))
+        across = abs(math.sin(13 * n.z + 1.3 * math.sin(3 * a)))
+        return -0.00045 * (1 - along) ** 3 - 0.00025 * (1 - across) ** 4
+
+    def brown_color(n):
+        a = math.atan2(n.y, n.x)
+        crease = (1 - abs(math.sin(9 * a + 2.0 * n.z + 0.7 * math.sin(5 * n.z)))) ** 3
+        return tuple(c * (1 - 0.45 * crease) for c in BROWN)
+
+    def unit_date(high, golden):
+        k = 'gold' if golden else 'brown'
+        body = blob('date', RX, RX * 0.94, RZ, 64 if high else 6, 48 if high else 3, high, UV[k],
+                    disp=(None if golden else brown_disp) if high else None,
+                    color=(gold_color if golden else brown_color) if high else None, pinch=0.04)
+        body.location = (0, 0, -(PED + RZ * 0.95))
+        if high: body.data.materials.append(gold_mat if golden else brown_mat)
+        parts = [body]
+        if high:                                  # its short stalk (in the low only as the bake: too small to model there)
+            ped = tube('pedicel', [(0, 0, 0), (0, 0.0004, -PED * 0.5), (0, 0, -PED - 0.0015)], [0.0013, 0.0012, 0.0012],
+                       8, UV[k + '_ped'])
+            ped.data.materials.append(strand_mat)
+            parts.append(ped)
+        if high:                                  # the calyx: a shallow three-lobed cup on the date's shoulder
+            cal = lathe('calyx', [(0.0, -0.0022), (CAL * 0.8, -0.0018), (CAL, -0.0008), (CAL * 0.7, 0.0), (0.0, 0.0004)],
+                        48, UV[k + '_cal'])
+            bm = bmesh.new(); bm.from_mesh(cal.data)
+            for v in bm.verts:
+                rr = math.hypot(v.co.x, v.co.y)
+                if rr > 1e-6:
+                    lobe = 0.85 + 0.15 * math.cos(3 * math.atan2(v.co.y, v.co.x))
+                    v.co.x *= lobe; v.co.y *= lobe
+            bm.to_mesh(cal.data); bm.free()
+            cal.location = (0, 0, -PED + 0.0004)
+            cal.data.materials.append(calyx_mat)
+            parts.append(cal)
+        apply(parts)
+        return parts
+
+    # a strand leaves the rachis splayed out (+X) and droops to the vertical under its dates: an arc whose angle from
+    # the vertical falls from SPLAY to 0 along its length (so the bunch fills out into the card's teardrop, not a spindle)
+    SPLAY = math.radians(58)
+    def strand_point(s):
+        x = z = 0.0
+        n = 24
+        for k in range(int(round(s * n))):
+            th = SPLAY * (1 - (k + 0.5) / n) ** 1.6
+            x += math.sin(th) / n; z -= math.cos(th) / n
+        return Vector((x * STRAND_L, 0, z * STRAND_L))
+    strand_p = [tuple(strand_point(k / 6)) for k in range(7)]
+    def unit_strand(high):
+        s = tube('strand', strand_p, [0.0022, 0.0021, 0.0019, 0.0017, 0.0015, 0.0014, 0.0013], 8 if high else 3, UV['strand'])
+        if high: s.data.materials.append(strand_mat)
+        return [s]
+
+    rachis_p = [(0, 0, 0), (0.003, 0, -RACHIS_L * 0.5), (0.004, 0.001, -RACHIS_L)]
+    def unit_rachis(high):
+        r = tube('rachis', rachis_p, [0.011, 0.0095, 0.008], 12 if high else 5, UV['rachis'])
+        if high: r.data.materials.append(strand_mat)
+        return [r]
+
+    hi = slot(unit_date(True, True), 0) + slot(unit_date(True, False), 1) + slot(unit_strand(True), 2) + slot(unit_rachis(True), 3)
+    lo = slot(unit_date(False, True), 0) + slot(unit_date(False, False), 1) + slot(unit_strand(False), 2) + slot(unit_rachis(False), 3)
+    high, low = join(hi, NAME + '_high'), join(lo, NAME)
+    EXTRUDE, RAY = 0.004, 0.009   # the 6 x 3 date lows sit up to 3 mm inside their highs
+
+    rnd = random.Random(41)
+    places = [(3, Matrix())]
+    centres = []                                  # placed date centres: no date sinks into another
+    NS, GA = 28, math.pi * (3 - math.sqrt(5))
+    down = Vector((0, 0, -1))
+    for i in range(NS):
+        t = (i + 0.5) / NS
+        top = Vector((0.003 * t, 0, -RACHIS_L * (0.08 + 0.92 * t)))
+        az = i * GA + rnd.uniform(-0.2, 0.2)
+        sc = rnd.uniform(0.8, 1.05) * (1.0 - 0.3 * t)   # the upper strands are the longest
+        L = STRAND_L * sc
+        R = Matrix.Rotation(az, 4, 'Z') @ Matrix.Rotation(rnd.uniform(-0.12, 0.12), 4, 'Y')
+        S = Matrix.Scale(sc, 4)
+        places.append((2, Matrix.Translation(top) @ R @ S))
+        nd = max(5, int(round(L / 0.036)))
+        for k in range(nd):
+            for _ in range(10):                   # a few tries for a free spot
+                s = 0.1 + 0.9 * (k + rnd.uniform(0.0, 0.6)) / nd
+                p = top + (R @ S @ strand_point(s).to_4d()).to_3d()
+                d = ((R @ S @ strand_point(min(1.0, s + 0.02)).to_4d()).to_3d() - (R @ S @ strand_point(max(0.0, s - 0.02)).to_4d()).to_3d()).normalized()
+                side0 = d.cross(Vector((0, 0, 1)))
+                side0 = side0.normalized() if side0.length > 1e-6 else Vector((1, 0, 0))
+                phi = rnd.uniform(0, 2 * math.pi)
+                side = (Matrix.Rotation(phi, 4, d) @ side0.to_4d()).to_3d()
+                anchor = p + side * 0.0025
+                tilt = math.radians(rnd.uniform(15, 50))
+                M = (Matrix.Translation(anchor) @ Matrix.Rotation(math.atan2(side.y, side.x), 4, 'Z')
+                     @ Matrix.Rotation(-tilt, 4, 'Y'))   # leaning out, away from its strand
+                c = (M @ Vector((0, 0, -(PED + RZ)))).xyz
+                if all((c - q).length > 1.5 * RX for q in centres):
+                    centres.append(c)
+                    places.append((0 if rnd.random() < 0.68 else 1, M))
+                    break
+    print(f'[fruit] {NAME}: {NS} strands, {len(centres)} dates')
     assemble = make_assemble(places)
 
 else:

@@ -3,7 +3,7 @@
 // levels differ only in cylinder resolution and foliage mode. The far billboard
 // level (crossplane impostor) is baked separately and attached in main.js.
 
-import { Group, LOD, Mesh, MeshStandardNodeMaterial } from 'three/webgpu';
+import { Group, LOD, Mesh, MeshStandardNodeMaterial, Vector3 } from 'three/webgpu';
 import { Rng } from './rng.js';
 import { generateSkeleton } from './weber-penn.js';
 import { buildBranchGeometry, estimateBranchTriangles } from './branch-mesh.js';
@@ -12,7 +12,7 @@ import { buildCardFoliage, stableStemSubset } from './branch-cards.js';
 import { buildYuccaFoliage } from './yucca-leaves.js';
 import { generateDichotomous, buildMergedMesh, stemFoliageView } from './dichotomous.js';
 import { buildCactusSpines } from './cactus-spines.js';
-import { buildFruits } from './fruit.js';
+import { buildFruits, hangFruit } from './fruit.js';
 import {
   layoutCrown, buildCrownGeometry, buildFrondCardFoliage, mergeIndexedGeometries, FROND_LOD_SPECS, FROND_DEFAULTS,
 } from './frond-builder.js';
@@ -511,10 +511,17 @@ function buildFrondTree(species, seed, assets, lodOpts) {
     };
     const trunkGeo = buildMergedMesh(stems, meshParams);
     const useCards = !!(cards && lv.cards && layout);
+    // LOD0 hangs MODELLED date bunches (species.foliage.bunchMesh, a hand-built GLB loaded as the fruit asset) from the
+    // stalk ends in place of the crossed bunch cards; the lighter rungs keep the cards.
+    const meshBunches = lv.name === 'LOD0' && !useCards && !!(species.foliage?.bunchMesh && assets.fruitGeo && assets.fruitMat)
+      && (layout?.bunches.length ?? 0) > 0;
     let crown = null;
     // Card rungs still mesh the fruit stalks (peduncles) as bark tubes — the
     // cards carry the fronds, the instanced bunches hang from the stalk ends.
-    if (layout) crown = buildCrownGeometry(layout, ind.foliage, lv.spec, { skipDead: !!lv.cards?.skipDead, pedunclesOnly: useCards });
+    if (layout) {
+      crown = buildCrownGeometry(layout, ind.foliage, meshBunches ? { ...lv.spec, bunches: false } : lv.spec,
+        { skipDead: !!lv.cards?.skipDead, pedunclesOnly: useCards });
+    }
     // Rachis tubes join the trunk: ONE bark mesh (branches slot).
     const barkGeo = crown?.bark ? mergeIndexedGeometries([trunkGeo, crown.bark]) : trunkGeo;
     if (barkGeo !== trunkGeo) { trunkGeo.dispose(); crown.bark.dispose(); }
@@ -544,6 +551,19 @@ function buildFrondTree(species, seed, assets, lodOpts) {
       leafInstances = crown.leaflets;
     } else {
       crown?.leaves?.dispose();
+    }
+    if (meshBunches) {
+      // each bunch where its card hung: from the stalk's end, tilted off the vertical as the card was, scaled to the
+      // bunch's length (the GLB hangs its own length below its origin)
+      const glbLen = assets.fruitGeo.userData.hangLength ?? 1;
+      const up = new Vector3(0, 1, 0);
+      const hangs = layout.bunches.map((b) => ({
+        pos: b.top,
+        down: new Vector3(0, -1, 0).applyAxisAngle(new Vector3().crossVectors(up, b.h).normalize(), -b.tilt).normalize(),
+        spin: b.spin, scale: b.length / glbLen, wind: b.wBase,
+      }));
+      const bunchMesh = hangFruit(assets.fruitGeo, assets.fruitMat, hangs);
+      if (bunchMesh) { level.add(bunchMesh); level.userData.fruitMesh = bunchMesh; }
     }
     if (lv.name === 'LOD0') leaflets0 = leafInstances;
     lod.addLevel(level, lv.distance, 0.05);

@@ -86,10 +86,15 @@ droopPow, length, roll, dead, wBase, age, key, scale? }`.
   60° (two crossed cards read flat, like a pinecone, from the diagonals) plus a
   horizontal CAP card through the lower bunch, which is what reads from straight
   below. Bunches are spread evenly round the crown. `peduncleLength 0` restores
-  the old stalkless bunches at the crown. The palm keeps its bunches as atlas
-  cards rather than using the orchard fruit system (per-fruit GLB instances with
-  their own material): a bunch is hundreds of small dates, which read fine as
-  cards, and the crown stays on one leaves material.
+  the old stalkless bunches at the crown. At **LOD0** a species with
+  `bunchMesh` (the date palm: `date_palm_bunch.glb`, built by
+  `scripts/bake_tree_fruit.py date_bunch`) hangs a MODELLED bunch from each
+  stalk end instead: a short rachis, ~28 strands that splay out and droop under
+  ~300 dates, smooth golden among wrinkled brown as the atlas card shows, one
+  instanced mesh on the fruit path (`hangFruit`: the card's own hang direction,
+  spin and length, the fruit wind). The lighter rungs keep the cards, so the
+  crown there stays on one leaves material. Without the GLB (the headless API,
+  which loads no fruit GLBs) LOD0 keeps the cards too.
 - **Offshoots** — trunkless mini-crowns at the trunk foot (`offshoots`).
 
 Randomness per leaflet comes from a per-frond stream drawn in a fixed order, so
@@ -116,7 +121,7 @@ leaning palm's crown turns back toward the light.
 
 | level | trunk | crown |
 |---|---|---|
-| LOD0 | full rings | 12-ring rachis (6 on dead fronds), 1-segment V-folded leaflets (2 segments on the oldest silhouette fronds, `outerAge` 0.9), spines, flat skirt cards, peduncles + bunches |
+| LOD0 | full rings | 12-ring rachis (6 on dead fronds), 1-segment V-folded leaflets (2 segments on the oldest silhouette fronds, `outerAge` 0.9), spines, flat skirt cards, peduncles + bunches (modelled with `bunchMesh`, else cards) |
 | LOD1 | ring-decimated | 7-ring rachis, stable 85 % leaflet subset as flat single cards ×1.3 width, no spines (~38 % of LOD0) |
 | LOD2 | ring-decimated | **baked frond cards** (below); fallback without a bake: 30 % flat leaflets |
 | BB | — | the generic 2-plane billboard, baked from LOD0 |
@@ -140,7 +145,8 @@ detail. The crown stays dense by spending fewer triangles
 per card, never by thinning fronds or leaflets: one folded segment per leaflet
 (4 tris; the gravity sag rides in the card's chord), two segments only on the
 oldest ~10 % of fronds, flat cards on the dead skirt, 6-ring dead rachises.
-Default crowns land at 65–82k over seeds 1–40 (tested); the full-dial dead
+Default crowns land at 65–82k over seeds 1–40 (tested, the card bunches); the
+modelled bunches add ~7.9k each (~40k for the default five: LOD0 ~110k in the app); the full-dial dead
 skirt (40 fronds) adds ~13k and can exceed the budget (cultivated palms are usually trimmed). Mobile ladder: LOD0/LOD1 parked, cards as the
 near rung, then card rungs without the skirt (LOD3) and with a stable 60 %
 frond subset (LOD4).

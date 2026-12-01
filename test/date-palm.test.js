@@ -106,6 +106,35 @@ test('date palm bark atlas: the trunk stays in its region, crown tubes sample th
   assert.ok(inStrips > 1000, 'live rachis + peduncles sample the colour strips');
 });
 
+test('date palm LOD0 hangs the modelled bunch at each stalk end; the lighter rungs keep the cards', async () => {
+  const { BoxGeometry, MeshBasicMaterial } = await import('three');
+  const { placeholderAssets } = await import('../src/api/seedthree.js');
+  const withMesh = placeholderAssets('datePalm');
+  // a stand-in for the bunch GLB: its origin at the rachis top, hanging 0.6 m below it
+  const geo = new BoxGeometry(0.25, 0.6, 0.25).translate(0, -0.3, 0);
+  geo.userData.hangLength = 0.6;
+  withMesh.fruitGeo = geo; withMesh.fruitMat = new MeshBasicMaterial();
+  const on = generate({ species: 'datePalm', seed: 3, assets: withMesh });
+  const cards = generate({ species: 'datePalm', seed: 3 });
+  const lod0 = lodObject(on.group, 'LOD0');
+  const fruit = meshesOf(lod0).find((m) => m.isInstancedMesh && m.name === 'fruit');
+  assert.ok(fruit, 'LOD0 carries the bunch instances');
+  assert.equal(fruit.count, 5);
+  assert.ok(fruit.geometry.attributes.aWindVec && fruit.geometry.attributes.aAnchorPos, 'bunches sway with the crown');
+  // each bunch hangs from a stalk end: the instance origins are the layout's bunch tops
+  const tops = on.group.userData.palm.bunchTops;
+  const { Matrix4, Vector3 } = await import('three');
+  const m = new Matrix4(), p = new Vector3();
+  for (let i = 0; i < fruit.count; i++) {
+    fruit.getMatrixAt(i, m); p.setFromMatrixPosition(m);
+    assert.ok(tops.some((t) => p.distanceTo(new Vector3(...t)) < 0.01), `bunch ${i} hangs from a stalk end`);
+  }
+  // the crossed bunch cards are gone from LOD0's leaves, kept on LOD1
+  const leaves = (g, lod) => meshesOf(lodObject(g, lod)).find((x) => x.name.endsWith('_leaves'));
+  assert.ok(leaves(on.group, 'LOD0').geometry.index.count < leaves(cards.group, 'LOD0').geometry.index.count, 'no bunch cards at LOD0');
+  assert.equal(leaves(on.group, 'LOD1').geometry.index.count, leaves(cards.group, 'LOD1').geometry.index.count, 'LOD1 keeps its cards');
+});
+
 test('date palm fruit: peduncles in the bark slot, bunches hang from them', () => {
   const on = generate({ species: 'datePalm', seed: 3 });
   const off = generate({ species: 'datePalm', seed: 3, controls: { dates: 0 } });

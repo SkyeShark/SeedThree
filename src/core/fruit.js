@@ -27,6 +27,42 @@ export function prepareFruitGeometry(geo) {
   return geo;
 }
 
+/**
+ * Fruit hung at given points (a palm's date bunches at its fruit stalks' ends): one instance per
+ * { pos, down (unit Vector3, the hang direction), spin (radians about it), scale, wind }. The geometry has its stalk
+ * tip at the origin and its body along -Y (as buildFruits expects); wind rides the same foliage sway path.
+ * Returns an InstancedMesh named 'fruit', or null when there is nothing to hang.
+ */
+export function hangFruit(geometry, material, hangs) {
+  if (!geometry || !material || !hangs?.length) return null;
+  const n = hangs.length;
+  const geo = geometry.clone();
+  geo.userData.shared = false;
+  const mesh = new InstancedMesh(geo, material, n);
+  mesh.name = 'fruit';
+  const windVec = new Float32Array(n * 3), anchorPos = new Float32Array(n * 3);
+  const m = new Matrix4(), q = new Quaternion(), qs = new Quaternion(), qInv = new Quaternion();
+  const scl = new Vector3(), wv = new Vector3(), negY = new Vector3(0, -1, 0);
+  hangs.forEach((h, i) => {
+    q.setFromUnitVectors(negY, h.down).multiply(qs.setFromAxisAngle(Y, h.spin ?? 0));
+    const s = h.scale ?? 1, w = h.wind ?? 0.8;
+    scl.set(s, s, s);
+    qInv.copy(q).invert();
+    wv.copy(WIND_DIR).applyQuaternion(qInv);
+    windVec[i * 3] = (wv.x / s) * w; windVec[i * 3 + 1] = (wv.y / s) * w; windVec[i * 3 + 2] = (wv.z / s) * w;
+    anchorPos[i * 3] = h.pos.x; anchorPos[i * 3 + 1] = h.pos.y; anchorPos[i * 3 + 2] = h.pos.z;
+    m.compose(h.pos, q, scl);
+    mesh.setMatrixAt(i, m);
+  });
+  geo.setAttribute('aWindVec', new InstancedBufferAttribute(windVec, 3));
+  geo.setAttribute('aAnchorPos', new InstancedBufferAttribute(anchorPos, 3));
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.computeBoundingSphere();
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
 // Node-material twin of the GLB's baked PBR material with the foliage base
 // sway (no flutter). Built explicitly — NodeMaterial.clone() drops maps.
 export function makeFruitMaterial(srcMat) {
