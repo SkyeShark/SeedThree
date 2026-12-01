@@ -59,30 +59,40 @@ export const pomegranate = {
     singleSidedExport: true, // GLB export: dome-normal cards keep their outward normal on both faces (export-glb.js)
     mergeExportPiles: true, // GLB export: leaves + accents + atlas fruit write ONE leaves primitive (export-glb.js)
     clustersPerBranch: 3, clusterSize: 0.5, clusterSizeVar: 0.25, clusterQuads: 2,
+    // Up to eight leafy shoots to a twig (each card is a shoot of ~16 leaves 4-7 cm long), in proportion to its length
+    // and spaced evenly along it: a short twig carries one or two, never a ball of them.
     tint: 0xffffff, leavesPerBranch: 8, size: 0.32, sizeVar: 0.25, widthRatio: 0.382,
     taper: 0.2, startFrac: 0.12, downAngle: 48, downAngleV: 18, droop: 14, bend: 0,
     trunkClearRadius: 0.15,
+    lengthScaled: 1,
     transmit: [0.34, 0.5, 0.2],
     accents: [
       { uv: ATLAS.flower, widthRatio: 0.9, size: 0.075, sizeVar: 0.2, chance: 0.1, perBranch: 1, startFrac: 0.85, downAngle: 30, droop: 20, quads: 2, enabled: true },
     ],
   },
   params: {
-    scale: 4.1, scaleV: 0.5, levels: 4, ratio: 0.028, ratioPower: 1.25,
-    baseSize: 0.05, shape: 1 /* spherical — dense rounded crown */, flare: 0.35,
+    // 3.5-5 m tall, the crown about as wide as tall and starting a quarter of the way up
+    scale: 3.8, scaleV: 0.5, levels: 4, ratio: 0.028, ratioPower: 1.25,
+    baseSize: 0.05, shape: 2 /* hemispherical: the lowest limbs longest and the top ones short, a rounded crown */, flare: 0.35,
     attractionUp: 0.35, attractionUpMinLevel: 1,
-    baseSplits: 3, baseSplitAngle: 18, // a clump of stems from the root crown
+    baseSplits: 3, baseSplitAngle: 12, // a clump of stems from the root crown, rising close together into ONE crown
+    // limbs ascending, not spreading into a dome; twigs 10-30 cm
     //          stems  L1     L2     L3 twig
-    length:    [1.0,  0.4,   0.42,  0.34], lengthV: [0.0, 0.1, 0.1, 0.08],
+    length:    [1.0,  0.42,  0.42,  0.36], lengthV: [0.0, 0.1, 0.1, 0.08],
     taper:     [1.0,  1.0,   1.0,   1.0],
-    curveRes:  [8,    6,     4,     3],
-    curve:     [14,   18,    20,    10], curveBack: [-10, -10, 0, 0], curveV: [70, 80, 80, 60], // twisting, twiggy
-    downAngle: [0,    38,    46,    46], downAngleV: [0, 12, 16, 16],
-    downAngleProgress: [0, -12, 0, 0],
+    curveRes:  [8,    6,     4,     2],
+    curve:     [8,    18,    20,    10], curveBack: [0, -10, 0, 0], curveV: [30, 60, 80, 60], // fairly straight stems, crooked twiggy limbs
+    downAngle: [0,    40,    46,    46], downAngleV: [0, 12, 16, 16],
+    downAngleProgress: [0, -14, 0, 0],
     rotate:    [0,    140,   140,   140], rotateV: [0, 30, 30, 30],
-    branches:  [0,    8,     9,     5],
-    radialSegments: [9, 6, 4, 3],
-    branchStart: [0, 0.06, 0.08, 0.05], branchEnd: [1, 0.95, 0.98, 0.98],
+    branches:  [0,    11,    9,     5],
+    radialSegments: [9, 6, 3, 3],
+    // Bare stems at the foot; the leafy side shoots on the outer two-thirds of each limb, so the leaves make a shell
+    // round the crown instead of a mass round the stems.
+    branchStart: [0, 0.12, 0.35, 0.05], branchEnd: [1, 0.95, 0.98, 0.98],
     branchJitter: [0, 0.02, 0.02, 0.02],
+    // A fine lattice: a side shoot every 22 cm along a limb, a twig every 12 cm along a shoot, so a short limb carries
+    // a few and a long one many.
+    branchSpacing: [0, 0, 0.22, 0.12], branchMin: [0, 0, 1, 1],
   },
 };
