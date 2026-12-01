@@ -482,7 +482,17 @@ async function main() {
     const isDesert = (species.biome ?? 'temperate') === 'desert';
     document.body.classList.toggle('biome-desert', isDesert); // UI → amber in the desert
     ambience.setBiome(isDesert ? 'desert' : 'temperate'); // swap wind tuning + bird roster
-    if (environment) { scene.remove(environment); environment.traverse((o) => { o.geometry?.dispose?.(); o.material?.dispose?.(); }); }
+    if (environment) {
+      scene.remove(environment);
+      environment.traverse((o) => {
+        // Every three.js Sprite shares ONE static geometry: disposing it with the old sun destroyed the buffers the new
+        // sun's sprites still draw, and each frame with the sun in view then failed its submit ("used in submit while
+        // destroyed") and the canvas kept the last good frame. Sprites give back only their own material and map.
+        if (o.isSprite) { o.material?.map?.dispose?.(); o.material?.dispose?.(); return; }
+        if (!o.geometry?.userData?.shared) o.geometry?.dispose?.();
+        o.material?.dispose?.();
+      });
+    }
     const groundBase = (species.groundTexture ?? 'grass_albedo.png').replace('_albedo.png', '');
     const rockBase = (species.rockTexture ?? 'rock_albedo.png').replace('_albedo.png', '');
     // Base ground + base rock (albedo/normal/roughness) — must exist per species.
