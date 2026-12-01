@@ -493,8 +493,10 @@ async function main() {
         o.material?.dispose?.();
       });
     }
-    const groundBase = (species.groundTexture ?? 'grass_albedo.png').replace('_albedo.png', '');
-    const rockBase = (species.rockTexture ?? 'rock_albedo.png').replace('_albedo.png', '');
+    // The ground and rock follow the biome unless the species names its own (a desert species left on the meadow
+    // defaults drew its desert sky and scrub over grass).
+    const groundBase = (species.groundTexture ?? (isDesert ? 'desert_ground_albedo.png' : 'grass_albedo.png')).replace('_albedo.png', '');
+    const rockBase = (species.rockTexture ?? (isDesert ? 'desert_rock_albedo.png' : 'rock_albedo.png')).replace('_albedo.png', '');
     // Base ground + base rock (albedo/normal/roughness) — must exist per species.
     const [groundTexture, groundNormal, groundRoughness, rockTexture, rockNormal, rockRoughness] = await Promise.all([
       loadTex(groundUrl(`${groundBase}_albedo.png`), true),
