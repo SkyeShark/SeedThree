@@ -71,11 +71,15 @@ export const pomegranate = {
     ],
   },
   params: {
-    // 3.5-5 m tall, the crown about as wide as tall and starting a quarter of the way up
-    scale: 3.8, scaleV: 0.5, levels: 4, ratio: 0.028, ratioPower: 1.25,
+    // 3.5-5 m tall, the crown about as wide as tall and starting a quarter of the way up. Every stem of the clump is
+    // slender, 8-10 cm through above a slight flare at the foot (ratio is each stem's own, not a one-trunk tree's):
+    // limbs up to 4 cm, twigs a few millimetres.
+    scale: 3.8, scaleV: 0.5, levels: 4, ratio: 0.012, ratioPower: 1.25,
     baseSize: 0.05, shape: 2 /* hemispherical: the lowest limbs longest and the top ones short, a rounded crown */, flare: 0.35,
     attractionUp: 0.35, attractionUpMinLevel: 1,
-    baseSplits: 3, baseSplitAngle: 12, // a clump of stems from the root crown, rising close together into ONE crown
+    // A clump of stems from a modest root crown: their flared feet join in a knot at the ground, they part just above
+    // it and rise close together into ONE crown.
+    baseSplits: 3, baseSplitAngle: 15,
     // limbs ascending, not spreading into a dome; twigs 10-30 cm
     //          stems  L1     L2     L3 twig
     length:    [1.0,  0.42,  0.42,  0.36], lengthV: [0.0, 0.1, 0.1, 0.08],

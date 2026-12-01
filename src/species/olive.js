@@ -35,9 +35,13 @@ export const olive = {
     lengthScaled: 1,   // shoots spaced evenly along every twig: no pile on the short upper twigs
   },
   params: {
-    scale: 8, scaleV: 1.5, levels: 3, ratio: 0.055, ratioPower: 1.25,
-    baseSize: 0.22, shape: 1 /* spherical: a broad, rounded crown */, flare: 1.0, attractionUp: 0.3,
-    baseSplits: 2, baseSplitAngle: 22,   // a short, thick trunk that divides low into several twisting stems
+    // Three stems 50-75 cm through, fused at the foot into one broad trunk that parts about a metre up (ratio and flare
+    // are each stem's own). A stem's base ring is square to its lean, so a thick, flared, leaning stem lifts the high
+    // side of its ring out of the soil and through its neighbours; at this girth, lean and slight flare every ring
+    // stays below the ground line.
+    scale: 8, scaleV: 1.5, levels: 3, ratio: 0.04, ratioPower: 1.25,
+    baseSize: 0.22, shape: 1 /* spherical: a broad, rounded crown */, flare: 0.1, attractionUp: 0.3,
+    baseSplits: 2, baseSplitAngle: 18,   // a short, thick trunk that divides low into several twisting stems
     //          trunk  L1 limb  L2 twig  L3
     length:    [1.0,  0.62,    0.32,    0.16], lengthV: [0.0, 0.14, 0.1, 0.06],
     taper:     [1.0,  1.0,     1.0,     1.0],  curveRes: [12, 8, 5, 3],
