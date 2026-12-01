@@ -36,9 +36,7 @@ export const olive = {
   },
   params: {
     // Three stems 50-75 cm through, fused at the foot into one broad trunk that parts about a metre up (ratio and flare
-    // are each stem's own). A stem's base ring is square to its lean, so a thick, flared, leaning stem lifts the high
-    // side of its ring out of the soil and through its neighbours; at this girth, lean and slight flare every ring
-    // stays below the ground line.
+    // are each stem's own); a slight flare, since a full one on three leaning stems makes a foot nearly 2 m wide.
     scale: 8, scaleV: 1.5, levels: 3, ratio: 0.04, ratioPower: 1.25,
     baseSize: 0.22, shape: 1 /* spherical: a broad, rounded crown */, flare: 0.1, attractionUp: 0.3,
     baseSplits: 2, baseSplitAngle: 18,   // a short, thick trunk that divides low into several twisting stems

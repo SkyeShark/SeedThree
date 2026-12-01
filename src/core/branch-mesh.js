@@ -147,6 +147,12 @@ export function buildBranchGeometry(stems, opts = {}) {
     // on every stem (equals tileWorldSize on twigs, within integer-rounding of
     // it on thick stems), so no vertical stretch anywhere.
     const tileV = Math.max(0.02, circumference / uScale);
+    // A stem that leaves the ground at a lean (a base split, a shrub's stems) meets it in a LEVEL cut: its first ring,
+    // square to the lean, would lift its high side r·sin(lean) above the origin, and through the soil and its
+    // neighbouring stems. Each of that ring's vertices slides along the stem to the origin's height instead.
+    const baseTan = new Vector3();
+    tangentAt(points, 0, baseTan);
+    const levelBase = stem.level === 0 && Math.abs(points[0].y) < 0.02 && baseTan.y > 0.5 && baseTan.y < 0.9999;
     let vAlong = 0;
     let lastWind = 0.05;
     for (let i = 0; i < rings; i++) {
@@ -173,6 +179,7 @@ export function buildBranchGeometry(stems, opts = {}) {
 
         radial.copy(axN).multiplyScalar(cos).addScaledVector(axB, sin);
         pos.copy(points[i]).addScaledVector(radial, rr);
+        if (levelBase && i === 0) pos.addScaledVector(baseTan, -(pos.y - points[0].y) / baseTan.y);
 
         positions.push(pos.x, pos.y, pos.z);
         normals.push(radial.x, radial.y, radial.z);
