@@ -131,6 +131,14 @@ def main():
         ratio = un / np.maximum(bark, 1e-4)
         toned = bark * (1 + (ratio - 1) * keep)
         un = un * (1 - pale[:, :, None]) + toned * pale[:, :, None]
+    # algae: green-tinged patches keep their texture but lose most of their green, toward the bark's own colour
+    al = r.get('algae')
+    if al:
+        mean = un.reshape(-1, 3).mean(0)
+        green = un[:, :, 1] > al.get('margin', 1.03) * np.maximum(un[:, :, 0], un[:, :, 2])
+        g = cv2.GaussianBlur(green.astype(np.float32), (0, 0), 2.0)[:, :, None] * (1 - al.get('keep', 0.3))
+        neutral = (un @ LUM)[:, :, None] * (mean / max(float(mean @ LUM), 1e-5))[None, None, :]
+        un = un * (1 - g) + neutral * g
     # square, then seamless both ways
     side = min(un.shape[0], un.shape[1])
     un = un[:side, :side] if un.shape[0] >= side else un

@@ -83,27 +83,45 @@ def cut_out(img, r):
     ws = markers.copy()
     cv2.watershed(cv2.GaussianBlur(img, (3, 3), 0), ws)
     leaf = ws == 1
-    # GrabCut on the watershed's leaf: neighbours and background held as definite background
-    gc = np.full((h, w), cv2.GC_PR_BGD, np.uint8)
-    gc[ws == 2] = cv2.GC_BGD
-    gc[ws == 3] = cv2.GC_BGD
-    gc[cv2.dilate(leaf.astype(np.uint8), np.ones((9, 9), np.uint8)).astype(bool) & (gc != cv2.GC_BGD)] = cv2.GC_PR_BGD
-    gc[leaf] = cv2.GC_PR_FGD
-    gc[cv2.erode(leaf.astype(np.uint8), np.ones((15, 15), np.uint8)).astype(bool)] = cv2.GC_FGD
-    bgd, fgd = np.zeros((1, 65), np.float64), np.zeros((1, 65), np.float64)
-    ys, xs = np.nonzero(cv2.dilate(leaf.astype(np.uint8), np.ones((41, 41), np.uint8)))
-    x0, x1, y0, y1 = max(xs.min() - 4, 0), min(xs.max() + 5, w), max(ys.min() - 4, 0), min(ys.max() + 5, h)
-    sub = gc[y0:y1, x0:x1].copy()
-    cv2.grabCut(img[y0:y1, x0:x1], sub, None, bgd, fgd, 4, cv2.GC_INIT_WITH_MASK)
-    out = np.zeros((h, w), bool)
-    out[y0:y1, x0:x1] = (sub == cv2.GC_FGD) | (sub == cv2.GC_PR_FGD)
-    # the leaf is one piece: keep the component holding the base, fill pin-holes
+    if r.get('grabcut', True):
+        # GrabCut on the watershed's leaf: neighbours and background held as definite background
+        gc = np.full((h, w), cv2.GC_PR_BGD, np.uint8)
+        gc[ws == 2] = cv2.GC_BGD
+        gc[ws == 3] = cv2.GC_BGD
+        gc[cv2.dilate(leaf.astype(np.uint8), np.ones((9, 9), np.uint8)).astype(bool) & (gc != cv2.GC_BGD)] = cv2.GC_PR_BGD
+        gc[leaf] = cv2.GC_PR_FGD
+        gc[cv2.erode(leaf.astype(np.uint8), np.ones((15, 15), np.uint8)).astype(bool)] = cv2.GC_FGD
+        bgd, fgd = np.zeros((1, 65), np.float64), np.zeros((1, 65), np.float64)
+        ys, xs = np.nonzero(cv2.dilate(leaf.astype(np.uint8), np.ones((41, 41), np.uint8)))
+        x0, x1, y0, y1 = max(xs.min() - 4, 0), min(xs.max() + 5, w), max(ys.min() - 4, 0), min(ys.max() + 5, h)
+        sub = gc[y0:y1, x0:x1].copy()
+        cv2.grabCut(img[y0:y1, x0:x1], sub, None, bgd, fgd, 4, cv2.GC_INIT_WITH_MASK)
+        out = np.zeros((h, w), bool)
+        out[y0:y1, x0:x1] = (sub == cv2.GC_FGD) | (sub == cv2.GC_PR_FGD)
+    else:
+        # grabcut: false keeps the watershed's cut: for a leaf whose paler parts share colours with what lies behind
+        # it (GrabCut's colour models flip them to background), when the colour test alone already finds its edge
+        out = cv2.morphologyEx(leaf.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)).astype(bool)
+    # keep the piece holding the base, and every piece holding a leaf point (a compound leaf's leaflets meet only at
+    # the petiole's tip, where the cut can part them), drop the rest; fill pin-holes
     n, lab = cv2.connectedComponents(out.astype(np.uint8))
     bx, by = r['base']
-    keep = lab[int(by), int(bx)]
-    if keep == 0:  # the base sits in the sinus' edge: take the largest component
-        keep = 1 + int(np.argmax([(lab == k).sum() for k in range(1, n)]))
-    out = lab == keep
+    keep = {int(lab[int(by), int(bx)])}
+    keep |= {int(lab[int(y), int(x)]) for x, y in r.get('fg', []) if 0 <= int(y) < h and 0 <= int(x) < w}
+    keep.discard(0)
+    if not keep:  # the base sits in the sinus' edge and no leaf point landed: take the largest component
+        keep = {1 + int(np.argmax([(lab == k).sum() for k in range(1, n)]))}
+    out = np.isin(lab, list(keep))
+    if r.get('drop_dark'):  # the shadowed gaps between overlapping leaflets (a compound leaf in flash light) pass the
+        # green test; dark patches of at least min_area pixels inside the cut are background, thin dark veins stay
+        dd = r['drop_dark']
+        v = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)[:, :, 2].astype(np.float32) / 255
+        dark = (out & (v < dd.get('v_max', 0.3))).astype(np.uint8)
+        dark = cv2.morphologyEx(dark, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+        nd, labd, st, _ = cv2.connectedComponentsWithStats(dark)
+        for k in range(1, nd):
+            if st[k, cv2.CC_STAT_AREA] >= dd.get('min_area', 300):
+                out &= labd != k
     filled = out.astype(np.uint8).copy()
     ff = np.zeros((h + 2, w + 2), np.uint8)
     cv2.floodFill(filled, ff, (0, 0), 2)
@@ -139,6 +157,57 @@ def grade(rgb_lin, mask, tint_hex, target_lum, target_hue, hue_pull, sat):
         eff = (out[mask] * tint).mean(0)  # hold the target luminance after the hue/sat move
         out *= target_lum / float(eff @ np.array([0.2126, 0.7152, 0.0722]))
     return out
+
+
+def compose_compound(rgb_r, m_r, big, cp, S, pet_col):
+    """A pinnate leaf composed from ONE real leaflet: the terminal leaflet on top of a rachis, `pairs` of lateral
+    leaflets below it (each a scaled copy of the leaflet, the left one mirrored), angled out from the rachis.
+    rgb_r / m_r: the leaflet turned upright on a big x big canvas, its base at the centre. Returns (card, alpha)."""
+    ys, xs = np.nonzero(m_r)
+    L_px = big / 2 - ys.min()                               # the leaflet's length, base to tip
+    Lt = cp.get('terminal', 0.34)                           # the terminal leaflet's length, fraction of the card
+    pre = max(1.0, L_px / (Lt * S * 1.2))                   # pre-shrink so every warp below is close to 1:1
+    if pre > 1.0:
+        n = int(round(big / pre))
+        rgb_r = cv2.resize(rgb_r, (n, n), interpolation=cv2.INTER_AREA)
+        m_r = cv2.resize(m_r.astype(np.float32), (n, n), interpolation=cv2.INTER_AREA)
+        big, L_px = n, L_px / pre
+    m_r = m_r.astype(np.float32)
+    flips = (rgb_r[:, ::-1].copy(), m_r[:, ::-1].copy())    # mirrored about the base (the centre column)
+    top, end = cp.get('top', 0.03), cp.get('petiole_end', 0.975)
+    y = top + Lt
+    rach_top = y
+    places = [(y, 0.0, Lt, False)]
+    for pr in cp['pairs']:                                  # from the top pair down
+        y += pr['gap']
+        L = Lt * pr['scale']
+        places += [(y, pr['angle'], L, False), (y, -pr['angle'], L, True)]
+    card = np.zeros((S, S, 3), np.float32)
+    acc = np.zeros((S, S), np.float32)
+    for (yy, ang, L, flip) in reversed(places):              # the lowest pair first, the terminal leaflet on top
+        M = cv2.getRotationMatrix2D((big / 2, big / 2), -ang, L * S / L_px)
+        M[0, 2] += S / 2 - big / 2
+        M[1, 2] += yy * S - big / 2
+        src, srcm = flips if flip else (rgb_r, m_r)
+        c_ = cv2.warpAffine(src, M, (S, S), flags=cv2.INTER_LINEAR)
+        a_ = cv2.warpAffine(srcm, M, (S, S), flags=cv2.INTER_LINEAR)
+        card = card * (1 - a_[:, :, None]) + c_ * a_[:, :, None]
+        acc = acc * (1 - a_) + a_
+    # the rachis and petiole, on top of the leaflets' bases: from the card's foot up to the terminal leaflet
+    w0, w1 = cp.get('rachis_width', [0.014, 0.008])
+    p = np.zeros((S, S), np.float32)
+    steps = 400
+    for i in range(steps + 1):
+        t = i / steps
+        yy = (end + (rach_top - end) * t) * S
+        rad = 0.5 * S * (w0 + (w1 - w0) * t)
+        cv2.circle(p, (int(round(S / 2)), int(round(yy))), max(1, int(round(rad))), 1.0, -1, lineType=cv2.LINE_AA)
+    dist = cv2.distanceTransform((p > 0.5).astype(np.uint8), cv2.DIST_L2, 5)
+    shade = 0.62 + 0.45 * np.sqrt(np.clip(dist / max(dist.max(), 1), 0, 1))
+    pcol = pet_col[None, None, :] * shade[:, :, None]
+    card = card * (1 - p[:, :, None]) + pcol * p[:, :, None]
+    acc = np.maximum(acc, p)
+    return card, acc
 
 
 def push_out(rgb, mask, iters=64):
@@ -209,6 +278,9 @@ def main():
     ys, xs = np.nonzero(m_r)
     c = r.get('card', {})
     S = int(c.get('size', 1024))
+    if r.get('compound'):                 # a pinnate leaf composed from this one leaflet
+        card, alpha = compose_compound(rgb_r, m_r, big, r['compound'], S, pet_col)
+        return finish(r, card, alpha, S, preview)
     top = c.get('top', 0.025)             # the highest lobe tip, fraction of the card height
     bottom = c.get('blade_bottom', 0.9)   # the lowest point of the blade (basal lobes), room left for the petiole
     side = c.get('side', 0.03)            # margin each side
@@ -239,6 +311,11 @@ def main():
     under = alpha < 0.5
     card = np.where((p > 0.01)[:, :, None] & under[:, :, None], pcol, card)
     alpha = np.maximum(alpha, np.where(under, p, 0))
+    finish(r, card, alpha, S, preview)
+
+
+def finish(r, card, alpha, S, preview):
+    """Fill the transparent texels from the leaf, write the card, report its coverage and effective albedo."""
     leaf = alpha > 0.5
     card = push_out(card, leaf)
     out = np.dstack([lin_to_srgb(card), np.clip(alpha, 0, 1)])
