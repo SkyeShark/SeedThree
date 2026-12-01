@@ -340,6 +340,7 @@ export function buildFoliage(terminalStems, cfg, rng, material, centerUniform) {
   const windBase = new Float32Array(count);     // twig wind weight at each leaf's anchor
   const windVec = new Float32Array(count * 3);  // wind heading in instance-local space
   const anchorPos = new Float32Array(count * 3); // anchor point in tree space (sway phase)
+  const stemOf = new Int32Array(count);         // each leaf's stem (index into terminalStems): keepStemLeaves
   const qInv = new Quaternion();
   const wv = new Vector3();
   const mesh = new InstancedMesh(geo, material, count);
@@ -410,6 +411,7 @@ export function buildFoliage(terminalStems, cfg, rng, material, centerUniform) {
         anchorPos[idx * 3] = pos.x;
         anchorPos[idx * 3 + 1] = pos.y;
         anchorPos[idx * 3 + 2] = pos.z;
+        stemOf[idx] = stemIdx;
         m.compose(pos, q, scl);
         mesh.setMatrixAt(idx++, m);
       }
@@ -501,6 +503,7 @@ export function buildFoliage(terminalStems, cfg, rng, material, centerUniform) {
       anchorPos[idx * 3] = pos.x;
       anchorPos[idx * 3 + 1] = pos.y;
       anchorPos[idx * 3 + 2] = pos.z;
+      stemOf[idx] = stemIdx;
       m.compose(pos, q, scl);
       mesh.setMatrixAt(idx++, m);
     }
@@ -509,6 +512,7 @@ export function buildFoliage(terminalStems, cfg, rng, material, centerUniform) {
   geo.setAttribute('aWindVec', new InstancedBufferAttribute(windVec, 3));
   geo.setAttribute('aAnchorPos', new InstancedBufferAttribute(anchorPos, 3));
   geo.userData.windWeights = windBase; // CPU-side copy (probes/forest tiling)
+  geo.userData.stemOf = stemOf;
   mesh.count = idx;
   mesh.instanceMatrix.needsUpdate = true;
   mesh.computeBoundingSphere();
@@ -570,10 +574,38 @@ export function keepSpraySubset(mesh, keep, shell = 0.7, { envelope = false } = 
     if (a.isInstancedBufferAttribute) { compact(a.array, a.itemSize); a.needsUpdate = true; }
   }
   if (geo.userData.windWeights) compact(geo.userData.windWeights, 1);
+  if (geo.userData.stemOf) compact(geo.userData.stemOf, 1);
   mesh.count = keepN;
   mesh.instanceMatrix.needsUpdate = true;
   mesh.computeBoundingSphere();
   return mesh;
+}
+
+/**
+ * Keep, in place, only the leaves of the given stems (buildFoliage records each leaf's stem: geometry
+ * userData.stemOf, an index into the stems it was given). Every kept leaf stays exactly where it was.
+ * @param {InstancedMesh} mesh  buildFoliage result
+ * @param {Uint8Array} keepStem  1 for each stem index whose leaves stay
+ * @returns {number} leaves kept
+ */
+export function keepStemLeaves(mesh, keepStem) {
+  const geo = mesh.geometry, stemOf = geo.userData.stemOf;
+  if (!stemOf) return mesh.count;
+  const order = [];
+  for (let i = 0; i < mesh.count; i++) if (keepStem[stemOf[i]]) order.push(i);
+  if (order.length === mesh.count) return mesh.count;
+  const compact = (arr, size) => { for (let k = 0; k < order.length; k++) arr.copyWithin(k * size, order[k] * size, order[k] * size + size); };
+  compact(mesh.instanceMatrix.array, 16);
+  for (const name of Object.keys(geo.attributes)) {
+    const a = geo.attributes[name];
+    if (a.isInstancedBufferAttribute) { compact(a.array, a.itemSize); a.needsUpdate = true; }
+  }
+  if (geo.userData.windWeights) compact(geo.userData.windWeights, 1);
+  compact(stemOf, 1);
+  mesh.count = order.length;
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.computeBoundingSphere();
+  return mesh.count;
 }
 
 // (Cluster placement now shares buildFoliage's leaf grammar — the old

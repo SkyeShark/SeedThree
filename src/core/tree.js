@@ -7,7 +7,7 @@ import { Group, LOD, Mesh, MeshStandardNodeMaterial, Vector3 } from 'three/webgp
 import { Rng } from './rng.js';
 import { generateSkeleton } from './weber-penn.js';
 import { buildBranchGeometry, estimateBranchTriangles } from './branch-mesh.js';
-import { buildFoliage, keepSpraySubset, buildAccentCards } from './leaf-cards.js';
+import { buildFoliage, keepSpraySubset, keepStemLeaves, buildAccentCards } from './leaf-cards.js';
 import { buildCardFoliage, stableStemSubset, crossedTwigCards } from './branch-cards.js';
 import { buildYuccaFoliage } from './yucca-leaves.js';
 import { generateDichotomous, buildMergedMesh, stemFoliageView } from './dichotomous.js';
@@ -57,6 +57,62 @@ function cardGeometries(cards) {
     if (variant.side?.geometry) out.push(variant.side.geometry);
   }
   return out;
+}
+
+// The foliage-only twig card set LOD2 places on the terminal twigs (one per twig), when the app has baked it.
+function twigCardSet(branchCards, maxLevel) {
+  const set = branchCards?.byLevel?.get(`${maxLevel}:fol`) ?? null;
+  return set?.variants?.length && set.foliageOnly && !set.gravityAligned && !set.preserveGuideLength ? set : null;
+}
+
+// Leaves per stem of a buildFoliage mesh (geometry userData.stemOf: each leaf's index into the stems it was grown on).
+function stemLeafCounts(foliage, nStems) {
+  const stemOf = foliage.geometry.userData.stemOf;
+  if (!stemOf) return null;
+  const counts = new Int32Array(nStems);
+  for (let k = 0; k < foliage.count; k++) counts[stemOf[k]]++;
+  return counts;
+}
+
+// LOD1 past its leaf budget: keep the leaves of whole twigs, about `keep` of them, and name the twigs whose leaves go
+// (their LOD2 cards stand in). Twigs rank by how far out they stand in their own direction from the crown's middle
+// (12 azimuths x 6 elevation bands, as keepSpraySubset's envelope), blended with an identity score, so the outline
+// keeps its real leaves longest and the cards spread through the inside rather than in patches.
+function twigCardRung(foliage, stems, counts, keep, shell = 0.7) {
+  const live = [];
+  const c = new Vector3();
+  let total = 0;
+  for (let i = 0; i < stems.length; i++) {
+    if (!counts[i] || stems[i].points.length < 2) continue;
+    const p = stems[i].points[stems[i].points.length >> 1];
+    live.push({ i, p, r: 0, bin: 0, score: 0 });
+    c.addScaledVector(p, counts[i]);
+    total += counts[i];
+  }
+  const keepStem = new Uint8Array(stems.length);
+  for (let i = 0; i < stems.length; i++) if (counts[i] && stems[i].points.length < 2) keepStem[i] = 1; // nothing to card
+  if (!live.length) return { carded: [] };
+  c.divideScalar(total);
+  const AZ = 12, EL = 6, far = new Float32Array(AZ * EL).fill(1e-6);
+  for (const t of live) {
+    const dx = t.p.x - c.x, dy = t.p.y - c.y, dz = t.p.z - c.z;
+    t.r = Math.hypot(dx, dy, dz);
+    const az = Math.min(AZ - 1, Math.floor((Math.atan2(dz, dx) / (2 * Math.PI) + 0.5) * AZ));
+    const el = Math.min(EL - 1, Math.floor(((t.r > 1e-6 ? dy / t.r : 0) * 0.5 + 0.5) * EL));
+    t.bin = el * AZ + az;
+    far[t.bin] = Math.max(far[t.bin], t.r);
+  }
+  const golden = 0.6180339887498949;
+  for (const t of live) t.score = shell * (1 - t.r / far[t.bin]) + (1 - shell) * ((((stems[t.i].id ?? t.i) + 1) * golden) % 1);
+  live.sort((a, b) => a.score - b.score || a.i - b.i);
+  const target = keep * total;
+  let held = 0;
+  const carded = [];
+  for (const t of live) {
+    if (held < target) { keepStem[t.i] = 1; held += counts[t.i]; } else carded.push(stems[t.i]);
+  }
+  keepStemLeaves(foliage, keepStem);
+  return { carded };
 }
 
 // Dichotomous plants: one stochastic L-system skeleton (shared across LODs),
@@ -764,8 +820,9 @@ function lodLevels(species, opts = {}) {
   const base = [
     { name: 'LOD0', distance: 0, radialScale: q, ringStride: 1, foliage: f },
     // LOD1 — TRUE GEOMETRY at the pct1 budget: real twigs + LOD0's real single
-    // leaves at their size, as many as the budget holds. Cylinders get
-    // budget-corrected in buildTree.
+    // leaves at their size, as many as the budget holds; with the twig cards
+    // baked, the twigs whose leaves it cannot hold show their LOD2 card
+    // (buildTree). Cylinders get budget-corrected in buildTree.
     {
       name: 'LOD1', distance: opts.lod1Dist ?? 35, budgetFrac: pct1,
       radialScale: q * pct1, ringStride: pct1 < 0.3 ? 2 : 1,
@@ -1264,19 +1321,53 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
 
     // A nested rung's leaves (LOD1) take the budget left once its wood, at the
     // rung's own tube quality, and its fruit and accents are counted; never fewer
-    // than the rung's share of LOD0's, scaled by the density dial. The subset
-    // thins evenly through the crown with a lean toward its outline (measured per
-    // direction): the inside of an open crown shows through its gaps, so a strict
-    // outside-first cut hollowed it out to bare limbs.
+    // than the rung's share of LOD0's, scaled by the density dial. Without twig
+    // cards the subset thins evenly through the crown with a lean toward its
+    // outline (measured per direction): the inside of an open crown shows through
+    // its gaps, so a strict outside-first cut hollowed it out to bare limbs.
     if (lv.leafKeep != null && foliage?.isInstancedMesh && lv.budgetFrac && total0 > 0 && leafTris > 0) {
       const woodAt = estimateBranchTriangles(meshStems, {
         tileWorldSize: species.tileWorldSize ?? 1.5, radialScale: lv.radialScale, ringStride: lv.ringStride,
         terminalSides: lv.terminalSides, terminalRingStride: lv.terminalRingStride,
       });
-      const room = (total0 * lv.budgetFrac - woodAt - (folTris - leafTris)) / leafTris;
-      const keep = Math.min(1, Math.max(lv.leafKeep, room * (lv.leafDensity ?? 1)));
+      const budget = total0 * lv.budgetFrac - woodAt - (folTris - leafTris);
+      // With the twig cards baked (the app's LOD2 set), a twig whose leaves the
+      // budget cannot hold shows its LOD2 card instead (twigCardRung), for a few
+      // triangles: where leaves are most of a tree's triangles (needles, the small
+      // leaves of a birch or an aspen) half of them had to go, and the crown
+      // thinned to about three quarters of LOD0's at the switch. Whole twigs swap,
+      // outline twigs keeping their leaves longest, and each card is the one LOD2
+      // draws on that twig, so at the next switch the carded twigs do not change.
+      const cardSet = twigCardSet(lodOpts.branchCards, maxLevel);
+      const perCard = cardSet ? (crossedTwigCards(species, maxLevel) && cardSet.variants.some((v) => v.side) ? 4 : 2) : 0;
+      const twigs = cardSet ? stemLeafCounts(foliage, levelTerminals.length) : null;
+      const nTwigs = twigs ? twigs.reduce((n, c) => n + (c > 0 ? 1 : 0), 0) : 0;
+      const room = twigs
+        ? (budget - nTwigs * perCard) / Math.max(1, leafTris - nTwigs * perCard)
+        : budget / leafTris;
+      // the floor (a share of LOD0's leaves) holds the crown's fill where no cards stand in; with them, a quarter
+      const keep = Math.min(1, Math.max(twigs ? 0.25 : lv.leafKeep, room * (lv.leafDensity ?? 1)));
       const before = foliage.count;
-      if (keep < 1) keepSpraySubset(foliage, keep, 0.35, { envelope: true });
+      if (keep < 1 && twigs) {
+        const kept = twigCardRung(foliage, levelTerminals, twigs, keep);
+        const cards = buildCardFoliage(kept.carded, cardSet, new Rng(`${species.name}:${seed}:cards${i}`), {
+          growScale: 1, keepFraction: 1, crossed: crossedTwigCards(species, maxLevel), windAt: 'base',
+          cloneGeometry: cardGeometries(cardSet).some((g) => placedCardGeometries.has(g)),
+        });
+        if (cards) {
+          for (const g of cardGeometries(cardSet)) placedCardGeometries.add(g);
+          cards.name = 'twigCards';
+          cards.traverse((o) => {
+            if (!o.isMesh) return;
+            o.castShadow = true; o.receiveShadow = true;
+            folTris += geoTris(o.geometry) * o.count;
+            leafInstances += o.count;
+          });
+          level.add(cards);
+        }
+      } else if (keep < 1) {
+        keepSpraySubset(foliage, keep, 0.35, { envelope: true });
+      }
       folTris -= (before - foliage.count) * geoTris(foliage.geometry);
       leafInstances -= before - foliage.count;
     }

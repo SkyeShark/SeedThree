@@ -19,6 +19,7 @@ import {
 } from 'three/webgpu';
 import {
   texture, uniform, positionWorld, attribute, cameraViewMatrix, vec3, vec4, float, mix, mrt, output, normalView, Fn,
+  uv, fwidth, log2, max, interleavedGradientNoise, screenCoordinate, materialAlphaTest,
 } from 'three/tsl';
 import { Rng } from './rng.js';
 import { generateSkeleton } from './weber-penn.js';
@@ -39,6 +40,13 @@ const ROLL_PLAY = 0.4;
 
 const chordVec = (stem, out) =>
   out.copy(stem.points[stem.points.length - 1]).sub(stem.points[0]);
+
+// A stem's own roll about its axis, 0..2π, from its id alone (an integer hash).
+function stemRoll(stem) {
+  let h = Math.imul((stem.id ?? 0) + 1, 0x9e3779b1);
+  h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;
+  return ((h >>> 0) / 4294967296) * Math.PI * 2;
+}
 
 // Arc length (sum of segments) — the STABLE size reference for card scaling. The
 // straight-line CHORD collapses toward 0 on short curved twigs (tip curves back over
@@ -278,6 +286,16 @@ export function makeCardMaterial(t, centerUniform, opts = {}) {
     const floor = uniform(opts.selfShadowFloor);
     mat.receivedShadowNode = Fn(([shadow]) => shadow.mul(float(1).sub(floor)).add(floor));
   }
+  // The leaf material's see-through options (leaf-cards.js makeFoliageMaterial): only texels this opaque cast
+  // shadow, and past this mip of the card the alpha cut fades into a screen-space dither, so the card covers about
+  // its mean alpha, as the leaves it pictures do at that range.
+  if (opts.shadowAlphaCut != null) mat.maskShadowNode = texture(t.albedo).a.greaterThan(uniform(opts.shadowAlphaCut));
+  if (opts.alphaDitherMip != null) {
+    const fw = fwidth(uv().mul(float(t.albedo.image?.width ?? 512)));
+    const w = log2(max(fw.x, fw.y).max(1e-4)).sub(opts.alphaDitherMip).clamp(0, 1);
+    const [lo, hi] = opts.alphaDitherRange ?? [0.05, 0.95];
+    mat.alphaTestNode = mix(materialAlphaTest, interleavedGradientNoise(screenCoordinate.xy).mul(hi - lo).add(lo), w);
+  }
   mat.thicknessColorNode = texture(t.trans).r.mul(attribute('aThickness', 'float')).mul(transmit);
   mat.thicknessDistortionNode = uniform(0.3);
   mat.thicknessAmbientNode = uniform(0.16); // scatter floor — see leaf-cards.js
@@ -329,10 +347,17 @@ export async function bakeBranchCards(renderer, species, assets, opts = {}) {
     ?? 0;
 
   // See-through crowns (foliage.selfShadowFloor, e.g. tamarisk) carry their
-  // backlight colour + shadow floor onto the card rung; every other species
-  // keeps the stock card shading.
-  const cardShade = species.foliage?.selfShadowFloor != null
-    ? { transmit: species.foliage.transmit, selfShadowFloor: species.foliage.selfShadowFloor } : {};
+  // backlight colour + shadow floor onto the card rung, and their alpha haze
+  // (alphaDitherMip / alphaDitherRange, the shadow's shadowAlphaCut): at the
+  // card rung's range LOD0 draws a tamarisk's thread-thin plumes as a fine haze,
+  // and the cards, cut at a fixed alpha, drew the same plumes as solid fronds.
+  // Every other species keeps the stock card shading.
+  const f = species.foliage ?? {};
+  const cardShade = f.selfShadowFloor != null ? {
+    transmit: f.transmit, selfShadowFloor: f.selfShadowFloor,
+    ...(f.alphaDitherMip != null ? { alphaDitherMip: f.alphaDitherMip, alphaDitherRange: f.alphaDitherRange } : {}),
+    ...(f.shadowAlphaCut != null ? { shadowAlphaCut: f.shadowAlphaCut } : {}),
+  } : {};
   // Fixed exemplar seed → deterministic cards independent of the live tree seed.
   const rng = new Rng(`${species.name}:cards`);
   const { stems } = generateSkeleton(species.params, rng);
@@ -761,6 +786,7 @@ export function buildCardFoliage(terminalStems, cards, rng, opts = {}) {
   const copies = opts.copies ?? (opts.crossed ? 2 : 1);
   const { variants, centerUniform } = cards;
   const gravityAligned = !!cards.gravityAligned;
+  const twigRoll = !!cards.foliageOnly && !gravityAligned && !cards.preserveGuideLength;
   if (!terminalStems.length || !variants.length) return null;
 
   // Dome origin at the canopy BOTTOM (same convention as leaf materials — a
@@ -896,8 +922,11 @@ export function buildCardFoliage(terminalStems, cards, rng, opts = {}) {
       else if (chordLen > 0.15 * refLen) qChord.setFromUnitVectors(Y, chord.divideScalar(chordLen));
       else qChord.setFromUnitVectors(Y, chord.copy(stem.points[1]).sub(stem.points[0]).normalize());
       // Reusable willow sheets are authored in the yaw frame; rolling them would
-      // rotate their baked gravity/hem away from world Y.
-      let roll = gravityAligned ? 0 : rng.range(0, Math.PI * 2);
+      // rotate their baked gravity/hem away from world Y. A foliage-only twig card
+      // takes its roll from the twig's identity (stemRoll), so every rung that
+      // places that twig's card (LOD1's inner twigs, LOD2, the mobile rungs) turns
+      // it alike, whichever other twigs it places.
+      let roll = gravityAligned ? 0 : twigRoll ? stemRoll(stem) : rng.range(0, Math.PI * 2);
       // A world-grown twig placed as a crossed pair (variant.down) takes the roll
       // that hangs its leaves toward the ground again, give or take ROLL_PLAY: the
       // pair stands as an X about the twig, each view at the lean it was baked
@@ -917,7 +946,18 @@ export function buildCardFoliage(terminalStems, cards, rng, opts = {}) {
       // spread). Leaf size is sacred; a slightly short/long leaf run along the
       // twig is invisible next to wrong-sized leaves.
       let s = (refLen / variant.chordLen) * grow;
-      if (cards.foliageOnly && !cards.preserveGuideLength) s = Math.min(1.15, Math.max(0.75, s));
+      // Across the twig a foliage-only card never grows (sAcross): only along it, to span a longer twig. Three
+      // exemplars cannot match every twig's length: a quarter of a crown's twigs ran more than 15 % past their nearest
+      // exemplar, and their cards, scaled whole to the 1.15 cap, drew every leaf that much larger each way. Now such a
+      // leaf is at most that much longer, never wider; on a short twig the card shrinks whole down to 0.85 (leaves a
+      // little smaller), then only along the twig.
+      let sAcross = s;
+      if (cards.foliageOnly && !cards.preserveGuideLength && !gravityAligned) {
+        s = Math.min(1.15, Math.max(0.75, s));
+        sAcross = Math.min(1, Math.max(0.85, s));
+      } else if (cards.foliageOnly && !cards.preserveGuideLength) {
+        s = Math.min(1.15, Math.max(0.75, s));
+      }
       if (gravityAligned && variant.minY < -1e-4) {
         const floor = variant.floorMin ?? cards.floorMin ?? opts.floorMin;
         if (Number.isFinite(floor)) {
@@ -926,15 +966,17 @@ export function buildCardFoliage(terminalStems, cards, rng, opts = {}) {
           s = Math.min(s, allowedDrop / -variant.minY);
         }
       }
+      if (gravityAligned || !cards.foliageOnly || cards.preserveGuideLength) sAcross = s; // scaled whole
       if (s < 0.03) continue;
-      scl.set(s, s, s);
+      scl.set(sAcross, s, sAcross);
       const rolls = paired ? [roll] : Array.from({ length: copies }, (_, ci) => roll + ci * Math.PI / copies);
       for (const r of rolls) {
         qRoll.setFromAxisAngle(Y, r);
         q.copy(qChord).multiply(qRoll);
-        // wind heading×weight in card-local space + anchor for sway phase (wind.js)
+        // wind heading×weight in card-local space + anchor for sway phase (wind.js), per axis of the card's scale
         qInv.copy(q).invert();
-        wv.copy(WIND_DIR).applyQuaternion(qInv).multiplyScalar(weight / s);
+        wv.copy(WIND_DIR).applyQuaternion(qInv);
+        wv.set(wv.x * weight / sAcross, wv.y * weight / s, wv.z * weight / sAcross);
         m.compose(pos, q, scl);
         for (const im of meshes) { // paired: identical transform on front + side
           im.geometry.attributes.aWindVec.setXYZ(k, wv.x, wv.y, wv.z);
@@ -984,6 +1026,9 @@ export function forestCardMaterial(srcMat) {
   const detail = mean ? raw.sub(vec3(...mean)) : raw;
   const nWorld = base.add(detail.mul(0.45)).normalize();
   mat.normalNode = cameraViewMatrix.mul(vec4(nWorld, 0)).xyz.normalize();
+  // a see-through crown's cards keep their alpha haze and sparse shadow (makeCardMaterial)
+  if (srcMat.alphaTestNode) mat.alphaTestNode = srcMat.alphaTestNode;
+  if (srcMat.maskShadowNode) mat.maskShadowNode = srcMat.maskShadowNode;
   // Trees INSIDE the shadow frustum (world r < ~74) self-shadow with the real map; beyond it
   // the sun reaches each crown through the crown itself, as the grove's impostors take it
   // (impostor-material.js farSunShare, on the impostor's own crown sphere: main.js sets it with
@@ -1027,6 +1072,7 @@ export function disposeBranchCards(cards) {
       variant.geometry.dispose();
       if (variant.side) { // crossed pairs carry a real side view (own bake + quad)
         for (const tex of Object.values(variant.side.textures)) tex.dispose();
+        forestMats.get(variant.side.material)?.dispose();
         variant.side.material.dispose();
         variant.side.geometry.dispose();
       }
