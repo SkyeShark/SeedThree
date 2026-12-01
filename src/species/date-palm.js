@@ -35,7 +35,7 @@
 // rachis samples its own yellow-green strip (pale base, paler underside) with
 // dome-bent normals (no dark lines from below); the amber dates hang from long
 // arching orange-yellow peduncles; the skirt dial tops out at a thick 40-frond
-// brown skirt (default stays light, like a trimmed cultivated palm).
+// brown skirt (by default there is none: a maintained palm, its dead fronds cut).
 
 // Atlas rects from scripts/texture/compose-frond-atlas.mjs (v up, three.js UV);
 // the bunch and dead pieces are post-graded in place (docs/frond-builder.md §6).
@@ -126,7 +126,7 @@ export const datePalm = {
     leafletAngle: 32, leafletTipAngle: 18,
     vFold: 24, rankSpread: 24,
     spinesPerSide: 9,
-    deadCount: 3,              // light skirt by default (dial 0 = maintained city palms)
+    deadCount: 0,              // no dead fronds by default, as a maintained palm (the Dead-frond skirt dial adds them)
     deadKeep: 0.8,             // dead fronds keep most leaflets → the skirt reads as a thick brown mass at high dial
     skirtDepth: 1.6,
     bunchCount: DATE_BUNCHES,

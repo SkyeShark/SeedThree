@@ -70,11 +70,13 @@ droopPow, length, roll, dead, wBase, age, key, scale? }`.
   (`spineLength`), LOD0 only.
 - **Dead fronds** — same grammar with the dead atlas pieces, laid on the trunk
   itself, not the crown axis (the trunk below the crown wanders up to ~0.9 m off
-  it): each leaf base sits on the trunk's surface, at a base angle of 106–152°
-  from the trunk's direction, and the rachis arches evenly to hang at most 176°
-  (the newest nearly level and far out, the oldest steep and close along the
-  trunk, never through it). Leaflets collapse below the rachis but never toward
-  the trunk, `deadKeep` of them left, as flat single cards (`deadWidthMul` wider).
+  it): each leaf base sits on the trunk's surface, leaving it nearly level, at a
+  base angle of 95–128° from the trunk's direction, and the rachis arcs evenly
+  down to at most 150°: an arc out and down from the trunk, never a frond hanging
+  straight down its side or through it. Leaflets collapse below the rachis but
+  never toward the trunk, `deadKeep` of them left, as flat single cards
+  (`deadWidthMul` wider). The date palm has none by default (a maintained palm,
+  its dead fronds cut); its Dead-frond skirt dial adds up to 40.
   The skirt fills a FIXED band `skirtDepth` below the live crown whatever the
   count, so a high count thickens it instead of stretching it down the trunk.
   The skirt hangs metres below the crown's dome centre, where the canopy dome

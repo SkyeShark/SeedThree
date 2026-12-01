@@ -171,12 +171,13 @@ const windAt = (fr, s) => {
 };
 
 // ---- dead skirt -------------------------------------------------------------
-// A dead frond hangs from its leaf base on the trunk below the live crown: the
-// petiole leaves the trunk out and down, the rachis arches over along its whole
-// length (DEAD_DROOP_POW, an even bend) and hangs, its tip at most DEAD_TIP_MAX
-// from the trunk's up direction, so it never curls back in under itself.
+// A dead frond droops from its leaf base on the trunk below the live crown: the
+// petiole leaves the trunk out, nearly level, and the rachis arcs down along its
+// whole length (DEAD_DROOP_POW, an even bend) to its tip, at most DEAD_TIP_MAX
+// from the trunk's up direction: an arc out and down, never a frond hanging
+// straight down the trunk's side.
 const DEAD_DROOP_POW = 1.2;
-const DEAD_TIP_MAX = 176;                          // deg
+const DEAD_TIP_MAX = 150;                          // deg
 const DEAD_CARD_DROOP_CLASSES = [0, 15, 30, 45, 60]; // deg — the far rung's ribbons for those arches
 
 // The trunk below the crown seat, which the skirt hangs on. The layout knows the
@@ -269,8 +270,8 @@ export function layoutCrown(top, base, cfg, rng) {
     const seat = trunkAt(drop);
     const h = hAt(theta);
     h.addScaledVector(seat.dir, -h.dot(seat.dir)).normalize();
-    const elev = 106 + 36 * k + 10 * rElev;                       // deg from the trunk's up direction
-    const tip = Math.min(DEAD_TIP_MAX, 160 + 12 * k + 8 * rTip); // …where the rachis ends, hanging
+    const elev = 95 + 25 * k + 8 * rElev;                            // deg from the trunk's up direction
+    const tip = Math.min(DEAD_TIP_MAX, elev + 35 + 10 * rTip);      // …where the arc of the rachis ends
     fronds.push({
       base: seat.pos.addScaledVector(h, top.radius * 0.95), axis: seat.dir, h,
       elev: elev * DEG, droop: (tip - elev) * DEG, droopPow: DEAD_DROOP_POW,
