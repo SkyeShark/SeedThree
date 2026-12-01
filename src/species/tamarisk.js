@@ -52,9 +52,12 @@ export const tamarisk = {
   groundTexture: 'desert_ground_albedo.png',
   rockTexture: 'desert_rock_albedo.png',
   tileWorldSize: 1.0,
-  // A see-through haze: its impostor's density match would thin whole texel clumps, which show
-  // as square holes at the switch; it may thicken it, never punch holes in it.
+  // A see-through haze: the impostor takes over farther out than for a broadleaf. Its neighbouring views disagree
+  // on a haze of thin branchlets, and up close the per-pixel view pick turned the haze into a dark, mottled mass.
+  // Its density match may thicken it, never thin it: thinned, whole texel clumps show as square holes at the switch.
+  // (Its shadow floor, foliage.selfShadowFloor, keeps it as light as the haze it replaces.)
   impostorMinGain: 1,
+  lodDistanceMultipliers: { lod1: 1.5, lod2: 3.0, billboard: 9 },
   controls: understoreyControls([flowerToggle('Flower plumes')]),
   // The branchlet level is leaf scaffolding, not wood (see header).
   terminalStemsAreGuides: true,

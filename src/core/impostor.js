@@ -637,7 +637,7 @@ function dataTexture(bytes, size, srgb) {
  * main thread): a Group holding one impostor Mesh, flagged like the crossed
  * cards were (userData.lodName 'BB', isBillboard) plus isImpostor.
  * @param {object} bake
- * @param {object} [opts]  name, lodName, transmit, roughness, windWeight, canopy (tree-frame canopy origin)
+ * @param {object} [opts]  name, lodName, transmit, selfShadowFloor, roughness, windWeight, canopy (tree-frame canopy origin)
  */
 export function createImpostor(bake, opts = {}) {
   const { grid, frameSize, side, center, radius, height } = bake;
@@ -648,6 +648,7 @@ export function createImpostor(bake, opts = {}) {
   const roughness = opts.roughness ?? 0.85;
   const params = {
     grid, frameSize, center, radius, height, canopy: opts.canopy, transmit, roughness, windWeight: opts.windWeight,
+    selfShadowFloor: opts.selfShadowFloor,
     opacity: bake.opacity ?? 0.5,
   };
   const { material, uniforms, nodes } = makeImpostorMaterial({ albedo, nd }, params);

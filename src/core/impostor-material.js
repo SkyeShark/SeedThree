@@ -164,6 +164,7 @@ export function groveTint(xz) {
  * @param {number} p.height  plant height (m) above its base
  * @param {number[]} [p.canopy]  canopy-dome origin, tree frame (the cards' centre: far analytic term)
  * @param {number[]} [p.transmit]  species transmit colour (linear RGB)
+ * @param {number} [p.selfShadowFloor]  a see-through crown's shadow floor (foliage.selfShadowFloor, leaf-cards.js)
  * @param {number} [p.roughness=0.85]
  * @param {number} [p.windWeight=0.9]  foliage sway weight (LOD0's twig weights)
  * @param {object} [p.bands]  horizon-forest bands (forestBandUniforms): instances carry aImpBand (rank)
@@ -470,6 +471,13 @@ export function makeImpostorMaterial(tex, p) {
     mat.receivedShadowPositionNode = surf.add(sunDirectionUniform.mul(uShadowBias.mul(Rs).mul(exp2(lod))));
     const clip = cameraProjectionMatrix.mul(cameraViewMatrix).mul(vec4(surf, 1));
     mat.depthNode = clip.z.div(clip.w);
+    // A see-through crown (foliage.selfShadowFloor) passes light: its received shadow never darkens it below this
+    // share, as for its leaves and cards (leaf-cards.js, branch-cards.js). Without it the impostor read as a dark,
+    // mottled mass beside the pale haze of the rung it replaces.
+    if (p.selfShadowFloor != null) {
+      const shadowFloor = uniform(p.selfShadowFloor);
+      mat.receivedShadowNode = Fn(([shadow]) => shadow.mul(float(1).sub(shadowFloor)).add(shadowFloor));
+    }
   }
   // N8AO: the scene MRT's receiver mask stays 0 here, as for every baked card
   mat.mrtNode = mrt({ output, normal: normalView, aomask: float(0) });

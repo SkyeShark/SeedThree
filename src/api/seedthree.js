@@ -677,7 +677,7 @@ export async function bakeImpostorLevel({ renderer, group, assets = null, grid, 
   const level = await bakeImpostor(renderer, source, {
     name: group.userData.species ?? 'tree', lodName: `LOD${geomLevels.length}`,
     grid: grid ?? IMPOSTOR_DEFAULTS.grid, frameSize: frameSize ?? IMPOSTOR_DEFAULTS.frameSize, supersample: sp?.impostorSupersample,
-    transmit: sp?.foliage?.transmit, roughness: meanFoliageRoughness(assets),
+    transmit: sp?.foliage?.transmit, selfShadowFloor: sp?.foliage?.selfShadowFloor, roughness: meanFoliageRoughness(assets),
     windWeight: group.userData.foliageWind, onProgress,
   });
   // the impostor's density matched to the rung it replaces (the last one before its

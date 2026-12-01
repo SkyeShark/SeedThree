@@ -13,6 +13,9 @@ export const saguaro = {
   leaf: 'saguaro_spines_albedo.png',  // satisfies the asset loader; spines are placed by the cactus path, not as a rosette
   biome: 'desert',
   impostorMinGain: 1,   // a solid body: the far impostor's density match may thicken it, never punch holes in it
+  // The impostor (baked from LOD0) carries the spine clusters LOD2 leaves out: it takes over far enough out that they
+  // read as the body's fine texture, not as a sudden scatter of white specks.
+  lodDistanceMultipliers: { lod1: 1.5, lod2: 3.0, billboard: 9 },
   groundTexture: 'desert_ground_albedo.png',
   rockTexture: 'desert_rock_albedo.png',
   tileWorldSize: 0.9,

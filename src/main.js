@@ -1033,6 +1033,7 @@ async function main() {
         // The far LOD's translucency is re-tinted with the SPECIES transmit — the
         // broadleaf-green default re-tinted grey desert shrubs at range.
         transmit: species.foliage?.transmit,
+        selfShadowFloor: species.foliage?.selfShadowFloor, // a see-through crown's shadow floor, as its leaves take it
         roughness: meanFoliageRoughness(assets),
         windWeight: tree.userData.foliageWind,
         canopy: center.toArray(), // the cards' dome origin: the grove's far analytic sun term

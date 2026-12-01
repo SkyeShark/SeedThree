@@ -553,6 +553,7 @@ export async function growForestSpecies(renderer, o) {
   const opts = {
     name: sp.name, lodName: 'LOD3', grid: o.grid, frameSize: o.frameSize, supersample: sp.impostorSupersample,
     transmit: sp.foliage?.transmit, roughness: meanFoliageRoughness(assets), windWeight: tree.userData.foliageWind,
+    selfShadowFloor: sp.foliage?.selfShadowFloor,
     canopy: center.toArray(),
   };
   const bb = o.bakeImpostorFn ? await o.bakeImpostorFn(source, center, opts) : await bakeImpostor(renderer, source, opts);

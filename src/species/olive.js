@@ -17,6 +17,9 @@ export const olive = {
   groundTexture: 'desert_ground_albedo.png',
   rockTexture: 'desert_rock_albedo.png',
   impostorSupersample: 2,   // fine foliage: the far impostor bakes at 2x so the leaves land as coverage, not as gaps
+  // and takes over farther out than for a broad-leaved crown: its neighbouring views disagree on narrow leaves, and up
+  // close the per-pixel view pick turned the crown into a mottled grey-blue mass
+  lodDistanceMultipliers: { lod1: 1.5, lod2: 3.0, billboard: 12 },
   tileWorldSize: 1.18,  // the bark tile covers 1.18 m of real bark at its true scale (bark_tile_from_photo.py)
   controls: broadleafControls,
   // Hand-built drupes (scripts/bake_tree_fruit.py olive): two green, one turning, drawn at 2.5x in proportion to the

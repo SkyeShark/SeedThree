@@ -69,7 +69,9 @@ export const datePalm = {
   impostorSupersample: 2,   // fine leaflets: the far impostor bakes at 2x so they land as coverage, not as gaps
   tileWorldSize: 0.75,
   plantSink: 0.15,
-  lodDistanceMultipliers: { lod1: 1.5, lod2: 3.0, billboard: 5.5 },
+  // The impostor takes over farther out than for a broadleaf: an impostor's neighbouring views disagree on a crown of
+  // thin fronds, and up close the per-pixel view pick turned the fronds into a speckled ball.
+  lodDistanceMultipliers: { lod1: 1.5, lod2: 3.0, billboard: 9 },
   controls: [
     { key: 'trunkHeight', name: 'Height (m)', min: 4, max: 18, step: 0.5, get: (s) => s.params.trunkHeight, set: (s, v) => { s.params.trunkHeight = v; } },
     { key: 'lean', name: 'Lean (°)', min: 0, max: 30, step: 1, get: (s) => s.params.lean, set: (s, v) => { s.params.lean = v; } },
