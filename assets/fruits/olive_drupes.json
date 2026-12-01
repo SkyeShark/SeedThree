@@ -1,0 +1,21 @@
+{
+  "asset": "olive_drupes",
+  "source": "scripts/bake_tree_fruit.py: procedural high, authored low (no decimation), Cycles bake",
+  "triangles": 292,
+  "dimensionsMeters": [
+    0.02633,
+    0.044,
+    0.05422
+  ],
+  "maps": [
+    "base_color",
+    "normal",
+    "roughness"
+  ],
+  "mapSize": 512,
+  "bakeCoverage": {
+    "base_color": 0.838,
+    "normal": 0.838,
+    "roughness": 0.838
+  }
+}

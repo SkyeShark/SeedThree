@@ -11,6 +11,7 @@ import { broadleafControls } from './broadleaf-controls.js';
 export const commonLime = {
   name: 'Common Lime',
   latin: 'Tilia × europaea',
+  synonyms: ['Tilia × vulgaris', 'Tilia × intermedia', 'Tilia europaea'],   // other names it is tagged under
   bark: 'small_leaved_lime_albedo.png',
   leaf: 'common_lime_single_albedo.png',
   biome: 'temperate',

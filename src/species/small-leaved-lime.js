@@ -10,6 +10,7 @@ import { broadleafControls } from './broadleaf-controls.js';
 export const smallLeavedLime = {
   name: 'Small-leaved Lime',
   latin: 'Tilia cordata',
+  synonyms: ['Tilia parvifolia'],   // another name it is tagged under
   bark: 'small_leaved_lime_albedo.png',
   leaf: 'small_leaved_lime_single_albedo.png',
   biome: 'temperate',

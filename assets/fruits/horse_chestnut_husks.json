@@ -1,0 +1,21 @@
+{
+  "asset": "horse_chestnut_husks",
+  "source": "scripts/bake_tree_fruit.py: procedural high, authored low (no decimation), Cycles bake",
+  "triangles": 374,
+  "dimensionsMeters": [
+    0.09317,
+    0.06803,
+    0.13826
+  ],
+  "maps": [
+    "base_color",
+    "normal",
+    "roughness"
+  ],
+  "mapSize": 512,
+  "bakeCoverage": {
+    "base_color": 0.836,
+    "normal": 0.836,
+    "roughness": 0.836
+  }
+}

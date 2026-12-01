@@ -1,0 +1,20 @@
+{
+  "name": "walnut",
+  "species": "Juglans regia",
+  "source": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/5/51/20140212Juglans_regia_Walldorf4.jpg",
+    "file": "walnut_trunk_commons_20140212_4.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:20140212Juglans_regia_Walldorf4.jpg",
+    "license": "CC0",
+    "note": "an old trunk straight on in winter sun: silvery grey bark split by deep vertical fissures into long, rough ridges; the rows above the shadow at the foot"
+  },
+  "trunk": [40, 2620],
+  "rows": [300, 2700],
+  "trunk_radius_m": 0.33,
+  "band": 0.7,
+  "overlap": 0.12,
+  "light": { "sigma": 0.1, "strength": 0.95 },
+  "lichen": { "ratio": 1.18, "sat_max": 60, "keep": 0.5 },
+  "lum": 0.2,
+  "size": 1024
+}

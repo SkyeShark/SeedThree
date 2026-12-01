@@ -1,0 +1,18 @@
+{
+  "name": "olive",
+  "species": "Olea europaea",
+  "source": {
+    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/344618337/original.jpeg",
+    "file": "olive_trunk_inat344618337.jpg",
+    "page": "https://www.inaturalist.org/observations/195830224",
+    "license": "CC0",
+    "note": "a close-up on an old olive trunk: grey bark broken into small rough plates and long fissures; the twisted, smooth wood at the right left out"
+  },
+  "flat": { "cols": [0, 780], "width_m": 0.32 },
+  "rows": [0, 1000],
+  "overlap": 0.12,
+  "light": { "sigma": 0.1, "strength": 0.9 },
+  "lichen": { "ratio": 1.2, "sat_max": 50, "keep": 0.5 },
+  "lum": 0.18,
+  "size": 1024
+}

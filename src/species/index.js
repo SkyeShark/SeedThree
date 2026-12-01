@@ -6,6 +6,10 @@ import { sycamoreMaple } from './sycamore-maple.js';
 import { smallLeavedLime } from './small-leaved-lime.js';
 import { commonLime } from './common-lime.js';
 import { englishOak } from './english-oak.js';
+import { horseChestnut } from './horse-chestnut.js';
+import { londonPlane } from './london-plane.js';
+import { europeanAsh } from './european-ash.js';
+import { walnut } from './walnut.js';
 import { tulipPoplar } from './tulip-poplar.js';
 import { sweetgum } from './sweetgum.js';
 import { americanBeech } from './american-beech.js';
@@ -31,6 +35,7 @@ import { sagebrush } from './sagebrush.js';
 import { datePalm } from './date-palm.js';
 import { pomegranate } from './pomegranate.js';
 import { fig } from './fig.js';
+import { olive } from './olive.js';
 import { tamarisk } from './tamarisk.js';
 
 export const SPECIES = {
@@ -41,6 +46,10 @@ export const SPECIES = {
   smallLeavedLime,
   commonLime,
   englishOak,
+  horseChestnut,
+  londonPlane,
+  europeanAsh,
+  walnut,
   tulipPoplar,
   sweetgum,
   americanBeech,
@@ -66,6 +75,7 @@ export const SPECIES = {
   datePalm,
   pomegranate,
   fig,
+  olive,
   tamarisk,
 };
 

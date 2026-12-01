@@ -1,0 +1,54 @@
+{
+  "name": "olive_single",
+  "species": "Olea europaea",
+  "source": {
+    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/254754994/original.jpeg",
+    "file": "olive_leaf_inat254754994.jpg",
+    "page": "https://www.inaturalist.org/observations/147987954",
+    "license": "CC0",
+    "note": "one leaf on its twig over leaf litter, upper side: narrow lanceolate, smooth-edged, grey-green with the fine pale scales that make olive foliage silvery. Olive leaves are small and opposite, so the card is a leafy shoot composed from this one leaf: a terminal leaf over four opposite pairs on a grey twig"
+  },
+  "green": {
+    "h": [40, 130],
+    "s_min": 0.2,
+    "v_min": 0.15
+  },
+  "grabcut": false,
+  "seed_radius": 10,
+  "fg": [[615, 615], [615, 820], [604, 1025], [594, 1189], [656, 533], [563, 922], [676, 922], [640, 700], [590, 1110], [680, 700], [690, 850], [680, 1000], [650, 1150], [700, 600], [560, 700], [550, 1050], [690, 770], [700, 800], [705, 560], [660, 470], [620, 1230]],
+  "other": [[246, 922], [410, 963], [984, 984], [410, 61], [984, 102], [717, 1639], [410, 1803], [900, 1000]],
+  "base": [615, 1300],
+  "tip": [666, 434],
+  "petiole": {
+    "sample": [[809, 615], [779, 779], [727, 963]],
+    "gain": 0.9
+  },
+  "tint": "dfe8c8",
+  "grade": {
+    "lum": 0.1,
+    "hue": 85,
+    "hue_pull": 0.35,
+    "sat": 0.55
+  },
+  "light": {
+    "sigma": 0.08,
+    "strength": 0.8
+  },
+  "compound": {
+    "terminal": 0.27,
+    "pairs": [
+      { "gap": 0.1, "scale": 0.96, "angle": 38 },
+      { "gap": 0.14, "scale": 0.92, "angle": 42 },
+      { "gap": 0.14, "scale": 0.88, "angle": 45 },
+      { "gap": 0.14, "scale": 0.82, "angle": 48 }
+    ],
+    "rachis_width": [0.016, 0.01]
+  },
+  "card": {
+    "size": 1024
+  },
+  "clean": {
+    "specks": 1.35,
+    "max_area": 900
+  }
+}

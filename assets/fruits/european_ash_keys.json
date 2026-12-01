@@ -1,0 +1,21 @@
+{
+  "asset": "european_ash_keys",
+  "source": "scripts/bake_tree_fruit.py: procedural high, authored low (no decimation), Cycles bake",
+  "triangles": 199,
+  "dimensionsMeters": [
+    0.05789,
+    0.05158,
+    0.10548
+  ],
+  "maps": [
+    "base_color",
+    "normal",
+    "roughness"
+  ],
+  "mapSize": 512,
+  "bakeCoverage": {
+    "base_color": 0.98,
+    "normal": 0.98,
+    "roughness": 0.98
+  }
+}

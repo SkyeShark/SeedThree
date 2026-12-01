@@ -11,6 +11,7 @@ import { broadleafControls } from './broadleaf-controls.js';
 export const englishOak = {
   name: 'English Oak',
   latin: 'Quercus robur',
+  synonyms: ['Quercus pedunculata'],   // another name it is tagged under
   bark: 'english_oak_albedo.png',
   leaf: 'english_oak_single_albedo.png',
   biome: 'temperate',

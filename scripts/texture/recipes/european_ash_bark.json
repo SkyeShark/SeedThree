@@ -1,0 +1,21 @@
+{
+  "name": "european_ash",
+  "species": "Fraxinus excelsior",
+  "source": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/e/e2/20130217Alte_Eschen_Saarbruecken4.jpg",
+    "file": "european_ash_trunk_commons_20130217_4.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:20130217Alte_Eschen_Saarbruecken4.jpg",
+    "license": "CC0",
+    "note": "an old ash trunk straight on: grey bark in a close network of interlacing ridges with diamond-shaped fissures; the rows above the protection sign"
+  },
+  "trunk": [40, 2390],
+  "rows": [0, 780],
+  "trunk_radius_m": 0.75,
+  "band": 0.6,
+  "overlap": 0.12,
+  "light": { "sigma": 0.1, "strength": 0.95 },
+  "lichen": { "ratio": 1.18, "sat_max": 60, "keep": 0.5 },
+  "algae": { "keep": 0.2, "margin": 1.0 },
+  "lum": 0.18,
+  "size": 1024
+}

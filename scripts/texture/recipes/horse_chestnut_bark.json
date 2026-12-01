@@ -1,0 +1,18 @@
+{
+  "name": "horse_chestnut",
+  "species": "Aesculus hippocastanum",
+  "source": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/5/54/20140209Aesculus_hippocastanum4.jpg",
+    "file": "horse_chestnut_bark_commons_20140209_4.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:20140209Aesculus_hippocastanum4.jpg",
+    "license": "CC0",
+    "note": "a close-up filling the frame on an old trunk: grey-brown bark breaking into scaly plates that curl and flake; the ivy at the top left left out"
+  },
+  "flat": { "cols": [300, 2736], "width_m": 0.55 },
+  "rows": [800, 3600],
+  "overlap": 0.12,
+  "light": { "sigma": 0.08, "strength": 0.95 },
+  "white_balance": [118, 108, 98],
+  "lum": 0.17,
+  "size": 1024
+}

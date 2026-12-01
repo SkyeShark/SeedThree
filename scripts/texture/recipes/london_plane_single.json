@@ -1,0 +1,52 @@
+{
+  "name": "london_plane_single",
+  "species": "Platanus x hispanica",
+  "source": {
+    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/55757409/original.jpeg",
+    "file": "london_plane_leaf_inat55757409.jpg",
+    "page": "https://www.inaturalist.org/observations/35366246",
+    "license": "CC0",
+    "note": "one whole green leaf lying over brown fallen leaves: palmate, three to five pointed lobes with a few large teeth, the stalk running up to its twig"
+  },
+  "green": {
+    "h": [40, 150],
+    "s_min": 0.25,
+    "v_min": 0.16,
+    "close": 21
+  },
+  "grabcut": false,
+  "seed_radius": 16,
+  "fg": [[1300, 500], [1500, 400], [1700, 450], [1900, 480], [1100, 600], [900, 560], [800, 600], [1000, 800], [1300, 800], [1500, 700], [1600, 900], [1400, 1100], [1460, 1200], [1250, 950], [900, 850], [1800, 350], [1550, 250], [1650, 180], [1600, 600], [1750, 550], [1350, 650], [1700, 300], [1850, 260], [1950, 450], [1380, 400]],
+  "other": [[500, 300], [300, 500], [650, 150], [650, 750], [1450, 50], [1960, 140], [760, 420]],
+  "bg": [[200, 1000], [600, 1100], [1150, 1200], [1800, 900], [1700, 1200], [2000, 700], [1250, 1300]],
+  "base": [1265, 305],
+  "tip": [1495, 1285],
+  "petiole": {
+    "sample": [[1250, 250], [1232, 185], [1214, 125]],
+    "width": [0.014, 0.01],
+    "curve": 0.006
+  },
+  "tint": "dfe8c8",
+  "grade": {
+    "lum": 0.11,
+    "hue": 92,
+    "hue_pull": 0.5,
+    "sat": 1.0
+  },
+  "light": {
+    "sigma": 0.06,
+    "strength": 0.8
+  },
+  "card": {
+    "size": 1024,
+    "top": 0.025,
+    "side": 0.03,
+    "blade_bottom": 0.86,
+    "petiole_end": 0.975
+  },
+  "clean": {
+    "specks": 1.35,
+    "max_area": 900
+  },
+  "inpaint": [[1530, 400, 22], [1540, 270, 26]]
+}

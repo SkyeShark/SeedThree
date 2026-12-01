@@ -177,6 +177,51 @@ cut from CC0 photographs of the real trees (`scripts/texture/recipes/`), their f
 - **Signature:** the broad, rugged crown on heavy limbs; round-lobed, auricled leaves; long-stalked acorns. Leaf,
   bark and acorns: `english_oak_*`.
 
+### 20. Horse Chestnut — *Aesculus hippocastanum*
+- **Form:** 20–30 m; a massive trunk under a **tall, broad, dense, rounded dome**; the limbs climb, the lower branches
+  sweep down and turn up at their tips. **Opposite** branching.
+- **Bark:** grey-brown, breaking into **scaly plates** that curl and flake on old trunks.
+- **Foliage:** very large **palmate** leaves: **five to seven obovate, toothed leaflets** fanned from the top of a long
+  stalk, crowded toward the shoot tips.
+- **Fruit:** a leathery **green husk with short stout spines**, 5–6 cm, round one or two conkers; one or two hang from
+  the old flower candle.
+- **Signature:** the dense dome of big hand-shaped leaves; spiny husks. Leaf, bark and husks: `horse_chestnut_*`.
+
+### 21. London Plane — *Platanus × hispanica* (also tagged *P. × acerifolia*, *P. × hybrida*)
+- **Form:** 25–35 m, the great city street tree; a tall straight trunk under a **broad, high, irregular dome** of big
+  limbs that climb, then arch out.
+- **Bark:** famous for **flaking in jigsaw plates**, leaving a camouflage of grey-brown, olive and cream.
+- **Foliage:** large (12–25 cm), **palmate, three to five pointed lobes** with a few big teeth, glossy above.
+- **Fruit:** **balls of achenes** about 3 cm, usually **two strung on one long hanging stalk**, through the winter.
+- **Signature:** the camouflage bark; maple-like leaves; hanging pairs of balls. Leaf, bark and balls:
+  `london_plane_*`.
+
+### 22. European Ash — *Fraxinus excelsior*
+- **Form:** 20–35 m; a tall, **open, domed crown** that casts light shade; steeply ascending limbs whose branches dip and
+  **turn up at their tips**. **Opposite** branching; stout grey twigs with **black buds**.
+- **Bark:** pale grey, smooth when young; later a **close network of interlacing ridges**.
+- **Foliage:** **pinnate**, 20–35 cm, **nine to thirteen toothed, pointed leaflets**, crowded toward the shoot ends.
+- **Fruit:** dense hanging bunches of **single-winged keys** that stay on into winter.
+- **Signature:** the airy crown; long pinnate leaves; bunches of keys. Leaf, bark and keys: `european_ash_*`.
+
+### 23. Walnut — *Juglans regia*
+- **Form:** 15–25 m; a **broad, rounded, spreading crown** on a short trunk that divides low into big, twisting limbs.
+- **Bark:** silvery grey, smooth when young, later split by **deep vertical fissures**.
+- **Foliage:** **pinnate**, 20–40 cm, **five to nine large, smooth-edged leaflets**, the terminal one biggest; aromatic.
+  (The leaf card is composed from one photographed leaflet.)
+- **Fruit:** a **smooth green husk** dotted with pale lenticels round the nut, one to three at a shoot's tip.
+- **Signature:** the broad spreading crown; big smooth-edged pinnate leaves; green husks. Leaf, bark and husks:
+  `walnut_*`.
+
+### 24. Olive — *Olea europaea*
+- **Form:** 6–15 m; a **broad, rounded, dense crown of silvery grey-green** on a short, thick trunk that **twists,
+  splits and hollows** with age, often dividing low into several stems. Mediterranean (the arid biome here).
+- **Bark:** grey, cracked into small rough plates.
+- **Foliage:** small (4–10 cm), **narrow, lanceolate, leathery**, grey-green above, silvery beneath, **in opposite
+  pairs** on fine shoots. (The leaf card is a shoot composed from one photographed leaf.)
+- **Fruit:** the olive, an **ovoid drupe about 2 cm**, green ripening through violet to black.
+- **Signature:** the silvery crown on a gnarled trunk. Leaf, bark and drupes: `olive_*`.
+
 ## Consolidated Parameter Tables
 
 ### Trees

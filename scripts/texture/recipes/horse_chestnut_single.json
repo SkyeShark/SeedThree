@@ -1,0 +1,52 @@
+{
+  "name": "horse_chestnut_single",
+  "species": "Aesculus hippocastanum",
+  "source": {
+    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/236277620/original.jpeg",
+    "file": "horse_chestnut_leaf_inat236277620.jpg",
+    "page": "https://www.inaturalist.org/observations/138256383",
+    "license": "CC0",
+    "note": "one whole palmate leaf lying on grass, seen from above: five toothed, obovate leaflets from the top of a long petiole; late-season yellow-green, graded back to summer green"
+  },
+  "green": {
+    "h": [50, 100],
+    "s_min": 0.35,
+    "v_min": 0.45,
+    "close": 9
+  },
+  "seed_radius": 16,
+  "fg": [[410, 615], [317, 484], [800, 465], [782, 745], [1080, 652], [1192, 521], [410, 1043], [261, 1006], [968, 1192], [1117, 1266], [726, 1040], [600, 900], [880, 950], [840, 250], [1035, 600], [1050, 520], [1010, 680]],
+  "other": [[1378, 763]],
+  "bg": [[112, 559], [112, 1304], [1304, 1117], [1397, 1676], [559, 1676], [931, 1769], [1304, 279], [559, 186], [1024, 186], [1266, 1415], [186, 1862], [466, 1397], [410, 317], [1080, 931], [620, 1250], [840, 1250]],
+  "hull": [[205, 250], [857, 90], [1360, 354], [1360, 838], [1300, 1420], [700, 1280], [112, 1230], [80, 894], [186, 559]],
+  "base": [726, 1071],
+  "tip": [838, 130],
+  "petiole": {
+    "sample": [[726, 1150], [726, 1304], [728, 1500]],
+    "width": [0.014, 0.01],
+    "curve": 0.006,
+    "gain": 0.6
+  },
+  "tint": "dfe8c8",
+  "grade": {
+    "lum": 0.1,
+    "hue": 98,
+    "hue_pull": 0.65,
+    "sat": 0.9
+  },
+  "light": {
+    "sigma": 0.06,
+    "strength": 0.8
+  },
+  "card": {
+    "size": 1024,
+    "top": 0.025,
+    "side": 0.03,
+    "blade_bottom": 0.8,
+    "petiole_end": 0.975
+  },
+  "clean": {
+    "specks": 1.35,
+    "max_area": 900
+  }
+}

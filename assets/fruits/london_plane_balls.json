@@ -1,0 +1,21 @@
+{
+  "asset": "london_plane_balls",
+  "source": "scripts/bake_tree_fruit.py: procedural high, authored low (no decimation), Cycles bake",
+  "triangles": 265,
+  "dimensionsMeters": [
+    0.02686,
+    0.02709,
+    0.15005
+  ],
+  "maps": [
+    "base_color",
+    "normal",
+    "roughness"
+  ],
+  "mapSize": 512,
+  "bakeCoverage": {
+    "base_color": 0.699,
+    "normal": 0.699,
+    "roughness": 0.699
+  }
+}
