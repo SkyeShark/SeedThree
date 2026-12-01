@@ -51,13 +51,13 @@ hero's cached set: a second tree placed from it would rewrite the hero's per-car
 buffers), its tree, its impostor (bake worker) calibrated against its LOD2 at the forest's
 switch distance, and its crown measured from above: the radius holding 85 % of the covered
 texels of its impostor's top view (a bounding box overstates conifers: a few long lower
-limbs set its width; Douglas fir 7.7 m from above against 12.5 m by its box).
+limbs set its width; Douglas fir 9.0 m from above against 11.7 m by its box).
 
-**The scatter** is a jittered grid (cell = 1.5 crown radii × the mean scale: 8.4 m broadleaf,
-10.6 m conifer): a cell holds a tree when its hash falls under the cover there, so stands thin
+**The scatter** is a jittered grid (cell = 1.5 crown radii × the mean scale: 9.6 m broadleaf,
+11.8 m conifer): a cell holds a tree when its hash falls under the cover there, so stands thin
 toward their edges. Species come from the mix weights re-weighted by one patch noise per
 species (stands of one species), scale 0.75-1.15, a random yaw and a rank, all pure functions
-of (seed, cell). 474 133 broadleaf and 299 881 conifer trees over the planted ±4 km square,
+of (seed, cell). 365 382 broadleaf and 242 142 conifer trees over the planted ±4 km square,
 kept per 128 m tile, rank-sorted, so a tile's sparse subset is a prefix.
 
 **The canopy field** is built from those trees: per 16 m cell, the crown area of the trees in
@@ -90,9 +90,9 @@ the trees line up (`fin_*_bounds_*`, `dbg3_*_shelldbg_*` stills).
   tests the three views' coverage at mip 4 (a texel = 1/8 of a view) before the picked view's
   three fetches (depth, then albedo and normal at the parallax-corrected point). Neither changes
   the picture (mean |ΔRGB| 1.2 over the frame, the clouds' drift).
-- **rebins**: the near set when the camera has moved 6 m (0.3-0.9 ms: the tiles within the
+- **rebins**: the near set when the camera has moved 6 m (0.4-1.2 ms: the tiles within the
   largest switch distance); the impostor buckets from 0.85 x 160 m of travel on (every tree
-  the bands can still draw, nearest tiles first: 4-8 ms of work in all). That rebuild is a job
+  the bands can still draw, nearest tiles first: 3-6 ms of work in all). That rebuild is a job
   of about 1 ms a frame (`farBudgetMs`, `farLead`) that fills each bucket's hidden BACK copy and
   flags each chunk it writes for upload, so the instance data reaches the GPU over the job's
   frames; its commit only swaps the front and back counts. Done in one frame, the ~1.5 MB upload
@@ -107,11 +107,11 @@ the trees line up (`fin_*_bounds_*`, `dbg3_*_shelldbg_*` stills).
   view camera). The fragment samples the crown tile twice (a second rotation and scale, the two
   crossing at the taller crown over patches a few hundred metres across) and blends it over the
   ground where the canopy covers, the crowns coming first, then closing over the gaps.
-- **the crown tile** (`bakeCanopyTexture`, CPU, 190-225 ms): 16 × 16 cells of the scatter's
-  spacing (135-170 m), each a tree of the mix (its shares, scales, yaws) drawn from its
+- **the crown tile** (`bakeCanopyTexture`, CPU, 175-230 ms): 16 × 16 cells of the scatter's
+  spacing (155-190 m), each a tree of the mix (its shares, scales, yaws) drawn from its
   impostor's top view, the highest crown surface winning per texel, wrapping at the edges;
   512² RGBA8 albedo + coverage and normal / height / translucency, with the
-  coverage-preserving chains (the tile's crown share, 0.82 broadleaf, 0.67 conifer, holds at
+  coverage-preserving chains (the tile's crown share, 0.84 broadleaf, 0.79 conifer, holds at
   every level).
 
 **Matching the trees it replaces.** The shell was measured against the forest it stands in for
@@ -155,22 +155,22 @@ GPU queue drained every 10 frames.
 
 | GPU ms per frame | hero | pan | high (140 m up) | inside a stand |
 |---|---|---|---|---|
-| default scene (grove) | 1.38 | 1.12 | 1.18 | |
-| broadleaf | 3.07 | 3.11 | 3.60 | 3.23 |
-| broadleaf, shell off | 3.06 | 3.10 | 3.62 | 3.20 |
-| broadleaf, brute force | 3.38 | 3.93 | 5.19 | |
-| conifer | 3.39 | 3.61 | 4.49 | 3.94 |
-| conifer, shell off | 3.42 | 3.60 | 4.47 | 3.94 |
-| conifer, brute force | 3.97 | 4.52 | 6.04 | |
+| default scene (grove) | 1.35 | 1.12 | 1.10 | |
+| broadleaf | 2.45 | 2.40 | 2.61 | 2.52 |
+| broadleaf, shell off | 2.45 | 2.43 | 2.62 | 2.51 |
+| broadleaf, brute force | 2.68 | 2.84 | 3.71 | |
+| conifer | 2.93 | 2.96 | 3.36 | 3.18 |
+| conifer, shell off | 2.92 | 2.96 | 3.39 | 3.13 |
+| conifer, brute force | 3.19 | 3.46 | 4.66 | |
 
 *Brute force*: every tree an impostor out to the planted square's edge (no sparse band, no far
-fade, no shell): 474 k / 300 k instances instead of 65 k / 42 k. The canopy shell costs nothing
-measurable (±0.03 ms, within the ±0.15 ms a build varies between runs). Where the time goes
-(hero / pan / high): the impostors 1.16 / 1.23 / 2.67 ms broadleaf, 1.41 / 1.32 / 3.56 ms
-conifer; the LOD2 trees 0.79 / 1.10 / 0 ms broadleaf (391 / 422 / 0 trees), 0.90 / 1.20 / 0 ms
-conifer (258 / 272 / 0); the far terrain 0.00-0.11 ms. The impostors' cost is fill (shrinking
+fade, no shell): 365 k / 242 k instances instead of 50 k / 33 k. The canopy shell costs nothing
+measurable (±0.05 ms, within the ±0.15 ms a build varies between runs). Where the time goes
+(hero / pan / high): the impostors 0.76 / 0.80 / 1.79 ms broadleaf, 0.81 / 1.10 / 2.52 ms
+conifer; the LOD2 trees 0.70 / 0.88 / 0 ms broadleaf (310 / 333 / 0 trees), 0.95 / 1.16 / 0 ms
+conifer (206 / 216 / 0); the far terrain 0.00-0.12 ms. The impostors' cost is fill (shrinking
 every quad to a speck leaves 0.03 ms of vertex work): the trimmed quads and the cheap first
-discard took 14-34 % and 18-20 % off it. Submit: 0.57-0.65 ms default, 1.08-1.43 ms with the
+discard took 14-34 % and 18-20 % off it. Submit: 0.68-0.74 ms default, 1.15-1.43 ms with the
 forest.
 
 With the impostors as they are (one view per pixel, the per-texel alpha test, the crown-sphere
@@ -180,26 +180,28 @@ brackets, from hiding them):
 
 | | hero | pan | high (140 m up) | inside a stand |
 |---|---|---|---|---|
-| broadleaf | 2.75 (1.01) | 2.77 (1.06) | 3.06 (2.23) | 2.87 (1.92) |
-| conifer | 3.21 (1.16) | 3.37 (1.45) | 4.17 (3.35) | 3.76 (2.89) |
+| broadleaf | 2.45 (0.78) | 2.41 (0.80) | 2.57 (1.75) | 2.48 (1.47) |
+| conifer | 2.93 (1.02) | 2.94 (1.09) | 3.36 (2.54) | 3.18 (2.21) |
 
-(This way of timing reads up to 0.2 ms under the table above for the same scene; the near LOD2
-trees take 0.25-1.18 ms where they are drawn.)
+(This way of timing reads up to 0.04 ms under the table above for the same scene; the near LOD2
+trees take 0.57-1.16 ms where they are drawn.)
 
 **Build** (a mode switch, behind the loading overlay; the wall time includes the hero's own
-rebuild and far-LOD re-bake): 12.1 s broadleaf, 11.3 s conifer. Per species: branch cards
-510-670 ms, tree 13-28 ms, impostor on the worker 540-860 ms, calibration 135-170 ms. On the
-CPU: grids 50 ms, scatter 140-190 ms, field 120-140 ms, crown tile 190-225 ms (610-740 ms in
-all); materials and meshes 140-150 ms. Kept across species switches and mixes while the mode is
-on. Rebins in flight: the near set 0.3-0.9 ms; the impostor buckets about 1 ms a frame over a
+rebuild and far-LOD re-bake): 14.2 s broadleaf, 12.8 s conifer. Per species: branch cards
+615-830 ms, tree 25-45 ms, impostor on the worker 660-960 ms, calibration 150-180 ms. On the
+CPU: grids 60 ms, scatter 180-300 ms, field 160-180 ms, crown tile 175-230 ms (640-710 ms in
+all); materials and meshes 180-190 ms. Kept across species switches and mixes while the mode is
+on. Rebins in flight: the near set 0.4-1.2 ms; the impostor buckets about 1 ms a frame over a
 few frames. A 30 s flight at 30 m/s over the conifer mix (RTX 5090 laptop, headless Chrome,
-uncapped), one-frame rebuild against the spread one: at 3840x2160 the median 76 / 74 fps, the
-1 % low 48 / 57 fps, p99 18.4 / 15.4 ms and 3 / 0 hitches (frames over twice the median); at
-1920x1080 the median 141 / 141 fps, the 1 % low 76 / 82 fps and 5 / 2 hitches (the two left
-are garbage collections).
+uncapped): at 3840x2160 the median 91 fps, the 1 % low 57 fps, p99 15.4 ms; its longest frames,
+22-26 ms, come a few frames into each impostor bucket rebuild (5 of them over twice the
+median; the page records no work in them: the main thread waits outside it, on the GPU process
+or the compositor). At 1920x1080 the median 167 fps, the
+1 % low 108 fps, p99 7.5 ms and 8 frames of 12-15 ms: one at a bucket rebuild, the rest in a
+fifth of a second that begins with a garbage collection.
 
-**Memory** (GPU textures and buffers created by the mode, JS heap): broadleaf +346 MB, +60 MB,
-+307 MB; conifer +306 MB, +52 MB, +252 MB. Per species about 24 MiB of impostor atlas, 17 MB of
+**Memory** (GPU textures and buffers created by the mode, JS heap): broadleaf +346 MB, +86 MB,
++322 MB; conifer +306 MB, +70 MB, +270 MB. Per species about 24 MiB of impostor atlas, 17 MB of
 cards and its bark maps; the forest-only species' leaf atlases are released on the GPU after
 their bakes (the forest never draws them). The shell itself: 7.6 MB (the crown tile 2.8 MB, the
 field 4.9 MB); the far terrain rings 13.0 MB of buffers.
