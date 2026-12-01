@@ -204,18 +204,18 @@ cards and its bark maps; the forest-only species' leaf atlases are released on t
 their bakes (the forest never draws them). The shell itself: 7.6 MB (the crown tile 2.8 MB, the
 field 4.9 MB); the far terrain rings 13.0 MB of buffers.
 
-**Triangles per rung** (the app's count, desktop ladder): unchanged for every species of both
+**Triangles per rung** (the app's count, desktop ladder, seed 1): unchanged for every species of both
 mixes; the forest's near rung is exactly the species' LOD2.
 
 | | LOD0 | LOD1 | LOD2 | far |
 |---|---|---|---|---|
-| white oak | 56 208 | 28 104 | 8 108 | 2 |
-| red maple | 34 044 | 17 320 | 4 828 | 2 |
-| tulip poplar | 36 624 | 18 648 | 5 110 | 2 |
-| sweetgum | 43 648 | 22 312 | 6 016 | 2 |
-| Douglas fir | 45 264 | 27 124 | 6 894 | 2 |
-| ponderosa pine | 34 928 | 21 980 | 5 112 | 2 |
-| loblolly pine | 28 816 | 17 524 | 4 402 | 2 |
+| white oak | 56 568 | 28 272 | 8 498 | 2 |
+| red maple | 51 632 | 25 820 | 7 558 | 2 |
+| tulip poplar | 60 308 | 30 160 | 9 328 | 2 |
+| sweetgum | 47 740 | 23 884 | 7 224 | 2 |
+| Douglas fir | 55 848 | 37 996 | 10 426 | 2 |
+| ponderosa pine | 47 882 | 27 938 | 7 884 | 2 |
+| loblolly pine | 41 462 | 27 026 | 6 324 | 2 |
 
 With the mode off nothing changes: the default views render pixel-identical to the scene without
 the mode (wind stilled).
