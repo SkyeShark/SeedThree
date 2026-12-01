@@ -316,6 +316,26 @@ def main():
         # and taken at half, loses the notches and stair-steps a pale or soft margin leaves in it (and a fill polygon's
         # corners), while its straight runs stay in place. Never on a toothed leaf: it rounds the teeth off too
         mask = cv2.GaussianBlur(mask.astype(np.float32), (0, 0), float(r['smooth'])) > 0.5
+    fc = r.get('fan_copy')
+    if fc:  # a needle tuft partly out of focus in its photo: only the pieces of the cut that reach the base (the in-focus
+        # needles from the twig's end) are kept, and copies of them turned about the base (`angles`, degrees,
+        # counter-clockwise as the photo is seen) fill the fan out. Needles radiate from the twig's end, so a turned copy
+        # reads as more of the fan, where a mirrored half read as a V and the soft needles as ragged blobs
+        bx, by = r['base']
+        n, lab, st, _ = cv2.connectedComponentsWithStats(mask.astype(np.uint8))
+        ys, xs = np.nonzero(mask)
+        near = np.hypot(xs - bx, ys - by) <= fc.get('keep_near_base', 40)
+        keep = np.isin(lab, [k for k in set(lab[ys[near], xs[near]].tolist()) if k])
+        h, w = mask.shape
+        out_img, out_mask = img.copy(), keep.copy()
+        for a in fc.get('angles', []):
+            M = cv2.getRotationMatrix2D((float(bx), float(by)), float(a), 1.0)
+            rm = cv2.warpAffine(keep.astype(np.uint8), M, (w, h), flags=cv2.INTER_NEAREST).astype(bool)
+            ri = cv2.warpAffine(img, M, (w, h), flags=cv2.INTER_LINEAR)
+            add = rm & ~out_mask
+            out_img[add] = ri[add]
+            out_mask |= rm
+        img, mask = out_img, out_mask
     cl = r.get('clean')
     if cl:  # debris and bird-lime specks: small pale, low-saturation spots far above the leaf's local brightness
         hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV).astype(np.float32)

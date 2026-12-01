@@ -6,8 +6,9 @@
     "file": "ponderosa_needles_inat539335322.jpg",
     "page": "https://www.inaturalist.org/observations/299372685",
     "license": "CC0",
-    "note": "a twig's tuft of long needles (in threes) against clear sky: the fan of needles above the cone, radiating from the twig's end, is the card; the stalk takes the cone scales' orange-brown, darkened, as the young twig is. Out-of-focus needles of the next tuft behind the right half pass the colour test in blocky patches: a stricter sharpness test and the radial clean-up (radial) keep only the in-focus needles, as long streaks out from the twig's end"
+    "note": "a twig's tuft of long needles (in threes) against clear sky: the fan of needles above the cone, radiating from the twig's end, is the card; the stalk takes the cone scales' orange-brown, darkened, as the young twig is. Out-of-focus needles of the next tuft behind the right half pass the colour test in blocky patches: a stricter sharpness test and the radial clean-up (radial) keep only the in-focus needles, as long streaks out from the twig's end. The right-hand group stays soft and starts short of the twig, so only the needles reaching the base are kept and copies of them turned 28 and 14 degrees about the base fill the fan out to the old density (fan_copy)"
   },
+  "fan_copy": { "keep_near_base": 40, "angles": [-28, -14] },
   "cut": "colour",
   "green": {
     "h": [40, 110],

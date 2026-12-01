@@ -140,6 +140,7 @@ When the cut goes wrong, draw its outline over the photo before changing anythin
 - `rim`: the outermost `rim` photo pixels of the leaf take the colour from just inside them, so a shadowed, curled or background-tinged margin doesn't draw a dark or toothed edge;
 - `light.chroma`: pulls each texel's colour toward the leaf's mean colour at its own brightness (0-1), for mottling (late-season yellow, a sunlit half) the light flattening alone leaves;
 - `radial`: a polar opening and closing about the base, for a needle tuft: keeps the long radial needles and drops the blocky pieces of an out-of-focus tuft behind;
+- `fan_copy`: `{keep_near_base, angles}` for a tuft partly out of focus: keeps only the pieces of the cut that reach the base (the in-focus needles) and adds copies of them turned about the base by each angle, so the fan stays as dense, without a mirrored V or soft needles (the ponderosa pine's tuft);
 - `cut: "colour"` with `sharp`: needles against clear sky (a watershed has nothing to grow along a needle a few pixels wide): the colour test alone inside the `hull`, kept only near crisp edges so an out-of-focus branch behind drops out (the ponderosa pine's tuft);
 - `compound`: composes a pinnate leaf (or a leafy shoot) from one photographed leaflet, a terminal one over `pairs` of scaled, angled copies on a drawn rachis, when no photograph shows the whole leaf flat and clear (see the walnut and olive recipes).
 
