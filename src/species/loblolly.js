@@ -1,7 +1,9 @@
 // Loblolly / southern yellow pine (Pinus taeda) — the classic southern pine: a tall,
-// straight trunk that self-prunes to a LONG CLEAR BOLE carrying a relatively small,
-// rounded crown HIGH up (baseSize high). Long needles in bundles of 3, reddish scaly-
-// plated bark. Conifer path (Weber-Penn conifer recipe — see pine.js / morphology).
+// straight trunk that self-prunes to a LONG CLEAR BOLE carrying a dense, oval to rounded
+// crown HIGH up (baseSize high): heavy, crooked limbs climbing out from the trunk, bare
+// inside, their outer halves clothed in brush-like tufts of long needles (15-23 cm, in
+// bundles of 3). Reddish scaly-plated bark. Conifer path (Weber-Penn conifer recipe — see
+// pine.js / morphology).
 
 import { broadleafControls } from './broadleaf-controls.js';
 
@@ -15,18 +17,30 @@ export const loblolly = {
   controls: broadleafControls,
   foliage: {
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.2, clusterSizeVar: 0.3, clusterQuads: 2,
-    tint: 0xccd6b8, leavesPerBranch: 8, size: 0.85, downAngle: 55, bend: 0, startFrac: 0.2, // long needle sprays (bigger cards)
+    tint: 0xccd6b8,
+    // Needles 15-23 cm, splayed all round the shoot: each branchlet is a bottle-brush tuft of needles from near
+    // its base to past its tip. Crossed sprays, as wide as the needles splay, lying nearly along the shoot and
+    // overlapping so they read as one brush (sprays fanned out wide read as a palmate leaf)
+    leavesPerBranch: 13, size: 0.7, widthRatio: 1.2, taper: 0.1, downAngle: 30, downAngleV: 15, droop: 12, droopV: 8,
+    bend: 0, startFrac: 0.25,
+    lengthScaled: 1,   // tufts in proportion to each branchlet's length: the short shoots at the top carry fewer, no pile
   },
   params: {
     scale: 30, scaleV: 3, levels: 3, ratio: 0.018, ratioPower: 1.4,
-    baseSize: 0.5 /* self-pruned: long clear bole, crown HIGH */, shape: 0 /* conical crown */, flare: 0.4, attractionUp: 0.15,
+    baseSize: 0.5 /* self-pruned: long clear bole, crown HIGH */, shape: 2 /* rounded dome: the low limbs longest */, flare: 0.4,
+    attractionUp: 0.4, // branchlets turn up at their ends, holding their tufts up
     baseSplits: 0, baseSplitAngle: 0,
     //          trunk  L1     L2     L3
-    length:    [1.0,  0.35,  0.34,  0.28], lengthV: [0.0, 0.1, 0.1, 0.1],
-    taper:     [1.0,  1.0,   1.0,   1.0],  curveRes: [14, 6, 4, 3],
-    curve:     [2,    12,    14,    0],    curveBack: [0, 0, 0, 0], curveV: [5, 22, 26, 26],
-    downAngle: [0,    72,    68,    62],   downAngleV: [0, 12, 14, 14], // ascending-horizontal limbs
+    length:    [1.0,  0.27,  0.2,   0.28], lengthV: [0.0, 0.12, 0.05, 0.1], // limbs about a quarter of the trunk: a crown about as wide as it is deep
+    taper:     [1.0,  1.0,   1.0,   1.0],  curveRes: [14, 6, 3, 3], // a branchlet is short and hidden in its tuft: three sections, three sides (below)
+    curve:     [2,    10,    4,     0],    curveBack: [0, 0, 0, 0], curveV: [5, 42, 26, 26], // limbs crooked, arching out
+    downAngle: [0,    60,    60,    62],   downAngleV: [0, 16, 14, 14], // limbs ascend from the trunk
+    downAngleProgress: [0, -8, 0, 0],      // the upper limbs a little steeper, still spreading: a rounded top
     rotate:    [0,    137,   137,   137],  rotateV: [0, 24, 24, 24],
-    branches:  [0,    40,    16,    0],    radialSegments: [12, 6, 4, 3],
+    branches:  [0,    36,    16,    0],    radialSegments: [12, 6, 3, 3],
+    // branchlets one every 24 cm along the outer 60% of a limb (the inner part self-prunes bare), so a short
+    // upper limb carries a few, a long lower one many, and each limb's outer part is a cloud of tufts
+    branchStart: [null, null, 0.4, null], branchSpacing: [0, 0, 0.24, 0], branchMin: [0, 0, 2, 0],
+    lengthMin: [0, 0, 0.7, 0], lengthMax: [null, null, 1.3, null], // 0.7-1.3 m each: no bare stubs, no long whips
   },
 };
