@@ -33,21 +33,25 @@ export const bilberry = {
     downAngle: 34,
     downAngleV: 14,
     droop: 12,
-    startFrac: 0.18,
-    parentSprays: 0.5,
+    startFrac: 0.1,
+    parentSprays: 1,     // leaves all along the upper shoots, not only at their tips
+    lengthScaled: 1,     // leaves in proportion to each shoot's length
     rotate: 137,
   },
   params: {
+    // an erect broom: the shoots rise from the creeping rhizome and fork at acute angles, their branches
+    // ascending, so the tuft widens upward and is leafy through its middle, its lowest stems bare
     trunks: 5,
-    trunkSplayDeg: 38,
+    trunkSplayDeg: 20,
+    rootCrownRadius: 0.07,   // the shoots come up a few centimetres apart along the rhizome
     firstForkHeight: 0.04,
     armLength: 0.15,
     armFalloff: 0.84,
     forkGenerations: 4,
     branchiness: 0.78,
-    forkSpread: 29,
+    forkSpread: 26,
     forkTriChance: 0.08,
-    curlUp: 0.16,
+    curlUp: 0.28,
     armBend: 11,
     gnarliness: 13,
     continuationKink: 10,

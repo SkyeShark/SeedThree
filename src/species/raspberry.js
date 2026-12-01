@@ -35,19 +35,27 @@ export const raspberry = {
     droop: 18,
     startFrac: 0.12,
     parentSprays: 1,
+    lengthScaled: 1,    // leaves in proportion to each run's length: a short lateral carries fewer than a cane's top
     rotate: 137,
   },
   params: {
-    // canes: long unbranched first-year runs from a spreading crown, short fruiting laterals near the top
+    // canes: long runs from a spreading crown that keep climbing; the fruiting laterals leave the cane one by one
+    // along its upper two thirds (a cane never splits into a Y), so the clump is leafy from a third of its
+    // height to the top
     trunks: 8,
     trunkSplayDeg: 14,
     rootCrownRadius: 0.16,
-    firstForkHeight: 0.62,
-    armLength: 0.2,
+    firstForkHeight: 0.3,   // one run of cane between laterals
+    forkGenerations: 6,     // six runs: canes of 1.5-1.8 m
+    trunkSegRes: 4,         // a cane run is a plain, gently bent rod: no extra rings
+    armAsymmetric: true,    // the cane continues and a lateral leaves it, instead of a fork
+    armMinHeightFrac: 0.3,  // the lower third of a cane carries no laterals
+    armMaxOrder: 1,         // laterals do not branch again
+    armGenerations: 2,      // each lateral two short runs, about 30 cm
+    armLength: 0.15,
     armFalloff: 0.86,
-    forkGenerations: 3,
-    branchiness: 0.55,
-    forkSpread: 34,
+    branchiness: 0.8,       // most nodes of the upper cane carry a lateral
+    forkSpread: 40,
     forkTriChance: 0.04,
     curlUp: 0.04,       // canes arch outward and their tips nod: the fruiting laterals present an underside
     armBend: 22,
