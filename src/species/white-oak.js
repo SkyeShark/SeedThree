@@ -32,35 +32,45 @@ export const whiteOak = {
     clusterQuads: 2,
     tint: 0xdfe8c8,          // near-neutral so the texture's green shows faithfully
     // single-leaf fallback params (used if mode:'leaves')
-    leavesPerBranch: 14,
-    size: 0.6,
+    leavesPerBranch: 24,
+    size: 0.66,              // large leaves (10-20 cm, the biggest of the eastern oaks)
     downAngle: 52,
     bend: 0,
+    startFrac: 0.3,          // leaves crowd toward the shoot tips
+    trunkClearRadius: 1.0,   // no leaves hugging the trunk: the shoots grow out on the limbs
+    lengthScaled: 1,         // leaves spaced evenly along every shoot: no pile on the short upper shoots
   },
   params: {
-    scale: 13, scaleV: 2,
+    scale: 12, scaleV: 2,
     levels: 3,
-    ratio: 0.035,
-    ratioPower: 1.3,
-    baseSize: 0.18,      // limbs start fairly low
-    shape: 1,            // spherical → broad rounded crown
+    ratio: 0.042,        // one massive, short trunk
+    ratioPower: 1.4,     // fine twigs on massive limbs
+    baseSize: 0.22,      // limbs start fairly low
+    shape: 2,            // hemispherical: the low limbs longest → broad dome, wider than tall
     flare: 0.8,          // heavy buttressed base
-    attractionUp: 0.7,   // gnarled limbs sweep back up at the tips
-    baseSplits: 1,       // occasional low fork into heavy scaffolds
+    attractionUp: 0.35,  // shoots turn up at the tips, the sprays stay spread
+    baseSplits: 0,       // one trunk dividing into heavy scaffolds (the Trunks slider adds more)
     baseSplitAngle: 18,
     //          trunk  L1    L2    L3
-    length:    [1.0,  0.5,  0.42, 0.35],
-    lengthV:   [0.0,  0.12, 0.12, 0.1],
+    length:    [1.0,  0.86, 0.26, 0.35],  // long low limbs: the crown spreads wider than the tree is tall
+    lengthV:   [0.0,  0.16, 0.08, 0.1],
     taper:     [1.0,  1.0,  1.0,  1.0],
     curveRes:  [12,   7,    5,    3],
-    curve:     [6,    30,   35,   0],
-    curveBack: [0,    -20,  0,    0],   // S-curved scaffold limbs
-    curveV:    [16,   80,   80,   70],  // straighter lower trunk; gnarled branches
-    downAngle: [0,    68,   55,   50],  // near-horizontal massive low limbs
-    downAngleV:[0,    18,   20,   20],
+    curve:     [6,    4,    35,   0],
+    curveBack: [0,    -20,  0,    0],   // limbs run out level, then turn up at the ends (never down to the grass)
+    curveV:    [16,   50,   80,   70],  // straighter lower trunk; gnarled branches
+    downAngle: [0,    72,   55,   50],  // near-horizontal massive low limbs...
+    downAngleV:[0,    16,   20,   20],
+    downAngleProgress: [0, -32, 0, 0],  // ...the upper ones climbing into a rounded top
+    zigzagAngle:  [0, 8, 0, 0],         // crooked limbs, kinking from side to side
+    zigzagAngleV: [0, 6, 0, 0],
     rotate:    [0,    140,  140,  140],
     rotateV:   [0,    30,   30,   30],
-    branches:  [0,    26,   14,   0],
+    branches:  [0,    24,   14,   0],
     radialSegments: [14, 10, 6, 5],   // more sides on trunk/limbs → smoother bark
+    branchStart: [0, 0.22, 0.2, 0],   // the inner part of each limb bare: the leaves make an outer shell
+    // a shoot every 32 cm along a limb, so a short upper limb carries a few, a long lower one many
+    branchSpacing: [0, 0, 0.32, 0], branchMin: [0, 0, 2, 0],
+    lengthMin: [0, 0.05, 0.75, 0.05], // the leafy shoots on the short top limbs are full shoots too: the top stays covered
   },
 };
