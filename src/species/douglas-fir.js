@@ -1,7 +1,8 @@
 // Douglas fir (Pseudotsuga menziesii) — the iconic PNW conifer: VERY tall, straight
-// EXCURRENT leader carrying a dense CONICAL crown of near-horizontal branches whose tips
-// DROOP, clothed in soft flat blue-green needle sprays; very thick, deeply-furrowed dark
-// corky bark. Conifer path (Weber-Penn conifer recipe — see pine.js / morphology).
+// EXCURRENT leader carrying a dense CONICAL crown, opaque from near the ground to a pointed top. The upper
+// limbs climb toward the leader, the long lower ones sag and sweep up again at the tips, and from every limb
+// the needle-clad laterals HANG in shaggy curtains of soft blue-green needles; very thick, deeply-furrowed
+// dark corky bark. Conifer path (Weber-Penn conifer recipe — see pine.js / morphology).
 
 import { broadleafControls } from './broadleaf-controls.js';
 
@@ -15,18 +16,32 @@ export const douglasFir = {
   controls: broadleafControls,
   foliage: {
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.1, clusterSizeVar: 0.3, clusterQuads: 2,
-    tint: 0xc6d2b4, leavesPerBranch: 10, size: 0.6, downAngle: 65, bend: 0, startFrac: 0.15,
+    tint: 0xc6d2b4, leavesPerBranch: 13, size: 0.62, taper: 0.2, bend: 0, startFrac: 0.05,
+    widthRatio: 1,     // the spray card is square: drawn narrower, a broad fir spray turns into a lobed oak-like leaf
+    // each card is one needle-clad branchlet: it leaves the lateral forward and sags, so the laterals hang as
+    // overlapping curtains along the whole limb instead of single sprays standing apart
+    downAngle: 45, droop: 30,
+    lengthScaled: 1,   // needles spaced evenly along every lateral: the short shoots near the top carry fewer, no pile on the spire
   },
   params: {
     scale: 34, scaleV: 3, levels: 3, ratio: 0.02, ratioPower: 1.4,
-    baseSize: 0.12 /* clothed conical crown (young) */, shape: 0 /* conical spire */, flare: 0.5, attractionUp: 0.0, // limbs horizontal, tips droop
+    baseSize: 0.1 /* open-grown: clothed nearly to the ground */, shape: 0 /* conical spire */, flare: 0.5,
+    attractionUp: -0.5,   // the laterals hang from the limbs, as the coastal tree's branchlets do
     baseSplits: 0, baseSplitAngle: 0,
     //          trunk  L1     L2     L3
-    length:    [1.0,  0.34,  0.34,  0.28], lengthV: [0.0, 0.08, 0.1, 0.1],
-    taper:     [1.0,  1.0,   1.0,   1.0],  curveRes: [14, 6, 4, 3],
-    curve:     [2,    16,    22,    0],    curveBack: [0, 0, 0, 0], curveV: [4, 18, 24, 24], // limb tips curve down (drooping fir habit)
-    downAngle: [0,    84,    82,    78],   downAngleV: [0, 10, 12, 12], // near-horizontal, drooping tips
+    length:    [1.0,  0.34,  0.22,  0.28], lengthV: [0.0, 0.08, 0.1, 0.1],
+    lengthScaleTip: [1, 0.6, 1, 1],        // the limbs shorten steadily up the crown: a straight-sided cone to a pointed top
+    lengthMin: [0, 0, 1.0, 0],             // even the short upper limbs carry laterals of a metre: the spire stays clothed
+    taper:     [1.0,  1.0,   1.0,   1.0],  curveRes: [14, 6, 3, 3],   // the laterals' gentle hang needs few sections: they sit under the needles
+    // a limb sags over its inner half and turns up again toward the tip
+    curve:     [2,    16,    6,     0],    curveBack: [0, -30, 0, 0], curveV: [4, 14, 16, 24],
+    downAngle: [0,    88,    64,    78],   downAngleV: [0, 6, 14, 12],
+    branchStart: [null, null, 0.04, null], // laterals from close to the trunk: no bare ring of limb round the bole
+    downAngleProgress: [0, -32, 0, 0],     // the low limbs leave the trunk level, the upper ones climb toward the leader
     rotate:    [0,    137,   137,   137],  rotateV: [0, 22, 22, 22],
-    branches:  [0,    52,    18,    0],    radialSegments: [12, 6, 4, 3], // very dense conifer
+    // limbs in close, irregular whorls with more between them, so the crown has no see-through gaps
+    branches:  [0,    76,    18,    0],    radialSegments: [12, 6, 3, 3], // very dense conifer; the laterals are thin
+    // a lateral every 42 cm along a limb: the long low limbs carry many, the short ones near the top a few
+    branchSpacing: [0, 0, 0.42, 0], branchMin: [0, 0, 2, 0],
   },
 };
