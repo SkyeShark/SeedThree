@@ -29,8 +29,8 @@
 // merged atlas-mapped leaves mesh (leaflets, spines, dead leaflets, date bunches).
 //
 // Crown: a MATURE crown — ~96 live fronds with an age ramp that sends the
-// mid-aged majority past horizontal (elevCurve/droopCurve < 1), so it closes
-// into a rounded crown instead of an upward burst, kept to ~90k LOD0 triangles
+// mid-aged majority past horizontal (elevCurve < 1), so it closes into a
+// rounded crown instead of an upward burst, kept to ~90k LOD0 triangles
 // by card economy (1-segment folded leaflets; docs/frond-builder.md §4). The
 // rachis samples its own yellow-green strip (pale base, paler underside) with
 // dome-bent normals (no dark lines from below); the amber dates hang from long
@@ -105,15 +105,20 @@ export const datePalm = {
     frondCountVar: 0.12,
     frondLength: 4.6,
     crownDepth: 1.5,
-    elevMin: 5, elevMax: 100, elevCurve: 0.75,
+    elevMin: 5, elevMax: 106, elevCurve: 0.75,
     droop: 1,
-    droopMin: 8, droopMax: 82, droopCurve: 0.9,
+    // A stiff rachis: the mid-aged fronds stand out nearly straight (the bend gathers
+    // toward the tip, droopPow) and only the oldest arch over and hang.
+    droopMin: 8, droopMax: 82, droopCurve: 1.3, droopPow: 2.2,
     petioleFrac: 0.2,
     rachisRadius: 0.045, sheathFlare: 2.2, rachisTipRadius: 0.005,
     leafletsPerSide: 66,
-    leafletLength: 0.62,
-    leafletWidth: 0.065,
-    leafletAngle: 40, leafletTipAngle: 22,
+    // Rigid leaflets ~30 cm long (the longest, mid-blade, ~50 cm) and 2–3 cm wide,
+    // leaving the rachis at an acute angle: each frond reads as a narrow, dense,
+    // bristling blade, not a plume.
+    leafletLength: 0.5,
+    leafletWidth: 0.08,
+    leafletAngle: 32, leafletTipAngle: 18,
     vFold: 24, rankSpread: 24,
     spinesPerSide: 9,
     deadCount: 3,              // light skirt by default (dial 0 = maintained city palms)
