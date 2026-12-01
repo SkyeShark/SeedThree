@@ -17,7 +17,8 @@ export const americanSycamore = {
   terminalStemsAreGuides: true,
   foliage: {
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.6, clusterSizeVar: 0.32, clusterQuads: 2,
-    tint: 0xd8e2bc, leavesPerBranch: 13, size: 0.26, sizeVar: 0.22, widthRatio: 1.02, quads: 1,
+    // leaf cards about twice a real leaf (10-20 cm), as across the library: at real size the crown stayed see-through
+    tint: 0xd8e2bc, leavesPerBranch: 13, size: 0.40, sizeVar: 0.22, widthRatio: 1.02, quads: 1,
     taper: 0.08, startFrac: 0.06, downAngle: 54, droop: 14, bend: 0,
     trunkClearRadius: 0.70,
     lengthScaled: 1,   // leaves spaced evenly along every shoot: a shorter shoot carries fewer, never a tuft

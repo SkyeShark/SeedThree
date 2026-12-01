@@ -139,7 +139,8 @@ test('quaking aspen keeps a high narrow live crown and dominant leader', () => {
 test('american sycamore keeps a shared low bole and distributed fine-shoot crown', () => {
   assert.equal(americanSycamore.terminalStemsAreGuides, true);
   assert.equal(americanSycamore.foliage.quads, 1);
-  assert.ok(americanSycamore.foliage.size >= 0.22 && americanSycamore.foliage.size <= 0.28);
+  // leaf cards about twice a real leaf (as across the library), so the crown closes at its budget
+  assert.ok(americanSycamore.foliage.size >= 0.22 && americanSycamore.foliage.size <= 0.45);
   assert.ok(americanSycamore.params.lengthMax[1] <= 13.5);
 
   for (const seed of [1, 2, 7, 13, 31]) {
