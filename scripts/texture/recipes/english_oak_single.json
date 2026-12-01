@@ -1,0 +1,52 @@
+{
+  "name": "english_oak_single",
+  "species": "Quercus robur",
+  "source": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/e/e8/W%C3%B6rrstadt_-_Blatt_einer_Stieleiche.jpg",
+    "file": "english_oak_leaf_commons_woerrstadt.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:W%C3%B6rrstadt_-_Blatt_einer_Stieleiche.jpg",
+    "license": "CC0",
+    "note": "one whole leaf hanging tip-down in front of the crown: deep rounded lobes, its auricled base (dim, slightly out of focus) on a very short petiole at the twig"
+  },
+  "green": {
+    "h": [0, 360],
+    "s_min": 0.0,
+    "v_min": 0.04,
+    "close": 15
+  },
+  "seed_radius": 22,
+  "fg": [[1380, 1500], [800, 1300], [2000, 1400], [2300, 1600], [400, 1350], [1000, 2000], [1800, 2200], [700, 2300], [2400, 2400], [1400, 2600], [900, 2800], [1300, 3000], [1700, 2900], [1450, 3300], [300, 2250], [2200, 2600], [600, 2900], [1900, 3050], [2550, 2400], [2500, 1700], [900, 620], [1150, 350], [1500, 400], [1800, 700], [2000, 750], [1300, 800], [1100, 1000], [1600, 1000]],
+  "other": [[2600, 300], [2800, 600], [100, 500], [650, 300], [700, 900], [1650, 100], [2000, 120], [2150, 650], [700, 3650], [2200, 3650], [2700, 3100], [2850, 2000], [100, 3400], [2450, 3350], [1100, 3750], [1800, 3850], [2900, 3700], [150, 1750]],
+  "bg": [[1950, 450], [2000, 300]],
+  "hull": [[1290, 110], [1000, 190], [760, 440], [60, 1080], [20, 1680], [150, 2520], [540, 3260], [1470, 3580], [2080, 3200], [2720, 2660], [2780, 1800], [2740, 900], [2200, 560], [1760, 200]],
+  "base": [1292, 195],
+  "tip": [1450, 3440],
+  "petiole": {
+    "sample": [[1300, 300], [1297, 260], [1294, 230]],
+    "width": [0.02, 0.016],
+    "curve": 0.004
+  },
+  "tint": "dfe8c8",
+  "grade": {
+    "lum": 0.1,
+    "hue": 88,
+    "hue_pull": 0.6,
+    "sat": 1.15
+  },
+  "light": {
+    "sigma": 0.06,
+    "strength": 0.9
+  },
+  "card": {
+    "size": 1024,
+    "top": 0.025,
+    "side": 0.03,
+    "blade_bottom": 0.95,
+    "petiole_end": 0.975
+  },
+  "clean": {
+    "specks": 1.35,
+    "max_area": 900
+  },
+  "inpaint": [[1510, 3030, 50], [2480, 1745, 45], [760, 3000, 110], [700, 3100, 90]]
+}

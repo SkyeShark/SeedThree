@@ -1,0 +1,21 @@
+{
+  "asset": "english_oak_acorns",
+  "source": "scripts/bake_tree_fruit.py: procedural high, authored low (no decimation), Cycles bake",
+  "triangles": 308,
+  "dimensionsMeters": [
+    0.02747,
+    0.01834,
+    0.07441
+  ],
+  "maps": [
+    "base_color",
+    "normal",
+    "roughness"
+  ],
+  "mapSize": 512,
+  "bakeCoverage": {
+    "base_color": 0.847,
+    "normal": 0.848,
+    "roughness": 0.847
+  }
+}

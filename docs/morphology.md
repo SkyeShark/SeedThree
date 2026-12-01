@@ -135,6 +135,48 @@ cut from CC0 photographs of the real trees (`scripts/texture/recipes/`), their f
 - **Signature:** the dense rounded dome; pointed-toothed five-lobed leaves; near-horizontal samara pairs; finely
   interlacing grey-brown bark. Leaf, bark and samaras: `norway_maple_*`.
 
+### 16. Sycamore Maple — *Acer pseudoplatanus*
+- **Form:** 20–35 m; a stout trunk under a **broad, high, very dense dome**, its big limbs ascending before they
+  spread. **Opposite** branching and leaves, each pair at right angles to the last.
+- **Bark:** grey and smooth on young trees; on old trunks **flaking in small irregular plates** that leave
+  pinkish-brown patches.
+- **Foliage:** large (10–20 cm), five-lobed with **coarse, rounded teeth** (never the Norway maple's long points),
+  dark green and leathery above, paler beneath; long reddish petiole.
+- **Fruit:** keys in pairs whose wings **hang in a V (60–90°)**, the nutlets **globular**; many pairs along a
+  drooping raceme; in summer the wings often **flush pink-red** toward their tips.
+- **Signature:** the high dense dome; blunt-toothed leaves; V-winged keys in hanging racemes; flaking plated bark.
+  Leaf, bark and keys: `sycamore_maple_*`.
+
+### 17. Small-leaved Lime — *Tilia cordata*
+- **Form:** 20–30 m; a **dense, rounded dome** of many ascending limbs, the lower branches arching out and down;
+  zigzag twigs carry their leaves in **two flat ranks**, so the foliage hangs in layered sprays.
+- **Bark:** grey, split into a **network of long, flat ridges**; lichen common.
+- **Foliage:** small (3–8 cm), **heart-shaped** with an abruptly pointed tip, finely toothed, dark green above.
+- **Fruit:** small round, felted nutlets, **five to ten in a cyme** hanging beneath a pale, **strap-shaped bract**
+  whose midrib the stalk is fused to for half its length.
+- **Signature:** small heart-shaped leaves in flat sprays; bract-and-nutlet clusters. Leaf, bark and bracts:
+  `small_leaved_lime_*`.
+
+### 18. Common Lime — *Tilia × europaea*
+- **Form:** 25–40 m, the tallest broadleaf in many European towns; a **tall, narrowly domed crown** on a long trunk
+  often ringed with burrs and sprouts; the limbs climb steeply, the lower branches hang.
+- **Bark:** grey, in a network of shallow fissures, as the small-leaved lime's (its bark tile is shared).
+- **Foliage:** broad, heart-shaped (6–12 cm), the base **oblique**, a short point; finely toothed; dull green.
+- **Fruit:** downy, faintly ribbed nutlets, **about four to a cyme** beneath a long pale bract.
+- **Signature:** height and the tall dome; larger heart-shaped leaves than the small-leaved lime. Leaf and bracts:
+  `common_lime_*`.
+
+### 19. English Oak — *Quercus robur*
+- **Form:** 20–40 m; open-grown a **broad, irregular, spreading crown**, often as wide as tall, on a short massive
+  trunk that divides into a few **heavy, kinked limbs**; the lowest reach out near-horizontally.
+- **Bark:** grey-brown, **deeply fissured into long, rough, vertical plates**.
+- **Foliage:** 7–14 cm, **four to six pairs of deep, rounded lobes**, two small **ear-lobes (auricles)** at the base,
+  the stalk very short; crowded toward the shoot tips.
+- **Fruit:** acorns about 2 cm, a third sunk in a **shallow cup of small pressed scales**, one to three together at
+  the end of a **long stalk (3–8 cm)**, the "pedunculate" of its name.
+- **Signature:** the broad, rugged crown on heavy limbs; round-lobed, auricled leaves; long-stalked acorns. Leaf,
+  bark and acorns: `english_oak_*`.
+
 ## Consolidated Parameter Tables
 
 ### Trees

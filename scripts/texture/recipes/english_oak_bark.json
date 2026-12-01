@@ -1,0 +1,19 @@
+{
+  "name": "english_oak",
+  "species": "Quercus robur",
+  "source": {
+    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/35744489/original.jpeg",
+    "file": "english_oak_trunk_inat35744489.jpg",
+    "page": "https://www.inaturalist.org/observations/23056555",
+    "license": "CC0",
+    "note": "a close-up filling the frame on an old trunk: deep vertical fissures between long, rough grey-brown plates; about eleven ridges across"
+  },
+  "flat": { "cols": [0, 1536], "width_m": 0.5 },
+  "rows": [200, 1900],
+  "overlap": 0.12,
+  "light": { "sigma": 0.08, "strength": 0.95 },
+  "lichen": { "ratio": 1.2, "sat_max": 60, "keep": 0.5 },
+  "white_balance": [112, 104, 96],
+  "lum": 0.14,
+  "size": 1024
+}

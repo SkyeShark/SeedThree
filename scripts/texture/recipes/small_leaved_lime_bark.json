@@ -1,0 +1,21 @@
+{
+  "name": "small_leaved_lime",
+  "species": "Tilia cordata",
+  "source": {
+    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/216838174/original.jpeg",
+    "file": "small_leaved_lime_trunk_inat216838174.jpg",
+    "page": "https://www.inaturalist.org/observations/127707544",
+    "license": "CC0",
+    "note": "a woodland trunk straight on: grey bark split into a network of long, flat ridges, flecked with pale lichen; the rows above the ground flora"
+  },
+  "trunk": [492, 1150],
+  "rows": [500, 1040],
+  "trunk_radius_m": 0.19,
+  "band": 0.75,
+  "overlap": 0.12,
+  "light": { "sigma": 0.08, "strength": 0.95 },
+  "lichen": { "ratio": 1.15, "sat_max": 70, "keep": 0.45 },
+  "white_balance": [120, 116, 108],
+  "lum": 0.2,
+  "size": 1024
+}

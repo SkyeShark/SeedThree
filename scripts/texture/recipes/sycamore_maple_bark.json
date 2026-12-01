@@ -1,0 +1,19 @@
+{
+  "name": "sycamore_maple",
+  "species": "Acer pseudoplatanus",
+  "source": {
+    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/413911200/original.jpg",
+    "file": "sycamore_maple_trunk_inat413911200.jpg",
+    "page": "https://www.inaturalist.org/observations/232941649",
+    "license": "CC0",
+    "note": "old field-edge trunk in soft light: grey bark flaking in small plates over pinkish-brown; rows below the dark sap wound"
+  },
+  "trunk": [390, 1145],
+  "rows": [1120, 2010],
+  "trunk_radius_m": 0.33,
+  "band": 0.8,
+  "overlap": 0.12,
+  "light": { "sigma": 0.06, "strength": 1.0 },
+  "lum": 0.2,
+  "size": 1024
+}

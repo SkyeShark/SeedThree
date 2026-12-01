@@ -17,10 +17,13 @@ export const norwayMaple = {
   controls: broadleafControls,
   // Hand-built samara clusters (scripts/bake_tree_fruit.py norway_maple): three pairs on one stalk, summer green,
   // hanging from the outer twigs as they do from June to autumn.
-  fruit: { mesh: 'norway_maple_samaras.glb', perBranch: 1, chance: 0.3, startFrac: 0.55, maxCount: 60, scaleVar: 0.15, tiltVar: 18 },
+  // Drawn at 2.5x: the LOD0 leaf cards are about four times a real leaf, so the fruit keeps near its real
+  // proportion to the leaves (at true size it vanishes among them).
+  fruit: { mesh: 'norway_maple_samaras.glb', perBranch: 1, scale: 2.5, chance: 0.5, startFrac: 0.55, maxCount: 60, scaleVar: 0.15, tiltVar: 18 },
   foliage: {
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.25, clusterSizeVar: 0.3, clusterQuads: 2,
     tint: 0xdfe8c8, leavesPerBranch: 19, size: 0.58, sizeVar: 0.18, downAngle: 52, bend: 0,
+    whorlSize: 2, rotate: 90, rotateV: 6,   // opposite, decussate leaves
     trunkClearRadius: 0.9,
     lengthScaled: 1,   // leaves spaced evenly along every shoot: the short upper shoots carry fewer, no pile at the top
   },
@@ -34,9 +37,10 @@ export const norwayMaple = {
     curve:     [4,    16,      10,      0],    curveBack: [0, -6, 0, 0], curveV: [10, 34, 40, 40],
     downAngle: [0,    62,      55,      58],   downAngleV: [0, 12, 14, 14],
     downAngleProgress: [0, -18, 0, 0],         // low limbs spread wide, upper ones climb: a dome, not a flat top
-    rotate:    [0,    137,     137,     137],  rotateV: [0, 20, 20, 20],
+    rotate:    [0,    137,     90,      90],   rotateV: [0, 20, 8, 8],
+    whorlSize: [1,    1,       2,       1],    // twigs in opposite pairs, decussate, as in every maple
     branches:  [0,    44,      28,      0],    radialSegments: [14, 8, 6, 4],
-    // a twig every 40 cm along a limb, so a short upper limb carries a few, a long lower one many
+    // a twig pair every 80 cm along a limb, so a short upper limb carries a few, a long lower one many
     branchSpacing: [0, 0, 0.4, 0], branchMin: [0, 0, 2, 0],
   },
 };

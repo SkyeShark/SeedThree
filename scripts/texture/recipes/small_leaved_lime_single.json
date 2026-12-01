@@ -1,0 +1,48 @@
+{
+  "name": "small_leaved_lime_single",
+  "species": "Tilia cordata",
+  "source": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/0/03/20130604Linde_Hockenheim1.jpg",
+    "file": "small_leaved_lime_leaves_commons_20130604Linde1.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:20130604Linde_Hockenheim1.jpg",
+    "license": "CC0",
+    "note": "two leaves laid flat on pale paper; the right one, the small heart-shaped leaf with its long petiole and abruptly pointed tip"
+  },
+  "green": {
+    "paper": { "v_min": 0.72, "s_max": 0.25 }
+  },
+  "seed_radius": 20,
+  "fg": [[1903, 846], [2114, 634], [2326, 951], [2537, 1057], [1691, 1057], [1903, 1163], [2220, 1163], [1586, 846], [2431, 1374], [1797, 1311], [2114, 951], [2008, 465], [2537, 803]],
+  "other": [[951, 1057], [1057, 1691], [740, 1480], [1268, 1374], [951, 634], [888, 1691]],
+  "bg": [[1888, 211], [1691, 423], [1474, 951], [1564, 1353], [1903, 1480], [2326, 1522], [2706, 951], [2537, 507], [2114, 296], [1797, 1607], [2008, 1607], [2706, 1300], [2706, 600], [2400, 300], [2050, 1437], [1974, 1520], [1884, 1619]],
+  "base": [2156, 1321],
+  "tip": [1888, 285],
+  "petiole": {
+    "sample": [[2072, 1406], [1966, 1501], [1839, 1628], [1734, 1765]],
+    "width": [0.016, 0.011],
+    "curve": 0.008,
+    "gain": 0.55
+  },
+  "tint": "dfe8c8",
+  "grade": {
+    "lum": 0.1,
+    "hue": 95,
+    "hue_pull": 0.4,
+    "sat": 1.0
+  },
+  "light": {
+    "sigma": 0.06,
+    "strength": 0.75
+  },
+  "card": {
+    "size": 1024,
+    "top": 0.025,
+    "side": 0.03,
+    "blade_bottom": 0.86,
+    "petiole_end": 0.975
+  },
+  "clean": {
+    "specks": 1.35,
+    "max_area": 900
+  }
+}

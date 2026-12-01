@@ -1,0 +1,49 @@
+{
+  "name": "sycamore_maple_single",
+  "species": "Acer pseudoplatanus",
+  "source": {
+    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/66168592/original.jpeg",
+    "file": "sycamore_maple_leaf_inat66168592.jpg",
+    "page": "https://www.inaturalist.org/observations/41709352",
+    "license": "CC0",
+    "note": "a young plant's opposite pair over beech litter; the right leaf, whole and touching nothing. Its terminal lobe points right, the laterals sit symmetrically about it"
+  },
+  "green": {
+    "h": [40, 110],
+    "s_min": 0.2,
+    "v_min": 0.14
+  },
+  "seed_radius": 16,
+  "fg": [[1300, 700], [1450, 600], [1600, 500], [1400, 450], [1340, 400], [1700, 700], [1800, 800], [1500, 850], [1400, 1000], [1450, 1100], [1200, 850], [1100, 900], [1250, 750], [1550, 700], [1200, 700], [1050, 750]],
+  "other": [[500, 500], [300, 450], [650, 350], [700, 650], [550, 750], [800, 450], [600, 200], [450, 700], [850, 600], [440, 70], [555, 1240], [2000, 1230]],
+  "base": [1143, 629],
+  "tip": [1915, 848],
+  "petiole": {
+    "sample": [[1111, 611], [1053, 577], [1009, 548]],
+    "width": [0.018, 0.013],
+    "curve": 0.01
+  },
+  "tint": "dfe8c8",
+  "grade": {
+    "lum": 0.11,
+    "hue": 92,
+    "hue_pull": 0.45,
+    "sat": 1.0
+  },
+  "light": {
+    "sigma": 0.06,
+    "strength": 0.75
+  },
+  "card": {
+    "size": 1024,
+    "top": 0.025,
+    "side": 0.03,
+    "blade_bottom": 0.9,
+    "petiole_end": 0.975
+  },
+  "clean": {
+    "specks": 1.35,
+    "max_area": 900
+  },
+  "inpaint": [[1277, 807, 24]]
+}

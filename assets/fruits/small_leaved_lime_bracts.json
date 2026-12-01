@@ -1,0 +1,21 @@
+{
+  "asset": "small_leaved_lime_bracts",
+  "source": "scripts/bake_tree_fruit.py: procedural high, authored low (no decimation), Cycles bake",
+  "triangles": 233,
+  "dimensionsMeters": [
+    0.02167,
+    0.02996,
+    0.0694
+  ],
+  "maps": [
+    "base_color",
+    "normal",
+    "roughness"
+  ],
+  "mapSize": 512,
+  "bakeCoverage": {
+    "base_color": 0.839,
+    "normal": 0.839,
+    "roughness": 0.839
+  }
+}
