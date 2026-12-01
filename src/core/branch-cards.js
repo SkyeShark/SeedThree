@@ -430,18 +430,28 @@ export async function bakeBranchCards(renderer, species, assets, opts = {}) {
     ?? species.params?.terminalFloorMin
     ?? 0;
 
-  // See-through crowns (foliage.selfShadowFloor, e.g. tamarisk) carry their
-  // backlight colour + shadow floor onto the card rung, and their alpha haze
-  // (alphaDitherMip / alphaDitherRange, the shadow's shadowAlphaCut): at the
-  // card rung's range LOD0 draws a tamarisk's thread-thin plumes as a fine haze,
-  // and the cards, cut at a fixed alpha, drew the same plumes as solid fronds.
-  // Every other species keeps the stock card shading.
+  // The cards glow with the leaves' own backlight colour (foliage.transmit): with the
+  // broadleaf default, a muted crown's card rung (the pomegranate's, the date palm's)
+  // read lighter and yellower than the leaves it pictures.
+  // See-through crowns (foliage.selfShadowFloor, e.g. tamarisk) carry their shadow
+  // floor onto the card rung too, and their alpha haze (alphaDitherMip /
+  // alphaDitherRange, the shadow's shadowAlphaCut): at the card rung's range LOD0
+  // draws a tamarisk's thread-thin plumes as a fine haze, and the cards, cut at a
+  // fixed alpha, drew the same plumes as solid fronds.
   const f = species.foliage ?? {};
-  const cardShade = f.selfShadowFloor != null ? {
-    transmit: f.transmit, selfShadowFloor: f.selfShadowFloor,
-    ...(f.alphaDitherMip != null ? { alphaDitherMip: f.alphaDitherMip, alphaDitherRange: f.alphaDitherRange } : {}),
-    ...(f.shadowAlphaCut != null ? { shadowAlphaCut: f.shadowAlphaCut } : {}),
-  } : {};
+  const cardShade = {
+    ...(f.transmit ? { transmit: f.transmit } : {}),
+    ...(f.selfShadowFloor != null ? {
+      selfShadowFloor: f.selfShadowFloor,
+      ...(f.alphaDitherMip != null ? { alphaDitherMip: f.alphaDitherMip, alphaDitherRange: f.alphaDitherRange } : {}),
+      ...(f.shadowAlphaCut != null ? { shadowAlphaCut: f.shadowAlphaCut } : {}),
+    } : gravityAligned ? {
+      // Gravity-aligned curtain sheets receive the crown's shadow, as the vines they picture do (unshadowed, the
+      // willow's sheets read flat and pale beside LOD0 and LOD1), with a floor so the seam where a crossed pair's
+      // sheets meet never goes black (buildCardFoliage).
+      selfShadowFloor: 0.3,
+    } : {}),
+  };
   // Fixed exemplar seed → deterministic cards independent of the live tree seed.
   const rng = new Rng(`${species.name}:cards`);
   const { stems } = generateSkeleton(species.params, rng);
@@ -1093,12 +1103,12 @@ export function buildCardFoliage(terminalStems, cards, rng, opts = {}) {
       im.geometry.attributes.aWindVec.needsUpdate = true;
       im.geometry.attributes.aAnchorPos.needsUpdate = true;
       im.computeBoundingSphere();
-      // Broad gravity-aligned sheets otherwise shadow one another at their
-      // intersections, drawing black vertical slits through the grouped crown.
-      // Keep one real canopy-shadow caster per crossed pair, but do not let the
-      // proxy sheets receive each other's synthetic seam shadows.
+      // Broad gravity-aligned sheets shadow one another at their intersections: one real
+      // canopy-shadow caster per crossed pair, and the sheets receive with a shadow floor
+      // (bakeBranchCards cardShade), so the seams shade like the gaps between the vines
+      // instead of drawing black vertical slits through the grouped crown.
       im.castShadow = !gravityAligned || !paired || meshIndex === 0;
-      im.receiveShadow = !gravityAligned;
+      im.receiveShadow = true;
       im.userData.lockShadowPolicy = gravityAligned;
       group.add(im);
     }
@@ -1125,9 +1135,11 @@ export function forestCardMaterial(srcMat) {
   const detail = mean ? raw.sub(vec3(...mean)) : raw;
   const nWorld = base.add(detail.mul(0.45)).normalize();
   mat.normalNode = cameraViewMatrix.mul(vec4(nWorld, 0)).xyz.normalize();
-  // a see-through crown's cards keep their alpha haze and sparse shadow (makeCardMaterial)
+  // a see-through crown's cards keep their alpha haze and sparse shadow, and every card its shadow floor
+  // (makeCardMaterial)
   if (srcMat.alphaTestNode) mat.alphaTestNode = srcMat.alphaTestNode;
   if (srcMat.maskShadowNode) mat.maskShadowNode = srcMat.maskShadowNode;
+  if (srcMat.receivedShadowNode) mat.receivedShadowNode = srcMat.receivedShadowNode;
   // Trees INSIDE the shadow frustum (world r < ~74) self-shadow with the real map; beyond it
   // the sun reaches each crown through the crown itself, as the grove's impostors take it
   // (impostor-material.js farSunShare, on the impostor's own crown sphere: main.js sets it with

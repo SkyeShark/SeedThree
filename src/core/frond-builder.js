@@ -41,6 +41,9 @@ const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 const DEG = Math.PI / 180;
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+// The frond cards' received shadow never darkens them below this share of the light: overlapping ribbons stand in
+// for fronds with air between them, and in full they shaded into a dark mass the meshed fronds never show.
+const FROND_CARD_SHADOW_FLOOR = 0.5;
 
 export const FROND_DEFAULTS = {
   // ---- crown layout ----
@@ -813,7 +816,11 @@ export async function bakeFrondCards(renderer, species, assets, opts = {}) {
       geo.bark?.dispose(); geo.leaves?.dispose();
     }
     if (!baked) continue;
-    const material = makeCardMaterial(baked, centerUniform, { noFlutter: false });
+    // The ribbons receive the crown's shadow with a floor (buildFrondCardFoliage), and glow with the leaflets' own
+    // muted backlight (foliage.transmit), not the broadleaf default that lit them lighter and greener than the fronds.
+    const material = makeCardMaterial(baked, centerUniform, {
+      noFlutter: false, selfShadowFloor: FROND_CARD_SHADOW_FLOOR, ...(cfg.transmit ? { transmit: cfg.transmit } : {}),
+    });
     // A dead frond's ribbon arches as its rachis does (an even bend, up to its hang).
     for (const droopDeg of vs.dead ? DEAD_CARD_DROOP_CLASSES : CARD_DROOP_CLASSES) {
       variants.push({
@@ -897,10 +904,11 @@ export function buildFrondCardFoliage(layout, cards, opts = {}) {
     im.userData.windWeights = weights;
     im.instanceMatrix.needsUpdate = true;
     im.computeBoundingSphere();
-    // Cast (ground shadow) but do not RECEIVE: ~100 overlapping ribbons
-    // self-shadow into a dark mass the mesh LODs never show (a close LOD2 preview
-    // read far darker than LOD1). Far cards are flat proxies anyway.
-    im.castShadow = true; im.receiveShadow = false;
+    // Received in full, ~100 overlapping ribbons self-shadow into a dark mass the
+    // mesh LODs never show (a close LOD2 preview read far darker than LOD1);
+    // unshadowed, the crown read pale and flat beside them. They receive the
+    // crown's shadow with a floor (FROND_CARD_SHADOW_FLOOR, on the material).
+    im.castShadow = true; im.receiveShadow = true;
     group.add(im);
   }
 
