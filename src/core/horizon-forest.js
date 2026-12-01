@@ -152,8 +152,15 @@ function mergedCardMaterial(srcMat) {
   const tint = groveTint(slotA.xz);
   const albedo = texture(srcMat.map);
   mat.colorNode = vec4(mix(albedo.rgb.mul(tint), vec3(1, 0.15, 0.1).mul(albedo.g.mul(1.6).add(0.1)), nearDebug), albedo.a);
+  // the hero card's alpha cut, as the grove's twin takes it (branch-cards.js forestCardMaterial): a crossed view leaves
+  // where it turns edge-on, a see-through crown keeps its haze and its sparse shadow
+  if (srcMat.alphaTestNode) mat.alphaTestNode = srcMat.alphaTestNode;
+  if (srcMat.maskShadowNode) mat.maskShadowNode = srcMat.maskShadowNode;
   const dtMap = srcMat.userData.gltfDiffuseTransmission?.map;
-  mat.thicknessColorNode = (dtMap ? texture(dtMap).r : float(1)).mul(card.x).mul(uniform(new Color().setRGB(...TRANSMIT)));
+  const leafThick = srcMat.userData.leafThickness; // each leaf's own thickness, where the bake carries it
+  mat.thicknessColorNode = (dtMap ? texture(dtMap).r : float(1))
+    .mul(leafThick ? texture(leafThick).r.mul(leafThick.userData.meanScale ?? 1) : card.x)
+    .mul(uniform(new Color().setRGB(...TRANSMIT)));
   mat.thicknessDistortionNode = uniform(0.3);
   mat.thicknessAmbientNode = uniform(0.16);
   mat.thicknessAttenuationNode = uniform(1.0);

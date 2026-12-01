@@ -15,11 +15,13 @@
 
 import {
   Group, Mesh, InstancedMesh, BufferGeometry, BufferAttribute, InstancedBufferAttribute,
-  OrthographicCamera, Box3, Vector3, Vector4, Quaternion, Matrix4, Color, DoubleSide, MeshSSSNodeMaterial,
+  OrthographicCamera, Box3, Vector2, Vector3, Vector4, Quaternion, Matrix4, Color, DoubleSide, MeshSSSNodeMaterial,
+  MeshBasicNodeMaterial,
 } from 'three/webgpu';
 import {
   texture, uniform, positionWorld, attribute, cameraViewMatrix, vec3, vec4, float, mix, mrt, output, normalView, Fn,
   uv, fwidth, log2, max, interleavedGradientNoise, screenCoordinate, materialAlphaTest,
+  dFdx, dFdy, step, cameraPosition, cameraWorldMatrix, cameraProjectionMatrix,
 } from 'three/tsl';
 import { Rng } from './rng.js';
 import { generateSkeleton } from './weber-penn.js';
@@ -37,6 +39,34 @@ const TRANSMIT = [0.42, 0.62, 0.24];
 // How far (rad) a world-grown twig card may roll either side of hanging its leaves straight toward the ground: real
 // twigs twist a little about their axes, and identical rolls would line every card of a crown up.
 const ROLL_PLAY = 0.4;
+
+/**
+ * A crossed twig pair's two views stand 90 degrees apart about the twig. Seen from where one of them turns edge-on,
+ * that view's picture squeezes across the twig into a long thin streak, its leaves into one frond the length of the
+ * twig, while the other view faces the camera and carries the twig. The streak is cut out over its last degrees
+ * toward edge-on, dithered through the alpha test so no card ever turns half-transparent. [gone, whole]: the view's
+ * facing (the sine of its angle from edge-on, measured about the twig) where it is gone, and where it is whole again.
+ */
+export const cardEdgeFade = uniform(new Vector2(0.1, 0.3));
+
+// How much of a crossed view stands at this fragment, 0 edge-on to 1. The card's frame comes from screen derivatives
+// of the world position and the UVs (the plane's normal, and the direction its V coordinate runs: the twig's chord),
+// so one node serves the instanced hero and grove cards and the horizon's merged ones. The facing is taken about the
+// twig, the view's part along the twig left out: a twig seen end-on shows both views foreshortened alike and keeps
+// both, and of two views square to each other at least one always faces past 45 degrees.
+const edgeOnKeep = Fn(() => {
+  const dpx = dFdx(positionWorld), dpy = dFdy(positionWorld);
+  const u = uv().x;
+  const along = dpy.mul(dFdx(u)).sub(dpx.mul(dFdy(u)));
+  const n = dpx.cross(dpy);
+  // toward the camera: from the fragment for a perspective camera, the camera's own back axis for an orthographic one
+  const ortho = cameraProjectionMatrix.mul(vec4(0, 0, 0, 1)).w;
+  const view = mix(cameraPosition.sub(positionWorld).normalize(), cameraWorldMatrix.mul(vec4(0, 0, 1, 0)).xyz.normalize(), ortho);
+  const vn = view.dot(n), va = view.dot(along);
+  const vn2 = vn.mul(vn).div(n.dot(n).max(1e-30));
+  const va2 = va.mul(va).div(along.dot(along).max(1e-30));
+  return vn2.div(float(1).sub(va2).max(1e-6)).sqrt().smoothstep(cardEdgeFade.x, cardEdgeFade.y);
+});
 
 const chordVec = (stem, out) =>
   out.copy(stem.points[stem.points.length - 1]).sub(stem.points[0]);
@@ -255,6 +285,52 @@ function normalDetailMean(channels) {
   return w ? mean.map((v) => v / w) : null;
 }
 
+// Each LOD0 leaf draws its own thickness (leaf-cards.js addThicknessAttribute, 0.4-1 per leaf), and it scales that
+// leaf's backlit glow and its scatter floor, so in any light neighbouring leaves differ in brightness and every leaf
+// reads on its own. A card held one thickness for all the leaves it pictures: they lit as one, and a twig's leaves
+// merged into one leaf the size of the twig (LOD0 drawn with one thickness does the same). This captures each leaf's
+// thickness, as an unlit colour through the bake's albedo slot (stored sRGB, its empty texels filled from the leaves
+// around them); the card material's backlight reads it per texel in place of the card's own (makeCardMaterial).
+// It changes from leaf to leaf, never within one, so half the card's size holds it. A card pictures its few exemplar
+// leaves on every twig it stands on, so its map is scaled (userData.meanScale) to the mean of all leaves' thickness:
+// an exemplar whose leaves happened to draw thin would otherwise glow less on every twig of its length.
+const LEAF_THICKNESS_MEAN = 0.7; // addThicknessAttribute's 0.4 + 0.6 * U(0, 1)
+async function bakeLeafThickness(renderer, group, views, size) {
+  const swapped = [];
+  group.traverse((o) => {
+    if (!o.isMesh) return;
+    const src = o.material;
+    const m = new MeshBasicNodeMaterial({ side: DoubleSide });
+    m.alphaTest = src.alphaTest ?? 0;
+    const thick = o.geometry.getAttribute('aThickness') ? attribute('aThickness', 'float') : float(0);
+    m.colorNode = vec4(vec3(thick), src.map ? texture(src.map).a : float(1));
+    swapped.push([o, src]);
+    o.material = m;
+  });
+  let baked;
+  try {
+    baked = await bakeGroupToTextures(renderer, group, views, { size });
+  } finally {
+    for (const [o, src] of swapped) { o.material.dispose(); o.material = src; }
+  }
+  const out = {};
+  for (const { name } of views) {
+    const ch = baked[name];
+    for (const k of ['normal', 'rough', 'trans']) ch[k].dispose();
+    const d = ch.albedo.image.data;
+    let s = 0, n = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 128) continue;
+      const c = d[i] / 255;
+      s += c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      n++;
+    }
+    ch.albedo.userData.meanScale = n && s > 0 ? Math.min(1.5, Math.max(0.5, LEAF_THICKNESS_MEAN / (s / n))) : 1;
+    out[name] = ch.albedo;
+  }
+  return out;
+}
+
 // Same material family + dome-normal blend as LOD0 leaves — matched diffuse
 // response across the LOD switch is what hides the pop (proxy-normal transfer).
 export function makeCardMaterial(t, centerUniform, opts = {}) {
@@ -290,13 +366,21 @@ export function makeCardMaterial(t, centerUniform, opts = {}) {
   // shadow, and past this mip of the card the alpha cut fades into a screen-space dither, so the card covers about
   // its mean alpha, as the leaves it pictures do at that range.
   if (opts.shadowAlphaCut != null) mat.maskShadowNode = texture(t.albedo).a.greaterThan(uniform(opts.shadowAlphaCut));
+  let cut = null;
   if (opts.alphaDitherMip != null) {
     const fw = fwidth(uv().mul(float(t.albedo.image?.width ?? 512)));
     const w = log2(max(fw.x, fw.y).max(1e-4)).sub(opts.alphaDitherMip).clamp(0, 1);
     const [lo, hi] = opts.alphaDitherRange ?? [0.05, 0.95];
-    mat.alphaTestNode = mix(materialAlphaTest, interleavedGradientNoise(screenCoordinate.xy).mul(hi - lo).add(lo), w);
+    cut = mix(materialAlphaTest, interleavedGradientNoise(screenCoordinate.xy).mul(hi - lo).add(lo), w);
   }
-  mat.thicknessColorNode = texture(t.trans).r.mul(attribute('aThickness', 'float')).mul(transmit);
+  // A view of a crossed twig pair leaves where it turns edge-on (cardEdgeFade): past the dither its cut rises above
+  // any alpha. Only the main view reads it; the shadow pass keeps the plain cut, as the leaves are still there.
+  if (opts.edgeFade) cut = (cut ?? materialAlphaTest).add(step(edgeOnKeep(), interleavedGradientNoise(screenCoordinate.xy)).mul(2));
+  if (cut) mat.alphaTestNode = cut;
+  // the leaves' own thickness where the bake carries it (bakeLeafThickness), else the card's one per instance
+  mat.thicknessColorNode = texture(t.trans).r
+    .mul(t.thick ? texture(t.thick).r.mul(t.thick.userData.meanScale ?? 1) : attribute('aThickness', 'float')).mul(transmit);
+  if (t.thick) mat.userData.leafThickness = t.thick; // the forest twins read the same
   mat.thicknessDistortionNode = uniform(0.3);
   mat.thicknessAmbientNode = uniform(0.16); // scatter floor — see leaf-cards.js
   mat.thicknessAttenuationNode = uniform(1.0);
@@ -517,6 +601,9 @@ export async function bakeBranchCards(renderer, species, assets, opts = {}) {
       // its edge and small leaves fall under the alpha cut: single-quad species baked
       // nearly empty cards (LOD2 and the grove trees that draw it almost leafless).
       // The second, upright quad always shows. The live LOD0 keeps the species' own.
+      // A twig grown in place and pictured from 45 degrees above and below its profile
+      // needs it as much: with a paper birch's own single blades its cards covered 0.64
+      // of LOD0's crown up close and 0.42 at the LOD2 switch (two quads: 1.14 and 0.91).
       // lengthRef: the exemplar carries the leaves its twig carries in the tree (lengthScaled against the whole
       // tree). Measured against itself, each lone exemplar counted as one of the tree's longest twigs and took the
       // full leavesPerBranch, up to twice what LOD0 hangs there: the cards denser than the twigs they stand for, a
@@ -575,6 +662,11 @@ export async function bakeBranchCards(renderer, species, assets, opts = {}) {
       views.push({ name, camera: cam });
     }
     const bakedAll = await bakeGroupToTextures(renderer, group, views, { size });
+    // an ordinary leaf set keeps each leaf's own thickness too (bakeLeafThickness)
+    if (leafSet && leaves) {
+      const thick = await bakeLeafThickness(renderer, group, views, Math.max(64, size >> 1));
+      for (const { name } of views) bakedAll[name].thick = thick[name];
+    }
     const baked = bakedAll.front;
     // ordinary leaf sets shade without their views' common facing (normalDetailMean)
     const detailMean = (channels) => (leafSet ? { normalMean: normalDetailMean(channels) } : {});
@@ -612,6 +704,9 @@ export async function bakeBranchCards(renderer, species, assets, opts = {}) {
       return geo;
     };
     const geometry = cardGeo('front');
+    // A twig of leaves standing as a crossed pair lets either view go where it turns edge-on (cardEdgeFade): the
+    // other carries the twig there.
+    const edgeFade = leafSet && crossViews && !!bakedAll.side;
     let side = null;
     if (crossViews && bakedAll.side) {
       const sgeo = cardGeo('side');
@@ -620,17 +715,21 @@ export async function bakeBranchCards(renderer, species, assets, opts = {}) {
       sgeo.attributes.aThickness.array.set(geometry.attributes.aThickness.array);
       side = {
         geometry: sgeo,
-        material: makeCardMaterial(bakedAll.side, centerUniform, { noFlutter: opts.noFlutter, ...cardShade, ...detailMean(bakedAll.side) }),
+        material: makeCardMaterial(bakedAll.side, centerUniform, { noFlutter: opts.noFlutter, edgeFade, ...cardShade, ...detailMean(bakedAll.side) }),
         textures: bakedAll.side,
       };
     }
-    const material = makeCardMaterial(baked, centerUniform, { noFlutter: opts.noFlutter, ...cardShade, ...detailMean(baked) });
+    const material = makeCardMaterial(baked, centerUniform, { noFlutter: opts.noFlutter, edgeFade, ...cardShade, ...detailMean(baked) });
+    // The front view placed alone (the mobile rungs) has no partner to carry its twig: it keeps every angle.
+    const loneMaterial = edgeFade
+      ? makeCardMaterial(baked, centerUniform, { noFlutter: opts.noFlutter, ...cardShade, ...detailMean(baked) }) : null;
     // The two views of a pair flutter as one here (one instance transform, the same thickness per instance); the
     // grove's twin draws a fresh thickness per view, so it lets them sway without flutter (forestCardMaterial).
-    if (side) { material.userData.pairedView = true; side.material.userData.pairedView = true; }
+    for (const m of [material, side?.material, loneMaterial]) if (m && side) m.userData.pairedView = true;
     variants.push({
       geometry,
       material,
+      loneMaterial,
       textures: baked,
       side,
       chordLen: stemArcLen(stem), // ARC length (stable), not the collapsing chord
@@ -885,7 +984,7 @@ export function buildCardFoliage(terminalStems, cards, rng, opts = {}) {
     }
     const parts = paired
       ? [{ geo: mk(variant.geometry), mat: variant.material }, { geo: mk(variant.side.geometry), mat: variant.side.material }]
-      : [{ geo: mk(variant.geometry), mat: variant.material }];
+      : [{ geo: mk(variant.geometry), mat: variant.loneMaterial ?? variant.material }];
     const perMesh = paired ? placed.length : placed.length * copies;
     const meshes = parts.map((p, pi) => {
       const im = new InstancedMesh(p.geo, p.mat, perMesh);
@@ -1047,7 +1146,9 @@ export function forestCardMaterial(srcMat) {
   mat.colorNode = texture(srcMat.map).mul(vec4(tint, 1));
   const transmit = uniform(new Color().setRGB(...TRANSMIT));
   const dtMap = srcMat.userData.gltfDiffuseTransmission?.map;
-  mat.thicknessColorNode = (dtMap ? texture(dtMap).r : uniform(1)).mul(attribute('aThickness', 'float')).mul(transmit);
+  const leafThick = srcMat.userData.leafThickness; // each leaf's own, where the bake carries it (bakeLeafThickness)
+  mat.thicknessColorNode = (dtMap ? texture(dtMap).r : uniform(1))
+    .mul(leafThick ? texture(leafThick).r.mul(leafThick.userData.meanScale ?? 1) : attribute('aThickness', 'float')).mul(transmit);
   mat.thicknessDistortionNode = uniform(0.3);
   mat.thicknessAmbientNode = uniform(0.16);
   mat.thicknessAttenuationNode = uniform(1.0);
@@ -1069,6 +1170,7 @@ export function disposeBranchCards(cards) {
       for (const tex of Object.values(variant.textures)) tex.dispose();
       forestMats.get(variant.material)?.dispose(); // forest twin shares the maps
       variant.material.dispose();
+      if (variant.loneMaterial) { forestMats.get(variant.loneMaterial)?.dispose(); variant.loneMaterial.dispose(); }
       variant.geometry.dispose();
       if (variant.side) { // crossed pairs carry a real side view (own bake + quad)
         for (const tex of Object.values(variant.side.textures)) tex.dispose();
