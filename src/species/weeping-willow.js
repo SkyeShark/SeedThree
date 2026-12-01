@@ -29,10 +29,16 @@ export const weepingWillow = {
   lodDistanceMultipliers: { lod1: 2.5, lod2: 6.5, billboard: 10.5 },
   foliage: {
     mode: 'willowCurtains', tint: 0xd2e3ad,
-    leavesPerBranch: 1, size: 1, sizeVar: 0, widthRatio: 0.55,
+    // The real pendant shoot carries narrow, linear-lanceolate leaves (about
+    // 10:1) held close along it, so a curtain reads as fine vertical streaks
+    // rather than broad fronds: a slim ribbon keeps the spray's leaves narrow.
+    leavesPerBranch: 1, size: 1, sizeVar: 0, widthRatio: 0.40,
     quads: 2, alphaTest: 0.35,
-    // Roughly 1,000–1,400 curved leaf-vines across the default 52–60 feeders.
-    vinesPerMeter: 9, minPerFeeder: 6, maxPerFeeder: 36,
+    // Roughly 1,000–1,400 curved leaf-vines across the default 52–60 feeders:
+    // more, slimmer shoots close the veil as densely as the real crown. The cap
+    // sits above the longest outer feeder so every metre of feeder carries the
+    // same shoots and the short upper feeders never out-crowd the long ones.
+    vinesPerMeter: 10, minPerFeeder: 6, maxPerFeeder: 44,
     startFrac: 0.12, endFrac: 0.98, attachmentJitter: 0.35,
     attachmentMinHeightRatio: 0.30,
     length: 5.8, lengthVariation: 1.3, minLength: 3.4,
