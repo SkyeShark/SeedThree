@@ -2,14 +2,13 @@
 // mound of fine silver-grey foliage, a third wider than tall, on several
 // crooked stems that split from a short trunk at the ground; the leafy mantle
 // covers the sides down to the lowest fifth, where the bare stems show.
-// Borrows blackbrush's branch bark for now (its own shredded-fiber set is a
-// future asset).
+// Bark: its own grey-brown set, shredding in long fibres as the real stems do.
 
 export const sagebrush = {
   name: 'Big Sagebrush',
   latin: 'Artemisia tridentata',
   category: 'shrub',
-  bark: 'blackbrush_branch_albedo.png',
+  bark: 'sagebrush_branch_albedo.png',
   leaf: 'sagebrush_albedo.png',
   biome: 'desert',
   groundTexture: 'desert_ground_albedo.png',
