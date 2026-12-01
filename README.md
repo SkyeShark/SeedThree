@@ -97,6 +97,8 @@ export const redcedar = {
 
 Rules of thumb: `length[childLevel]` is a **fraction of the parent's** length (small terminal values → short leafy twigs, not bare whips); high `downAngle` + `attractionUp: 0` reads as a conifer, up-swept angles as a broadleaf; `shape` sets the crown silhouette.
 
+**Keep the foliage even.** By default every limb gets the same number of twigs and every twig the same number of leaves, whatever their length. Under a `shape` that shortens the upper limbs (hemispherical, spherical, flame...) the short shoots at the top then carry as many leaves as the long ones below, in a fraction of the volume: a dark pile on the crown, and a ball of leaves on any short stub. Space them by length instead: `params.branchSpacing[level]` (metres between twigs along a limb, with `branchMin`/`branchMax`) and `foliage.lengthScaled: 1` (each twig carries `leavesPerBranch` in proportion to its length, the full count on the longest tenth). See `norway-maple.js`.
+
 **B) Desert succulents (saguaro, Joshua tree, yuccas) → dichotomous [L-system](https://en.wikipedia.org/wiki/L-system) (Lindenmayer).** These aren't branch-and-leaf trees, so they run a completely different generator: set `foliageType: 'rosette'` (or `cactus: true`) and describe the plant as an **L-system** — a branching grammar of fork rules (probability, depth, split angle), segment length/taper, rib count, arm gating, and rosette-leaf or areole-spine placement — which builds a single merged-tube mesh. Copy `saguaro.js` / `joshua-tree.js`; the grammar, parameters, and mesh construction are documented in [`docs/dichotomous-generator.md`](docs/dichotomous-generator.md).
 
 **Leaf-atlas species (optional).** A Weber–Penn species can also carry flowers and fruit on its leaf texture instead of separate materials: compose one atlas with `scripts/texture/compose-leaf-atlas.mjs` and map the pieces with `foliage.leafUV` (leaf cards), `foliage.accents` (flower cards) and `fruit.atlas` (procedural fruit) — see `pomegranate.js` / `fig.js` / `tamarisk.js` and [`docs/foliage-materials.md`](docs/foliage-materials.md) "Leaf atlas + atlas fruit".
@@ -165,6 +167,7 @@ npm test
 
 The bar a new species should pass before it ships:
 - **Beside the reference, every time:** the habit from eye height at a few tree-heights' distance, a close look at leaves and bark, and the fruit, each next to a photo of the real species (crown shape and density, how low the crown starts, how the limbs leave the trunk).
+- **Even foliage, seen from above too:** look down on the crown and along its silhouette, over a few seeds. The top must be no denser or darker than the sides, and there must be no balls of leaves on short stubs or where twigs gather (see "Keep the foliage even" above).
 - **Leaf card:** coverage of the card 0.34–0.42 like the library's, the leaf's effective albedo in the library's range, no background colour along the margin, and the petiole at the bottom centre.
 - **Bark:** true to scale (`tileWorldSize` is the metres of bark the tile covers), seamless (`check-tile.mjs` passes) and with no single feature that repeats loudly.
 - **LODs:** every rung lighter than the one before; LOD0 in line with the library (a large broadleaf with its fruit lands around 70–100k triangles).

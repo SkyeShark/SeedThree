@@ -20,8 +20,9 @@ export const norwayMaple = {
   fruit: { mesh: 'norway_maple_samaras.glb', perBranch: 1, chance: 0.3, startFrac: 0.55, maxCount: 60, scaleVar: 0.15, tiltVar: 18 },
   foliage: {
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.25, clusterSizeVar: 0.3, clusterQuads: 2,
-    tint: 0xdfe8c8, leavesPerBranch: 14, size: 0.58, sizeVar: 0.18, downAngle: 52, bend: 0,
+    tint: 0xdfe8c8, leavesPerBranch: 19, size: 0.58, sizeVar: 0.18, downAngle: 52, bend: 0,
     trunkClearRadius: 0.9,
+    lengthScaled: 1,   // leaves spaced evenly along every shoot: the short upper shoots carry fewer, no pile at the top
   },
   params: {
     scale: 15, scaleV: 2.5, levels: 3, ratio: 0.033, ratioPower: 1.3,
@@ -35,5 +36,7 @@ export const norwayMaple = {
     downAngleProgress: [0, -18, 0, 0],         // low limbs spread wide, upper ones climb: a dome, not a flat top
     rotate:    [0,    137,     137,     137],  rotateV: [0, 20, 20, 20],
     branches:  [0,    44,      28,      0],    radialSegments: [14, 8, 6, 4],
+    // a twig every 40 cm along a limb, so a short upper limb carries a few, a long lower one many
+    branchSpacing: [0, 0, 0.4, 0], branchMin: [0, 0, 2, 0],
   },
 };

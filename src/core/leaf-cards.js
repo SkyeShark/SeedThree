@@ -92,6 +92,8 @@ const DEFAULTS = {
                        // trunk axis — removes the occluded on-trunk leaves that pile
                        // into a "bundle" hugging the lower trunk (per-species opt-in)
   domeStrength: 0.45,   // canopy-volume hint; balances flat-card shadowing vs washout
+  lengthScaled: 0,      // 0: every terminal stem carries leavesPerBranch; 1: in proportion to its length, so leaves sit
+                        // evenly along every shoot (see leavesPerStem); fractions blend the two
   // SpeedTree-style cluster sprays (far fewer instances than single leaves,
   // placed with the same leaf grammar — see buildFoliage).
   mode: 'leaves',        // 'leaves' | 'clusters' | 'hangingSprays'
@@ -100,6 +102,29 @@ const DEFAULTS = {
   clusterSizeVar: 0.3,
   clusterQuads: 2,       // crossed base-anchored planes per spray
 };
+
+// Leaves on each terminal stem when foliage.lengthScaled > 0: leavesPerBranch on a stem as long as the tree's longest
+// tenth (at most 1.5x that on longer ones), fewer on shorter ones, rounded by a low-discrepancy sequence so the total
+// stays true. A fixed count per stem crowds the short shoots that gather at a dome's top, or on a stub, into dense
+// balls of leaves. Returns null when off (every stem gets leavesPerBranch, the legacy placement).
+function leavesPerStem(stems, c) {
+  const k = Math.max(0, Math.min(1, Number(c.lengthScaled) || 0));
+  if (!(k > 0)) return null;
+  const lens = stems.map((s) => {
+    if (Number.isFinite(s.length) && s.length > 0) return s.length;
+    let arc = 0;
+    for (let j = 1; j < s.points.length; j++) arc += s.points[j].distanceTo(s.points[j - 1]);
+    return arc;
+  });
+  const sorted = [...lens].sort((a, b) => a - b);
+  const ref = Math.max(1e-4, sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.9))]);
+  const golden = 0.6180339887498949;
+  return lens.map((len, i) => {
+    const want = c.leavesPerBranch * ((1 - k) + k * Math.min(1.5, len / ref));
+    const whole = Math.floor(want);
+    return whole + ((((i + 1) * golden) % 1) < want - whole ? 1 : 0);
+  });
+}
 
 /**
  * @param {Array} terminalStems  deepest-level stems (each has .points and .orients)
@@ -300,7 +325,8 @@ export function buildFoliage(terminalStems, cfg, rng, material, centerUniform) {
   }
 
   const geo = makeLeafGeometry(c.quads, hangingSprays, c.leafUV ?? null);
-  const count = terminalStems.length * c.leavesPerBranch;
+  const perStem = hangingSprays ? null : leavesPerStem(terminalStems, c);
+  const count = perStem ? perStem.reduce((a, b) => a + b, 0) : terminalStems.length * c.leavesPerBranch;
   const windBase = new Float32Array(count);     // twig wind weight at each leaf's anchor
   const windVec = new Float32Array(count * 3);  // wind heading in instance-local space
   const anchorPos = new Float32Array(count * 3); // anchor point in tree space (sway phase)
@@ -327,7 +353,11 @@ export function buildFoliage(terminalStems, cfg, rng, material, centerUniform) {
   const leafRotateV = (Math.max(0, c.rotateV ?? 0) * Math.PI) / 180;
 
   let idx = 0;
+  let stemIdx = -1;
   for (const stem of terminalStems) {
+    stemIdx++;
+    const nLeaves = perStem ? perStem[stemIdx] : c.leavesPerBranch;
+    const nWhorlNodes = perStem ? Math.ceil(nLeaves / leafWhorlSize) : leafWhorlNodes;
     const pts = stem.points, oris = stem.orients;
     const segN = pts.length - 1;
     let phyllo = rng.range(0, Math.PI * 2);
@@ -376,7 +406,7 @@ export function buildFoliage(terminalStems, cfg, rng, material, centerUniform) {
       continue;
     }
 
-    for (let i = 0; i < c.leavesPerBranch; i++) {
+    for (let i = 0; i < nLeaves; i++) {
       const whorlSlot = i % leafWhorlSize;
       let frac;
       let leafRoll = phyllo;
@@ -384,14 +414,14 @@ export function buildFoliage(terminalStems, cfg, rng, material, centerUniform) {
         const nodeIndex = Math.floor(i / leafWhorlSize);
         if (whorlSlot === 0) {
           whorlFrac = c.startFrac
-            + (1 - c.startFrac) * ((nodeIndex + rng.next()) / leafWhorlNodes);
+            + (1 - c.startFrac) * ((nodeIndex + rng.next()) / nWhorlNodes);
           whorlPlane += leafRotate + rng.vary(0, leafRotateV);
         }
         frac = whorlFrac;
         leafRoll = whorlPlane + (Math.PI * 2 * whorlSlot) / leafWhorlSize;
       } else {
         // Keep the legacy path (and its exact RNG sequence) untouched.
-        frac = c.startFrac + (1 - c.startFrac) * ((i + rng.next()) / c.leavesPerBranch);
+        frac = c.startFrac + (1 - c.startFrac) * ((i + rng.next()) / nLeaves);
       }
       const fseg = Math.min(segN - 1, Math.floor(frac * segN));
       const ft = frac * segN - fseg;

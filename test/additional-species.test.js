@@ -612,6 +612,36 @@ test('legacy one-leaf phyllotaxy remains byte-identical when whorlSize is explic
   explicit.geometry.dispose();
 });
 
+test('length-scaled foliage spaces leaves evenly along shoots of any length; off stays byte-identical', () => {
+  const lengths = [0.5, 1, 2, 4, 4, 4, 4, 4, 4, 4];
+  const stems = lengths.map((len, i) => ({
+    points: [new Vector3(i * 10, 0, 0), new Vector3(i * 10, len, 0)],
+    orients: [new Quaternion(), new Quaternion()],
+    winds: [0.4, 0.9],
+  }));
+  const cfg = {
+    leavesPerBranch: 12, size: 0.4, sizeVar: 0.2, widthRatio: 0.8, taper: 0.2, startFrac: 0.1,
+    downAngle: 50, downAngleV: 12, droop: 8, droopV: 3, bend: 0, quads: 1, trunkClearRadius: 0,
+  };
+  const scaled = buildFoliage(stems, { ...cfg, lengthScaled: 1 }, new Rng('even-leaves'), undefined, null);
+  const anchors = scaled.geometry.getAttribute('aAnchorPos').array;
+  const perStem = lengths.map(() => 0);
+  for (let k = 0; k < scaled.count; k++) perStem[Math.round(anchors[k * 3] / 10)]++;
+  // the longest tenth carries leavesPerBranch, the rest in proportion to their length (to the nearest leaf)
+  lengths.forEach((len, i) => assert.ok(Math.abs(perStem[i] - 12 * len / 4) <= 1, `stem ${len} m: ${perStem[i]} leaves`));
+  assert.equal(scaled.count, perStem.reduce((a, b) => a + b, 0));
+  scaled.geometry.dispose();
+  // lengthScaled 0 is the legacy placement, matrix for matrix and RNG draw for draw
+  const rngA = new Rng('legacy-off'), rngB = new Rng('legacy-off');
+  const legacy = buildFoliage(stems, cfg, rngA, undefined, null);
+  const off = buildFoliage(stems, { ...cfg, lengthScaled: 0 }, rngB, undefined, null);
+  assert.equal(legacy.count, lengths.length * 12);
+  assert.deepEqual(Array.from(legacy.instanceMatrix.array), Array.from(off.instanceMatrix.array));
+  assert.equal(rngA._state, rngB._state);
+  legacy.geometry.dispose();
+  off.geometry.dispose();
+});
+
 test('dogwood keeps a low broad fork and hits its configured desktop LOD budgets', () => {
   assert.equal(floweringDogwood.preserveLod2Tips, true);
   assert.equal(floweringDogwood.foliage.clustersPerBranch % 2, 0);
