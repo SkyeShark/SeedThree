@@ -211,13 +211,13 @@ mixes; the forest's near rung is exactly the species' LOD2.
 
 | | LOD0 | LOD1 | LOD2 | far |
 |---|---|---|---|---|
-| white oak | 56 568 | 28 272 | 8 498 | 2 |
-| red maple | 51 632 | 25 820 | 7 558 | 2 |
-| tulip poplar | 60 308 | 30 160 | 9 328 | 2 |
-| sweetgum | 47 740 | 23 884 | 7 224 | 2 |
-| Douglas fir | 55 848 | 37 996 | 10 426 | 2 |
-| ponderosa pine | 47 882 | 27 938 | 7 884 | 2 |
-| loblolly pine | 41 462 | 27 026 | 6 324 | 2 |
+| white oak | 56 568 | 28 300 | 8 752 | 2 |
+| red maple | 51 632 | 25 816 | 7 734 | 2 |
+| tulip poplar | 60 308 | 30 172 | 9 020 | 2 |
+| sweetgum | 47 740 | 23 924 | 7 260 | 2 |
+| Douglas fir | 55 848 | 27 996 | 9 234 | 2 |
+| ponderosa pine | 47 882 | 23 928 | 7 076 | 2 |
+| loblolly pine | 41 462 | 20 718 | 6 376 | 2 |
 
 With the mode off nothing changes: the default views render pixel-identical to the scene without
 the mode (wind stilled).
