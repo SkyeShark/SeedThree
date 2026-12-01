@@ -26,8 +26,8 @@ import {
   Quaternion, Box3, DynamicDrawUsage, DoubleSide, Color, Vector4,
 } from 'three/webgpu';
 import {
-  attribute, texture, vec3, vec4, float, uniform, positionLocal, positionWorld, cameraViewMatrix,
-  sin, time, mix, mrt, output, normalView,
+  attribute, texture, vec2, vec3, vec4, float, uniform, positionLocal, positionWorld, cameraViewMatrix,
+  sin, time, mix, mrt, output, normalView, select, step, smoothstep, interleavedGradientNoise, screenCoordinate,
 } from 'three/tsl';
 import { impostorOf, bakeImpostor, calibrateImpostorCoverage, meanFoliageRoughness } from './impostor.js';
 import { forestBarkMaterial, buildTree, MESHQ_DEFAULT } from './tree.js';
@@ -111,7 +111,13 @@ function mergeCards(mesh, rng) {
 // the analytic sun term past the shadow map), wind as foliageWindPosition (wind.js)
 // computes it, from the tree's heading (aSlotA.w, aSlotB.w) times the card's weight.
 const mergedMats = new WeakMap();
-function mergedCardMaterial(srcMat) {
+// Crossed twig pairs stand as pairs only for the forest's nearer trees, where a view seen edge-on would show (its
+// leaves squeezed into a streak). Past PAIR_NEAR the second view dissolves, gone past PAIR_FAR: its quads collapse in
+// the vertex stage and cost no fill, and the remaining view keeps every angle, as a lone card does. The pairs drew
+// about three times the cards' fill of single cards (the near rung was ~3x the GPU time at 4K), and most of a
+// forest's near trees stand past PAIR_FAR.
+const PAIR_NEAR = 40, PAIR_FAR = 50;
+function mergedCardMaterial(srcMat, viewPos = null) {
   let mat = mergedMats.get(srcMat);
   if (mat) return mat;
   mat = new FarLitSSSMaterial({
@@ -136,7 +142,12 @@ function mergedCardMaterial(srcMat) {
     .mul(windStrength.mul(0.05)).mul(card.x).mul(card.z.max(0)).mul(gate);
   // A crossed pair's two views sway without flutter, as in the grove (branch-cards.js forestCardMaterial): each view
   // is merged with its own thickness, the flutter's phase, so fluttering they would part at the seam.
-  mat.positionNode = srcMat.userData.pairedView ? positionLocal.add(sway) : positionLocal.add(sway).add(flutter);
+  const ud = srcMat.userData;
+  const moved = ud.pairedView ? positionLocal.add(sway) : positionLocal.add(sway).add(flutter);
+  // the pair's view distance from the VIEW camera (the band uniforms' uViewPos: the shadow pass drops the same views)
+  const paired = !!(viewPos && ud.pairedView && ud.edgeFadeTerm && ud.cutBase);
+  const treeDist = paired ? slotA.xyz.sub(viewPos).length() : null;
+  mat.positionNode = paired && ud.sideView ? select(treeDist.greaterThan(PAIR_FAR), vec3(0, 0, 0), moved) : moved;
   const base = positionWorld.sub(slotB.xyz).normalize().add(vec3(0, 0.45, 0));
   const raw = srcMat.normalMap ? texture(srcMat.normalMap).xyz.mul(2).sub(1) : vec3(0, 0, 0);
   const mean = srcMat.normalMap && srcMat.userData.normalMean; // the card's common facing (makeCardMaterial)
@@ -154,7 +165,14 @@ function mergedCardMaterial(srcMat) {
   mat.colorNode = vec4(mix(albedo.rgb.mul(tint), vec3(1, 0.15, 0.1).mul(albedo.g.mul(1.6).add(0.1)), nearDebug), albedo.a);
   // the hero card's alpha cut, as the grove's twin takes it (branch-cards.js forestCardMaterial): a crossed view leaves
   // where it turns edge-on, a see-through crown keeps its haze and its sparse shadow
-  if (srcMat.alphaTestNode) mat.alphaTestNode = srcMat.alphaTestNode;
+  if (paired) {
+    // over PAIR_NEAR..PAIR_FAR, dithered: the second view leaves; the first stops leaving where it turns edge-on
+    const pairKeep = float(1).sub(smoothstep(float(PAIR_NEAR), float(PAIR_FAR), treeDist));
+    const keep = step(interleavedGradientNoise(screenCoordinate.xy.add(vec2(37, 11))), pairKeep);
+    mat.alphaTestNode = ud.sideView
+      ? ud.cutBase.add(ud.edgeFadeTerm).add(float(1).sub(keep).mul(2))
+      : ud.cutBase.add(ud.edgeFadeTerm.mul(keep));
+  } else if (srcMat.alphaTestNode) mat.alphaTestNode = srcMat.alphaTestNode;
   if (srcMat.maskShadowNode) mat.maskShadowNode = srcMat.maskShadowNode;
   const dtMap = srcMat.userData.gltfDiffuseTransmission?.map;
   const leafThick = srcMat.userData.leafThickness; // each leaf's own thickness, where the bake carries it
@@ -192,7 +210,7 @@ export function farCrown(mats, h, centerLocal) {
  * The near bucket of one species: its LOD2 rung, instanced per tree.
  * @returns {{ meshes: InstancedMesh[], cap, triangles: number, set(trees: Int32Array, n, data, centerLocal) }}
  */
-function makeNearBucket(rung, cap, seed) {
+function makeNearBucket(rung, cap, seed, viewPos = null) {
   const rng = new Rng(`forest-cards:${seed}`);
   const meshes = [];
   let triangles = 0;
@@ -213,7 +231,7 @@ function makeNearBucket(rung, cap, seed) {
     geo.userData.forestClone = true;
     geo.setAttribute('aSlotA', new InstancedBufferAttribute(new Float32Array(cap * 4), 4).setUsage(DynamicDrawUsage));
     geo.setAttribute('aSlotB', new InstancedBufferAttribute(new Float32Array(cap * 4), 4).setUsage(DynamicDrawUsage));
-    const im = new InstancedMesh(geo, mergedCardMaterial(cardsMesh.material), cap);
+    const im = new InstancedMesh(geo, mergedCardMaterial(cardsMesh.material, viewPos), cap);
     im.name = `forest_${cardsMesh.name || 'cards'}`;
     im.userData.kind = 'cards';
     im.castShadow = cardsMesh.castShadow;
@@ -296,7 +314,7 @@ export function createHorizonForest(o) {
     const h = bb ? impostorOf(bb) : null;
     if (!rung || !h) throw new Error(`[horizon-forest] species ${sp.key} needs its LOD2 rung and a baked impostor`);
     const nearCap = o.nearCap ?? 900;
-    const near = makeNearBucket(rung, nearCap, `${scatter.seed}:${k}`);
+    const near = makeNearBucket(rung, nearCap, `${scatter.seed}:${k}`, U.uViewPos);
     for (const im of near.meshes) group.add(im);
     farCrown(near.meshes.map((im) => im.material), h, sp.centerLocal ?? new Vector3(0, 6, 0));
     const total = scatter.perSpecies[k];

@@ -379,7 +379,14 @@ export function makeCardMaterial(t, centerUniform, opts = {}) {
   }
   // A view of a crossed twig pair leaves where it turns edge-on (cardEdgeFade): past the dither its cut rises above
   // any alpha. Only the main view reads it; the shadow pass keeps the plain cut, as the leaves are still there.
-  if (opts.edgeFade) cut = (cut ?? baseCut).add(step(edgeOnKeep(), interleavedGradientNoise(screenCoordinate.xy)).mul(2));
+  if (opts.edgeFade) {
+    const edgeFadeTerm = step(edgeOnKeep(), interleavedGradientNoise(screenCoordinate.xy)).mul(2);
+    // the cut before the fade, and the fade: the horizon forest drops a pair's second view for its farther trees
+    // and lets the remaining one keep every angle (horizon-forest.js mergedCardMaterial)
+    mat.userData.cutBase = cut ?? baseCut;
+    mat.userData.edgeFadeTerm = edgeFadeTerm;
+    cut = (cut ?? baseCut).add(edgeFadeTerm);
+  }
   if (cut) mat.alphaTestNode = cut;
   // the leaves' own thickness where the bake carries it (bakeLeafThickness), else the card's one per instance
   mat.thicknessColorNode = texture(t.trans).r
@@ -733,6 +740,7 @@ export async function bakeBranchCards(renderer, species, assets, opts = {}) {
         material: makeCardMaterial(bakedAll.side, centerUniform, { noFlutter: opts.noFlutter, edgeFade, ...cardShade, ...detailMean(bakedAll.side) }),
         textures: bakedAll.side,
       };
+      side.material.userData.sideView = true; // the pair's second view (horizon-forest.js mergedCardMaterial)
     }
     const material = makeCardMaterial(baked, centerUniform, { noFlutter: opts.noFlutter, edgeFade, ...cardShade, ...detailMean(baked) });
     // The front view placed alone (the mobile rungs) has no partner to carry its twig: it keeps every angle.
