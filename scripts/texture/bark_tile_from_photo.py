@@ -12,6 +12,8 @@ as for any bark (README, "Adding a species"):
 Steps:
 1. Unwrap: a trunk is a cylinder, so the photo squeezes the bark toward its edges. Columns are resampled by arc length
    (x = cx + R sin a) across the central `band` of the radius, so fissures keep their true spacing edge to edge.
+   A close-up that fills the frame on a much wider trunk is near enough flat: give `flat: {cols: [x0, x1], width_m}`
+   instead of `trunk`, with the metres of bark those columns span (judged from the size of its plates or fissures).
 2. Light: broad shading (the trunk's round lighting, a cloud's shadow) is divided out; the fissures and plates stay.
    With `lichen`, pale lichen patches keep their texture but most of their contrast goes, so none repeats loudly.
 3. Colour: `white_balance` (a mean bark colour, sRGB) undoes a warm or cold cast; then the mean linear luminance is
@@ -85,15 +87,25 @@ def main():
     preview = sys.argv[sys.argv.index('--preview') + 1] if '--preview' in sys.argv else None
     img = cv2.imread(fetch(r['source']), cv2.IMREAD_COLOR)[:, :, ::-1].astype(np.float32) / 255
     rgb = srgb_to_lin(img)
-    xl, xr = r['trunk']                 # the trunk's left and right edges (px) across the rows used
     y0, y1 = r['rows']
-    cx, R = (xl + xr) / 2, (xr - xl) / 2
-    band = r.get('band', 0.75)          # take the central part of the radius: |sin a| <= band
-    amax = math.asin(band)
-    arc_px = 2 * R * amax               # the band's arc length in photo pixels (true bark width)
-    nw = int(round(arc_px))
-    a = np.linspace(-amax, amax, nw)
-    xs = (cx + R * np.sin(a)).astype(np.float32)
+    if r.get('flat'):
+        # a close-up filling the frame on a trunk far wider than it: the curvature across the frame is negligible, so
+        # the columns are taken as they are; `width_m` is the bark the columns span (judged from the plates' size)
+        x0, x1 = r['flat']['cols']
+        arc_px = float(x1 - x0)
+        nw = int(x1 - x0)
+        xs = np.arange(x0, x1).astype(np.float32)
+        metres_per_px = r['flat']['width_m'] / arc_px
+    else:
+        xl, xr = r['trunk']             # the trunk's left and right edges (px) across the rows used
+        cx, R = (xl + xr) / 2, (xr - xl) / 2
+        band = r.get('band', 0.75)      # take the central part of the radius: |sin a| <= band
+        amax = math.asin(band)
+        arc_px = 2 * R * amax           # the band's arc length in photo pixels (true bark width)
+        nw = int(round(arc_px))
+        a = np.linspace(-amax, amax, nw)
+        xs = (cx + R * np.sin(a)).astype(np.float32)
+        metres_per_px = 2 * amax * r.get('trunk_radius_m', 0.2) / arc_px
     ys = np.arange(y0, y1).astype(np.float32)
     mapx = np.tile(xs[None, :], (len(ys), 1)); mapy = np.tile(ys[:, None], (1, nw))
     un = cv2.remap(rgb, mapx, mapy, cv2.INTER_LANCZOS4)
@@ -131,7 +143,7 @@ def main():
         t *= (want / np.maximum(t.reshape(-1, 3).mean(0), 1e-5))[None, None, :]
     t *= r.get('lum', 0.2) / float((t @ LUM).mean())
     S = int(r.get('size', 1024))
-    real = t.shape[1] / arc_px * (2 * amax * r.get('trunk_radius_m', 0.2))  # metres across the tile
+    real = t.shape[1] * metres_per_px   # metres across the tile
     out = cv2.resize(lin_to_srgb(t), (S, S), interpolation=cv2.INTER_AREA)
     dst = os.path.join(ROOT, 'assets', 'bark', r['name'] + '_albedo.png')
     Image.fromarray((out * 255 + 0.5).astype(np.uint8), 'RGB').save(dst)

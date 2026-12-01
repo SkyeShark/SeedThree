@@ -296,9 +296,11 @@ def bake_and_export(high, low, name, size, extrude, ray, out_dir, source, before
         if btype == 'DIFFUSE':
             kw['pass_filter'] = {'COLOR'}
         bpy.ops.object.bake(**kw)
-        # fill every texel the bake didn't reach from the ones it did (push-pull), so no mip ever averages in black
+        # fill every texel the bake didn't reach from the ones it did (push-pull), so no mip ever averages in black: a
+        # texel counts only where the low covers it AND a ray found the high (a miss keeps the image's clear black)
         px = np.array(im.pixels[:], dtype=np.float32).reshape(SIZE, SIZE, 4)
-        cov = COVER.astype(np.float32)
+        missed = COVER & (px[:, :, 3] < 0.5)
+        cov = (COVER & ~missed).astype(np.float32)
         levels = [(px[:, :, :3] * cov[:, :, None], cov)]
         while levels[-1][1].shape[0] > 1:
             c, w = levels[-1]
@@ -320,7 +322,8 @@ def bake_and_export(high, low, name, size, extrude, ray, out_dir, source, before
         else:
             nm = n.new('ShaderNodeNormalMap'); l.new(tex.outputs['Color'], nm.inputs['Color'])
             l.new(nm.outputs['Normal'], bs.inputs['Normal'])
-        print(f'[fruit] baked {label}: the low covers {cov.mean() * 100:.1f}% of the texels; the rest filled from them')
+        print(f'[fruit] baked {label}: the low covers {COVER.mean() * 100:.1f}% of the texels, rays missed the high on '
+              f'{missed.mean() * 100:.2f}%; those and the rest filled from the hits')
 
     high.hide_render = True
     if before_export:

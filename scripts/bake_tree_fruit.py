@@ -12,6 +12,21 @@ Kinds:
   a thickened, nearly straight rib; its lower margin swells into the broad blade and rounds off at the tip; fine veins
   fan from the nutlet across the blade toward that lower margin. Summer green. One pair is built and baked, high to
   low, then three copies hang on their own pedicels from a common stalk, sharing the bake.
+- sycamore_maple (Acer pseudoplatanus): five pairs along a drooping raceme; globular nutlets, the wings hanging in a
+  70-degree V, flushed pink-red toward their tips.
+- small_leaved_lime (Tilia cordata), common_lime (Tilia x europaea): the pale strap-shaped bract with the peduncle
+  fused along its midrib for half its length, then hanging free to a cyme of round nutlets (six small felted ones;
+  four larger, faintly ribbed ones).
+- english_oak (Quercus robur): two acorns at the end of a 5 cm peduncle, each a third sunk in a cup of small pressed
+  scales.
+- horse_chestnut (Aesculus hippocastanum): two spiny green husks on stout stalks from the bowed axis of the old candle.
+- london_plane (Platanus x hispanica): two balls of achenes strung on a long, thin hanging stalk.
+- european_ash (Fraxinus excelsior): a bunch of sixteen narrow, twisted keys on a branched panicle.
+- walnut (Juglans regia): two green, lenticelled husks at a shoot's tip.
+- olive (Olea europaea): three drupes on a short axis, two green and one turning violet.
+
+A cluster is built as bake units (one key, one acorn, a stalk...), each high and low baked in its own slot along X so
+no ray reaches a neighbour; copies of the baked units are then placed into the cluster, sharing their texels.
 """
 import bpy, bmesh, math, random, sys, pathlib
 import numpy as np
@@ -30,25 +45,32 @@ OUT.mkdir(parents=True, exist_ok=True)
 setup()
 
 
-def vein_wing_material(label, blade, vein, rough):
-    """A samara wing: blade colour, lighter veins from the 'vein' vertex colour, a waxy sheen."""
+def vein_wing_material(label, blade, vein, rough, blush=None):
+    """A samara wing: blade colour, lighter veins from the 'vein' vertex colour (red channel), a waxy sheen; `blush`
+    tints the blade toward that colour where the layer's green channel says (the tip and free margin)."""
     m, nt, n, l, bs = principled(label)
     attr = n.new('ShaderNodeVertexColor'); attr.layer_name = 'vein'
     sep = n.new('ShaderNodeSeparateColor'); l.new(attr.outputs['Color'], sep.inputs['Color'])
     nz = noise(n, 22.0, 3.0, 0.5)
     tone = ramp(n, l, nz.outputs['Fac'], [(0.3, tuple(c * 0.85 for c in blade)), (0.7, blade)])
+    if blush:
+        bm_ = n.new('ShaderNodeMix'); bm_.data_type = 'RGBA'
+        l.new(sep.outputs['Green'], bm_.inputs['Factor']); l.new(tone.outputs['Color'], bm_.inputs['A'])
+        bm_.inputs['B'].default_value = (*blush, 1)
+        tone = bm_
     mix = n.new('ShaderNodeMix'); mix.data_type = 'RGBA'
-    l.new(sep.outputs['Red'], mix.inputs['Factor']); l.new(tone.outputs['Color'], mix.inputs['A'])
+    l.new(sep.outputs['Red'], mix.inputs['Factor']); l.new(tone.outputs['Color' if not blush else 'Result'], mix.inputs['A'])
     mix.inputs['B'].default_value = (*vein, 1)
     l.new(mix.outputs['Result'], bs.inputs['Base Color'])
     bs.inputs['Roughness'].default_value = rough
     return m
 
 
-def samara_wing(L, W, high, uv_rect, droop=0.004, curl=0.0018):
+def samara_wing(L, W, high, uv_rect, droop=0.004, curl=0.0018, rows=None, blush=False):
     """One samara wing along +X from x=0 (the nutlet's edge), in the XZ plane (+Z up), the upper margin a straight
     thickened rib and the lower margin the broad rounded blade. high: a dense displaced grid carrying the veins (and a
-    'vein' vertex colour); low: a strip of 6 quads on the same outline."""
+    'vein' vertex colour: red = veins, green = the blush mask when `blush`); low: a strip of quads on the same outline,
+    one per step of `rows` (6 by default)."""
     def edges(t):
         # the rib (upper margin) runs straight, then bends down into the rounded tip
         up = 0.0026 * (math.sqrt(max(0.0, 1 - ((t - 0.78) / 0.22) ** 2)) if t > 0.78 else 1.0)
@@ -92,9 +114,15 @@ def samara_wing(L, W, high, uv_rect, droop=0.004, curl=0.0018):
                 f = bm.faces.new([grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]])
                 for lp, (a, b) in zip(f.loops, [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]):
                     lp[uvl].uv = (u0 + (u1 - u0) * a / nt, v1 - (v1 - v0) * b / ns)
-                    v = vval[a][b]; lp[col] = (v, v, v, 1.0)
+                    v = vval[a][b]
+                    if blush:  # flushed toward the tip and the free margin, the rib and the nutlet end stay green
+                        tt, ss = a / nt, b / ns
+                        g = max(0.0, min(1.0, (tt - 0.15) / 0.6)) * (0.35 + 0.65 * ss)
+                        lp[col] = (v, g, 0.0, 1.0)
+                    else:
+                        lp[col] = (v, v, v, 1.0)
     else:
-        ts = [0.0, 0.2, 0.42, 0.6, 0.76, 0.9, 1.0]
+        ts = rows or [0.0, 0.2, 0.42, 0.6, 0.76, 0.9, 1.0]
         rows = []
         for t in ts:
             up, lo = edges(t)
@@ -118,6 +146,231 @@ def ellipsoid(name, rx, ry, rz, seg, rings, uv_rect, along_x=True):
         v.co = Vector((z * rx, y * ry, x * rz))
     o.data.update()
     return o
+
+
+# ---- generic parts for the units of a fruit cluster ------------------------------------------------------------------
+# A kind is built as one or more bake UNITS (one acorn, one key, one samara pair, a stalk...), each high and low pair
+# baked in its own slot along X so no ray reaches a neighbour; copies of a baked unit are then placed into the final
+# cluster (make_assemble), all sharing the unit's texels.
+UNIT_GAP = 0.3
+
+
+def apply(objs):
+    for p in objs:
+        bpy.ops.object.select_all(action='DESELECT'); p.select_set(True); bpy.context.view_layer.objects.active = p
+        bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+
+
+def slot(objs, k):
+    """Move a unit's objects (built about the origin) to bake slot k."""
+    for o in objs:
+        o.location.x += k * UNIT_GAP
+    apply(objs)
+    return objs
+
+
+def make_assemble(placements):
+    """An assemble(low) for bake_and_export: copies unit k's baked faces (found by their slot along X) through each
+    (k, Matrix) placement into the final mesh."""
+    def assemble(baked):
+        me = baked.data
+        bm = bmesh.new(); bm.from_mesh(me)
+        uvl_src = bm.loops.layers.uv.active
+        units = {}
+        for f in bm.faces:
+            units.setdefault(int(round(f.calc_center_median().x / UNIT_GAP)), []).append(f)
+        out = bmesh.new(); uvl = out.loops.layers.uv.new()
+        for k, M in placements:
+            T = M @ Matrix.Translation((-k * UNIT_GAP, 0, 0))
+            vm = {}
+            for f in units.get(k, []):
+                vs = []
+                for v in f.verts:
+                    if v not in vm:
+                        vm[v] = out.verts.new(T @ v.co)
+                    vs.append(vm[v])
+                nf = out.faces.new(vs)
+                for a, b in zip(nf.loops, f.loops):
+                    a[uvl].uv = b[uvl_src].uv
+                nf.smooth = f.smooth
+        out.to_mesh(me); out.free(); bm.free(); me.update()
+        return baked
+    return assemble
+
+
+def to_srgb(c):
+    """A linear colour as the sRGB values a byte colour layer stores (Cycles reads them back as linear)."""
+    return tuple((1.055 * x ** (1 / 2.4) - 0.055) if x > 0.0031308 else 12.92 * x for x in c)
+
+
+def object_space(n, l, tex):
+    """Drive a texture node by object coordinates (metres), so its scale is per metre and never stretched by the
+    joined high's bounding box (the generated coordinates would be: the bake units sit far apart along X)."""
+    tc = n.new('ShaderNodeTexCoord')
+    l.new(tc.outputs['Object'], tex.inputs['Vector'])
+    return tex
+
+
+def flat_m(label, dark, light, rough, scale=300.0):
+    """A plain surface (stalks): two colours mixed by noise of `scale` per metre."""
+    m, nt, n, l, bs = principled(label)
+    nz = object_space(n, l, noise(n, scale, 4.0, 0.55))
+    r = ramp(n, l, nz.outputs['Fac'], [(0.3, dark), (0.7, light)])
+    l.new(r.outputs['Color'], bs.inputs['Base Color'])
+    bs.inputs['Roughness'].default_value = rough
+    return m
+
+
+def vcol_material(label, rough, layer='col', var=0.12, scale=500.0):
+    """Base colour from a vertex colour layer, varied a little by noise of `scale` per metre; one roughness."""
+    m, nt, n, l, bs = principled(label)
+    attr = n.new('ShaderNodeVertexColor'); attr.layer_name = layer
+    nz = object_space(n, l, noise(n, scale, 4.0, 0.55))
+    rng = n.new('ShaderNodeMapRange'); l.new(nz.outputs['Fac'], rng.inputs['Value'])
+    rng.inputs['To Min'].default_value = 1 - var; rng.inputs['To Max'].default_value = 1 + var
+    comb = n.new('ShaderNodeCombineColor')
+    for ch in ('Red', 'Green', 'Blue'):
+        l.new(rng.outputs['Result'], comb.inputs[ch])
+    mul = n.new('ShaderNodeMix'); mul.data_type = 'RGBA'; mul.blend_type = 'MULTIPLY'
+    mul.inputs['Factor'].default_value = 1.0
+    l.new(attr.outputs['Color'], mul.inputs['A']); l.new(comb.outputs['Color'], mul.inputs['B'])
+    l.new(mul.outputs['Result'], bs.inputs['Base Color'])
+    bs.inputs['Roughness'].default_value = rough
+    return m
+
+
+def dotted_material(label, base, dots, dot_scale, dot_size, rough):
+    """A smooth skin speckled with small pale dots (lenticels): Voronoi distance (cells of 1/dot_scale m) under a
+    threshold."""
+    m, nt, n, l, bs = principled(label)
+    vor = object_space(n, l, n.new('ShaderNodeTexVoronoi')); vor.inputs['Scale'].default_value = dot_scale
+    dot = ramp(n, l, vor.outputs['Distance'], [(dot_size * 0.6, (1, 1, 1)), (dot_size, (0, 0, 0))])
+    nz = object_space(n, l, noise(n, 160.0, 3.0, 0.5))
+    tone = ramp(n, l, nz.outputs['Fac'], [(0.3, tuple(c * 0.85 for c in base)), (0.7, base)])
+    mix = n.new('ShaderNodeMix'); mix.data_type = 'RGBA'
+    l.new(dot.outputs['Color'], mix.inputs['Factor']); l.new(tone.outputs['Color'], mix.inputs['A'])
+    mix.inputs['B'].default_value = (*dots, 1)
+    l.new(mix.outputs['Result'], bs.inputs['Base Color'])
+    bs.inputs['Roughness'].default_value = rough
+    return m
+
+
+def blob(name, rx, ry, rz, seg, rings, high, uv_rect=None, disp=None, color=None, pinch=0.0):
+    """An ellipsoid about the origin, long axis on Z. high: a dense UV sphere, displaced along its normal by disp(n) and
+    painted by color(n) into the 'col' vertex colour; low: the authored lat-long lathe of seg x rings. pinch > 0 draws
+    the bottom pole out into a point (an acorn's or a walnut's apex)."""
+    def shape(nz_):
+        return 1.0 + pinch * max(0.0, -nz_) ** 6
+    if high:
+        bm = bmesh.new()
+        bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=rings, radius=1.0)
+        col = bm.loops.layers.color.new('col') if color else None
+        for v in bm.verts:
+            nrm = v.co.normalized()
+            p = Vector((nrm.x * rx, nrm.y * ry, nrm.z * rz * shape(nrm.z)))
+            if disp:
+                p += nrm * disp(nrm)
+            v.co = p
+        if color:
+            for f in bm.faces:
+                for lp in f.loops:
+                    lp[col] = (*to_srgb(color(lp.vert.co.normalized())), 1.0)
+        o = link(name, bm); smooth(o)
+        return o
+    prof = [(math.sin(math.pi * k / rings), -math.cos(math.pi * k / rings)) for k in range(rings + 1)]
+    o = lathe(name, prof, seg, uv_rect)
+    for v in o.data.vertices:
+        z = v.co.z
+        v.co = Vector((v.co.x * rx, v.co.y * ry, z * rz * shape(z)))
+    o.data.update()
+    return o
+
+
+def strap(name, L, half, high, uv_rect, bend=0.0, twist=0.0, relief=None, color=None, ts=None, nt=60, ns=16):
+    """A blade hanging down -Z from z=0 for length L: a bract or a key's wing. half(t) -> (left, right) half-widths
+    along X at t in [0, 1]; the blade bows out of its plane by `bend` and twists by `twist` radians tip to base.
+    high: a dense grid lifted along the blade normal by relief(t, s) and painted by color(t, s) (s 0..1 across);
+    low: one quad per step of `ts` across the full width."""
+    def point(t, s):
+        a, b = half(t)
+        x = -a + (a + b) * s
+        y = bend * math.sin(math.pi * t) * 0.5
+        ang = twist * t
+        return Vector((x * math.cos(ang), y + x * math.sin(ang), -L * t))
+    bm = bmesh.new(); uvl = bm.loops.layers.uv.new()
+    u0, v0, u1, v1 = uv_rect
+    if high:
+        col = bm.loops.layers.color.new('col') if color else None
+        grid = []
+        for i in range(nt + 1):
+            t = i / nt
+            row = []
+            for j in range(ns + 1):
+                s = j / ns
+                p = point(t, s)
+                if relief:
+                    p.y += relief(t, s)
+                row.append(bm.verts.new(p))
+            grid.append(row)
+        for i in range(nt):
+            for j in range(ns):
+                f = bm.faces.new([grid[i][j], grid[i][j + 1], grid[i + 1][j + 1], grid[i + 1][j]])
+                for lp, (a, b) in zip(f.loops, [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)]):
+                    lp[uvl].uv = (u0 + (u1 - u0) * b / ns, v1 - (v1 - v0) * a / nt)
+                    if col:
+                        lp[col] = (*to_srgb(color(a / nt, b / ns)), 1.0)
+    else:
+        ts = ts or [0, 0.25, 0.5, 0.75, 1.0]
+        rows = [(bm.verts.new(point(t, 0)), bm.verts.new(point(t, 1)), t) for t in ts]
+        for (a0, b0, ta), (a1, b1, tb) in zip(rows, rows[1:]):
+            f = bm.faces.new([a0, b0, b1, a1])
+            for lp, uv in zip(f.loops, [(0, ta), (1, ta), (1, tb), (0, tb)]):
+                lp[uvl].uv = (u0 + (u1 - u0) * uv[0], v1 - (v1 - v0) * uv[1])
+    o = link(name, bm); smooth(o)
+    return o
+
+
+def fib_dirs(n, zmin=-1.0, zmax=1.0):
+    """n directions spread evenly over the band of the unit sphere with zmin <= z <= zmax (a Fibonacci spiral)."""
+    out = []
+    ga = math.pi * (3 - math.sqrt(5))
+    for i in range(n):
+        z = zmax - (zmax - zmin) * (i + 0.5) / n
+        r = math.sqrt(max(0.0, 1 - z * z))
+        out.append(Vector((r * math.cos(ga * i), r * math.sin(ga * i), z)))
+    return out
+
+
+def cone(name, base, tip, r, sides, uv_rect, colors=None):
+    """A spine: a cone from a ring of `sides` round `base` to a point at `tip` (`sides` triangles, no cap). colors:
+    (base, tip) linear colours painted into the 'col' layer."""
+    bm = bmesh.new(); uvl = bm.loops.layers.uv.new()
+    col = bm.loops.layers.color.new('col') if colors else None
+    base, tip = Vector(base), Vector(tip)
+    ax = (tip - base).normalized()
+    a = Vector((1, 0, 0)) if abs(ax.x) < 0.9 else Vector((0, 1, 0))
+    b1 = ax.cross(a).normalized(); b2 = ax.cross(b1).normalized()
+    ring = [bm.verts.new(base + (b1 * math.cos(2 * math.pi * j / sides) + b2 * math.sin(2 * math.pi * j / sides)) * r)
+            for j in range(sides)]
+    apex = bm.verts.new(tip)
+    u0, v0, u1, v1 = uv_rect
+    for j in range(sides):
+        f = bm.faces.new([ring[j], ring[(j + 1) % sides], apex])
+        ua, ub = u0 + (u1 - u0) * j / sides, u0 + (u1 - u0) * (j + 1) / sides
+        for lp, uv, w in zip(f.loops, [(ua, v0), (ub, v0), ((ua + ub) / 2, v1)], (0.0, 0.0, 1.0)):
+            lp[uvl].uv = uv
+            if col:
+                lp[col] = (*to_srgb(tuple(colors[0][i] * (1 - w) + colors[1][i] * w for i in range(3))), 1.0)
+    o = link(name, bm); smooth(o)
+    return o
+
+
+def stalk_pts(length, sway=0.004, n=4, start=(0, 0, 0), dirn=(0, 0, -1)):
+    """A gently swaying stalk of `length` from `start` along `dirn` (n points)."""
+    d = Vector(dirn).normalized(); s = Vector(start)
+    side = Vector((1, 0, 0)) if abs(d.x) < 0.9 else Vector((0, 1, 0))
+    side = (side - d * side.dot(d)).normalized()
+    return [tuple(s + d * length * (i / (n - 1)) + side * sway * math.sin(math.pi * i / (n - 1))) for i in range(n)]
 
 
 if kind == 'norway_maple':
@@ -195,6 +448,452 @@ if kind == 'norway_maple':
         out.to_mesh(me); out.free(); bm.free()
         me.update()
         return baked
+
+elif kind == 'sycamore_maple':
+    # Acer pseudoplatanus: pairs of keys whose wings hang in a V (about 70 degrees), the nutlets GLOBULAR, the wings
+    # flushed pink-red toward their tips in summer; five pairs hang along a drooping raceme 10 cm long.
+    NAME = 'sycamore_maple_samaras'
+    L, W = 0.032, 0.0110
+    NX, NY, NZ = 0.0040, 0.0036, 0.0038
+    wing_mat = vein_wing_material('samara wing', (0.20, 0.30, 0.055), (0.34, 0.40, 0.12), 0.55, blush=(0.42, 0.11, 0.07))
+    nut_mat = flat_m('nutlet', (0.10, 0.17, 0.035), (0.20, 0.27, 0.07), 0.6, 900.0)
+    stalk_mat = flat_m('stalk', (0.10, 0.14, 0.03), (0.24, 0.20, 0.06), 0.75)
+    WING_UV, NUT_UV, PED_UV, AXIS_UV = (0.0, 0.34, 0.66, 1.0), (0.68, 0.56, 1.0, 1.0), (0.68, 0.30, 1.0, 0.52), (0.0, 0.0, 1.0, 0.28)
+    DOWN = math.radians(55)   # each wing leaves the nutlets this far below horizontal: a 70-degree V
+
+    def vpair(high):
+        parts = []
+        for side in (1, -1):
+            w = samara_wing(L, W, high, WING_UV, droop=0.002, curl=0.0016, rows=[0.0, 0.25, 0.5, 0.72, 0.9, 1.0], blush=True)
+            w.rotation_euler = (0, DOWN, 0 if side > 0 else math.pi)
+            w.location = (side * NX * 1.3, 0, -NX * 0.5)
+            if high: w.data.materials.append(wing_mat)
+            parts.append(w)
+            nut = blob('nutlet', NX, NY, NZ, 32 if high else 6, 20 if high else 3, high, NUT_UV)
+            nut.rotation_euler = (0, math.pi / 2, 0)
+            nut.location = (side * NX * 0.95, 0, 0)
+            if high: nut.data.materials.append(nut_mat)
+            parts.append(nut)
+        ped = tube('pedicel', stalk_pts(0.016, 0.001, 3, start=(0, 0, NZ * 0.6), dirn=(0, 0, 1)), [0.0006, 0.0005, 0.00045],
+                   12 if high else 3, PED_UV)
+        if high: ped.data.materials.append(stalk_mat)
+        parts.append(ped)
+        apply(parts)
+        return parts
+
+    axis_p = stalk_pts(0.10, 0.010, 5)
+    AXIS_R = [0.0009, 0.0008, 0.0007, 0.0006, 0.0006]
+    hi = slot(vpair(True), 0) + slot([tube('axis', axis_p, AXIS_R, 12, AXIS_UV)], 1)
+    hi[-1].data.materials.append(stalk_mat)
+    lo = slot(vpair(False), 0) + slot([tube('axis', axis_p, AXIS_R, 3, AXIS_UV)], 1)
+    high, low = join(hi, NAME + '_high'), join(lo, NAME)
+    EXTRUDE, RAY = 0.0018, 0.004   # the coarse nutlet lows sit up to 1.2 mm inside their highs
+    places = [(1, Matrix())]
+    rnd = random.Random(7)
+    for i, t in enumerate([0.3, 0.48, 0.66, 0.84, 1.0]):
+        k = t * (len(axis_p) - 1); a = int(min(k, len(axis_p) - 2)); f = k - a
+        p = Vector(axis_p[a]).lerp(Vector(axis_p[a + 1]), f)
+        yaw = (i % 2) * math.pi + rnd.uniform(-0.6, 0.6)
+        places.append((0, Matrix.Translation(p) @ Matrix.Rotation(yaw, 4, 'Z') @ Matrix.Rotation(math.radians(rnd.uniform(15, 30)), 4, 'Y')
+                       @ Matrix.Translation((0, 0, -0.016 - NZ * 0.6))))
+    assemble = make_assemble(places)
+
+elif kind in ('small_leaved_lime', 'common_lime'):
+    # Tilia: a pale, strap-shaped bract fused to the peduncle along its upper half; below it the peduncle forks into a
+    # cyme of small round nutlets. T. cordata: smaller bract, 6 small smooth felted nutlets; T. x europaea: a longer
+    # bract, 4 larger nutlets with faint ribs.
+    big = kind == 'common_lime'
+    NAME = ('common_lime' if big else 'small_leaved_lime') + '_bracts'
+    BL, BW = (0.078, 0.0095) if big else (0.064, 0.0080)
+    NR, NN = (0.0042, 4) if big else (0.0031, 6)
+    BRACT_UV, NUT_UV, PED_UV, STEM_UV = (0.0, 0.30, 0.42, 1.0), (0.46, 0.56, 1.0, 1.0), (0.46, 0.30, 1.0, 0.52), (0.0, 0.0, 1.0, 0.27)
+
+    def bract_half(t):
+        w = BW * (0.35 + 0.65 * math.sin(math.pi * min(1.0, 0.08 + t * 0.95)) ** 0.6)
+        return w, w
+    def bract_relief(t, s):  # midrib and net veins
+        mid = math.exp(-((s - 0.5) / 0.03) ** 2)
+        net = 0.5 + 0.5 * math.sin(48 * t + 20 * abs(s - 0.5))
+        return 0.00018 * mid + 0.00004 * net
+    def bract_color(t, s):
+        mid = math.exp(-((s - 0.5) / 0.05) ** 2)
+        base = (0.24, 0.29, 0.08)   # pale yellow-green, well above the leaves
+        return tuple(c * (1 - 0.25 * mid) for c in base)
+    bract_mat = vcol_material('bract', 0.62)
+    nut_col = (0.10, 0.12, 0.05)    # grey-green, felted
+    def nut_disp(n):
+        return 0.00012 * math.cos(5 * math.atan2(n.y, n.x)) * (1 - abs(n.z)) if big else 0.00003 * math.sin(23 * n.x + 17 * n.y)
+    nut_mat = vcol_material('nutlet', 0.85, var=0.18)
+    stalk_mat = flat_m('stalk', (0.10, 0.12, 0.035), (0.20, 0.20, 0.07), 0.78)
+
+    def unit_bract(high):
+        b = strap('bract', BL, bract_half, high, BRACT_UV, bend=0.006, twist=0.25,
+                  relief=bract_relief if high else None, color=bract_color if high else None, ts=[0, 0.2, 0.4, 0.6, 0.8, 1.0])
+        if high: b.data.materials.append(bract_mat)
+        return [b]
+
+    def unit_nut(high):
+        nb = blob('nutlet', NR, NR, NR * 1.05, 32 if high else 5, 20 if high else 3, high, NUT_UV, disp=nut_disp if high else None,
+                  color=(lambda n: nut_col) if high else None)
+        if high: nb.data.materials.append(nut_mat)
+        ped = tube('pedicel', stalk_pts(0.011, 0.0008, 3, start=(0, 0, NR * 0.9), dirn=(0, 0, 1)), [0.0005, 0.0004, 0.00035],
+                   10 if high else 3, PED_UV)
+        if high: ped.data.materials.append(stalk_mat)
+        apply([nb, ped])
+        return [nb, ped]
+
+    # the peduncle runs fused along the bract's midrib for nearly half its length, then leaves it and hangs free,
+    # forking into the cyme of nutlets
+    FUSE = BL * 0.45
+    stem_p = [(0, 0.0009, 0), (0, 0.0010, -FUSE * 0.5), (0, 0.0012, -FUSE), (0.001, 0.009, -FUSE - 0.012), (0.002, 0.018, -FUSE - 0.026)]
+    def unit_stem(high):
+        s = tube('peduncle', stem_p, [0.0009, 0.0008, 0.0008, 0.0007, 0.0007], 10 if high else 3, STEM_UV)
+        if high: s.data.materials.append(stalk_mat)
+        return [s]
+
+    hi = slot(unit_bract(True), 0) + slot(unit_nut(True), 1) + slot(unit_stem(True), 2)
+    lo = slot(unit_bract(False), 0) + slot(unit_nut(False), 1) + slot(unit_stem(False), 2)
+    high, low = join(hi, NAME + '_high'), join(lo, NAME)
+    EXTRUDE, RAY = 0.0018, 0.004   # the coarse nutlet lows sit up to 1.3 mm inside their highs
+    fork = Vector(stem_p[-1])
+    places = [(0, Matrix.Translation((0, 0, -0.002))), (2, Matrix())]
+    rnd = random.Random(11)
+    for i in range(NN):
+        yaw = i * 2 * math.pi / NN + rnd.uniform(-0.3, 0.3)
+        places.append((1, Matrix.Translation(fork) @ Matrix.Rotation(yaw, 4, 'Z') @ Matrix.Rotation(math.radians(rnd.uniform(25, 45)), 4, 'Y')
+                       @ Matrix.Translation((0, 0, -0.011 - NR * 0.9))))
+    assemble = make_assemble(places)
+
+elif kind == 'english_oak':
+    # Quercus robur, the pedunculate oak: acorns one to three together at the end of a LONG peduncle (5 cm here, 3-8 cm
+    # in life), each a smooth, faintly striped nut about 2 cm long, a third of it sunk in a shallow cup of small,
+    # tightly pressed scales. Green in summer, browning toward the tip as they ripen.
+    NAME = 'english_oak_acorns'
+    R, H = 0.0062, 0.0105                       # the nut's radius and half-length: 2.1 x 1.25 cm
+    NUT_UV, CUP_UV, STEM_UV, PED_UV = (0.0, 0.32, 0.62, 1.0), (0.64, 0.50, 1.0, 1.0), (0.64, 0.30, 1.0, 0.48), (0.0, 0.0, 1.0, 0.28)
+    def nut_color(n):
+        stripe = 0.5 + 0.5 * math.sin(14 * math.atan2(n.y, n.x) + 3 * n.z)
+        g, b = (0.10, 0.15, 0.03), (0.15, 0.10, 0.03)
+        f = 0.2 * stripe + 0.45 * max(0.0, -n.z) ** 2
+        return tuple(g[i] * (1 - f) + b[i] * f for i in range(3))
+    nut_mat = vcol_material('acorn', 0.3, var=0.06)
+    cup_mat = vcol_material('cup', 0.85, var=0.15, scale=900.0)
+    stalk_mat = flat_m('peduncle', (0.08, 0.08, 0.035), (0.16, 0.14, 0.07), 0.8)
+    CUP_RIM, CUP_TOP = H * 0.32, H * 1.0        # the cup covers the nut's top third
+
+    def nut_r(z):
+        return R * math.sqrt(max(0.0, 1 - (z / H) ** 2))
+
+    def scale_at(co):
+        """About ten staggered rows of small scales down the cup (rows by the angle from its top), 28 round the rim."""
+        theta = math.atan2(math.hypot(co.x, co.y), co.z)
+        row = theta * 60.0
+        stag = (math.floor(row / (2 * math.pi)) % 2) * math.pi
+        return (0.5 + 0.5 * math.cos(row)) * (0.5 + 0.5 * math.cos(28 * math.atan2(co.y, co.x) + stag))
+
+    def cup(high):
+        """The cupule: a shallow bowl over the nut's top third, open below, where a lip turns in to meet the nut."""
+        n = 64 if high else 3
+        rings = [(nut_r(CUP_RIM) + 0.0001, CUP_RIM - 0.0002)]
+        for k in range(n + 1):
+            u = k / n                                    # 0 at the rim, 1 at the top
+            z = CUP_RIM + (CUP_TOP - CUP_RIM) * u
+            rings.append((nut_r(min(z, H * 0.985)) * 1.08 + 0.0007 * (1 - 0.6 * u), z))
+        rings.append((0.0, CUP_TOP + 0.0009))
+        o = lathe('cup', rings, 160 if high else 7, CUP_UV, closed_bottom=False)
+        if high:
+            bm = bmesh.new(); bm.from_mesh(o.data)
+            col = bm.loops.layers.color.new('col')
+            for v in bm.verts:
+                if math.hypot(v.co.x, v.co.y) > 1e-6 and v.co.z > CUP_RIM:
+                    s = scale_at(v.co)
+                    v.co.x *= 1 + 0.07 * s; v.co.y *= 1 + 0.07 * s
+            for f in bm.faces:
+                for lp in f.loops:
+                    s = scale_at(lp.vert.co)
+                    lp[col] = (*to_srgb((0.07 + 0.05 * s, 0.06 + 0.04 * s, 0.035 + 0.02 * s)), 1.0)
+            bm.to_mesh(o.data); bm.free(); o.data.update()
+            o.data.materials.append(cup_mat)
+        return o
+
+    def unit_acorn(high):
+        nut = blob('nut', R, R, H, 64 if high else 7, 48 if high else 5, high, NUT_UV, color=nut_color if high else None, pinch=0.08)
+        if high: nut.data.materials.append(nut_mat)
+        c = cup(high)
+        st = tube('stem', stalk_pts(0.005, 0.0004, 3, start=(0, 0, CUP_TOP), dirn=(0, 0, 1)), [0.0012, 0.001, 0.0009],
+                  10 if high else 4, STEM_UV)
+        if high: st.data.materials.append(stalk_mat)
+        return [nut, c, st]
+
+    ped_p = stalk_pts(0.05, 0.004, 5)
+    def unit_ped(high):
+        p = tube('peduncle', ped_p, [0.0013, 0.0011, 0.001, 0.0009, 0.0009], 10 if high else 4, PED_UV)
+        if high: p.data.materials.append(stalk_mat)
+        return [p]
+
+    hi = slot(unit_acorn(True), 0) + slot(unit_ped(True), 1)
+    lo = slot(unit_acorn(False), 0) + slot(unit_ped(False), 1)
+    high, low = join(hi, NAME + '_high'), join(lo, NAME)
+    EXTRUDE, RAY = 0.0012, 0.0028
+    end = Vector(ped_p[-1])
+    top = CUP_TOP + 0.005
+    places = [(1, Matrix())]
+    for yaw, tilt in ((0.4, 30), (0.4 + math.pi, 26)):
+        places.append((0, Matrix.Translation(end) @ Matrix.Rotation(yaw, 4, 'Z') @ Matrix.Rotation(math.radians(tilt), 4, 'Y')
+                       @ Matrix.Translation((0, 0, -top))))
+    assemble = make_assemble(places)
+
+elif kind == 'horse_chestnut':
+    # Aesculus hippocastanum: the conker's husk, a leathery green ball 5-6 cm across set with short, stout, scattered
+    # spines and three faint seams where it will split, on a stout stalk; one or two hang from what is left of the
+    # flower candle, its axis bowed down by their weight.
+    NAME = 'horse_chestnut_husks'
+    R = 0.026
+    HUSK_UV, SPINE_UV, STALK_UV, AXIS_UV = (0.0, 0.34, 0.64, 1.0), (0.66, 0.70, 1.0, 1.0), (0.66, 0.36, 1.0, 0.66), (0.0, 0.0, 1.0, 0.32)
+    rnd = random.Random(3)
+    spine_dirs = fib_dirs(44, -0.97, 0.78)      # none under the stalk
+    spine_len = [rnd.uniform(0.0025, 0.0062) for _ in spine_dirs]
+    low_spines = set(sorted(range(len(spine_dirs)), key=lambda i: -spine_len[i])[:12])
+    def husk_disp(n):
+        a = math.atan2(n.y, n.x)
+        seam = -0.0005 * math.exp(-(math.sin(1.5 * a) / 0.05) ** 2) * (1 - abs(n.z))   # three meridians, 120 deg apart
+        wart = 0.00012 * math.sin(97 * n.x + 1.3) * math.sin(89 * n.y + 0.7) * math.sin(83 * n.z + 2.1)
+        return seam + wart
+    def husk_color(n):
+        seam = math.exp(-(math.sin(1.5 * math.atan2(n.y, n.x)) / 0.06) ** 2) * (1 - abs(n.z))
+        return tuple(c * (1 - 0.25 * seam) for c in (0.11, 0.19, 0.035))
+    husk_mat = vcol_material('husk', 0.5, var=0.15, scale=700.0)
+    spine_mat = vcol_material('spine', 0.55, var=0.08, scale=900.0)
+    stalk_mat = flat_m('stalk', (0.09, 0.12, 0.03), (0.18, 0.18, 0.06), 0.75)
+
+    def unit_husk(high):
+        h = blob('husk', R, R, R * 0.97, 160 if high else 10, 120 if high else 7, high, HUSK_UV,
+                 disp=husk_disp if high else None, color=husk_color if high else None)
+        if high: h.data.materials.append(husk_mat)
+        parts = [h]
+        for i, d in enumerate(spine_dirs):
+            if not high and i not in low_spines:
+                continue
+            surf = Vector((d.x * R, d.y * R, d.z * R * 0.97))
+            base = surf - d * (0.0006 if high else 0.0016)   # the low's spines sink below its chords
+            s = cone('spine', base, surf + d * spine_len[i], 0.0012, 10 if high else 3, SPINE_UV,
+                     colors=((0.11, 0.19, 0.035), (0.20, 0.15, 0.06)) if high else None)
+            if high: s.data.materials.append(spine_mat)
+            parts.append(s)
+        st = tube('stalk', stalk_pts(0.022, 0.0015, 3, start=(0, 0, R * 0.9), dirn=(0, 0, 1)), [0.0026, 0.0021, 0.0019],
+                  12 if high else 4, STALK_UV)
+        if high: st.data.materials.append(stalk_mat)
+        parts.append(st)
+        return parts
+
+    axis_p = [(0, 0, 0), (0.008, 0.002, -0.022), (0.016, 0.002, -0.045), (0.02, 0.0, -0.068)]
+    def unit_axis(high):
+        a = tube('axis', axis_p, [0.0032, 0.003, 0.0028, 0.0026], 12 if high else 4, AXIS_UV)
+        if high: a.data.materials.append(stalk_mat)
+        return [a]
+
+    hi = slot(unit_husk(True), 0) + slot(unit_axis(True), 1)
+    lo = slot(unit_husk(False), 0) + slot(unit_axis(False), 1)
+    high, low = join(hi, NAME + '_high'), join(lo, NAME)
+    EXTRUDE, RAY = 0.008, 0.012                 # the cage clears the spines
+    top = R * 0.9 + 0.022
+    end, mid = Vector(axis_p[-1]), Vector(axis_p[1]).lerp(Vector(axis_p[2]), 0.5)
+    places = [(1, Matrix()),
+              (0, Matrix.Translation(end) @ Matrix.Rotation(0.3, 4, 'Z') @ Matrix.Rotation(math.radians(12), 4, 'Y')
+               @ Matrix.Translation((0, 0, -top))),
+              (0, Matrix.Translation(mid) @ Matrix.Rotation(0.3 + math.pi, 4, 'Z') @ Matrix.Rotation(math.radians(48), 4, 'Y')
+               @ Matrix.Translation((0, 0, -top)))]
+    assemble = make_assemble(places)
+
+elif kind == 'london_plane':
+    # Platanus x hispanica: the "buttonballs", tight spheres of achenes 2.5-3 cm across, each achene's tip a short
+    # bristly point; usually two strung on a long, thin, hanging stalk, green in summer, browning through the winter.
+    NAME = 'london_plane_balls'
+    R = 0.0135
+    BALL_UV, STALK_UV = (0.0, 0.30, 0.70, 1.0), (0.72, 0.0, 1.0, 1.0)
+    ball_mat = vcol_material('achenes', 0.75, var=0.1, scale=1500.0)
+    stalk_mat = flat_m('stalk', (0.08, 0.10, 0.03), (0.17, 0.16, 0.06), 0.8)
+
+    def ball_high():
+        """A dense sphere tiled by ~620 achene tips (a Fibonacci spiral): each a low dome with a point at its centre,
+        grooves between them (nearest and second-nearest tip per vertex)."""
+        bm = bmesh.new()
+        bmesh.ops.create_uvsphere(bm, u_segments=420, v_segments=280, radius=1.0)
+        bm.verts.index_update()
+        P = np.array([v.co[:] for v in bm.verts], dtype=np.float64)
+        P /= np.linalg.norm(P, axis=1, keepdims=True)
+        C = np.array([d[:] for d in fib_dirs(620)], dtype=np.float64)
+        cell = math.sqrt(4.0 / len(C))           # an achene's angular radius
+        d1, d2 = np.empty(len(P)), np.empty(len(P))
+        for s in range(0, len(P), 8192):
+            top2 = -np.partition(-(P[s:s + 8192] @ C.T), 1, axis=1)[:, :2]
+            top2.sort(axis=1)
+            d1[s:s + 8192] = np.arccos(np.clip(top2[:, 1], -1, 1))
+            d2[s:s + 8192] = np.arccos(np.clip(top2[:, 0], -1, 1))
+        edge = np.sqrt(np.clip((d2 - d1) / cell, 0.0, 1.0))      # 0 on a groove, 1 on an achene's face
+        point = np.exp(-(d1 / (0.3 * cell)) ** 2)                # the style's point
+        h = 0.00055 * edge + 0.00065 * point - 0.0003
+        for v, p, hh in zip(bm.verts, P, h):
+            v.co = Vector(p * (R + hh))
+        groove, face, tipc = np.array((0.035, 0.04, 0.015)), np.array((0.10, 0.12, 0.035)), np.array((0.13, 0.10, 0.045))
+        vc = groove[None] * (1 - edge)[:, None] + face[None] * edge[:, None]
+        vc = vc * (1 - point)[:, None] + tipc[None] * point[:, None]
+        col = bm.loops.layers.color.new('col')
+        for f in bm.faces:
+            for lp in f.loops:
+                lp[col] = (*to_srgb(tuple(vc[lp.vert.index])), 1.0)
+        o = link('ball high', bm); smooth(o)
+        return o
+
+    stalk_p = [(0, 0, 0), (0.003, 0.001, -0.035), (0.006, 0.001, -0.07), (0.007, 0.0, -0.105), (0.007, 0.0, -0.125)]
+    def unit_ball(high):
+        b = ball_high() if high else blob('ball', R, R, R, 10, 7, False, BALL_UV)
+        if high: b.data.materials.append(ball_mat)
+        return [b]
+    def unit_stalk(high):
+        s = tube('stalk', stalk_p, [0.0009, 0.0008, 0.0008, 0.0007, 0.0007], 10 if high else 3, STALK_UV)
+        if high: s.data.materials.append(stalk_mat)
+        return [s]
+
+    hi = slot(unit_ball(True), 0) + slot(unit_stalk(True), 1)
+    lo = slot(unit_ball(False), 0) + slot(unit_stalk(False), 1)
+    high, low = join(hi, NAME + '_high'), join(lo, NAME)
+    EXTRUDE, RAY = 0.002, 0.004
+    places = [(1, Matrix()),
+              (0, Matrix.Translation(Vector(stalk_p[2]) + Vector((0, 0, 0.004))) @ Matrix.Rotation(1.1, 4, 'Z')),
+              (0, Matrix.Translation(Vector(stalk_p[-1]) + Vector((0, 0, -R * 0.85))) @ Matrix.Rotation(2.3, 4, 'Z'))]
+    assemble = make_assemble(places)
+
+elif kind == 'european_ash':
+    # Fraxinus excelsior: dense hanging bunches of keys, each a narrow, flat, slightly twisted wing 3-4 cm long with the
+    # seed in its lower half; green in summer, brown and papery as they hang on through the winter.
+    NAME = 'european_ash_keys'
+    KL = 0.036
+    KEY_UV, AXIS_UV = (0.0, 0.0, 0.34, 1.0), (0.36, 0.0, 1.0, 1.0)
+    def key_half(t):
+        if t <= 0.72:
+            w = 0.0038 * (0.36 + 0.64 * math.sin(0.5 * math.pi * t / 0.72))
+        else:
+            w = 0.0038 * (0.36 + 0.64 * math.sqrt(max(0.0, 1 - ((t - 0.72) / 0.28) ** 2)))
+        return w, w
+    def key_relief(t, s):
+        seed = 0.0011 * math.exp(-((s - 0.5) / 0.2) ** 2) * math.sin(math.pi * max(0.0, min(1.0, (t - 0.02) / 0.5)))
+        rib = 0.00018 * math.exp(-((s - 0.5) / 0.04) ** 2) * (1.0 if t > 0.45 else 0.3)
+        return seed + rib + 0.00003 * math.sin(70 * s + 4 * t)
+    def key_color(t, s):
+        seedf = math.exp(-((s - 0.5) / 0.22) ** 2) * math.exp(-((t - 0.26) / 0.2) ** 2)
+        wing, seedc = (0.13, 0.19, 0.035), (0.07, 0.11, 0.02)
+        edge = max(0.0, abs(s - 0.5) * 2 - 0.8) * 2.5
+        return tuple((wing[i] * (1 - seedf) + seedc[i] * seedf) * (1 + 0.25 * edge) for i in range(3))
+    key_mat = vcol_material('key', 0.6, var=0.1, scale=900.0)
+    axis_mat = flat_m('axis', (0.08, 0.10, 0.03), (0.16, 0.16, 0.06), 0.8)
+
+    def unit_key(high):
+        k = strap('key', KL, key_half, high, KEY_UV, bend=0.003, twist=0.7, relief=key_relief if high else None,
+                  color=key_color if high else None, ts=[0, 0.3, 0.55, 0.78, 1.0], nt=90, ns=20)
+        if high: k.data.materials.append(key_mat)
+        return [k]
+
+    axis_p = [(0, 0, 0), (0.004, 0, -0.02), (0.007, 0.001, -0.04), (0.008, 0.0, -0.06)]
+    def along(pts, t):
+        k = t * (len(pts) - 1); a = int(min(k, len(pts) - 2))
+        return Vector(pts[a]).lerp(Vector(pts[a + 1]), k - a)
+    side_pts = []
+    for t, yaw, ln in [(0.3, 0.3, 0.028), (0.5, 1.9, 0.030), (0.68, 3.6, 0.026), (0.84, 5.0, 0.022)]:
+        p0 = along(axis_p, t)
+        d = Vector((math.sin(math.radians(52)) * math.cos(yaw), math.sin(math.radians(52)) * math.sin(yaw), -math.cos(math.radians(52))))
+        side_pts.append([tuple(p0), tuple(p0 + d * ln * 0.5 + Vector((0, 0, -0.002))), tuple(p0 + d * ln + Vector((0, 0, -0.006)))])
+    def unit_panicle(high):
+        parts = [tube('axis', axis_p, [0.0011, 0.001, 0.0009, 0.0008], 10 if high else 3, AXIS_UV)]
+        for pts in side_pts:
+            parts.append(tube('branch', pts, [0.0007, 0.0006, 0.0005], 8 if high else 3, AXIS_UV))
+        if high:
+            for p in parts: p.data.materials.append(axis_mat)
+        return parts
+
+    hi = slot(unit_key(True), 0) + slot(unit_panicle(True), 1)
+    lo = slot(unit_key(False), 0) + slot(unit_panicle(False), 1)
+    high, low = join(hi, NAME + '_high'), join(lo, NAME)
+    EXTRUDE, RAY = 0.0016, 0.0035
+    rnd = random.Random(29)
+    places = [(1, Matrix())]
+    ends = [Vector(p[-1]) for p in side_pts] + [Vector(axis_p[-1])]
+    for j, e in enumerate(ends):
+        for q in range(4 if j == len(ends) - 1 else 3):
+            places.append((0, Matrix.Translation(e) @ Matrix.Rotation(rnd.uniform(0, 2 * math.pi), 4, 'Z')
+                           @ Matrix.Rotation(math.radians(rnd.uniform(8, 32)), 4, 'Y')))
+    assemble = make_assemble(places)
+
+elif kind == 'walnut':
+    # Juglans regia: the green husk round the nut, a smooth, faintly pointed ball 4-5 cm long dotted with pale
+    # lenticels; one to three at a shoot's tip, each on a short, stout stalk.
+    NAME = 'walnut_husks'
+    RX, RZ = 0.019, 0.022
+    HUSK_UV, STALK_UV, SHOOT_UV = (0.0, 0.32, 0.68, 1.0), (0.70, 0.5, 1.0, 1.0), (0.0, 0.0, 1.0, 0.30)
+    husk_mat = dotted_material('husk', (0.09, 0.15, 0.03), (0.26, 0.28, 0.13), 480.0, 0.15, 0.38)
+    stalk_mat = flat_m('stalk', (0.08, 0.11, 0.03), (0.17, 0.17, 0.06), 0.75)
+    def husk_disp(n):
+        return 0.00008 * math.sin(61 * n.x + 0.4) * math.sin(57 * n.y + 1.1) * math.sin(53 * n.z + 2.3)
+    PED = 0.018
+    def unit_husk(high):
+        h = blob('husk', RX, RX * 0.97, RZ, 128 if high else 10, 96 if high else 7, high, HUSK_UV,
+                 disp=husk_disp if high else None, pinch=0.05)
+        if high: h.data.materials.append(husk_mat)
+        st = tube('stalk', stalk_pts(PED, 0.001, 3, start=(0, 0, RZ * 0.92), dirn=(0, 0, 1)), [0.0024, 0.002, 0.0018],
+                  12 if high else 4, STALK_UV)
+        if high: st.data.materials.append(stalk_mat)
+        return [h, st]
+    shoot_p = [(0, 0, 0), (0.006, 0, -0.012), (0.01, 0.001, -0.026)]
+    def unit_shoot(high):
+        s = tube('shoot', shoot_p, [0.0032, 0.003, 0.0028], 12 if high else 4, SHOOT_UV)
+        if high: s.data.materials.append(stalk_mat)
+        return [s]
+
+    hi = slot(unit_husk(True), 0) + slot(unit_shoot(True), 1)
+    lo = slot(unit_husk(False), 0) + slot(unit_shoot(False), 1)
+    high, low = join(hi, NAME + '_high'), join(lo, NAME)
+    EXTRUDE, RAY = 0.0015, 0.003
+    top = RZ * 0.92 + PED
+    end = Vector(shoot_p[-1])
+    places = [(1, Matrix())]
+    for yaw, tilt in ((0.5, 35), (0.5 + math.pi, 37)):   # two husks side by side, clear of each other
+        places.append((0, Matrix.Translation(end) @ Matrix.Rotation(yaw, 4, 'Z') @ Matrix.Rotation(math.radians(tilt), 4, 'Y')
+                       @ Matrix.Translation((0, 0, -top))))
+    assemble = make_assemble(places)
+
+elif kind == 'olive':
+    # Olea europaea: small ovoid drupes about 2 cm long, smooth and waxy, green ripening through violet to black, in
+    # loose clusters of two to five on short stalks from the leaf axils: here two green and one turning violet.
+    NAME = 'olive_drupes'
+    RX, RZ = 0.0080, 0.0115
+    G_UV, V_UV, PED_UV, AXIS_UV = (0.0, 0.42, 0.48, 1.0), (0.50, 0.42, 0.98, 1.0), (0.0, 0.0, 0.48, 0.38), (0.50, 0.0, 1.0, 0.38)
+    green_mat = dotted_material('olive green', (0.10, 0.16, 0.03), (0.18, 0.22, 0.08), 1400.0, 0.12, 0.3)
+    violet_mat = dotted_material('olive turning', (0.07, 0.025, 0.04), (0.12, 0.08, 0.08), 1400.0, 0.12, 0.28)
+    stalk_mat = flat_m('stalk', (0.09, 0.11, 0.04), (0.17, 0.17, 0.08), 0.75)
+    PED = 0.008
+    def unit_olive(high, mat, uv):
+        o = blob('olive', RX, RX * 0.94, RZ, 96 if high else 8, 72 if high else 6, high, uv, pinch=0.04)
+        if high: o.data.materials.append(mat)
+        ped = tube('pedicel', stalk_pts(PED, 0.0006, 3, start=(0, 0, RZ * 0.92), dirn=(0, 0, 1)), [0.0007, 0.0006, 0.0006],
+                   10 if high else 3, PED_UV)
+        if high: ped.data.materials.append(stalk_mat)
+        return [o, ped]
+    axis_p = [(0, 0, 0), (0.006, 0, -0.012), (0.01, 0.001, -0.024)]
+    def unit_axis(high):
+        a = tube('axis', axis_p, [0.0009, 0.0008, 0.0007], 10 if high else 3, AXIS_UV)
+        if high: a.data.materials.append(stalk_mat)
+        return [a]
+
+    hi = slot(unit_olive(True, green_mat, G_UV), 0) + slot(unit_olive(True, violet_mat, V_UV), 1) + slot(unit_axis(True), 2)
+    lo = slot(unit_olive(False, None, G_UV), 0) + slot(unit_olive(False, None, V_UV), 1) + slot(unit_axis(False), 2)
+    high, low = join(hi, NAME + '_high'), join(lo, NAME)
+    EXTRUDE, RAY = 0.001, 0.0022
+    top = RZ * 0.92 + PED
+    def hang(p, yaw, tilt):
+        return Matrix.Translation(p) @ Matrix.Rotation(yaw, 4, 'Z') @ Matrix.Rotation(math.radians(tilt), 4, 'Y') @ Matrix.Translation((0, 0, -top))
+    places = [(2, Matrix()), (0, hang(Vector(axis_p[-1]), 0.2, 12)),
+              (0, hang(Vector(axis_p[1]), 2.3, 55)), (1, hang(Vector(axis_p[1]).lerp(Vector(axis_p[2]), 0.6), 4.3, 50))]
+    assemble = make_assemble(places)
 
 else:
     raise SystemExit(f'unknown kind {kind}')

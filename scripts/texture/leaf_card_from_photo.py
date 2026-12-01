@@ -57,11 +57,25 @@ def cut_out(img, r):
     hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV).astype(np.float32)
     g = r.get('green', {})
     hue = hsv[:, :, 0] * 2.0
-    green = (hue >= g.get('h', [30, 110])[0]) & (hue <= g.get('h', [30, 110])[1]) & \
-            (hsv[:, :, 1] / 255 >= g.get('s_min', 0.18)) & (hsv[:, :, 2] / 255 >= g.get('v_min', 0.12))
+    if g.get('paper'):
+        # a leaf laid on paper: everything but the bright, pale paper is a candidate (a glossy leaf's sky-blue sheen
+        # fails a green test); 'bg' points on the paper and on the leaf's shadow fence the watershed to the real edge
+        P = g['paper']
+        green = ~((hsv[:, :, 2] / 255 >= P.get('v_min', 0.72)) & (hsv[:, :, 1] / 255 <= P.get('s_max', 0.25)))
+    else:
+        green = (hue >= g.get('h', [30, 110])[0]) & (hue <= g.get('h', [30, 110])[1]) & \
+                (hsv[:, :, 1] / 255 >= g.get('s_min', 0.18)) & (hsv[:, :, 2] / 255 >= g.get('v_min', 0.12))
     green = cv2.morphologyEx(green.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)).astype(bool)
+    if g.get('close'):  # bridge pale veins that fail the test and would cut the leaf from its margin
+        k = int(g['close'])
+        green = cv2.morphologyEx(green.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((k, k), np.uint8)).astype(bool)
     markers = np.zeros((h, w), np.int32)
     markers[~cv2.dilate(green.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)] = 3  # not green: background
+    if r.get('hull'):  # a rough polygon round the leaf: nothing outside it is leaf (stops a leak where a soft,
+        # out-of-focus edge meets the same green behind it)
+        outside = np.ones((h, w), np.uint8)
+        cv2.fillPoly(outside, [np.array(r['hull'], np.int32)], 0)
+        markers[outside.astype(bool)] = 3
     rad = int(r.get('seed_radius', 18))
     for label, key in ((1, 'fg'), (2, 'other'), (3, 'bg')):
         for x, y in r.get(key, []):
@@ -150,6 +164,12 @@ def main():
     preview = sys.argv[sys.argv.index('--preview') + 1] if '--preview' in sys.argv else None
     r = json.load(open(rpath, encoding='utf-8'))
     img = cv2.imread(fetch(r['source']), cv2.IMREAD_COLOR)
+    if r.get('inpaint'):  # named blemishes the speck test misses (galls, larger debris, a hole): [x, y, radius] in photo
+        # pixels; filled before the cut, so a blemish on the margin doesn't leave a notch in the outline
+        spot = np.zeros(img.shape[:2], np.uint8)
+        for x, y, rad in r['inpaint']:
+            cv2.circle(spot, (int(x), int(y)), int(rad), 1, -1)
+        img = cv2.inpaint(img, spot, 7, cv2.INPAINT_TELEA)
     mask = cut_out(img, r)
     cl = r.get('clean')
     if cl:  # debris and bird-lime specks: small pale, low-saturation spots far above the leaf's local brightness
@@ -175,7 +195,7 @@ def main():
     # sample the petiole colour from the photo (before any rotation): mean over the recipe's petiole points
     pc = r.get('petiole', {})
     pet_cols = [rgb[int(y), int(x)] for x, y in pc.get('sample', [])] or [rgb[mask].mean(0) * 0.8]
-    pet_col = np.mean(pet_cols, 0)
+    pet_col = np.mean(pet_cols, 0) * pc.get('gain', 1.0)   # gain < 1 for a pale petiole graded up with a dark leaf
     # ---- layout: base -> tip upright, blade filling the card ------------------------------------------------------
     bx, by = r['base']; tx, ty = r['tip']
     ang = math.degrees(math.atan2(ty - by, tx - bx))  # image coords: y down
