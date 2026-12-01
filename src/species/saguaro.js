@@ -26,8 +26,8 @@ export const saguaro = {
     { key: 'armLength', name: 'Arm length (m)', min: 0.6, max: 2, step: 0.1, get: (s) => s.params.armLength, set: (s, v) => { s.params.armLength = v; } },
     { key: 'forkGenerations', name: 'Column segments', min: 3, max: 8, step: 1, get: (s) => s.params.forkGenerations, set: (s, v) => { s.params.forkGenerations = Math.round(v); } },
     { key: 'branchiness', name: 'Arm frequency', min: 0.0, max: 0.7, step: 0.05, get: (s) => s.params.branchiness, set: (s, v) => { s.params.branchiness = v; } },
-    { key: 'forkSpread', name: 'Arm splay (°)', min: 40, max: 90, step: 2, get: (s) => s.params.forkSpread, set: (s, v) => { s.params.forkSpread = v; } },
-    { key: 'curlUp', name: 'Arm curl-up', min: 0.2, max: 0.85, step: 0.05, get: (s) => s.params.curlUp, set: (s, v) => { s.params.curlUp = v; } },
+    { key: 'forkSpread', name: 'Arm splay (°)', min: 40, max: 150, step: 2, get: (s) => s.params.forkSpread, set: (s, v) => { s.params.forkSpread = v; } },
+    { key: 'curlUp', name: 'Arm curl-up', min: 0.2, max: 1.2, step: 0.05, get: (s) => s.params.curlUp, set: (s, v) => { s.params.curlUp = v; } },
     // Ribs step by 4 (= ribsPerTile) so the bark texture's 4 crest-columns keep
     // wrapping onto the mesh ribs and the areole holes stay on the spines at every count.
     { key: 'ribCount', name: 'Ribs', min: 12, max: 24, step: 4, get: (s) => s.params.ribCount, set: (s, v) => { s.params.ribCount = Math.round(v / 4) * 4; s.params.radialSegs = Math.max(48, s.params.ribCount * 4); } },
@@ -61,33 +61,38 @@ export const saguaro = {
   },
   params: {
     firstForkHeight: 1.3,   // per-segment climb; total column ≈ firstForkHeight × forkGenerations
-    // Arm silhouette dialed against Saguaro NP reference (+ GPT-5.6 Sol consult):
-    // a SHORT near-horizontal shoulder, a compact J-elbow, then a LONG straight
-    // vertical run with tips at ~0.8–0.95× leader height. The old 72°/0.6/3°/1.3
-    // set read as "continuous banana" arms that hugged the trunk.
-    armLength: 1.1,         // shorter straighter segments (height comes from segment count)
+    // A real saguaro arm buds out level (or dipping a little), turns upright in
+    // a tight elbow about a trunk-width out, then climbs straight and parallel
+    // to the column. Arms come at mid-height, often as an opposite pair, and
+    // stop short of the leader (tips at ~0.7–0.9× its height): the central
+    // column is always the tallest stem.
+    armLength: 0.9,         // 4 rings a segment → areole rows spaced as on the column
     armFalloff: 0.9,
-    forkGenerations: 5,     // ~5 × 1.3 ≈ 6.5 m column (scene-scaled, not the real 12 m giant)
-    branchiness: 0.55,      // per ELIGIBLE junction — tuned for mostly-branched with some single columns
+    forkGenerations: 6,     // 6 × 1.3 ≈ 7.8 m column, ~12 trunk widths tall like an adult with arms (scene-scaled, not a 12–15 m giant)
+    branchiness: 0.45,      // per ELIGIBLE junction — with the pairs below, ~2.5 arms a plant and some single columns
+    forkTriChance: 0.5,     // half the arm buds come as an opposite pair at one height
     armAsymmetric: true,    // main axis continues + lateral arms curl up (candelabra)
     armMinHeightFrac: 0.25, // arms sprout from the lower-MID trunk up (not clustered at the very top)
     armMaxOrder: 1,         // only the trunk sprouts arms; arms never re-branch (no bush of arms-off-arms)
-    armGenerations: 4,      // arm run after the elbow — long but below the leader tip
-    forkSpread: 83,         // near-horizontal shoulder before the elbow
-    curlUp: 0.8,            // turn upright SOON after the shoulder (compact J)
+    armGenerations: 0,      // an arm gets the column's remaining segments: low arms long, high arms short, all below the leader tip
+    forkSpread: 145,        // the bud points out and a little down; the curl lifts it level before the elbow
+    curlUp: 0.9,            // upright within ~0.6 m of rise: a tight J, not a banana
+    continuationKink: 3,    // column and arms run straight from segment to segment
     armBend: 1,             // dead-straight vertical runs — bend made the whole arm crescent
     gnarliness: 4,          // low — clean columns, not gnarled
     forkRadiusKeep: 0.8,    // arms stout through the elbow, leader still clearly thicker
     forkBaseScale: 0.58,    // neck the arm base well inside the trunk so it doesn't poke out at the crotch
-    trunkRadius: 0.34,      // thick columnar trunk
+    trunkRadius: 0.30,      // ~0.67 m across the rib crests on a ~8 m column
+    segRadiusKeep: 0.985,   // the column hardly tapers (top ≈ 0.87× the base); arms stay thick to their domes
+    contRadiusKeep: 0.995,
     trunkFlare: 0,          // saguaros never flare at the base
     trunkPinch: 0.12,       // they slightly pinch inward right at the ground contact
     trunkSegRes: 6,
-    ribCount: 16,           // ~16 accordion ribs (kept a multiple of ribsPerTile)
+    ribCount: 20,           // adult trunks carry ~22–26 ribs, arms ~16–20; one count serves both (kept a multiple of ribsPerTile)
     ribsPerTile: 4,         // bark texture is painted with 4 rib-crest/areole columns → uScale = ribCount/4 (rib lock; see buildMergedMesh)
     ribDepth: 0.12,         // rib crest amplitude (fraction of radius)
-    radialSegs: 64,         // 4 verts per rib so crests/grooves resolve smoothly
+    radialSegs: 80,         // 4 verts per rib so crests/grooves resolve smoothly
     trunks: 1,
-    branchRepel: 0.6,
+    branchRepel: 0.35,      // steers an arm round one budded above it without leaning every arm out off the column
   },
 };
