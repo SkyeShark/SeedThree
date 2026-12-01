@@ -68,9 +68,13 @@ droopPow, length, roll, dead, wBase, age, key, scale? }`.
   - width = `leafletWidth · length` (the atlas alpha shapes the blade).
 - **Spines** — `spinesPerSide` short acanthophylls along the petiole
   (`spineLength`), LOD0 only.
-- **Dead fronds** — same grammar with the dead atlas pieces, hanging base angle
-  148–180° (the oldest flat against the trunk), leaflets collapsed below the
-  rachis, `deadKeep` of them left, as flat single cards (`deadWidthMul` wider).
+- **Dead fronds** — same grammar with the dead atlas pieces, laid on the trunk
+  itself, not the crown axis (the trunk below the crown wanders up to ~0.9 m off
+  it): each leaf base sits on the trunk's surface, at a base angle of 106–152°
+  from the trunk's direction, and the rachis arches evenly to hang at most 176°
+  (the newest nearly level and far out, the oldest steep and close along the
+  trunk, never through it). Leaflets collapse below the rachis but never toward
+  the trunk, `deadKeep` of them left, as flat single cards (`deadWidthMul` wider).
   The skirt fills a FIXED band `skirtDepth` below the live crown whatever the
   count, so a high count thickens it instead of stretching it down the trunk.
   The skirt hangs metres below the crown's dome centre, where the canopy dome
@@ -130,7 +134,8 @@ leaning palm's crown turns back toward the light.
 exemplar frond per variant (two live, one dead when the skirt is on) is rendered
 top-down through the multichannel baker. Each baked picture then rides a
 **curved V-ribbon** (7 rows × 2 wings, 28 tris) bent by the same droop law as
-the rachis; ribbons are pre-built per droop class (0–110° in 22° steps) and
+the rachis; ribbons are pre-built per droop class (0–110° in 22° steps; the dead
+fronds' own classes 0–60° in 15° steps, bent by their own gentler droop power) and
 instanced per (variant, class) — each frond takes its nearest class, oriented by
 its base frame, scaled by its length. Instanced, so the forest grove re-instances
 palms like every other species. The cards cast shadows but do not receive them

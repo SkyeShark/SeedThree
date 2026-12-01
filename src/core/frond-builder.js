@@ -167,6 +167,39 @@ const windAt = (fr, s) => {
   return fr.wBase + (tipW - fr.wBase) * Math.pow(x, 1.2);
 };
 
+// ---- dead skirt -------------------------------------------------------------
+// A dead frond hangs from its leaf base on the trunk below the live crown: the
+// petiole leaves the trunk out and down, the rachis arches over along its whole
+// length (DEAD_DROOP_POW, an even bend) and hangs, its tip at most DEAD_TIP_MAX
+// from the trunk's up direction, so it never curls back in under itself.
+const DEAD_DROOP_POW = 1.2;
+const DEAD_TIP_MAX = 176;                          // deg
+const DEAD_CARD_DROOP_CLASSES = [0, 15, 30, 45, 60]; // deg — the far rung's ribbons for those arches
+
+// The trunk below the crown seat, which the skirt hangs on. The layout knows the
+// trunk by its tip (position, tangent) and its foot, so it follows a quadratic
+// Bezier between them that holds the tip tangent for half the chord: down the
+// skirt's height that stays near the real centreline (within the trunk's own
+// wiggle, typically under 10 cm), where a line down the crown axis strays tens of
+// centimetres on a leaning palm. Returns at(d): the point d metres down it and the
+// trunk's up direction there.
+function trunkUnderCrown(top, base) {
+  const chord = top.pos.distanceTo(base.pos);
+  const ctrl = top.pos.clone().addScaledVector(top.dir, -0.5 * chord);
+  const steps = 48, pts = [], run = [0];
+  for (let i = 0; i <= steps; i++) {
+    const u = i / steps;
+    pts.push(new Vector3().addScaledVector(top.pos, (1 - u) * (1 - u)).addScaledVector(ctrl, 2 * u * (1 - u)).addScaledVector(base.pos, u * u));
+    if (i) run.push(run[i - 1] + pts[i].distanceTo(pts[i - 1]));
+  }
+  return (d) => {
+    let i = 0;
+    while (i < steps - 1 && run[i + 1] < d) i++;
+    const t = clamp01((d - run[i]) / Math.max(1e-6, run[i + 1] - run[i]));
+    return { pos: pts[i].clone().lerp(pts[i + 1], t), dir: pts[i].clone().sub(pts[i + 1]).normalize() };
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Crown layout (per individual — shared by every LOD so levels never reshuffle)
 // ---------------------------------------------------------------------------
@@ -215,20 +248,30 @@ export function layoutCrown(top, base, cfg, rng) {
   // Dead-frond skirt: hanging below the live crown, spiralling down the trunk.
   // The skirt fills a fixed band (skirtDepth) whatever the count, so a high count
   // THICKENS it (fronds overlap round the trunk) instead of stretching it down
-  // the trunk; the newest dead fronds (top of the band) still stand off the
-  // trunk, the oldest hang flat against it.
+  // the trunk. Each dead frond hangs on the TRUNK, not on the crown axis (which
+  // turns halfway to vertical, while the trunk below wanders off it): its leaf
+  // base sits on the trunk's surface and its angles are measured from the trunk's
+  // own direction there. The newest (top of the band) leave nearly level and arch
+  // far out, the oldest leave steeply and hang close along the trunk; all end
+  // hanging, none comes back toward the trunk.
   const nd = Math.max(0, Math.round(c.deadCount));
+  const trunkAt = nd > 0 ? trunkUnderCrown(top, base) : null;
   for (let j = 0; j < nd; j++) {
     const k = nd > 1 ? j / (nd - 1) : 0;
     const theta = phase + (n + j) * GOLDEN + rng.vary(0, 0.2);
-    const h = hAt(theta);
     const drop = c.crownDepth + 0.1 + k * c.skirtDepth + rng.range(0, 0.1);
-    const pos = top.pos.clone().addScaledVector(axis, -drop).addScaledVector(h, top.radius * 0.95);
+    const rElev = rng.next(), rTip = rng.next();
+    const length = c.frondLength * rng.range(0.62, 0.9);
+    const roll = rng.vary(0, 12) * DEG;
+    const seat = trunkAt(drop);
+    const h = hAt(theta);
+    h.addScaledVector(seat.dir, -h.dot(seat.dir)).normalize();
+    const elev = 106 + 36 * k + 10 * rElev;                       // deg from the trunk's up direction
+    const tip = Math.min(DEAD_TIP_MAX, 160 + 12 * k + 8 * rTip); // …where the rachis ends, hanging
     fronds.push({
-      base: pos, axis: axis.clone(), h,
-      elev: (148 + 22 * k + rng.range(0, 10)) * DEG, droop: rng.range(0, 12) * DEG, droopPow: 1.2,
-      length: c.frondLength * rng.range(0.62, 0.9), roll: rng.vary(0, 25) * DEG,
-      dead: true, age: 1, wBase: c.trunkTopWind * 0.9, key: `d${j}`, id: n + j,
+      base: seat.pos.addScaledVector(h, top.radius * 0.95), axis: seat.dir, h,
+      elev: elev * DEG, droop: (tip - elev) * DEG, droopPow: DEAD_DROOP_POW,
+      length, roll, dead: true, age: 1, wBase: c.trunkTopWind * 0.9, key: `d${j}`, id: n + j,
     });
   }
 
@@ -380,7 +423,7 @@ export function mergeIndexedGeometries(geos) {
 // ---------------------------------------------------------------------------
 
 const _f = mkFrame(), _d = new Vector3(), _nb = new Vector3(), _w = new Vector3(), _c = new Vector3();
-const _e = new Vector3(), _n = new Vector3(), _dome = new Vector3(), _wv = new Vector3();
+const _e = new Vector3(), _n = new Vector3(), _dome = new Vector3(), _wv = new Vector3(), _hang = new Vector3();
 const GRAV = new Vector3(0, -1, 0);
 
 // A crown TUBE (bark slot): a live/dead frond's rachis or a fruit-stalk peduncle.
@@ -524,7 +567,7 @@ function emitLeaflets(fr, cfg, spec, acc, domeOrigin) {
       let alpha, lift, sag;
       if (fr.dead) {
         alpha = (14 + 12 * rA) * DEG;
-        lift = (-12 - 26 * rL) * DEG;          // collapsed, hanging below the rachis
+        lift = (12 + 26 * rL) * DEG;           // collapsed, hanging below the rachis (_hang)
         sag = cfg.leafletSag * 2.5;
       } else {
         alpha = (cfg.leafletAngle + (cfg.leafletTipAngle - cfg.leafletAngle) * t + (rA - 0.5) * 10) * DEG;
@@ -533,7 +576,20 @@ function emitLeaflets(fr, cfg, spec, acc, domeOrigin) {
         sag = cfg.leafletSag;
       }
       _d.copy(_f.T).multiplyScalar(Math.cos(alpha)).addScaledVector(_f.L, side * Math.sin(alpha)).normalize();
-      _d.multiplyScalar(Math.cos(lift)).addScaledVector(_f.N, Math.sin(lift)).normalize();
+      if (fr.dead) {
+        // "Below" is the rachis's underside (−N), except where that faces the trunk
+        // (a frond hanging down its side): there the leaflets fall down along the
+        // rachis instead, and none points in toward the trunk (fr.h points out).
+        _hang.copy(_f.N).negate();
+        const hangIn = _hang.dot(fr.h);
+        if (hangIn < 0) _hang.addScaledVector(fr.h, -hangIn);
+        if (_hang.lengthSq() < 1e-6) _hang.copy(_f.T); else _hang.normalize();
+        _d.multiplyScalar(Math.cos(lift)).addScaledVector(_hang, Math.sin(lift)).normalize();
+        const dIn = _d.dot(fr.h);
+        if (dIn < 0) _d.addScaledVector(fr.h, -dIn).normalize();
+      } else {
+        _d.multiplyScalar(Math.cos(lift)).addScaledVector(_f.N, Math.sin(lift)).normalize();
+      }
       _nb.copy(_f.N).addScaledVector(_d, -_f.N.dot(_d)).normalize();
       const rad = rachisRadiusAt(fr, cfg, s);
       const basePos = _f.pos.clone().addScaledVector(_f.L, side * rad * 0.7);
@@ -758,9 +814,10 @@ export async function bakeFrondCards(renderer, species, assets, opts = {}) {
     }
     if (!baked) continue;
     const material = makeCardMaterial(baked, centerUniform, { noFlutter: false });
-    for (const droopDeg of vs.dead ? [0, 22] : CARD_DROOP_CLASSES) {
+    // A dead frond's ribbon arches as its rachis does (an even bend, up to its hang).
+    for (const droopDeg of vs.dead ? DEAD_CARD_DROOP_CLASSES : CARD_DROOP_CLASSES) {
       variants.push({
-        geometry: frondRibbonGeometry(halfW, y0, y1, lengthRef, droopDeg * DEG, cfg.droopPow ?? 1.6),
+        geometry: frondRibbonGeometry(halfW, y0, y1, lengthRef, droopDeg * DEG, vs.dead ? DEAD_DROOP_POW : (cfg.droopPow ?? 1.6)),
         material, textures: baked, dead: vs.dead, variant: vs.key, droop: droopDeg * DEG, lengthRef,
         chordLen: lengthRef,
       });

@@ -73,6 +73,37 @@ test('date palm dead skirt shades out from the trunk, not down from the crown do
   assert.equal(aSkirt.count, position.count);
 });
 
+test('date palm dead skirt hangs clear of the trunk, never through it', () => {
+  // Each dead frond leaves the trunk at its base and hangs out and down beside it: no dead leaflet vertex lies
+  // inside the trunk (its tapered stems) on the meshed rungs, at the default skirt or the full one.
+  for (const controls of [{}, { deadSkirt: 1 }]) {
+    for (const seed of [1, 2, 3]) {
+      const { group } = generate({ species: 'datePalm', seed, controls });
+      const segs = [];
+      for (const s of group.userData.stems) {
+        for (let i = 0; i + 1 < s.points.length; i++) segs.push([s.points[i], s.points[i + 1], s.radii[i], s.radii[i + 1]]);
+      }
+      for (const name of ['LOD0', 'LOD1']) {
+        const leaves = meshesOf(lodObject(group, name)).find((m) => m.geometry.attributes.aSkirt);
+        const { position, aSkirt } = leaves.geometry.attributes;
+        let worst = 0;
+        for (let i = 0; i < position.count; i++) {
+          if (aSkirt.getX(i) !== 1) continue;
+          const px = position.getX(i), py = position.getY(i), pz = position.getZ(i);
+          for (const [a, b, ra, rb] of segs) {
+            const abx = b.x - a.x, aby = b.y - a.y, abz = b.z - a.z;
+            const apx = px - a.x, apy = py - a.y, apz = pz - a.z;
+            const t = Math.max(0, Math.min(1, (apx * abx + apy * aby + apz * abz) / (abx * abx + aby * aby + abz * abz)));
+            const d = Math.hypot(apx - abx * t, apy - aby * t, apz - abz * t);
+            worst = Math.max(worst, ra + (rb - ra) * t - d);
+          }
+        }
+        assert.ok(worst < 0.005, `seed ${seed} ${name} ${JSON.stringify(controls)}: a dead leaflet ${(worst * 100).toFixed(1)} cm inside the trunk`);
+      }
+    }
+  }
+});
+
 test('date palm schema + presets round-trip', () => {
   const schema = getSchema('datePalm');
   assert.ok(schema.shape.some((k) => k.key === 'dates'));
