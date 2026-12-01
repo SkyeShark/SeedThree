@@ -1,0 +1,144 @@
+"""A seamless bark tile from a photograph of the real trunk.
+
+    python scripts/texture/bark_tile_from_photo.py scripts/texture/recipes/<bark>.json [--preview out.png]
+
+Needs Python 3 with opencv-python, numpy and pillow. The recipe names a CC0 / public-domain photo of the trunk, seen
+straight on (downloaded once into assets/bark/source/, which git ignores), the trunk's left and right edges in the photo,
+the rows to use, and how wide a band round the trunk to take. It writes assets/bark/<name>_albedo.png; derive the rest
+as for any bark (README, "Adding a species"):
+
+    node scripts/texture/derive-pbr.mjs assets/bark/<name>_albedo.png
+
+Steps:
+1. Unwrap: a trunk is a cylinder, so the photo squeezes the bark toward its edges. Columns are resampled by arc length
+   (x = cx + R sin a) across the central `band` of the radius, so fissures keep their true spacing edge to edge.
+2. Light: broad shading (the trunk's round lighting, a cloud's shadow) is divided out; the fissures and plates stay.
+   With `lichen`, pale lichen patches keep their texture but most of their contrast goes, so none repeats loudly.
+3. Colour: `white_balance` (a mean bark colour, sRGB) undoes a warm or cold cast; then the mean linear luminance is
+   brought to the recipe's `lum` (the library's barks run 0.14-0.29; birch and sycamore lighter).
+4. Seamless: the tile is made to wrap by image quilting's own trick: the right edge band is laid over the left one and
+   cut along the path where the two differ least (a minimum-error boundary, found by dynamic programming), then the
+   same for the bottom and top. No mirroring or cross-fading, so nothing ghosts.
+The tile's real size is printed: use it as the species' `tileWorldSize`.
+"""
+import json, math, os, sys, urllib.request
+import numpy as np
+import cv2
+from PIL import Image
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+LUM = np.array([0.2126, 0.7152, 0.0722], np.float32)
+
+
+def srgb_to_lin(c):
+    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+
+def lin_to_srgb(c):
+    c = np.clip(c, 0, 1)
+    return np.where(c <= 0.0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - 0.055)
+
+
+def fetch(src):
+    d = os.path.join(ROOT, 'assets', 'bark', 'source')
+    os.makedirs(d, exist_ok=True)
+    path = os.path.join(d, src['file'])
+    if not os.path.exists(path):
+        req = urllib.request.Request(src['url'], headers={'User-Agent': 'SeedThree-texture/1.0'})
+        with urllib.request.urlopen(req, timeout=120) as r, open(path, 'wb') as f:
+            f.write(r.read())
+    return path
+
+
+def seam_wrap(img, overlap, axis):
+    """Make `img` wrap along `axis` (1 = left/right edges meet, 0 = top/bottom) by a minimum-error boundary cut:
+    the last `overlap` columns are laid over the first ones; each row takes the far band left of the cut and the near
+    band right of it. Returns the image shortened by `overlap` along that axis."""
+    if axis == 0:
+        return seam_wrap(img.transpose(1, 0, 2), overlap, 1).transpose(1, 0, 2)
+    h, w = img.shape[:2]
+    a, b = img[:, w - overlap:], img[:, :overlap]          # a: right band (continues past the right edge), b: left band
+    err = ((a - b) ** 2).sum(2)
+    cost = err.copy()
+    for y in range(1, h):                                   # DP: a vertical path, one column step per row at most
+        prev = cost[y - 1]
+        left = np.r_[np.inf, prev[:-1]]; right = np.r_[prev[1:], np.inf]
+        cost[y] += np.minimum(np.minimum(left, prev), right)
+    cut = np.zeros(h, int)
+    cut[-1] = int(np.argmin(cost[-1]))
+    for y in range(h - 2, -1, -1):
+        c = cut[y + 1]
+        lo, hi = max(c - 1, 0), min(c + 2, overlap)
+        cut[y] = lo + int(np.argmin(cost[y, lo:hi]))
+    out = img[:, :w - overlap].copy()
+    cols = np.arange(overlap)[None, :]
+    take_a = cols < cut[:, None]                            # left of the cut: the right band's pixels
+    out[:, :overlap] = np.where(take_a[:, :, None], a, b)
+    # soften the cut itself by a pixel or two so a single-row jump never shows
+    blend = np.clip((cols - cut[:, None] + 1.5) / 3.0, 0, 1)[:, :, None]
+    out[:, :overlap] = a * (1 - blend) + b * blend
+    return out
+
+
+def main():
+    r = json.load(open(sys.argv[1], encoding='utf-8'))
+    preview = sys.argv[sys.argv.index('--preview') + 1] if '--preview' in sys.argv else None
+    img = cv2.imread(fetch(r['source']), cv2.IMREAD_COLOR)[:, :, ::-1].astype(np.float32) / 255
+    rgb = srgb_to_lin(img)
+    xl, xr = r['trunk']                 # the trunk's left and right edges (px) across the rows used
+    y0, y1 = r['rows']
+    cx, R = (xl + xr) / 2, (xr - xl) / 2
+    band = r.get('band', 0.75)          # take the central part of the radius: |sin a| <= band
+    amax = math.asin(band)
+    arc_px = 2 * R * amax               # the band's arc length in photo pixels (true bark width)
+    nw = int(round(arc_px))
+    a = np.linspace(-amax, amax, nw)
+    xs = (cx + R * np.sin(a)).astype(np.float32)
+    ys = np.arange(y0, y1).astype(np.float32)
+    mapx = np.tile(xs[None, :], (len(ys), 1)); mapy = np.tile(ys[:, None], (1, nw))
+    un = cv2.remap(rgb, mapx, mapy, cv2.INTER_LANCZOS4)
+    # broad light divided out
+    L = r.get('light', {})
+    lum = un @ LUM
+    sigma = L.get('sigma', 0.12) * nw
+    broad = cv2.GaussianBlur(lum, (0, 0), sigma)
+    un = un * ((lum.mean() / np.maximum(broad, 1e-4)) ** L.get('strength', 0.9))[:, :, None]
+    # lichen: pale grey patches far above the local brightness keep their texture but lose most of their contrast
+    # (pulled toward the bark around them), so no blob stands out tile after tile
+    cl = r.get('lichen')
+    if cl:
+        lum = un @ LUM
+        local = cv2.GaussianBlur(lum, (0, 0), 0.03 * un.shape[1])
+        s8 = (lin_to_srgb(un) * 255).astype(np.uint8)
+        sat = cv2.cvtColor(s8[:, :, ::-1], cv2.COLOR_BGR2HSV)[:, :, 1].astype(np.float32)
+        pale = np.clip((lum / np.maximum(local, 1e-4) - 1.0) / max(cl.get('ratio', 1.18) - 1.0, 1e-3), 0, 1)
+        pale *= np.clip((cl.get('sat_max', 70) - sat) / 30.0, 0, 1)
+        pale = cv2.GaussianBlur(pale, (0, 0), 2.0)
+        keep = cl.get('keep', 0.35)         # how much of a patch's excess brightness and greyness stays
+        bark = cv2.GaussianBlur(un, (0, 0), 0.03 * un.shape[1])
+        ratio = un / np.maximum(bark, 1e-4)
+        toned = bark * (1 + (ratio - 1) * keep)
+        un = un * (1 - pale[:, :, None]) + toned * pale[:, :, None]
+    # square, then seamless both ways
+    side = min(un.shape[0], un.shape[1])
+    un = un[:side, :side] if un.shape[0] >= side else un
+    ov = int(r.get('overlap', 0.12) * side)
+    t = seam_wrap(un, ov, 1)
+    t = seam_wrap(t, ov, 0)
+    # colour: an optional white balance to the recipe's mean bark colour (sRGB), then the mean luminance to the target
+    if r.get('white_balance'):
+        want = srgb_to_lin(np.array(r['white_balance'], np.float32) / 255)
+        t *= (want / np.maximum(t.reshape(-1, 3).mean(0), 1e-5))[None, None, :]
+    t *= r.get('lum', 0.2) / float((t @ LUM).mean())
+    S = int(r.get('size', 1024))
+    real = t.shape[1] / arc_px * (2 * amax * r.get('trunk_radius_m', 0.2))  # metres across the tile
+    out = cv2.resize(lin_to_srgb(t), (S, S), interpolation=cv2.INTER_AREA)
+    dst = os.path.join(ROOT, 'assets', 'bark', r['name'] + '_albedo.png')
+    Image.fromarray((out * 255 + 0.5).astype(np.uint8), 'RGB').save(dst)
+    print(f"bark tile -> {os.path.relpath(dst, ROOT)}  ({S}x{S}; covers {real:.2f} m of bark across: tileWorldSize {real:.2f})")
+    if preview:  # 2x2 repeat, to see the wrap
+        Image.fromarray((np.tile(out, (2, 2, 1)) * 255).astype(np.uint8)).resize((S, S)).save(preview)
+
+
+if __name__ == '__main__':
+    main()

@@ -20,3 +20,6 @@ tsl.js
 twg.js
 sss.html
 tmp_generate_leaf_normal.py
+
+# Python bytecode from the texture and fruit scripts
+__pycache__/
