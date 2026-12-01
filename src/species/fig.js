@@ -53,27 +53,38 @@ export const fig = {
     singleSidedExport: true, // GLB export: dome-normal cards keep their outward normal on both faces (export-glb.js)
     mergeExportPiles: true, // GLB export: leaves + accents + atlas fruit write ONE leaves primitive (export-glb.js)
     clustersPerBranch: 3, clusterSize: 0.8, clusterSizeVar: 0.25, clusterQuads: 2,
-    tint: 0xffffff, leavesPerBranch: 13, size: 0.24, sizeVar: 0.22, widthRatio: 1.014, quads: 2,
-    taper: 0.15, startFrac: 0.2, downAngle: 56, downAngleV: 16, droop: 16, bend: 0.3,
+    // Big leaves on long petioles crowd the outer part of each stout shoot, the rosette at its tip; the shoot's
+    // base is bare grey wood.
+    tint: 0xffffff, leavesPerBranch: 19, size: 0.26, sizeVar: 0.22, widthRatio: 1.014, quads: 2,
+    taper: 0.15, startFrac: 0.35, downAngle: 56, downAngleV: 16, droop: 16, bend: 0.3,
     trunkClearRadius: 0.3,
+    lengthScaled: 1, // leaves in proportion to each shoot's length: a short shoot carries a few, never a ball
     transmit: [0.4, 0.58, 0.22],
   },
   params: {
-    scale: 5.0, scaleV: 0.6, levels: 3, ratio: 0.05, ratioPower: 1.35,
-    baseSize: 0.06, shape: 2 /* hemispherical — broad low dome */, flare: 0.5,
+    scale: 4.0, scaleV: 0.6, levels: 3, ratio: 0.05, ratioPower: 1.35,
+    baseSize: 0.06, shape: 2 /* hemispherical — broad low dome */, flare: 0.4,
     attractionUp: 0.35, attractionUpMinLevel: 1, // limbs spread wide, ends curve up
-    baseSplits: 2, baseSplitAngle: 46,
+    // A short trunk, knee- to thigh-high, divides into four sinuous leaders spreading at wide angles; they share the
+    // limbs, so the crown closes into ONE broad dome over the fork.
+    baseSplits: 0, baseSplitAngle: 46,
+    trunkForkHeight: 0.18, trunkForkCount: 4, trunkForkAngle: 46, trunkForkAngleV: 12,
     //          stems  L1 limb  L2 shoot
-    length:    [1.0,  0.55,   0.36], lengthV: [0.0, 0.14, 0.08],
+    length:    [1.0,  0.66,   0.36], lengthV: [0.0, 0.14, 0.08], // long limbs: wider than tall
     taper:     [1.0,  1.0,    0.75], // stout blunt shoots
     curveRes:  [8,    8,      4],
-    curve:     [-12,  -20,    10], curveBack: [0, 30, 0], curveV: [18, 30, 30],
-    downAngle: [0,    58,     46], downAngleV: [0, 12, 14],
-    downAngleProgress: [0, -18, 0],
+    curve:     [-12,  -20,    10], curveBack: [0, 30, 0], curveV: [34, 30, 30],
+    // the lowest limbs leave the leaders nearly level and sweep out into a skirt close to the ground; the upper climb
+    downAngle: [0,    72,     46], downAngleV: [0, 12, 14],
+    downAngleProgress: [0, -32, 0],
     rotate:    [0,    140,    140], rotateV: [0, 30, 30],
-    branches:  [0,    7,      24], // shoots crowd the limbs: a garden fig is a mound of leaves hiding its limbs
+    branches:  [0,    32,     24], // limbs, shared between the leaders
     radialSegments: [12, 9, 6],
-    branchStart: [0, 0.18, 0.12], branchEnd: [1, 0.95, 0.98],
+    // limbs from just above the fork; shoots on the outer three-quarters of each limb, so the leaves make a shell and
+    // the pale limbs show inside the crown
+    branchStart: [0, 0.04, 0.25], branchEnd: [1, 0.95, 0.98],
     branchJitter: [0, 0.03, 0.02],
+    // a stout shoot every 15 cm along a limb: a short limb carries two or three, a long one many
+    branchSpacing: [0, 0, 0.15], branchMin: [0, 0, 2], branchMax: [0, 0, 16],
   },
 };
