@@ -815,7 +815,13 @@ export async function calibrateImpostorCoverage(renderer, group, o) {
   const cuts = new Map();
   rung.traverse((m) => {
     if (!m.isMesh) return;
-    if (!cuts.has(m.material)) cuts.set(m.material, cutoutMaterial(m.material, vec4(1, 1, 1, 1)));
+    if (!cuts.has(m.material)) {
+      const cut = cutoutMaterial(m.material, vec4(1, 1, 1, 1));
+      // the rung's own cut where its material sets one (a card's coverage gain, its edge-on fade, a haze's dither):
+      // measured at the plain cut, the rung read thinner than it draws and the impostor matched the thinner one
+      if (m.material.alphaTestNode) cut.alphaTestNode = m.material.alphaTestNode;
+      cuts.set(m.material, cut);
+    }
     const pm = m.isInstancedMesh ? new InstancedMesh(m.geometry, cuts.get(m.material), m.count) : new Mesh(m.geometry, cuts.get(m.material));
     if (m.isInstancedMesh) pm.instanceMatrix.array.set(m.instanceMatrix.array.subarray(0, m.count * 16));
     m.matrixWorld.decompose(pm.position, pm.quaternion, pm.scale);

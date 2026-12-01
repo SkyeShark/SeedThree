@@ -17,6 +17,9 @@ export const americanBeech = {
   // Its LOD2 cards stand as crossed pairs, as real twigs' do: a single card per leaf spray left the beech's flat, open
   // sprays at about 0.6 of LOD0's crown at the switch, bare limbs showing.
   crossedLod2Cards: true,
+  // ...and keep the soft edges of its small leaves (the cards' coverage gain): LOD0's open sprays blend into every
+  // pixel they touch at range, and the cards still covered only about 0.67 of its crown at the switch.
+  lod2CoverGain: 1.6,
   foliage: {
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.3, clusterSizeVar: 0.3, clusterQuads: 2,
     tint: 0xd6e6b0, leavesPerBranch: 4, size: 0.42, sizeVar: 0.20,

@@ -366,16 +366,20 @@ export function makeCardMaterial(t, centerUniform, opts = {}) {
   // shadow, and past this mip of the card the alpha cut fades into a screen-space dither, so the card covers about
   // its mean alpha, as the leaves it pictures do at that range.
   if (opts.shadowAlphaCut != null) mat.maskShadowNode = texture(t.albedo).a.greaterThan(uniform(opts.shadowAlphaCut));
-  let cut = null;
+  // A species' card coverage gain (lod2CoverGain): the cut falls by that factor, so partly covered texels (a leaf's
+  // soft edge, a mip's share of a small leaf) pass. LOD0's sub-pixel leaves blend into every pixel they touch, while
+  // a card's cut keeps fewer texels: an open crown of small leaves thinned on its card rung, more with distance.
+  const baseCut = opts.coverGain ? materialAlphaTest.div(uniform(opts.coverGain)) : materialAlphaTest;
+  let cut = opts.coverGain ? baseCut : null;
   if (opts.alphaDitherMip != null) {
     const fw = fwidth(uv().mul(float(t.albedo.image?.width ?? 512)));
     const w = log2(max(fw.x, fw.y).max(1e-4)).sub(opts.alphaDitherMip).clamp(0, 1);
     const [lo, hi] = opts.alphaDitherRange ?? [0.05, 0.95];
-    cut = mix(materialAlphaTest, interleavedGradientNoise(screenCoordinate.xy).mul(hi - lo).add(lo), w);
+    cut = mix(baseCut, interleavedGradientNoise(screenCoordinate.xy).mul(hi - lo).add(lo), w);
   }
   // A view of a crossed twig pair leaves where it turns edge-on (cardEdgeFade): past the dither its cut rises above
   // any alpha. Only the main view reads it; the shadow pass keeps the plain cut, as the leaves are still there.
-  if (opts.edgeFade) cut = (cut ?? materialAlphaTest).add(step(edgeOnKeep(), interleavedGradientNoise(screenCoordinate.xy)).mul(2));
+  if (opts.edgeFade) cut = (cut ?? baseCut).add(step(edgeOnKeep(), interleavedGradientNoise(screenCoordinate.xy)).mul(2));
   if (cut) mat.alphaTestNode = cut;
   // the leaves' own thickness where the bake carries it (bakeLeafThickness), else the card's one per instance
   mat.thicknessColorNode = texture(t.trans).r
@@ -441,6 +445,7 @@ export async function bakeBranchCards(renderer, species, assets, opts = {}) {
   const f = species.foliage ?? {};
   const cardShade = {
     ...(f.transmit ? { transmit: f.transmit } : {}),
+    ...(species.lod2CoverGain ? { coverGain: species.lod2CoverGain } : {}),
     ...(f.selfShadowFloor != null ? {
       selfShadowFloor: f.selfShadowFloor,
       ...(f.alphaDitherMip != null ? { alphaDitherMip: f.alphaDitherMip, alphaDitherRange: f.alphaDitherRange } : {}),

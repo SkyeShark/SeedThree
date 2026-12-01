@@ -13,6 +13,9 @@ export const quakingAspen = {
   leaf: 'quaking_aspen_single_albedo.png',
   biome: 'temperate',
   tileWorldSize: 1.25,
+  // Its LOD2 cards keep the soft edges of its small round leaves (the cards' coverage gain): LOD0's open crown blends
+  // into every pixel it touches at range, and the cards covered only about 0.75 of it at the switch.
+  lod2CoverGain: 1.6,
   controls: broadleafControls,
   foliage: {
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.0, clusterSizeVar: 0.28, clusterQuads: 2,
