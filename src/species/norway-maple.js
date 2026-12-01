@@ -20,7 +20,7 @@ export const norwayMaple = {
   fruit: { mesh: 'norway_maple_samaras.glb', perBranch: 1, chance: 0.3, startFrac: 0.55, maxCount: 60, scaleVar: 0.15, tiltVar: 18 },
   foliage: {
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.25, clusterSizeVar: 0.3, clusterQuads: 2,
-    tint: 0xdfe8c8, leavesPerBranch: 12, size: 0.5, sizeVar: 0.18, downAngle: 52, bend: 0,
+    tint: 0xdfe8c8, leavesPerBranch: 14, size: 0.58, sizeVar: 0.18, downAngle: 52, bend: 0,
     trunkClearRadius: 0.9,
   },
   params: {
