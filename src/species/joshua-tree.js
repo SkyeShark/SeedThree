@@ -27,7 +27,7 @@ export const joshuaTree = {
     { key: 'curlUp', name: 'Arm curl-up', min: 0, max: 0.8, step: 0.05, get: (s) => s.params.curlUp, set: (s, v) => { s.params.curlUp = v; } },
     { key: 'trunks', name: 'Trunks (rare >1)', min: 1, max: 4, step: 1, get: (s) => s.params.trunks, set: (s, v) => { s.params.trunks = Math.round(v); } },
     { key: 'trunkThickness', name: 'Trunk thickness', min: 0.5, max: 2, step: 0.05, get: () => 1, set: (s, v) => { s.params.trunkRadius *= v; } },
-    { key: 'rosetteSize', name: 'Rosette size', min: 0.25, max: 1.3, step: 0.05, get: (s) => s.foliage.leafLen, set: (s, v) => { s.foliage.leafLen = v; } },
+    { key: 'rosetteSize', name: 'Rosette size', min: 0.4, max: 1.3, step: 0.05, get: (s) => s.foliage.leafLen, set: (s, v) => { s.foliage.leafLen = v; } },
     { key: 'rosetteVar', name: 'Rosette variation', min: 0, max: 0.4, step: 0.02, get: (s) => s.foliage.leafLenVar, set: (s, v) => { s.foliage.leafLenVar = v; } },
   ],
   // Advanced L-system dials (rendered in the Advanced folder) — the dichotomous
@@ -43,22 +43,22 @@ export const joshuaTree = {
     { key: 'trunkSplayDeg', name: 'Multi-trunk splay (°)', min: 0, max: 40, step: 1, get: (s) => s.params.trunkSplayDeg ?? 14, set: (s, v) => { s.params.trunkSplayDeg = v; } },
   ],
   foliage: {
-    leafLen: 0.35,       // rosette radius: the stiff leaves are 20–35 cm, so each tip carries a spiky ball ~0.7 m across (about a tenth of the tree's height) — still >> arm radius, hides tips
+    leafLen: 0.5,        // rosette radius (user default) — still >> arm radius, hides tips
     leafLenVar: 0.15,
     thatchStep: 0.085,   // spacing of the dead-leaf sleeve down the arms (denser = fuller, less thin)
   },
   params: {
-    firstForkHeight: 1.5,  // trunk to first fork — still low, but a grown tree stands on 1.5–3 m of clear trunk (a third or more of its height)
-    armLength: 0.9,        // segment length per generation
-    armFalloff: 0.88,      // the outermost shoots stay about half a metre long, so sibling rosettes stand apart
+    firstForkHeight: 1.2,  // trunk to first fork — low to the ground (user default)
+    armLength: 0.95,       // segment length per generation
+    armFalloff: 0.87,
     forkGenerations: 6,
-    branchiness: 0.67,     // forks at most junctions, not all: a grown tree carries 15–20 rosettes
+    branchiness: 0.6,      // forks often but not every junction
     forkSpread: 50,        // wide diverging V (broad crown) — user default
     curlUp: 0.28,          // less upward pull → arms spread wider & the tree sits lower
     armBend: 8,            // gentle elbow (user default)
-    gnarliness: 16,        // crooked arms: each run between nodes sags or lifts its own way
+    gnarliness: 12,
     continuationKink: 9,   // gentle veer at the dead node — enough to read as a real elbow, not so hard it exposes frond centres at the segment junction (the skirt cones can't hide a big veer)
-    forkRadiusKeep: 0.8,   // arms stay stout but step down at each fork: the outer arms are about a third of the trunk's girth
+    forkRadiusKeep: 0.86,  // arms stay nearly trunk-thick
     trunkRadius: 0.17,
     radialSegs: 10,
     trunks: 1,             // single trunk by default
