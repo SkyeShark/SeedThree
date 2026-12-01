@@ -479,7 +479,12 @@ tamarisk are built this way:
   its averaged far mips pass at a fixed cutoff). The dither is render-only:
   `alphaTest` stays the exported glTF MASK cutoff, so an engine needs its own
   dithered/TAA opacity mask to get the same far haze. The LOD2 card material
-  inherits `transmit` + `selfShadowFloor` when the floor is set.
+  inherits `transmit` + `selfShadowFloor` when the floor is set, and the dither
+  whenever a species sets it. The olive sets the dither alone (mip 6, range
+  0.02-0.6): its shoot card is 12 % narrow leaf, and once filtered its far mips'
+  isolated leaf texels fell under the fixed cut, on the shoots and on the card
+  rung's twigs alike, so from about 100 m its crown read as bare grey wood until
+  the impostor (baked up close) turned it green again at the switch.
   Tamarisk atlas recipe: branchlet + flower panicle keyed with `chroma-key`,
   `compose-leaf-atlas` (plume `fit:rot180:mul=0.74,0.73,0.62`, flower
   `fit:rot180:mul=1.12,1.02,0.95`), `grade-atlas-rect` on the plume rect

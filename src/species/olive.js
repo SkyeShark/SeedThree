@@ -36,6 +36,11 @@ export const olive = {
     leavesPerBranch: 9, size: 0.8, sizeVar: 0.18, downAngle: 50, bend: 0,
     trunkClearRadius: 0.6,
     lengthScaled: 1,   // shoots spaced evenly along every twig: no pile on the short upper twigs
+    // Narrow leaves on a card that is 12 % leaf: past mip 6 the cut fades into a screen-space dither, on the shoots and
+    // on the card rung's twigs alike (leaf-cards.js, branch-cards.js). Cut at a fixed alpha, the far mips' isolated
+    // leaf texels fell under it once filtered, and from about 100 m the crown was bare grey wood until the impostor
+    // (baked up close, every leaf in it) turned it green again at 198 m.
+    alphaDitherMip: 6, alphaDitherRange: [0.02, 0.6],
   },
   params: {
     // Three stems 50-75 cm through, fused at the foot into one broad trunk that parts about a metre up (ratio and flare

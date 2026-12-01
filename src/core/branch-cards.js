@@ -445,17 +445,19 @@ export async function bakeBranchCards(renderer, species, assets, opts = {}) {
   // broadleaf default, a muted crown's card rung (the pomegranate's, the date palm's)
   // read lighter and yellower than the leaves it pictures.
   // See-through crowns (foliage.selfShadowFloor, e.g. tamarisk) carry their shadow
-  // floor onto the card rung too, and their alpha haze (alphaDitherMip /
-  // alphaDitherRange, the shadow's shadowAlphaCut): at the card rung's range LOD0
-  // draws a tamarisk's thread-thin plumes as a fine haze, and the cards, cut at a
-  // fixed alpha, drew the same plumes as solid fronds.
+  // floor onto the card rung too, and the shadow's shadowAlphaCut. The leaves' alpha
+  // haze (alphaDitherMip / alphaDitherRange) rides along for any species that sets it:
+  // at the card rung's range LOD0 draws a tamarisk's thread-thin plumes as a fine
+  // haze, and the cards, cut at a fixed alpha, drew the same plumes as solid fronds;
+  // the olive's narrow leaves, cut at a fixed alpha on the cards' box-filtered mips,
+  // fell out of them with distance until its far crown was bare wood.
   const f = species.foliage ?? {};
   const cardShade = {
     ...(f.transmit ? { transmit: f.transmit } : {}),
     ...(species.lod2CoverGain ? { coverGain: species.lod2CoverGain } : {}),
+    ...(f.alphaDitherMip != null ? { alphaDitherMip: f.alphaDitherMip, alphaDitherRange: f.alphaDitherRange } : {}),
     ...(f.selfShadowFloor != null ? {
       selfShadowFloor: f.selfShadowFloor,
-      ...(f.alphaDitherMip != null ? { alphaDitherMip: f.alphaDitherMip, alphaDitherRange: f.alphaDitherRange } : {}),
       ...(f.shadowAlphaCut != null ? { shadowAlphaCut: f.shadowAlphaCut } : {}),
     } : gravityAligned ? {
       // Gravity-aligned curtain sheets receive the crown's shadow, as the vines they picture do (unshadowed, the
