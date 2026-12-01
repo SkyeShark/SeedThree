@@ -1,6 +1,7 @@
 // Species registry. Add presets here and they appear in the UI dropdown.
 import { whiteOak } from './white-oak.js';
 import { redMaple } from './red-maple.js';
+import { norwayMaple } from './norway-maple.js';
 import { tulipPoplar } from './tulip-poplar.js';
 import { sweetgum } from './sweetgum.js';
 import { americanBeech } from './american-beech.js';
@@ -31,6 +32,7 @@ import { tamarisk } from './tamarisk.js';
 export const SPECIES = {
   whiteOak,
   redMaple,
+  norwayMaple,
   tulipPoplar,
   sweetgum,
   americanBeech,

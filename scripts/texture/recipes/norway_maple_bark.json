@@ -1,0 +1,21 @@
+{
+  "name": "norway_maple",
+  "species": "Acer platanoides",
+  "source": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/1/1b/20150312Acer_platanoides.jpg",
+    "file": "norway_maple_trunk_commons_20150312.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:20150312Acer_platanoides.jpg",
+    "license": "CC0",
+    "note": "old trunk in low sun; the left stem's front face, clear of the crease where two stems merged"
+  },
+  "trunk": [420, 1480],
+  "rows": [1900, 2800],
+  "trunk_radius_m": 0.35,
+  "band": 0.75,
+  "overlap": 0.12,
+  "light": { "sigma": 0.12, "strength": 0.9 },
+  "lichen": { "ratio": 1.18, "sat_max": 70, "keep": 0.5 },
+  "white_balance": [118, 109, 100],
+  "lum": 0.2,
+  "size": 1024
+}

@@ -1,0 +1,48 @@
+{
+  "name": "norway_maple_single",
+  "species": "Acer platanoides",
+  "source": {
+    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/49492870/original.jpg",
+    "file": "norway_maple_leaf_inat49492870.jpg",
+    "page": "https://www.inaturalist.org/observations/31613430",
+    "license": "CC0",
+    "note": "summer leaf, front-lit, over a tan trunk; two neighbouring leaves touch it. The tip is on the outline's symmetry axis (161 deg from the base)"
+  },
+  "green": {
+    "h": [40, 110],
+    "s_min": 0.2,
+    "v_min": 0.14
+  },
+  "seed_radius": 16,
+  "fg": [[870, 650], [700, 620], [600, 850], [750, 1000], [520, 400], [650, 250], [1050, 750], [450, 700], [800, 350], [700, 1150], [560, 960], [350, 800], [950, 900], [1000, 700], [1100, 740], [1170, 775], [960, 650]],
+  "other": [[1410, 602], [1353, 810], [1468, 926], [1295, 555], [1526, 405], [1295, 93], [948, 69], [1584, 289], [219, 347], [149, 463], [196, 208], [416, 139], [115, 717], [1677, 752], [1190, 620], [1150, 850], [260, 300], [300, 400], [280, 500], [240, 220], [420, 190], [360, 175], [280, 258], [300, 262], [607, 200], [634, 204]],
+  "base": [900, 620],
+  "tip": [333, 815],
+  "petiole": {
+    "sample": [[1080, 490], [1130, 452], [1180, 405], [1210, 372]],
+    "width": [0.018, 0.013],
+    "curve": 0.01
+  },
+  "tint": "dfe8c8",
+  "grade": {
+    "lum": 0.12,
+    "hue": 88,
+    "hue_pull": 0.3,
+    "sat": 1.0
+  },
+  "light": {
+    "sigma": 0.06,
+    "strength": 0.75
+  },
+  "card": {
+    "size": 1024,
+    "top": 0.025,
+    "side": 0.03,
+    "blade_bottom": 0.9,
+    "petiole_end": 0.975
+  },
+  "clean": {
+    "specks": 1.35,
+    "max_area": 900
+  }
+}

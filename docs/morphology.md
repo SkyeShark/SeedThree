@@ -115,6 +115,26 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
 
 ---
 
+## PART C — European urban trees
+
+The species most mapped in OpenStreetMap's European street and park trees (SeedThree issue #23). Their textures are
+cut from CC0 photographs of the real trees (`scripts/texture/recipes/`), their fruit built by hand
+(`scripts/bake_tree_fruit.py`).
+
+### 15. Norway Maple — *Acer platanoides*
+- **Form:** 15–25 m (to 30); open-grown or street trees carry a **broad, very dense, rounded crown**, often wider than
+  tall, on a **short clear trunk** (2–3 m) that divides into a few strong ascending limbs; the lowest limbs spread
+  wide, so the dome comes down low. Dense shade. **Opposite** branching.
+- **Bark:** grey-brown, **finely and shallowly fissured into regular interlacing ridges** (not plated, not deeply
+  furrowed); lichen common on old trunks. Smooth grey on young stems.
+- **Foliage:** large (10–18 cm across), wider than long, **five-lobed (sometimes seven)**, each lobe ending in a few
+  **long, sharp, bristle-free points** (the sycamore maple's are blunt-toothed); thin; milky sap in the long petiole.
+  Mid-green above, clear yellow in autumn.
+- **Fruit:** samaras in pairs with **wings spread almost straight out (150–180°)**, each key about 4 cm, the nutlets
+  **flat**; hanging in loose clusters on long stalks from June, green then brown.
+- **Signature:** the dense rounded dome; pointed-toothed five-lobed leaves; near-horizontal samara pairs; finely
+  interlacing grey-brown bark. Leaf, bark and samaras: `norway_maple_*`.
+
 ## Consolidated Parameter Tables
 
 ### Trees

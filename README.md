@@ -15,16 +15,16 @@ A fully procedural tree and plant generator: pick a species, tune its parameters
 ![SeedThree — a procedurally generated White Oak tree with the live control panel showing shape, foliage, and advanced branch tuning](docs/media/hero_temperate.png)
 ![SeedThree — a procedurally generated Joshua tree in the desert with the live control panel showing shape, foliage, and LOD parameters](docs/media/hero.png)
 
-> **Status: `v0.1.0-alpha`.** Twenty-eight species, full LOD + export pipeline, and a living scene are in — but it's early and rough in places. Expect sharp edges.
+> **Status: `v0.1.0-alpha`.** Twenty-nine species, full LOD + export pipeline, and a living scene are in — but it's early and rough in places. Expect sharp edges.
 
 ## What's in it
 
-- **Twenty-eight species across two biomes**
-  - *Temperate:* White Oak · Red Maple · Tulip Poplar · Sweetgum · American Beech · Ponderosa Pine · Loblolly Pine · Douglas Fir · Cultivated Apple · Sweet Cherry · Paper Birch · Quaking Aspen · American Sycamore · Flowering Dogwood · Weeping Willow · Coppiced Common Hornbeam · Common Juniper · Bilberry · European Red Raspberry
+- **Twenty-nine species across two biomes**
+  - *Temperate:* White Oak · Red Maple · Norway Maple · Tulip Poplar · Sweetgum · American Beech · Ponderosa Pine · Loblolly Pine · Douglas Fir · Cultivated Apple · Sweet Cherry · Paper Birch · Quaking Aspen · American Sycamore · Flowering Dogwood · Weeping Willow · Coppiced Common Hornbeam · Common Juniper · Bilberry · European Red Raspberry
   - *Desert:* Joshua Tree · Saguaro · Creosote Bush · Blackbrush · Big Sagebrush · Date Palm · Pomegranate · Common Fig · Athel Tamarisk
 - **Palm fronds.** A pinnate frond builder (curved, drooping rachis + V-folded leaflet cards in several planes) on the dichotomous trunk — see [`docs/frond-builder.md`](docs/frond-builder.md).
 - **Two generators.** A [Weber–Penn](https://courses.cs.duke.edu/fall02/cps124/resources/p119-weber.pdf) parametric model for broadleaves & conifers, and a from-scratch dichotomous [L-system](https://en.wikipedia.org/wiki/L-system) for the desert plants and the shrubs — succulents (merged-tube mesh, rib crests, areole spines) and multi-stem shrubs (root-crown stem splay, spray-card foliage).
-- **Real fruit.** The orchard species and the fruiting shrubs hang actual fruit meshes from their fruiting twigs — gravity-oriented instances with anti-clip placement, never overlapping each other. The apple and cherry are AI-generated, retopoed and rebaked down to game weight, and present at every LOD: real geometry near, baked into the branch cards and the impostor far. The juniper cone, bilberry and raspberry are built in Blender (`scripts/bake_shrub_fruit.py`: a detailed high, an authored low of 120–530 triangles drawn on it, base colour, normal and roughness baked from the high) and hang on the outer face of the shrub's leaf sprays, where they show. Pomegranate and fig use small procedural fruit instead, textured from their leaf atlas (see [`docs/foliage-materials.md`](docs/foliage-materials.md) "Leaf atlas + atlas fruit").
+- **Real fruit.** The orchard trees, the fruiting shrubs and the Norway maple hang actual fruit meshes from their fruiting twigs — gravity-oriented instances with anti-clip placement, never overlapping each other. The apple and cherry are AI-generated, retopoed and rebaked down to game weight, and present at every LOD: real geometry near, baked into the branch cards and the impostor far. The juniper cone, bilberry, raspberry and the Norway maple's samaras are built by hand in Blender (`scripts/bake_shrub_fruit.py`, `scripts/bake_tree_fruit.py`: a detailed high, an authored low of 120–530 triangles drawn on it, base colour, normal and roughness baked from the high); the shrubs hang theirs on the outer face of their leaf sprays, where they show. Pomegranate and fig use small procedural fruit instead, textured from their leaf atlas (see [`docs/foliage-materials.md`](docs/foliage-materials.md) "Leaf atlas + atlas fruit").
 - **Real morphology.** Each species' branch angles, taper, gnarl, and crown shape are dialed to reference photos, not generic defaults.
 - **Foliage as cards.** Base-anchored single leaves, needle sprays, and top-anchored hanging vines with backlit translucency (Barré-Brisebois SSS), dome-normal canopy shading, and per-instance wind.
 - **LOD chain + impostors.** LOD0 full geometry → reduced-geometry LOD1 → baked branch-card LOD2 → a **multi-view impostor**: LOD0 photographed from 144 directions over the sky above the plant (a hemi-octahedral grid, horizon to straight down), drawn as one camera-facing quad that shows the three nearest views, one picked per pixel by weight, with depth-corrected parallax, so an orbit or a fly-over never swaps a picture. It is lit by the scene's own sun, sky and shadows on LOD0's baked shading normals, self-shadows and casts from its own sun-facing views, glows when backlit, sways with LOD0's wind, and is drawn as LOD0's leaves are, a speckle of alpha-tested texels at LOD0's density: next to LOD0 from the same camera it keeps the tree's silhouette and brightness from every side and against the light. Just past the switch it thins to the rung it replaces, then holds LOD0's density. Baked off-thread in a Web Worker (~0.5 s) so the viewer never stalls; the grove draws every far tree as one instanced impostor. Per-LOD density & branch-prune dials. ([notes](docs/foliage-materials.md#multi-view-impostors-implemented-the-far-lod-baked-from-lod0-from-144-directions))
@@ -54,9 +54,10 @@ npm run preview  # serve the built bundle
 
 ## How the textures & audio are made
 
-Textures and audio ship in the repo, so a clone runs out of the box — you don't need to regenerate anything. But they're *generated*, and the tooling is included:
+Textures and audio ship in the repo, so a clone runs out of the box — you don't need to regenerate anything. But they're *made*, and the tooling is included:
 
-- **Textures** (bark albedo, leaf/needle/spine alpha cards) come from **OpenAI Codex CLI's `$imagegen`** (gpt-image-2). Scripts in `scripts/texture/` chroma-key the alpha, dilate, and derive normal/roughness/translucency maps.
+- **Textures from photographs.** The Norway maple's leaf card and bark tile are cut from CC0 photographs of the real tree (iNaturalist, Wikimedia Commons) by `scripts/texture/leaf_card_from_photo.py` and `scripts/texture/bark_tile_from_photo.py`; each recipe in `scripts/texture/recipes/` records the photo, its licence and every choice made on it, so the texture can be rebuilt from scratch.
+- **Textures from an image model** (bark albedo, leaf/needle/spine alpha cards of the other species) come from **OpenAI Codex CLI's `$imagegen`** (gpt-image-2). Scripts in `scripts/texture/` chroma-key the alpha, dilate, and derive normal/roughness/translucency maps.
   - *Date palm:* leaflet sheets, date bunch, and leaf-base trunk tile are text-prompted `$imagegen` (the dead-leaflet sheet is an image edit of the generated live-leaflet sheet), packed by `compose-frond-atlas.mjs` / `compose-palm-bark-atlas.mjs`; the rachis/peduncle strips are procedural.
   - *Pomegranate, fig, athel tamarisk:* bark tiles, leaf/branchlet cards, flower cards, and fruit-skin swatches are text-prompted `$imagegen`, packed into one leaf atlas per species by `compose-leaf-atlas.mjs`.
   - No photographs were used as image inputs; the Wikimedia Commons photos cited in the species files were morphology reference only.
@@ -67,7 +68,7 @@ It's a cross-tool collaboration: the engine, PBR derivation, and scene are writt
 
 ## Adding a species (agent workflow)
 
-New plants are added by dropping in a **preset** and a small set of **generated textures** — no engine changes. This is designed to be done by a coding agent (Claude Code, Codex, etc.) driving an image generator like **gpt-image-2**. There are three steps.
+New plants are added by dropping in a **preset** and a small set of **textures** — no engine changes. This is designed to be done by a coding agent (Claude Code, Codex, etc.): the textures are best cut from photographs of the real species, or else generated with an image model like **gpt-image-2**, and any fruit is built by hand in Blender. There are three steps.
 
 ### 1. Write the preset — `src/species/<name>.js`
 
@@ -102,9 +103,37 @@ Rules of thumb: `length[childLevel]` is a **fraction of the parent's** length (s
 
 **C) Palms → `foliageType: 'fronds'`.** A single unbranched dichotomous trunk plus the pinnate frond builder (curved rachis, V-folded leaflet cards, dead-frond skirt, fruit bunches) — copy `date-palm.js`; the parameters and the frond/bark atlas layout are documented in [`docs/frond-builder.md`](docs/frond-builder.md).
 
-### 2. Generate the textures (image model → PBR maps)
+### 2. Make the textures
 
-Generate two source images with your image model, then run them through the pipeline in `scripts/texture/`. The loader auto-derives map names by suffix, so **naming matters**: `<x>_albedo.png` → `<x>_normal.png`, `<x>_roughness.png` (+ `_translucency.png` for leaves).
+The loader auto-derives map names by suffix, so **naming matters**: `<x>_albedo.png` → `<x>_normal.png`, `<x>_roughness.png` (+ `_translucency.png` for leaves).
+
+#### From photographs of the real species (preferred)
+
+Needs Python 3 with `opencv-python`, `numpy` and `pillow`. Use **CC0 or public-domain** photos only, so the textures stay free to ship: [iNaturalist](https://www.inaturalist.org) observations can be filtered to CC0 photos (`photo_license=cc0` in its API), and Wikimedia Commons has per-organ categories (`<Latin name> (leaves)`, `(bark)`, `(trunks)`, `(fruit)`) whose licence each file page states. Write a recipe per texture (copy `scripts/texture/recipes/norway_maple_*.json`); the scripts download the photo once into a git-ignored `sources/` folder.
+
+**Leaf card** — one whole leaf, front-lit, ideally clear of its neighbours (a leaf over bark, pavement or a hand segments best). The recipe names points on the leaf (`fg`), on every leaf touching it (`other`), the leaf's base (where the veins meet the petiole) and the tip of its terminal lobe; the tool cuts the leaf out (a watershed that splits touching leaves along their real edge, then GrabCut), divides out its shading, grades it into the library's brightness (`grade.lum`: the broadleaves' effective leaf albedo, texture × tint, runs 0.07–0.22), turns it upright into the 1024² card and draws the petiole from the photo's own colours:
+```bash
+python scripts/texture/leaf_card_from_photo.py scripts/texture/recipes/<leaf>.json --preview check.png
+node scripts/texture/derive-pbr.mjs            assets/leaves/<leaf>_albedo.png
+node scripts/texture/derive-translucency.mjs   assets/leaves/<leaf>_albedo.png
+node scripts/texture/derive-leaf-roughness.mjs assets/leaves/<leaf>_albedo.png assets/leaves/<leaf>_translucency.png
+```
+If the base and tip are hard to place, the leaf's outline is mirror-symmetric about its axis: the terminal lobe lies on it, the basal sinus opposite.
+
+**Bark tile** — a trunk seen straight on, in soft light. The recipe gives the trunk's left and right edges, the rows to use (clear of paint, wounds and branch scars) and the trunk's radius in metres; the tool unrolls the cylinder so the fissures keep their spacing, divides out the light, tones down big lichen patches, white-balances, and makes the tile seamless by a minimum-error seam cut. It prints the metres of bark the tile covers: that is the species' `tileWorldSize`.
+```bash
+python scripts/texture/bark_tile_from_photo.py scripts/texture/recipes/<bark>.json --preview repeat.png
+node scripts/texture/check-tile.mjs assets/bark/<bark>_albedo.png
+node scripts/texture/derive-pbr.mjs  assets/bark/<bark>_albedo.png
+```
+
+#### Fruit, nuts and seeds: build them by hand
+
+Model the fruit in Blender as a detailed **high** and an **authored low** drawn on it (never decimated), bake base colour, normal and roughness from the high, and export a GLB with the maps embedded: add a kind to `scripts/bake_tree_fruit.py` (or `bake_shrub_fruit.py` for shrubs; the shared parts are in `scripts/fruit_bake_lib.py`) and run it with `blender -b --factory-startup --python scripts/bake_tree_fruit.py -- <kind>`. Budgets: a berry 100–150 triangles, a larger fruit or a small cluster a few hundred. Hang it with `fruit: { mesh, perBranch, chance, startFrac, maxCount }` in the preset (spray-cluster shrubs add `outside` so the fruit sits on the sprays' face).
+
+#### With an image model
+
+Generate two source images with your image model, then run them through the pipeline in `scripts/texture/`.
 
 **Bark** — prompt for a *seamless, tileable* bark albedo, then derive PBR:
 ```bash
@@ -130,10 +159,18 @@ If you use OpenAI Codex CLI: it can't always save into the workspace, so prompt 
 ### 3. Verify
 
 ```bash
-npm run dev    # pick your species in the panel; check LOD0→billboard, wind, and GLB export
+npm run dev    # pick your species in the panel; check LOD0→impostor, wind, and GLB export
+npm test
 ```
 
-That's the whole loop: **preset in → textures generated → registered → it's a first-class species** with LODs, forest instancing, wind, and export, same as the built-ins.
+The bar a new species should pass before it ships:
+- **Beside the reference, every time:** the habit from eye height at a few tree-heights' distance, a close look at leaves and bark, and the fruit, each next to a photo of the real species (crown shape and density, how low the crown starts, how the limbs leave the trunk).
+- **Leaf card:** coverage of the card 0.34–0.42 like the library's, the leaf's effective albedo in the library's range, no background colour along the margin, and the petiole at the bottom centre.
+- **Bark:** true to scale (`tileWorldSize` is the metres of bark the tile covers), seamless (`check-tile.mjs` passes) and with no single feature that repeats loudly.
+- **LODs:** every rung lighter than the one before; LOD0 in line with the library (a large broadleaf with its fruit lands around 70–100k triangles).
+- **Fruit:** at its real size, hanging where the species carries it, and visible from where people stand.
+
+That's the whole loop: **preset in → textures made → registered → it's a first-class species** with LODs, forest instancing, wind, and export, same as the built-ins.
 
 ## Layout
 
@@ -145,7 +182,8 @@ src/
   audio/       ambient soundscape (wind bed + bird scheduler)
   ui/          control panel
 scripts/
-  texture/     Codex image → alpha cutout → PBR/translucency maps
+  texture/     photo or Codex image → alpha cutout / seamless tile → PBR/translucency maps; recipes/ = the photo recipes
+  bake_*_fruit.py, fruit_bake_lib.py   hand-built fruit: high → authored low → baked GLB (Blender)
   reference/   reference tooling; snapshot-stats.mjs dumps per-species generate() stats (seeds 1–3) for regression diffs
   audio/       Stable Audio generation + seamless-loop tooling
 assets/        committed textures & audio

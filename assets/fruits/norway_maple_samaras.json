@@ -1,0 +1,21 @@
+{
+  "asset": "norway_maple_samaras",
+  "source": "scripts/bake_tree_fruit.py: procedural high, authored low (no decimation), Cycles bake",
+  "triangles": 360,
+  "dimensionsMeters": [
+    0.10157,
+    0.07743,
+    0.08055
+  ],
+  "maps": [
+    "base_color",
+    "normal",
+    "roughness"
+  ],
+  "mapSize": 512,
+  "bakeCoverage": {
+    "base_color": 0.891,
+    "normal": 0.891,
+    "roughness": 0.891
+  }
+}
