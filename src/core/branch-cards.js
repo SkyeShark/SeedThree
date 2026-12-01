@@ -25,7 +25,7 @@ import { generateSkeleton } from './weber-penn.js';
 import { generateDichotomous, buildMergedMesh } from './dichotomous.js';
 import { buildYuccaFoliage } from './yucca-leaves.js';
 import { buildBranchGeometry } from './branch-mesh.js';
-import { buildFoliage, addThicknessAttribute, buildAccentCards } from './leaf-cards.js';
+import { buildFoliage, addThicknessAttribute, buildAccentCards, leafLengthRef } from './leaf-cards.js';
 import { buildFruits } from './fruit.js';
 import { bakeGroupToTextures } from './impostor.js';
 import { groveTint, FarLitSSSMaterial, farSunShare, farSunParams } from './impostor-material.js';
@@ -33,6 +33,9 @@ import { foliageWindPosition, WIND_DIR } from './wind.js';
 
 const MAX_CARD_INSTANCES = 4096; // aThickness allocation on the shared geometry
 const TRANSMIT = [0.42, 0.62, 0.24];
+// How far (rad) a world-grown twig card may roll either side of hanging its leaves straight toward the ground: real
+// twigs twist a little about their axes, and identical rolls would line every card of a crown up.
+const ROLL_PLAY = 0.4;
 
 const chordVec = (stem, out) =>
   out.copy(stem.points[stem.points.length - 1]).sub(stem.points[0]);
@@ -222,6 +225,28 @@ function bowedCardGeometry(
   return geo;
 }
 
+// A view's normal channel holds each texel's leaf normal as its bake camera saw
+// it, turned toward that camera, so its mean is the card's own facing (+Z in the
+// front view, +X in the side view). The card material adds the channel unrotated,
+// as world-space detail, so that mean leaned every card of a crown toward one
+// fixed world direction and the rung's shading followed where the sun stood
+// (cards facing it read brighter than LOD0's leaves). This is the mean over the
+// view's leaves (weighted by coverage, the albedo's alpha), which the material
+// takes off, keeping each leaf's own deviation (the texture itself is unchanged).
+function normalDetailMean(channels) {
+  const nd = channels?.normal?.image?.data, ad = channels?.albedo?.image?.data;
+  if (!nd || !ad || nd.length !== ad.length) return null;
+  const mean = [0, 0, 0];
+  let w = 0;
+  for (let i = 0; i < nd.length; i += 4) {
+    const a = ad[i + 3];
+    if (!a) continue;
+    for (let c = 0; c < 3; c++) mean[c] += a * (nd[i + c] / 127.5 - 1);
+    w += a;
+  }
+  return w ? mean.map((v) => v / w) : null;
+}
+
 // Same material family + dome-normal blend as LOD0 leaves — matched diffuse
 // response across the LOD switch is what hides the pop (proxy-normal transfer).
 export function makeCardMaterial(t, centerUniform, opts = {}) {
@@ -233,10 +258,13 @@ export function makeCardMaterial(t, centerUniform, opts = {}) {
   // NOT transformNormalToView, which applies each instance's rotation and makes
   // neighboring crossed cards disagree about the dome (crosshatch shadowing).
   // Same construction as the billboard cards. Baked world-space normals ride
-  // on top as additive per-pixel detail.
+  // on top as additive per-pixel detail; opts.normalMean (normalDetailMean) is
+  // their common facing, taken off so only the leaves' own variation remains.
   const base = positionWorld.sub(centerUniform).normalize().add(vec3(0, 0.45, 0)); // up-bias: never point down
-  const detail = texture(t.normal).xyz.mul(2).sub(1);
+  const raw = texture(t.normal).xyz.mul(2).sub(1);
+  const detail = opts.normalMean ? raw.sub(vec3(...opts.normalMean)) : raw;
   const nWorld = base.add(detail.mul(0.45)).normalize();
+  if (opts.normalMean) mat.userData.normalMean = opts.normalMean; // the forest twin takes the same off
   mat.normalNode = cameraViewMatrix.mul(vec4(nWorld, 0)).xyz.normalize();
   // Same canopy sway as the leaves; noFlutter for CROSSED (limb) card sets — the
   // random-phase flutter tears a crossed pair apart at the seam (see wind.js).
@@ -264,6 +292,19 @@ export function makeCardMaterial(t, centerUniform, opts = {}) {
 }
 
 /**
+ * Whether a species' foliage-only twig cards stand as crossed pairs, the twig's front and side views. A real twig's
+ * leaves surround it: one flat picture of them spreads them into a single plane, so face-on it reads as one leaf the
+ * size of the whole twig, at a slant as a long frond, and edge-on the twig is bare. The few-leaved sprays on guide
+ * stems (terminalStemsAreGuides) are small enough to stand single. A preset's crossedLod2Cards decides either way
+ * (a narrow, see-through brush of needles is as full from any side, and crossed its two views add up).
+ */
+export function crossedTwigCards(species, maxLevel) {
+  if (species.crossedLod2Cards != null) return !!species.crossedLod2Cards;
+  const guideLevel = species.guideLevel ?? (species.terminalStemsAreGuides ? maxLevel : null);
+  return guideLevel !== maxLevel;
+}
+
+/**
  * Bake 2-4 exemplar branch cards for a species, rooted at a chosen branch level.
  * Caller must pause its animation loop (renderer is re-targeted).
  *
@@ -280,7 +321,8 @@ export async function bakeBranchCards(renderer, species, assets, opts = {}) {
   const size = opts.size ?? 512;
   const willowCurtains = species.foliage?.mode === 'willowCurtains';
   const gravityAligned = willowCurtains && !!opts.gravityAligned;
-  const crossViews = gravityAligned || !!opts.crossViews;
+  // Ordinary leaves (not the willow's curtains or authored hanging sprays).
+  const leafSet = !willowCurtains && species.foliage?.mode !== 'hangingSprays';
   const floorMin = species.foliage?.floorMin
     ?? species.foliage?.curtainFloorMin
     ?? species.params?.terminalFloorMin
@@ -302,15 +344,45 @@ export async function bakeBranchCards(renderer, species, assets, opts = {}) {
   // AAA "curve toward impostor" (each rung down bakes a bigger slice of the tree).
   const maxLevel = stems[0]?.maxLevel ?? 0;
   const cardLevel = opts.cardLevel ?? maxLevel;
+  // A foliage-only twig set bakes its side view too when the LOD2 rung stands its twigs as crossed pairs
+  // (crossedTwigCards, tree.js).
+  const crossViews = gravityAligned || !!opts.crossViews
+    || (!!opts.foliageOnly && leafSet && cardLevel === maxLevel && crossedTwigCards(species, maxLevel));
   const byParent = childrenMap(stems);
   const roots = stems.filter((s) => s.level === cardLevel && s.points.length >= 2 && chordVec(s, v).lengthSq() > 1e-4);
   if (!roots.length) return null;
 
   // Exemplars from spread ARC-length percentiles — variety without atlas bloat.
   // (Arc length, not chord — the chord collapses on curved twigs; see stemArcLen.)
+  // Leaf sets take the middle of each of n equal slices of the twigs by length (1/6, 1/2 and 5/6 for three): every
+  // live twig is drawn by the exemplar nearest its own length (buildCardFoliage), so the picks must reach both ends.
+  // Picks that stopped at the 65th percentile left the longest third of the twigs, the ones carrying most leaves, on
+  // a card stretched to the 1.15 cap: leaves 15 % too large and the outer part of the twig bare.
   const sorted = [...roots].sort((a, b) => stemArcLen(a) - stemArcLen(b));
-  const picks = [0.25, 0.45, 0.65, 0.85].slice(0, Math.min(variantCount, 4))
-    .map((f) => sorted[Math.floor(f * (sorted.length - 1))]);
+  const nPicks = Math.min(variantCount, 4);
+  const fractions = leafSet
+    ? Array.from({ length: nPicks }, (_, i) => (i + 0.5) / nPicks)
+    : [0.25, 0.45, 0.65, 0.85].slice(0, nPicks);
+  // A leaf set's exemplar is also a twig that leans as most of the tree's do: within the middle of its slice, the one
+  // whose chord's elevation is nearest the twigs' median. The card pictures its leaves hanging from a twig at that
+  // lean and every twig gets one, so an exemplar standing near upright (some trees' were) pictured its leaves
+  // drooping back along it, and on the level twigs that make up most of a crown that read as one big pinnate leaf.
+  const elevation = (s) => { chordVec(s, v); return v.y / Math.max(1e-9, v.length()); };
+  const medianElev = leafSet ? sorted.map(elevation).sort((a, b) => a - b)[sorted.length >> 1] : 0;
+  const picks = fractions.map((f) => {
+    const at = Math.floor(f * (sorted.length - 1));
+    if (!leafSet) return sorted[at];
+    const half = Math.floor((sorted.length / nPicks) * 0.3);
+    let best = at, bestD = Infinity;
+    for (let j = Math.max(0, at - half); j <= Math.min(sorted.length - 1, at + half); j++) {
+      const d = Math.abs(elevation(sorted[j]) - medianElev) + Math.abs(j - at) * 1e-6; // ties: nearest the middle
+      if (d < bestD) { bestD = d; best = j; }
+    }
+    return sorted[best];
+  });
+  // The tree's own reference length for lengthScaled leaf counts (leaf-cards.js leavesPerStem), from all of its
+  // terminal stems: each exemplar is grown on its own below and must carry what its twig carries in the tree.
+  const lengthRef = leafLengthRef(stems.filter((s) => s.level === maxLevel && s.points.length >= 2));
 
   const centerUniform = uniform(new Vector3());
   const thicknessRng = new Rng(`${species.name}:cards:thickness`);
@@ -349,13 +421,61 @@ export async function bakeBranchCards(renderer, species, assets, opts = {}) {
     // leaves.) Straight along the chord, the leaves hug the real twig underneath
     // — which the mobile near LOD decimates to its chord anyway.
     const leafStems = subTerminals.length ? subTerminals : sub;
+    // A foliage-only twig of ordinary leaves grows its leaves where it grows in the
+    // tree: straightened onto its chord from its own base, but with its own frames
+    // and under the real gravity and light, exactly as LOD0 grows them; the finished
+    // picture is then moved into the card frame (`holder`, below). Grown on a twig
+    // stood upright instead, every leaf drooped toward the twig's base by the same
+    // angle and opposite pairs lay in two planes square to the cameras: the card
+    // baked a symmetric two-row comb that read as one pinnate frond the size of the
+    // whole twig (a horse chestnut's palmate leaves turned giant), its edge-on rows
+    // gone. A set that stands single (guide sprays of a few leaves, or a preset's
+    // choice) keeps the upright twig: its one random-rolled picture showed the leaves
+    // of a beech's sprays foreshortened, grown in place, and the crown went half bare.
+    const worldTwig = !!opts.foliageOnly && leafSet && cardLevel === maxLevel && crossViews;
+    let holder = null; // world -> card frame, for a world-grown twig
+    if (worldTwig) {
+      const chord = chordVec(stem, new Vector3());
+      if (chord.lengthSq() < 1e-6) chord.copy(stem.points[1]).sub(stem.points[0]);
+      chord.normalize();
+      // Upright (the chord onto +Y), then the yaw that turns gravity's sideways part
+      // to 45 degrees between +X and -Z: the front camera sees the twig from halfway
+      // between its profile and above, the side camera from halfway between its
+      // profile and below. The crossed pair stands as an X about the twig, and the
+      // mobile rungs, which place the front view alone, show the twig as a mean of
+      // its sides (a profile alone shows leaves that face the sky edge-on, a view
+      // from above alone the hanging ones).
+      const Y = new Vector3(0, 1, 0);
+      const q = new Quaternion().setFromUnitVectors(chord, Y);
+      const g = new Vector3(0, -1, 0).applyQuaternion(q);
+      if (Math.hypot(g.x, g.z) > 1e-3) q.premultiply(new Quaternion().setFromAxisAngle(Y, (3 * Math.PI) / 4 - Math.atan2(g.x, g.z)));
+      holder = new Group();
+      holder.quaternion.copy(q);
+      holder.position.copy(stem.points[0]).applyQuaternion(q).negate();
+      holder.updateMatrixWorld(true);
+    }
+    const worldLeafStems = sourceSubtree.filter((s) => s.level === maxLevel);
     // Willow curtains synthesize their curved vines FROM the real feeder curve.
     // Straightening the foliage-only exemplar would erase their attachment arc.
-    const bakeStems = (!opts.foliageOnly || willowCurtains) ? leafStems : leafStems.map((s) => {
-      let acc = 0;
-      const pts = s.points.map((p, j) => { if (j > 0) acc += p.distanceTo(s.points[j - 1]); return new Vector3(0, acc, 0); });
-      return { ...s, points: pts, orients: s.orients.map(() => new Quaternion()) };
-    });
+    const bakeStems = worldTwig
+      ? (worldLeafStems.length ? worldLeafStems : [stem]).map((s) => {
+        const dir = chordVec(s, new Vector3());
+        if (dir.lengthSq() < 1e-6) dir.copy(s.points[1]).sub(s.points[0]);
+        dir.normalize();
+        let acc = 0;
+        const pts = s.points.map((p, j) => {
+          if (j > 0) acc += p.distanceTo(s.points[j - 1]);
+          return s.points[0].clone().addScaledVector(dir, acc);
+        });
+        return { ...s, points: pts };
+      })
+      : (!opts.foliageOnly || willowCurtains) ? leafStems : leafStems.map((s) => {
+        let acc = 0;
+        const pts = s.points.map((p, j) => { if (j > 0) acc += p.distanceTo(s.points[j - 1]); return new Vector3(0, acc, 0); });
+        return { ...s, points: pts, orients: s.orients.map(() => new Quaternion()) };
+      });
+    // the bake content goes in the card frame: world-grown twigs through their holder
+    const content = holder ?? group;
     // Ordinary species bake their LOD0 leaves; authored hanging sprays must retain
     // their top-anchor/guide grammar or the bake silently turns them back into leaves.
     const bakeMode = willowCurtains
@@ -372,7 +492,11 @@ export async function bakeBranchCards(renderer, species, assets, opts = {}) {
       // its edge and small leaves fall under the alpha cut: single-quad species baked
       // nearly empty cards (LOD2 and the grove trees that draw it almost leafless).
       // The second, upright quad always shows. The live LOD0 keeps the species' own.
-      ...(bakeMode === 'leaves' ? { quads: Math.max(2, species.foliage?.quads ?? 2) } : {}),
+      // lengthRef: the exemplar carries the leaves its twig carries in the tree (lengthScaled against the whole
+      // tree). Measured against itself, each lone exemplar counted as one of the tree's longest twigs and took the
+      // full leavesPerBranch, up to twice what LOD0 hangs there: the cards denser than the twigs they stand for, a
+      // pine's needle tufts merged into one solid fan.
+      ...(bakeMode === 'leaves' ? { quads: Math.max(2, species.foliage?.quads ?? 2), lengthRef } : {}),
       // A crossed pair displays two real views at once, unlike the source
       // geometry where one projection owns each pixel. Bake a stable, slightly
       // thinner willow subset so the pair preserves the airy gaps of the direct
@@ -382,7 +506,7 @@ export async function bakeBranchCards(renderer, species, assets, opts = {}) {
       } : {}),
     };
     const leaves = buildFoliage(bakeStems, bakeCfg, frng, assets.leafMat, null);
-    if (leaves) group.add(leaves);
+    if (leaves) content.add(leaves);
     // Fruit bakes INTO the cards (orchard species): the reduced LODs delete
     // the real fruit instances, so without this the tree visibly de-fruits at
     // the LOD2 switch. Anchored on the same (possibly straightened) stems the
@@ -392,13 +516,14 @@ export async function bakeBranchCards(renderer, species, assets, opts = {}) {
       const fruitRng = new Rng(`${species.name}:cards:fruit:${vi}`);
       const perCard = { ...species.fruit, bakeCard: true, maxCount: 5, perBranch: 1 };
       const fruit = buildFruits(bakeStems, perCard, fruitRng, assets.fruitGeo, assets.fruitMat);
-      if (fruit) group.add(fruit);
+      if (fruit) content.add(fruit);
     }
     // Accent cards (atlas flowers) bake into the cards like fruit.
     if (species.foliage?.accents?.length && assets.leafMat) {
       const baked = { ...species.foliage, accents: species.foliage.accents.filter((a) => a.cardBake !== false) };
-      for (const m of buildAccentCards(bakeStems, baked, new Rng(`${species.name}:cards:accents:${vi}`), assets.leafMat)) group.add(m);
+      for (const m of buildAccentCards(bakeStems, baked, new Rng(`${species.name}:cards:accents:${vi}`), assets.leafMat)) content.add(m);
     }
+    if (holder?.children.length) group.add(holder);
     if (!group.children.length) continue; // foliage-only exemplar with no leaves → nothing to bake
 
     if (leaves) leaves.computeBoundingBox?.();
@@ -426,6 +551,8 @@ export async function bakeBranchCards(renderer, species, assets, opts = {}) {
     }
     const bakedAll = await bakeGroupToTextures(renderer, group, views, { size });
     const baked = bakedAll.front;
+    // ordinary leaf sets shade without their views' common facing (normalDetailMean)
+    const detailMean = (channels) => (leafSet ? { normalMean: normalDetailMean(channels) } : {});
 
     // Bake-only geometry is disposable; the card quad is cached across rebuilds.
     twigGeo?.dispose();
@@ -468,18 +595,24 @@ export async function bakeBranchCards(renderer, species, assets, opts = {}) {
       sgeo.attributes.aThickness.array.set(geometry.attributes.aThickness.array);
       side = {
         geometry: sgeo,
-        material: makeCardMaterial(bakedAll.side, centerUniform, { noFlutter: opts.noFlutter, ...cardShade }),
+        material: makeCardMaterial(bakedAll.side, centerUniform, { noFlutter: opts.noFlutter, ...cardShade, ...detailMean(bakedAll.side) }),
         textures: bakedAll.side,
       };
     }
+    const material = makeCardMaterial(baked, centerUniform, { noFlutter: opts.noFlutter, ...cardShade, ...detailMean(baked) });
+    // The two views of a pair flutter as one here (one instance transform, the same thickness per instance); the
+    // grove's twin draws a fresh thickness per view, so it lets them sway without flutter (forestCardMaterial).
+    if (side) { material.userData.pairedView = true; side.material.userData.pairedView = true; }
     variants.push({
       geometry,
-      material: makeCardMaterial(baked, centerUniform, { noFlutter: opts.noFlutter, ...cardShade }),
+      material,
       textures: baked,
       side,
       chordLen: stemArcLen(stem), // ARC length (stable), not the collapsing chord
       minY: center.y - halfH,
       floorMin,
+      // a world-grown twig: the way down in the card frame, which placement turns back to the ground
+      down: holder ? new Vector3(0, -1, 0).applyQuaternion(holder.quaternion) : null,
     });
   }
   return variants.length ? {
@@ -737,6 +870,7 @@ export function buildCardFoliage(terminalStems, cards, rng, opts = {}) {
     const qChord = new Quaternion();
     const qInv = new Quaternion();
     const wv = new Vector3();
+    const downLocal = new Vector3();
     let k = 0;
     for (const stem of placed) {
       // Sway weight: a per-twig card anchors near the tips, so its BASE weight is
@@ -763,7 +897,20 @@ export function buildCardFoliage(terminalStems, cards, rng, opts = {}) {
       else qChord.setFromUnitVectors(Y, chord.copy(stem.points[1]).sub(stem.points[0]).normalize());
       // Reusable willow sheets are authored in the yaw frame; rolling them would
       // rotate their baked gravity/hem away from world Y.
-      const roll = gravityAligned ? 0 : rng.range(0, Math.PI * 2);
+      let roll = gravityAligned ? 0 : rng.range(0, Math.PI * 2);
+      // A world-grown twig placed as a crossed pair (variant.down) takes the roll
+      // that hangs its leaves toward the ground again, give or take ROLL_PLAY: the
+      // pair stands as an X about the twig, each view at the lean it was baked
+      // from. A twig standing straight up or down, here or in the bake, has no
+      // such roll and keeps the random one, and so does a lone view, which
+      // pictures the twig's mean side and serves any roll.
+      if (!gravityAligned && paired && variant.down) {
+        downLocal.set(0, -1, 0).applyQuaternion(qInv.copy(qChord).invert());
+        if (Math.hypot(downLocal.x, downLocal.z) > 0.2 && Math.hypot(variant.down.x, variant.down.z) > 0.2) {
+          roll = Math.atan2(downLocal.x, downLocal.z) - Math.atan2(variant.down.x, variant.down.z)
+            + (roll / Math.PI - 1) * ROLL_PLAY;
+        }
+      }
       // Arc-length ratio → ~1 (× grow). FOLIAGE-ONLY cards clamp the ratio hard:
       // the card scales its LEAVES with it, and at the mobile NEAR view a long
       // twig on a short exemplar reads as giant leaves (beech's wide twig-length
@@ -832,7 +979,9 @@ export function forestCardMaterial(srcMat) {
     alphaTest: srcMat.alphaTest, side: DoubleSide, roughness: 1.0, metalness: 0.0,
   });
   const base = positionWorld.sub(attribute('aTreeOrigin', 'vec3')).normalize().add(vec3(0, 0.45, 0));
-  const detail = srcMat.normalMap ? texture(srcMat.normalMap).xyz.mul(2).sub(1) : vec3(0, 0, 0);
+  const raw = srcMat.normalMap ? texture(srcMat.normalMap).xyz.mul(2).sub(1) : vec3(0, 0, 0);
+  const mean = srcMat.normalMap && srcMat.userData.normalMean; // the hero card's common facing (makeCardMaterial)
+  const detail = mean ? raw.sub(vec3(...mean)) : raw;
   const nWorld = base.add(detail.mul(0.45)).normalize();
   mat.normalNode = cameraViewMatrix.mul(vec4(nWorld, 0)).xyz.normalize();
   // Trees INSIDE the shadow frustum (world r < ~74) self-shadow with the real map; beyond it
@@ -859,7 +1008,9 @@ export function forestCardMaterial(srcMat) {
   mat.thicknessAttenuationNode = uniform(1.0);
   mat.thicknessPowerNode = uniform(6.0);
   mat.thicknessScaleNode = uniform(3.0);
-  mat.positionNode = foliageWindPosition();
+  // A crossed pair's two views sway without flutter: the grove draws each view's thickness (the flutter's phase)
+  // afresh, so fluttering they would part at the seam.
+  mat.positionNode = foliageWindPosition(!srcMat.userData.pairedView);
   forestMats.set(srcMat, mat);
   return mat;
 }

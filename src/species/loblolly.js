@@ -15,6 +15,10 @@ export const loblolly = {
   biome: 'temperate',
   tileWorldSize: 1.2,
   controls: broadleafControls,
+  // One view per LOD2 twig card: a branchlet is a narrow, see-through brush, as full from any side. Its two crossed
+  // views added up where they do not overlap, and the card rung covered about 1.4 times the crown LOD0 covers at its
+  // switch distance; one view covers about the same.
+  crossedLod2Cards: false,
   foliage: {
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.2, clusterSizeVar: 0.3, clusterQuads: 2,
     tint: 0xccd6b8,

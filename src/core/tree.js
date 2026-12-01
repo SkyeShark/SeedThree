@@ -8,7 +8,7 @@ import { Rng } from './rng.js';
 import { generateSkeleton } from './weber-penn.js';
 import { buildBranchGeometry, estimateBranchTriangles } from './branch-mesh.js';
 import { buildFoliage, keepSpraySubset, buildAccentCards } from './leaf-cards.js';
-import { buildCardFoliage, stableStemSubset } from './branch-cards.js';
+import { buildCardFoliage, stableStemSubset, crossedTwigCards } from './branch-cards.js';
 import { buildYuccaFoliage } from './yucca-leaves.js';
 import { generateDichotomous, buildMergedMesh, stemFoliageView } from './dichotomous.js';
 import { buildCactusSpines } from './cactus-spines.js';
@@ -752,22 +752,38 @@ function lodLevels(species, opts = {}) {
   // SpeedTree "fewer & bigger" enlargement — that made LOD1/LOD2 leaves visibly larger
   // than LOD0). LODs get FEWER leaves, never bigger ones. growFor is now a no-op (1×).
   const growFor = () => 1.0;
+  // LOD1's leaves: at least the pct1 share of LOD0's (Look dial: density < 1 =
+  // fewer at the SAME budget; the branch solver absorbs the freed triangles).
+  const lod1Leaves = leavesOn ? Math.max(1, Math.round((f.leavesPerBranch ?? 14) * pct1 * (opts.lod1Density ?? 1))) : 0;
+  // Single leaves are LOD0's own, a nested subset (buildTree grows them from
+  // LOD0's stream), and they take whatever of the rung's budget the wood leaves
+  // them: from here on a leaf's coverage is what the crown is made of, while a
+  // twig is a pixel or less across. Half as many leaves at LOD0's size, drawn
+  // afresh, left the crown see-through at the switch, and every leaf moved.
+  const nestedLod1 = leavesOn && (f.mode ?? 'leaves') === 'leaves';
   const base = [
     { name: 'LOD0', distance: 0, radialScale: q, ringStride: 1, foliage: f },
-    // LOD1 — TRUE GEOMETRY at the pct1 budget: real twigs + real single leaves,
-    // fewer and bigger (survivors grow to hold canopy volume). Leaf count scales
-    // with the budget; cylinders get budget-corrected in buildTree.
+    // LOD1 — TRUE GEOMETRY at the pct1 budget: real twigs + LOD0's real single
+    // leaves at their size, as many as the budget holds. Cylinders get
+    // budget-corrected in buildTree.
     {
       name: 'LOD1', distance: opts.lod1Dist ?? 35, budgetFrac: pct1,
       radialScale: q * pct1, ringStride: pct1 < 0.3 ? 2 : 1,
       prune: opts.lod1Prune ?? 0, // thinnest twigs vanish WITH their leaves
-      foliage: {
+      foliage: nestedLod1 ? f : {
         ...f,
-        // Look dial: density < 1 = fewer-but-bigger leaves at the SAME budget
-        // (the branch solver absorbs the freed triangles).
-        leavesPerBranch: leavesOn ? Math.max(1, Math.round((f.leavesPerBranch ?? 14) * pct1 * (opts.lod1Density ?? 1))) : 0,
+        leavesPerBranch: lod1Leaves,
         size: (f.size ?? 0.55) * growFor(pct1 * (opts.lod1Density ?? 1)),
       },
+      ...(nestedLod1 ? {
+        leafKeep: lod1Leaves / (f.leavesPerBranch ?? 14), // the floor: the old count share
+        leafDensity: Math.max(0, Math.min(1, opts.lod1Density ?? 1)),
+        // Twig tubes keep every other ring (base, middle, tip): most of this
+        // rung's wood is the rings of hundreds of twigs whose curve is a few
+        // centimetres here; the triangles they free go to the leaves. (Curtain
+        // feeders, whose vines follow their curve, keep theirs.)
+        terminalRingStride: 2,
+      } : {}),
     },
     // LOD2 — HYBRID at the pct2 budget: baked branch cards for all foliage (see
     // branch-cards.js), but the full twig skeleton stays as thin cylinders so
@@ -777,13 +793,25 @@ function lodLevels(species, opts = {}) {
       name: 'LOD2', distance: opts.lod2Dist ?? 70, budgetFrac: pct2,
       radialScale: Math.min(1, q * pct2 * 2.4), ringStride: 2, // ×2.4 offsets stride-2 halving
       keepTwigs: true,
-      // Sparse terminal-pad species tear obvious crown holes when whole tips
-      // disappear; retain their pads and spend the same budget on cheaper wood.
+      // The prune takes the thinnest twigs' TUBES (wood is most of this rung's
+      // budget); their cards stay, so the crown keeps LOD0's foliage (buildTree).
+      // Sparse terminal-pad species keep their tips' tubes too and spend the same
+      // budget on cheaper wood.
       prune: species.preserveLod2Tips ? 0 : (opts.lod2Prune ?? 0.35),
+      // Twig tubes keep just base and tip, dead straight along their chord: the
+      // line the foliage-only cards picture their leaves along, so the leaves hug
+      // the twig, as on the mobile near rung. A twig here is under a pixel across;
+      // its rings were most of the rung's wood. (Curtain feeders keep their curve:
+      // the willow's sheets follow it.)
+      ...(willowCurtains ? {} : { terminalRingStride: 4 }),
       foliage: clusters,
       cards: {
         growScale: growFor(keep2), keepFraction: keep2,
-        crossed: !!species.crossedLod2Cards,
+        // A twig stands as a crossed pair, its front and side views
+        // (branch-cards.js crossedTwigCards: real twigs do, guide sprays and
+        // presets that say so stand single). A twig card still sways by its base
+        // (already tip-like); the tip weight is for crossed LIMB cards.
+        crossed: crossedTwigCards(species, maxL), windAt: 'base',
       },
     },
   ];
@@ -1040,11 +1068,11 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
     let cardRoots = useCards ? stems.filter((s) => s.level === cardLevel && s.points.length >= 2) : terminalStems;
     let levelTerminals = terminalStems;
     if (useCards) {
-      // Thin the CARDS from the thinnest limbs up; if the twig skeleton is kept
-      // (desktop hybrid) drop those limbs' cylinders with them. NEVER prune the
-      // tree's top 20% (by card base height): the crown-top limbs are the THINNEST
-      // (Weber-Penn shape ratio), so pure radius-sorted pruning scalped the
-      // silhouette and left the trunk tip poking bare out of the canopy.
+      // Prune from the thinnest limbs up (what goes depends on the rung, below).
+      // NEVER prune the tree's top 20% (by card base height): the crown-top
+      // limbs are the THINNEST (Weber-Penn shape ratio), so pure radius-sorted
+      // pruning scalped the silhouette and left the trunk tip poking bare out of
+      // the canopy.
       if (lv.prune > 0 && cardRoots.length) {
         const ys = cardRoots.map((s) => s.points[0].y).sort((a, b) => a - b);
         const yCap = ys[Math.min(ys.length - 1, Math.floor(ys.length * 0.8))];
@@ -1059,8 +1087,14 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
         } else {
           drop = new Set(candidates.slice(0, Math.floor(cardRoots.length * lv.prune)));
         }
-        cardRoots = cardRoots.filter((s) => !drop.has(s));
+        // A hybrid rung (keepTwigs: foliage-only cards over the real twig tubes)
+        // drops only the pruned twigs' tubes and keeps their cards: dropping the
+        // cards took a third of the crown's foliage with them, and the LOD2 crown
+        // went sparse with bare limbs. A twig is under a pixel wide at this range,
+        // its card's leaves are not. Collapse rungs bake the wood into the card, so
+        // there a pruned limb loses its card.
         if (lv.keepTwigs) meshStems = meshStems.filter((s) => !drop.has(s));
+        else cardRoots = cardRoots.filter((s) => !drop.has(s));
       }
     } else if (lv.prune > 0) {
       // SpeedTree-style branch removal on real-leaf levels: the thinnest branches of
@@ -1140,8 +1174,11 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
         // Direct willow LOD0/1 differ only in curve tessellation. Reuse their
         // random stream so every root, length, roll, and arc stays in place at
         // the switch instead of all ~1,000 vines visibly reshuffling.
+        // A nested rung (lv.leafKeep, LOD1's single leaves) grows LOD0's own
+        // leaves from LOD0's stream, so at the switch no leaf moves; it thins them
+        // once its fruit and accents are counted (below the fruit).
         const rngTag = cfg.mode === 'willowCurtains' && i < 2
-          ? 'willow-direct' : `foliage${i}`;
+          ? 'willow-direct' : lv.leafKeep != null ? 'foliage0' : `foliage${i}`;
         const frng = new Rng(`${species.name}:${seed}:${rngTag}`);
         foliage = buildFoliage(levelTerminals, cfg, frng, fMat, fCenter);
         if (foliage) leafInstances = foliage.userData.vineCount ?? foliage.count ?? 0;
@@ -1159,6 +1196,7 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
       });
       level.add(foliage);
     }
+    const leafTris = folTris; // the leaves alone (fruit and accents add below)
 
     // Fruit (orchard species): retopoed GLB instances hung from the twigs.
     // Near LODs only — a ~7 cm apple is sub-pixel past the LOD2 switch.
@@ -1222,6 +1260,25 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
         folTris += geoTris(m.geometry) * m.count;
         level.add(m);
       }
+    }
+
+    // A nested rung's leaves (LOD1) take the budget left once its wood, at the
+    // rung's own tube quality, and its fruit and accents are counted; never fewer
+    // than the rung's share of LOD0's, scaled by the density dial. The subset
+    // thins evenly through the crown with a lean toward its outline (measured per
+    // direction): the inside of an open crown shows through its gaps, so a strict
+    // outside-first cut hollowed it out to bare limbs.
+    if (lv.leafKeep != null && foliage?.isInstancedMesh && lv.budgetFrac && total0 > 0 && leafTris > 0) {
+      const woodAt = estimateBranchTriangles(meshStems, {
+        tileWorldSize: species.tileWorldSize ?? 1.5, radialScale: lv.radialScale, ringStride: lv.ringStride,
+        terminalSides: lv.terminalSides, terminalRingStride: lv.terminalRingStride,
+      });
+      const room = (total0 * lv.budgetFrac - woodAt - (folTris - leafTris)) / leafTris;
+      const keep = Math.min(1, Math.max(lv.leafKeep, room * (lv.leafDensity ?? 1)));
+      const before = foliage.count;
+      if (keep < 1) keepSpraySubset(foliage, keep, 0.35, { envelope: true });
+      folTris -= (before - foliage.count) * geoTris(foliage.geometry);
+      leafInstances -= before - foliage.count;
     }
 
     // Branch cylinders, budget-solved. Radial segment rounding makes triangle

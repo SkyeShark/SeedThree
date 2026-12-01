@@ -103,21 +103,31 @@ const DEFAULTS = {
   clusterQuads: 2,       // crossed base-anchored planes per spray
 };
 
+const stemLength = (s) => {
+  if (Number.isFinite(s.length) && s.length > 0) return s.length;
+  let arc = 0;
+  for (let j = 1; j < s.points.length; j++) arc += s.points[j].distanceTo(s.points[j - 1]);
+  return arc;
+};
+
+/** The length lengthScaled foliage measures each stem against: the tree's longest tenth of its terminal stems. */
+export function leafLengthRef(stems) {
+  const sorted = stems.map(stemLength).sort((a, b) => a - b);
+  return Math.max(1e-4, sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.9))] ?? 0);
+}
+
 // Leaves on each terminal stem when foliage.lengthScaled > 0: leavesPerBranch on a stem as long as the tree's longest
 // tenth (at most 1.5x that on longer ones), fewer on shorter ones, rounded by a low-discrepancy sequence so the total
 // stays true. A fixed count per stem crowds the short shoots that gather at a dome's top, or on a stub, into dense
 // balls of leaves. Returns null when off (every stem gets leavesPerBranch, the legacy placement).
+// c.lengthRef (> 0) is that reference taken from the whole tree, for a caller that grows a few of its stems on their
+// own (the LOD card bake grows one exemplar twig at a time; measured against itself, every twig would count as one of
+// the tree's longest and carry the full leavesPerBranch).
 function leavesPerStem(stems, c) {
   const k = Math.max(0, Math.min(1, Number(c.lengthScaled) || 0));
   if (!(k > 0)) return null;
-  const lens = stems.map((s) => {
-    if (Number.isFinite(s.length) && s.length > 0) return s.length;
-    let arc = 0;
-    for (let j = 1; j < s.points.length; j++) arc += s.points[j].distanceTo(s.points[j - 1]);
-    return arc;
-  });
-  const sorted = [...lens].sort((a, b) => a - b);
-  const ref = Math.max(1e-4, sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.9))]);
+  const lens = stems.map(stemLength);
+  const ref = c.lengthRef > 0 ? c.lengthRef : leafLengthRef(stems);
   const golden = 0.6180339887498949;
   return lens.map((len, i) => {
     const want = c.leavesPerBranch * ((1 - k) + k * Math.min(1.5, len / ref));
@@ -513,11 +523,18 @@ export function buildFoliage(terminalStems, cfg, rng, material, centerUniform) {
  * Ranking: the canopy's outer shell first (those sprays draw the silhouette),
  * blended with a low-discrepancy identity score so the interior thins evenly
  * instead of emptying. A lower keep fraction is a strict subset of a higher one.
+ * envelope: measure "outer" per direction instead of against the single farthest
+ * instance. Each instance's distance from the centroid is divided by the
+ * farthest one in its direction (12 azimuths x 6 equal-area elevation bands), so
+ * the crown's own outline in every direction ranks first, whatever its shape:
+ * against one radius a tall conifer's sides and a broad dome's top would count as
+ * interior and thin before the far ends.
  * @param {InstancedMesh} mesh  buildFoliage result
  * @param {number} keep         0..1 fraction of instances kept
  * @param {number} [shell=0.7]  0 = even thinning, 1 = strict outside-in
+ * @param {{ envelope?: boolean }} [opts]
  */
-export function keepSpraySubset(mesh, keep, shell = 0.7) {
+export function keepSpraySubset(mesh, keep, shell = 0.7, { envelope = false } = {}) {
   const n = mesh.count;
   const keepN = Math.max(1, Math.min(n, Math.round(n * Math.max(0, Math.min(1, keep)))));
   if (keepN >= n) return mesh;
@@ -528,8 +545,23 @@ export function keepSpraySubset(mesh, keep, shell = 0.7) {
   const r = new Float32Array(n);
   let rMax = 1e-6;
   for (let i = 0; i < n; i++) { r[i] = p.set(mat[i * 16 + 12], mat[i * 16 + 13], mat[i * 16 + 14]).distanceTo(c); rMax = Math.max(rMax, r[i]); }
+  // per instance: the farthest distance it is measured against
+  const reach = envelope ? new Float64Array(n) : null;
+  if (envelope) {
+    const AZ = 12, EL = 6;
+    const bin = new Int32Array(n);
+    const far = new Float32Array(AZ * EL).fill(1e-6);
+    for (let i = 0; i < n; i++) {
+      const dx = mat[i * 16 + 12] - c.x, dy = mat[i * 16 + 13] - c.y, dz = mat[i * 16 + 14] - c.z;
+      const az = Math.min(AZ - 1, Math.floor(((Math.atan2(dz, dx) / (2 * Math.PI)) + 0.5) * AZ));
+      const el = Math.min(EL - 1, Math.floor(((r[i] > 1e-6 ? dy / r[i] : 0) * 0.5 + 0.5) * EL));
+      bin[i] = el * AZ + az;
+      far[bin[i]] = Math.max(far[bin[i]], r[i]);
+    }
+    for (let i = 0; i < n; i++) reach[i] = far[bin[i]];
+  }
   const golden = 0.6180339887498949;
-  const order = [...Array(n).keys()].map((i) => ({ i, score: shell * (1 - r[i] / rMax) + (1 - shell) * (((i + 1) * golden) % 1) }))
+  const order = [...Array(n).keys()].map((i) => ({ i, score: shell * (1 - r[i] / (reach ? reach[i] : rMax)) + (1 - shell) * (((i + 1) * golden) % 1) }))
     .sort((a, b) => a.score - b.score || a.i - b.i).slice(0, keepN).map((e) => e.i).sort((a, b) => a - b);
   const compact = (arr, size) => { for (let k = 0; k < order.length; k++) arr.copyWithin(k * size, order[k] * size, order[k] * size + size); };
   compact(mat, 16);
