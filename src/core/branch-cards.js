@@ -367,6 +367,12 @@ export async function bakeBranchCards(renderer, species, assets, opts = {}) {
       ...(species.foliage || {}), mode: bakeMode, trunkClearRadius: 0,
       hangFloor: null, curtainFloor: null, floor: null, floorMin: null,
       terminalFloor: null, terminalFloorMin: null, disableFloor: true,
+      // Leaves bake as crossed quads. On the straightened twig a single flat blade at
+      // the downAngle faces down and out, so the front camera sees little more than
+      // its edge and small leaves fall under the alpha cut: single-quad species baked
+      // nearly empty cards (LOD2 and the grove trees that draw it almost leafless).
+      // The second, upright quad always shows. The live LOD0 keeps the species' own.
+      ...(bakeMode === 'leaves' ? { quads: Math.max(2, species.foliage?.quads ?? 2) } : {}),
       // A crossed pair displays two real views at once, unlike the source
       // geometry where one projection owns each pixel. Bake a stable, slightly
       // thinner willow subset so the pair preserves the airy gaps of the direct
