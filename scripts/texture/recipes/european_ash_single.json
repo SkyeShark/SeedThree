@@ -6,7 +6,7 @@
     "file": "european_ash_leaf_inat160052362.jpg",
     "page": "https://www.inaturalist.org/observations/96347992",
     "license": "CC0",
-    "note": "one whole pinnate leaf by flash on a dark ground: five pairs of toothed, pointed leaflets and a terminal one along a long rachis; its stalk runs off the right edge (the base is where the lowest pair of leaflets joins the rachis; the lowest pair's upper leaflet, folded and yellowed, is left out)"
+    "note": "one whole pinnate leaf by flash on a dark ground: five pairs of toothed, pointed leaflets and a terminal one along a long rachis; its stalk runs off the right edge (the base is where the lowest pair of leaflets joins the rachis; the lowest pair's upper leaflet, folded and yellowed, is left out). An out-of-focus leaf of the next shoot lies behind the second pair, the same green: neighbour points on it and leaf points on both halves of the leaflets it crosses keep those leaflets whole. The rachis, a few pixels wide and in shadow where it meets the leaflets, is filled along its run (fill) so the leaflets stay joined to it"
   },
   "green": {
     "h": [40, 130],
@@ -15,9 +15,13 @@
     "close": 9
   },
   "drop_dark": { "v_max": 0.3, "min_area": 300 },
+  "grabcut": false,
   "seed_radius": 18,
-  "fg": [[1600, 200], [1500, 120], [1830, 520], [1780, 650], [1300, 300], [1250, 200], [1700, 650], [1650, 800], [1000, 380], [1100, 470], [1430, 700], [1450, 850], [640, 520], [800, 560], [1150, 850], [1200, 950], [330, 640], [550, 680], [850, 1000], [900, 1100], [350, 1000], [250, 900], [600, 1050], [650, 1150], [700, 650], [1240, 520], [1040, 340], [1120, 420], [980, 280]],
-  "other": [[900, 110], [1316, 58], [1871, 219], [1988, 1170], [44, 658], [44, 1023], [2010, 560], [2020, 650]],
+  "fg": [[1600, 200], [1500, 120], [1830, 520], [1780, 650], [1300, 300], [1250, 200], [1700, 650], [1650, 800], [1000, 380], [1100, 470], [1430, 700], [1450, 850], [640, 520], [800, 560], [1150, 850], [1200, 950], [330, 640], [550, 680], [850, 1000], [900, 1100], [350, 1000], [250, 900], [600, 1050], [650, 1150], [700, 650], [1240, 520], [1040, 340], [1120, 420], [980, 280],
+         [1683, 89], [1683, 167], [1740, 230], [1706, 278], [1606, 333], [1560, 150], [1560, 250],
+         [1130, 160], [1150, 180], [1200, 250], [1250, 280], [1300, 180], [1350, 200], [1430, 300], [1460, 380], [1420, 440]],
+  "other": [[900, 110], [1316, 58], [1871, 219], [1988, 1170], [44, 658], [44, 1023], [2010, 560], [2020, 650],
+            [1330, 40], [1380, 60], [1420, 100], [1450, 130], [1440, 140], [1470, 80], [1475, 185]],
   "bg": [[300, 200], [150, 250], [500, 1300], [1200, 1250], [1600, 1100], [1900, 950], [1100, 1150], [1800, 1250], [1250, 1050], [400, 1250]],
   "hull": [[2048, 230], [1750, 10], [1450, 0], [1150, 90], [760, 200], [380, 290], [100, 470], [80, 1000], [200, 1120], [480, 1260], [900, 1180], [1300, 1040], [1650, 900], [1900, 760], [2048, 720]],
   "base": [1855, 328],
@@ -50,5 +54,8 @@
     "specks": 1.35,
     "max_area": 900
   },
-  "inpaint": [[895, 680, 34], [965, 658, 30], [1009, 643, 30], [1404, 570, 30], [1545, 943, 30]]
+  "inpaint": [[895, 680, 34], [965, 658, 30], [1009, 643, 30], [1404, 570, 30], [1545, 943, 30], [1978, 450, 32]],
+  "fill": [[[1650, 391], [1750, 355], [1855, 319], [1858, 333], [1752, 369], [1652, 405]],
+           [[1350, 499], [1480, 459], [1655, 392], [1655, 404], [1480, 471], [1350, 511]],
+           [[1500, 250], [1600, 250], [1665, 245], [1670, 295], [1600, 295], [1500, 282]]]
 }

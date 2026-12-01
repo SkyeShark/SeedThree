@@ -6,7 +6,7 @@
     "file": "horse_chestnut_leaf_inat236277620.jpg",
     "page": "https://www.inaturalist.org/observations/138256383",
     "license": "CC0",
-    "note": "one whole palmate leaf lying on grass, seen from above: five toothed, obovate leaflets from the top of a long petiole; late-season yellow-green, graded back to summer green"
+    "note": "one whole palmate leaf lying on grass, seen from above: five toothed, obovate leaflets from the top of a long petiole; late-season yellow-green, graded back to summer green. The leaflets' short stalks, pale against the grass, fail the green test: each is filled from its leaflet to the petiole's top (fill), so the five leaflets join the petiole as on the tree"
   },
   "green": {
     "h": [50, 100],
@@ -48,5 +48,7 @@
   "clean": {
     "specks": 1.35,
     "max_area": 900
-  }
+  },
+  "fill": [[[720, 1028], [720, 1069], [732, 1069], [732, 1028]], [[679, 1043], [723, 1074], [729, 1064], [685, 1033]], [[690, 1087], [728, 1075], [724, 1063], [686, 1075]],
+           [[769, 1035], [723, 1064], [729, 1074], [775, 1045]], [[748, 1084], [730, 1065], [722, 1073], [740, 1092]], [[716, 1060], [736, 1060], [738, 1078], [714, 1078]]]
 }

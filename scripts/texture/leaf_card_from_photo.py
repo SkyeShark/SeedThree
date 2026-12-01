@@ -16,9 +16,13 @@ Then derive the rest from it as for any leaf card (README, "Adding a species"):
 Steps:
 1. Cut out: every pixel that isn't leaf-green is background; the green is split between the leaf and its neighbours by
    a watershed from the recipe's points (the split follows the edge where one leaf overlaps another), then GrabCut
-   refines the outline with the neighbours held as definite background.
+   refines the outline with the neighbours held as definite background. An entire leaf's outline can be smoothed
+   (`smooth`); an insect's bite or a tear in the margin is filled back into the outline (`fill` polygons), since a
+   card repeats over the whole crown and one bite becomes every leaf's.
 2. Light: broad shading is divided out inside the leaf (a blur that only sees the leaf), so sun gradients and soft
-   shadows go while the veins stay. With `clean`, small pale debris specks are inpainted first.
+   shadows go while the veins stay. With `clean`, small pale debris specks are inpainted first; `clone` paints sun
+   glare, blotches and filled bites with the leaf's own texture from a nearby spot (a smooth inpaint of a large
+   patch reads as a grey smear on the blade).
 3. Colour: the leaf's mean linear albedo, times the species' tint, is brought to the recipe's target luminance and
    hue, so it sits in the library's range (the other broadleaves' effective leaf albedo runs 0.07-0.22).
 4. Layout: rotated so base -> tip points up, scaled to fill the card, the petiole drawn from the base down through the
@@ -82,6 +86,20 @@ def cut_out(img, r):
             grad = cv2.magnitude(cv2.Sobel(gray, cv2.CV_32F, 1, 0, ksize=3), cv2.Sobel(gray, cv2.CV_32F, 0, 1, ksize=3))
             k = int(sp.get('win', 9))
             out &= cv2.dilate(grad, np.ones((k, k), np.uint8)) >= sp.get('grad', 120)
+        if r.get('radial'):  # the needles fan out from the twig's end: round the base each needle is a line of near
+            # constant angle. In polar coordinates (rows: angle, columns: radius) an opening along the radius drops
+            # what is not a long radial streak (the blocky bits of a blurred branch behind), a closing bridges a
+            # needle's breaks where another crosses it or its edge goes soft; the colour test still bounds it
+            rd = r['radial']
+            bx, by = r['base']
+            R = float(np.hypot(max(bx, w - bx), max(by, h - by)))
+            size = (int(R), 4096)
+            pol = cv2.warpPolar(out.astype(np.uint8) * 255, size, (bx, by), R, cv2.WARP_POLAR_LINEAR)
+            pol = cv2.morphologyEx(pol, cv2.MORPH_CLOSE, np.ones((1, int(rd.get('close', 31))), np.uint8))
+            pol = cv2.morphologyEx(pol, cv2.MORPH_OPEN, np.ones((1, int(rd.get('open', 61))), np.uint8))
+            back = cv2.warpPolar(pol, (w, h), (bx, by), R, cv2.WARP_POLAR_LINEAR | cv2.WARP_INVERSE_MAP)
+            back = cv2.GaussianBlur(back, (0, 0), 1.5)  # the polar grid's steps, far from the base, off the outline
+            out = (back > 127) & green & inside.astype(bool)
         n, lab, st, _ = cv2.connectedComponentsWithStats(out.astype(np.uint8))
         keep = np.zeros(n, bool)
         keep[1:] = st[1:, cv2.CC_STAT_AREA] >= r.get('min_area', 60)
@@ -129,8 +147,13 @@ def cut_out(img, r):
     if not keep:  # the base sits in the sinus' edge and no leaf point landed: take the largest component
         keep = {1 + int(np.argmax([(lab == k).sum() for k in range(1, n)]))}
     out = np.isin(lab, list(keep))
+    filled = out.astype(np.uint8).copy()
+    ff = np.zeros((h + 2, w + 2), np.uint8)
+    cv2.floodFill(filled, ff, (0, 0), 2)
+    out = out | (filled == 0)
     if r.get('drop_dark'):  # the shadowed gaps between overlapping leaflets (a compound leaf in flash light) pass the
-        # green test; dark patches of at least min_area pixels inside the cut are background, thin dark veins stay
+        # green test; dark patches of at least min_area pixels inside the cut are background, thin dark veins stay.
+        # After the pin-hole fill: a gap ringed by leaflets and the rachis is a hole in the cut, and stays open
         dd = r['drop_dark']
         v = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)[:, :, 2].astype(np.float32) / 255
         dark = (out & (v < dd.get('v_max', 0.3))).astype(np.uint8)
@@ -139,10 +162,10 @@ def cut_out(img, r):
         for k in range(1, nd):
             if st[k, cv2.CC_STAT_AREA] >= dd.get('min_area', 300):
                 out &= labd != k
-    filled = out.astype(np.uint8).copy()
-    ff = np.zeros((h + 2, w + 2), np.uint8)
-    cv2.floodFill(filled, ff, (0, 0), 2)
-    out = out | (filled == 0)
+    if r.get('smooth'):  # an entire (smooth-edged) leaf such as the olive's: the cut, blurred by `smooth` photo pixels
+        # and taken at half, loses the notches and stair-steps a pale or soft margin leaves in it, while its straight
+        # runs stay in place. Never on a toothed leaf: it rounds the teeth off too
+        out = cv2.GaussianBlur(out.astype(np.float32), (0, 0), float(r['smooth'])) > 0.5
     return out
 
 
@@ -257,6 +280,12 @@ def main():
             cv2.circle(spot, (int(x), int(y)), int(rad), 1, -1)
         img = cv2.inpaint(img, spot, 7, cv2.INPAINT_TELEA)
     mask = cut_out(img, r)
+    for poly in r.get('fill', []):  # an insect's bite or a tear in the margin: the polygon's texels are leaf, so the
+        # card keeps the whole outline (on a card repeated over a crown, one bite becomes every leaf's); `clone` below
+        # gives them the leaf's own texture
+        f = np.zeros(mask.shape, np.uint8)
+        cv2.fillPoly(f, [np.array(poly, np.int32)], 1)
+        mask = mask | f.astype(bool)
     cl = r.get('clean')
     if cl:  # debris and bird-lime specks: small pale, low-saturation spots far above the leaf's local brightness
         hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV).astype(np.float32)
@@ -271,6 +300,18 @@ def main():
             if st[k, cv2.CC_STAT_AREA] <= cl.get('max_area', 900):
                 keep[lab == k] = 1
         img = cv2.inpaint(img, keep, 5, cv2.INPAINT_TELEA)
+    if r.get('clone'):  # sun glare or a blemish too large to inpaint (a smooth fill reads as a grey smear on the
+        # blade): [x, y, radius, dx, dy] paints the disc at (x, y) with the leaf's own texture from (x + dx, y + dy),
+        # feathered over its outer third, on leaf texels only, so the outline stays the cut's
+        img = img.astype(np.float32)
+        h, w = mask.shape
+        for x, y, rad, dx, dy in r['clone']:
+            x0, x1, y0, y1 = max(x - rad, 0), min(x + rad + 1, w), max(y - rad, 0), min(y + rad + 1, h)
+            yy, xx = np.mgrid[y0:y1, x0:x1]
+            wgt = np.clip((rad - np.hypot(xx - x, yy - y)) / (rad / 3), 0, 1) * mask[y0:y1, x0:x1]
+            src = img[y0 + dy:y1 + dy, x0 + dx:x1 + dx]
+            img[y0:y1, x0:x1] = img[y0:y1, x0:x1] * (1 - wgt[:, :, None]) + src * wgt[:, :, None]
+        img = img.clip(0, 255).astype(np.uint8)
     rgb = srgb_to_lin(img[:, :, ::-1].astype(np.float32) / 255)
     ys, xs = np.nonzero(mask)
     size = max(xs.max() - xs.min(), ys.max() - ys.min())

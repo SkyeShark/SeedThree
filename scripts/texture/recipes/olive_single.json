@@ -6,16 +6,18 @@
     "file": "olive_leaf_inat254754994.jpg",
     "page": "https://www.inaturalist.org/observations/147987954",
     "license": "CC0",
-    "note": "one leaf on its twig over leaf litter, upper side: narrow lanceolate, smooth-edged, grey-green with the fine pale scales that make olive foliage silvery. Olive leaves are small and opposite, so the card is a leafy shoot composed from this one leaf: a terminal leaf over four opposite pairs on a grey twig"
+    "note": "one leaf on its twig over leaf litter, upper side: narrow lanceolate, smooth-edged, grey-green with the fine pale scales that make olive foliage silvery. Olive leaves are small and opposite, so the card is a leafy shoot composed from this one leaf: a terminal leaf over four opposite pairs on a grey twig. The leaf's silvery half and its base, where the pale twig crosses behind it, fail any green test, so the test is open and a tight hull round the leaf bounds the cut; the leaf is entire, so its outline is smoothed (smooth), and two small bites in its margin are filled back (fill); they and the pale twig showing through at its base are painted over from its own texture (clone)"
   },
   "green": {
-    "h": [40, 130],
-    "s_min": 0.2,
-    "v_min": 0.15
+    "h": [0, 360],
+    "s_min": 0.0,
+    "v_min": 0.1
   },
-  "grabcut": false,
+  "hull": [[664, 430], [712, 500], [738, 600], [746, 725], [746, 850], [741, 975], [731, 1055], [712, 1160], [686, 1240], [650, 1320], [615, 1345], [580, 1310], [540, 1250], [508, 1170], [488, 1075], [482, 975], [484, 850], [507, 680], [558, 550], [625, 455]],
+  "smooth": 6,
   "seed_radius": 10,
-  "fg": [[615, 615], [615, 820], [604, 1025], [594, 1189], [656, 533], [563, 922], [676, 922], [640, 700], [590, 1110], [680, 700], [690, 850], [680, 1000], [650, 1150], [700, 600], [560, 700], [550, 1050], [690, 770], [700, 800], [705, 560], [660, 470], [620, 1230]],
+  "fg": [[615, 615], [615, 820], [604, 1025], [594, 1189], [656, 533], [563, 922], [676, 922], [640, 700], [590, 1110], [680, 700], [690, 850], [680, 1000], [650, 1150], [700, 600], [560, 700], [550, 1050], [690, 770], [700, 800], [705, 560], [660, 470], [620, 1230],
+         [690, 520], [710, 600], [720, 650], [725, 700], [728, 725], [720, 820], [700, 900], [715, 950], [680, 980], [705, 1050], [660, 1100], [690, 1120], [670, 1200], [640, 1260], [515, 1040], [525, 1100], [537, 1162]],
   "other": [[246, 922], [410, 963], [984, 984], [410, 61], [984, 102], [717, 1639], [410, 1803], [900, 1000]],
   "base": [615, 1300],
   "tip": [666, 434],
@@ -31,8 +33,8 @@
     "sat": 0.55
   },
   "light": {
-    "sigma": 0.08,
-    "strength": 0.8
+    "sigma": 0.05,
+    "strength": 0.95
   },
   "compound": {
     "terminal": 0.27,
@@ -50,5 +52,8 @@
   "clean": {
     "specks": 1.35,
     "max_area": 900
-  }
+  },
+  "fill": [[[556, 1200], [600, 1195], [614, 1230], [602, 1264], [566, 1264], [553, 1232]], [[545, 1172], [605, 1178], [610, 1204], [546, 1208]],
+           [[705, 700], [729, 704], [733, 730], [728, 756], [705, 752]]],
+  "clone": [[585, 1230, 38, 45, -70], [575, 1190, 22, 10, -60], [718, 728, 26, -45, 0], [668, 1220, 34, -50, -90]]
 }

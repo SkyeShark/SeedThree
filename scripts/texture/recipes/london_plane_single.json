@@ -6,17 +6,19 @@
     "file": "london_plane_leaf_inat55757409.jpg",
     "page": "https://www.inaturalist.org/observations/35366246",
     "license": "CC0",
-    "note": "one whole green leaf lying over brown fallen leaves: palmate, three to five pointed lobes with a few large teeth, the stalk running up to its twig"
+    "note": "one whole green leaf lying over brown fallen leaves: palmate, three to five pointed lobes with a few large teeth, the stalk running up to its twig. Its sunlit, paler blade near the stalk and down its left lobe fails a strict green test, so the test is loose (the grey-brown litter still fails it) and leaf points sit in every lobe; a brown scorch on the left lobe is painted over from the leaf's own texture (clone), and the dark shadow specks along its margin are dropped (drop_dark)"
   },
   "green": {
     "h": [40, 150],
-    "s_min": 0.25,
+    "s_min": 0.08,
     "v_min": 0.16,
     "close": 21
   },
   "grabcut": false,
   "seed_radius": 16,
-  "fg": [[1300, 500], [1500, 400], [1700, 450], [1900, 480], [1100, 600], [900, 560], [800, 600], [1000, 800], [1300, 800], [1500, 700], [1600, 900], [1400, 1100], [1460, 1200], [1250, 950], [900, 850], [1800, 350], [1550, 250], [1650, 180], [1600, 600], [1750, 550], [1350, 650], [1700, 300], [1850, 260], [1950, 450], [1380, 400]],
+  "fg": [[1300, 500], [1500, 400], [1700, 450], [1900, 480], [1100, 600], [900, 560], [800, 600], [1000, 800], [1300, 800], [1500, 700], [1600, 900], [1400, 1100], [1460, 1200], [1250, 950], [900, 850], [1800, 350], [1550, 250], [1650, 180], [1600, 600], [1750, 550], [1350, 650], [1700, 300], [1850, 260], [1950, 450], [1380, 400],
+         [1320, 280], [1380, 220], [1450, 180], [1500, 150], [1420, 260], [1550, 200], [1350, 250], [1600, 130],
+         [850, 500], [900, 600], [800, 560], [950, 650], [1000, 600], [880, 780], [850, 800], [800, 850], [1050, 700], [730, 560], [780, 880], [1000, 800], [1100, 600], [950, 450], [1050, 480]],
   "other": [[500, 300], [300, 500], [650, 150], [650, 750], [1450, 50], [1960, 140], [760, 420]],
   "bg": [[200, 1000], [600, 1100], [1150, 1200], [1800, 900], [1700, 1200], [2000, 700], [1250, 1300]],
   "base": [1265, 305],
@@ -48,5 +50,7 @@
     "specks": 1.35,
     "max_area": 900
   },
-  "inpaint": [[1530, 400, 22], [1540, 270, 26]]
+  "drop_dark": { "v_max": 0.42, "min_area": 20 },
+  "inpaint": [[1586, 395, 16], [1540, 270, 30], [880, 720, 40], [930, 735, 45], [975, 745, 40], [1010, 750, 30]],
+  "clone": [[935, 730, 100, 40, -200]]
 }

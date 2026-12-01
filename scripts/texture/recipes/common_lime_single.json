@@ -2,26 +2,27 @@
   "name": "common_lime_single",
   "species": "Tilia x europaea",
   "source": {
-    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/89431326/original.jpeg",
-    "file": "common_lime_leaf_inat89431326.jpg",
-    "page": "https://www.inaturalist.org/observations/56138341",
+    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/77285066/original.jpeg",
+    "file": "common_lime_leaf_inat77285066.jpg",
+    "page": "https://www.inaturalist.org/observations/48700515",
     "license": "CC0",
-    "note": "two leaves by flash on a dark ground; the left one, whole and lying in front of its neighbour: broad, heart-shaped with an oblique base and a short point, its petiole running up out of frame"
+    "note": "one whole leaf by flash on a dark ground, touching nothing: broad, heart-shaped with an oblique base, sharply toothed, with a short point and its petiole below. Four pale leaf-miner blotches are painted over from the leaf's own texture (clone), and the dry, curled tip and the bite beside it are filled back into the outline (fill)"
   },
   "green": {
-    "h": [35, 110],
-    "s_min": 0.12,
-    "v_min": 0.12,
-    "close": 21
+    "h": [0, 360],
+    "s_min": 0.0,
+    "v_min": 0.15,
+    "close": 9
   },
   "seed_radius": 16,
-  "fg": [[585, 731], [439, 950], [731, 950], [292, 1096], [658, 1140], [512, 614], [804, 819], [965, 848], [219, 1053], [877, 1023]],
-  "other": [[1316, 585], [1462, 877], [1170, 1023], [1243, 439], [1608, 658], [1096, 731], [1827, 117], [1930, 877], [146, 439], [88, 658]],
-  "bg": [[439, 1287], [877, 1287], [146, 1243], [439, 468], [731, 409]],
-  "base": [911, 705],
-  "tip": [91, 1130],
+  "fg": [[500, 700], [650, 450], [850, 300], [1050, 200], [1300, 350], [1450, 500], [1500, 700], [1400, 900], [1250, 1050], [1050, 1100], [900, 1000], [650, 1000], [480, 900], [700, 700], [1000, 550], [1200, 700], [900, 800], [1150, 400], [1350, 800], [600, 1100], [1100, 900],
+         [1150, 250], [1200, 150], [1300, 320], [1350, 330], [795, 1120], [760, 1130], [830, 1135], [870, 1135],
+         [950, 1175], [1000, 1160], [1050, 1190], [1150, 1200], [1200, 1130], [1250, 1180], [1300, 1130], [1350, 1100], [1380, 1040], [1420, 1080], [1480, 1040], [1500, 990]],
+  "bg": [[200, 300], [300, 1200], [1700, 300], [1700, 1100], [775, 1235], [1000, 1300], [600, 1250]],
+  "base": [795, 1142],
+  "tip": [1195, 45],
   "petiole": {
-    "sample": [[928, 658], [947, 599], [965, 541], [982, 482]],
+    "sample": [[785, 1200], [772, 1250], [762, 1300]],
     "width": [0.016, 0.011],
     "curve": 0.008
   },
@@ -46,5 +47,10 @@
   "clean": {
     "specks": 1.3,
     "max_area": 900
-  }
+  },
+  "inpaint": [[512, 662, 55], [818, 540, 55], [880, 715, 70], [1032, 546, 15]],
+  "fill": [[[1248, 200], [1262, 203], [1292, 191], [1302, 206], [1286, 229], [1256, 233], [1244, 216]],
+           [[1186, 40], [1200, 46], [1232, 68], [1262, 86], [1269, 100], [1267, 135], [1256, 152], [1240, 122], [1210, 96], [1184, 74]]],
+  "clone": [[512, 662, 62, 130, 0], [815, 560, 70, 0, -160], [880, 715, 78, -170, 0], [1225, 215, 70, 60, 150], [1032, 546, 18, -40, 0], [1228, 90, 50, -50, 110],
+            [879, 256, 22, -60, 0], [959, 339, 22, -60, 0]]
 }
