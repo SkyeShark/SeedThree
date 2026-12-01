@@ -134,9 +134,13 @@ function mergedCardMaterial(srcMat) {
   const gate = card.y.mul(2.5).clamp(0, 1);
   const flutter = vec3(sin(flutterT), sin(flutterT.mul(1.31)).mul(0.6), sin(flutterT.mul(0.77)))
     .mul(windStrength.mul(0.05)).mul(card.x).mul(card.z.max(0)).mul(gate);
-  mat.positionNode = positionLocal.add(sway).add(flutter);
+  // A crossed pair's two views sway without flutter, as in the grove (branch-cards.js forestCardMaterial): each view
+  // is merged with its own thickness, the flutter's phase, so fluttering they would part at the seam.
+  mat.positionNode = srcMat.userData.pairedView ? positionLocal.add(sway) : positionLocal.add(sway).add(flutter);
   const base = positionWorld.sub(slotB.xyz).normalize().add(vec3(0, 0.45, 0));
-  const detail = srcMat.normalMap ? texture(srcMat.normalMap).xyz.mul(2).sub(1) : vec3(0, 0, 0);
+  const raw = srcMat.normalMap ? texture(srcMat.normalMap).xyz.mul(2).sub(1) : vec3(0, 0, 0);
+  const mean = srcMat.normalMap && srcMat.userData.normalMean; // the card's common facing (makeCardMaterial)
+  const detail = mean ? raw.sub(vec3(...mean)) : raw;
   mat.normalNode = cameraViewMatrix.mul(vec4(base.add(detail.mul(0.45)).normalize(), 0)).xyz.normalize();
   // past the shadow map (60-90 m from the origin) the sun reaches the crown through the crown
   // itself, as the impostors take it (farSunShare, on the same sphere): the sun's light scaled, the
