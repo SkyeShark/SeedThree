@@ -76,6 +76,9 @@ the trees line up (`fin_*_bounds_*`, `dbg3_*_shelldbg_*` stills).
   tree's base, canopy origin and wind heading: a rebin writes one matrix per tree, not one per
   card. The look is the grove's forest-card twin (per-tree canopy dome, `groveTint`, the
   crown-sphere sun share past the shadow map, below). Triangles per tree = the species' LOD2.
+  A twig's crossed pair of cards stands as a pair only within 40 m of the view camera: over
+  40-50 m the second view dissolves through its alpha cut, and past 50 m its quads collapse in
+  the vertex stage (no fill) while the remaining view keeps every angle, as a lone card does.
 - **impostors**, two buckets per species: within 100 m of the origin (the shadow map's reach)
   the full impostor material, casting and receiving; past it a variant without per-pixel depth or
   received shadow. Both carry the bands in the vertex stage, from the tree's rank and its
