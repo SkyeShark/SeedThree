@@ -818,8 +818,10 @@ export async function bakeFrondCards(renderer, species, assets, opts = {}) {
     if (!baked) continue;
     // The ribbons receive the crown's shadow with a floor (buildFrondCardFoliage), and glow with the leaflets' own
     // muted backlight (foliage.transmit), not the broadleaf default that lit them lighter and greener than the fronds.
+    // A species' lod2CoverGain keeps the soft edges of the baked leaflets, as on branch cards (makeCardMaterial).
     const material = makeCardMaterial(baked, centerUniform, {
       noFlutter: false, selfShadowFloor: FROND_CARD_SHADOW_FLOOR, ...(cfg.transmit ? { transmit: cfg.transmit } : {}),
+      ...(species.lod2CoverGain ? { coverGain: species.lod2CoverGain } : {}),
     });
     // A dead frond's ribbon arches as its rachis does (an even bend, up to its hang).
     for (const droopDeg of vs.dead ? DEAD_CARD_DROOP_CLASSES : CARD_DROOP_CLASSES) {
