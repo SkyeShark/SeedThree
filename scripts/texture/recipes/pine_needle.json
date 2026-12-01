@@ -1,0 +1,46 @@
+{
+  "name": "pine_needle",
+  "species": "Pinus ponderosa",
+  "source": {
+    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/539335322/original.jpg",
+    "file": "ponderosa_needles_inat539335322.jpg",
+    "page": "https://www.inaturalist.org/observations/299372685",
+    "license": "CC0",
+    "note": "a twig's tuft of long needles (in threes) against clear sky: the fan of needles above the cone, radiating from the twig's end, is the card; the stalk takes the cone scales' orange-brown, darkened, as the young twig is"
+  },
+  "cut": "colour",
+  "green": {
+    "h": [40, 110],
+    "s_min": 0.18,
+    "v_min": 0.2
+  },
+  "hull": [[790, 985], [700, 995], [60, 700], [60, 330], [300, 170], [560, 150], [820, 230], [875, 420], [875, 640], [860, 900]],
+  "sharp": { "grad": 160, "win": 9 },
+  "min_area": 120,
+  "base": [750, 968],
+  "tip": [480, 260],
+  "petiole": {
+    "sample": [[920, 960], [860, 890], [1000, 925]],
+    "width": [0.02, 0.016],
+    "curve": 0.004,
+    "gain": 0.45
+  },
+  "tint": "dfe8c8",
+  "grade": {
+    "lum": 0.085,
+    "hue": 92,
+    "hue_pull": 0.35,
+    "sat": 0.9
+  },
+  "light": {
+    "sigma": 0.08,
+    "strength": 0.6
+  },
+  "card": {
+    "size": 1024,
+    "top": 0.02,
+    "side": 0.02,
+    "blade_bottom": 0.88,
+    "petiole_end": 0.975
+  }
+}

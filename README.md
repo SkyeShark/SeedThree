@@ -133,6 +133,7 @@ When the cut goes wrong, draw its outline over the photo before changing anythin
 - `petiole.gain`: darkens a pale petiole graded up together with a dark leaf.
 - `grabcut: false`: keeps the watershed's cut, for a leaf whose paler parts share colours with what lies behind it;
 - `drop_dark`: removes the shadowed gaps between overlapping leaflets of a compound leaf;
+- `cut: "colour"` with `sharp`: needles against clear sky (a watershed has nothing to grow along a needle a few pixels wide): the colour test alone inside the `hull`, kept only near crisp edges so an out-of-focus branch behind drops out (the ponderosa pine's tuft);
 - `compound`: composes a pinnate leaf (or a leafy shoot) from one photographed leaflet, a terminal one over `pairs` of scaled, angled copies on a drawn rachis, when no photograph shows the whole leaf flat and clear (see the walnut and olive recipes).
 
 Bark recipes can also tone green `algae` patches toward the bark's own colour. **A frame-filling bark close-up** on a trunk far wider than the frame is near enough flat: give `flat: {cols: [x0, x1], width_m}` instead of `trunk`, with the metres those columns span judged from the bark's plates or fissures.

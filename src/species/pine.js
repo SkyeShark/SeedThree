@@ -21,9 +21,10 @@ export const pine = {
     mode: 'leaves',
     clustersPerBranch: 3, clusterSize: 1.1, clusterSizeVar: 0.3, clusterQuads: 2,
     tint: 0xcdd8c0,                   // near-neutral so the blue-green needles read true
-    // the needles live 3-5 years, so only the outer part of every twig is clothed: many sprays
-    // crowded along it, pointing out along the shoot and held up, a bottlebrush tuft
-    leavesPerBranch: 20, size: 0.75, taper: 0.15, downAngle: 38, downAngleV: 14, droop: 8, bend: 0,
+    // the needles live 3-5 years, so only the outer part of every twig is clothed: many fans of long needles
+    // (the card is one twig-end tuft, scripts/texture/recipes/pine_needle.json) crowded along it, pointing out along
+    // the shoot and held up, a bottlebrush tuft
+    leavesPerBranch: 24, size: 0.92, taper: 0.15, downAngle: 38, downAngleV: 14, droop: 8, bend: 0,
     startFrac: 0.28,
     lengthScaled: 1,   // tufts in proportion to each twig's length: the short shoots at the top carry fewer, no pile
   },

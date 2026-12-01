@@ -69,6 +69,23 @@ def cut_out(img, r):
     if g.get('close'):  # bridge pale veins that fail the test and would cut the leaf from its margin
         k = int(g['close'])
         green = cv2.morphologyEx(green.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((k, k), np.uint8)).astype(bool)
+    if r.get('cut') == 'colour':
+        # needles against clear sky: the colour test alone inside the hull (a watershed has nothing to grow along a
+        # needle a few pixels wide); specks under min_area pixels dropped
+        inside = np.zeros((h, w), np.uint8)
+        cv2.fillPoly(inside, [np.array(r['hull'], np.int32)], 1)
+        out = green & inside.astype(bool)
+        if r.get('sharp'):  # in focus only: every needle pixel lies within a few pixels of a crisp edge, an out-of-focus
+            # branch behind has only soft gradients
+            sp = r['sharp']
+            gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY).astype(np.float32)
+            grad = cv2.magnitude(cv2.Sobel(gray, cv2.CV_32F, 1, 0, ksize=3), cv2.Sobel(gray, cv2.CV_32F, 0, 1, ksize=3))
+            k = int(sp.get('win', 9))
+            out &= cv2.dilate(grad, np.ones((k, k), np.uint8)) >= sp.get('grad', 120)
+        n, lab, st, _ = cv2.connectedComponentsWithStats(out.astype(np.uint8))
+        keep = np.zeros(n, bool)
+        keep[1:] = st[1:, cv2.CC_STAT_AREA] >= r.get('min_area', 60)
+        return keep[lab]
     markers = np.zeros((h, w), np.int32)
     markers[~cv2.dilate(green.astype(np.uint8), np.ones((5, 5), np.uint8)).astype(bool)] = 3  # not green: background
     if r.get('hull'):  # a rough polygon round the leaf: nothing outside it is leaf (stops a leak where a soft,
