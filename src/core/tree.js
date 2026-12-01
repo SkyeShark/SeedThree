@@ -12,7 +12,7 @@ import { buildCardFoliage, stableStemSubset } from './branch-cards.js';
 import { buildYuccaFoliage } from './yucca-leaves.js';
 import { generateDichotomous, buildMergedMesh, stemFoliageView } from './dichotomous.js';
 import { buildCactusSpines } from './cactus-spines.js';
-import { buildFruits, hangFruit } from './fruit.js';
+import { buildFruits, hangFruit, planFruit, placeFruit } from './fruit.js';
 import {
   layoutCrown, buildCrownGeometry, buildFrondCardFoliage, mergeIndexedGeometries, FROND_LOD_SPECS, FROND_DEFAULTS,
 } from './frond-builder.js';
@@ -232,6 +232,7 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
   // must clone the card quads (see buildCardFoliage opts.cloneGeometry) or the
   // second rung's per-instance wind attrs overwrite the first's.
   const placedCardGeometries = new Set();
+  let fruitPlan = null; // fruit that seeks the outside: planned on LOD0, drawn on each near rung (fruit.js)
   for (const [i, lv] of levels.entries()) {
     // Match the reused level by NAME, not array index: applyLodMobile SORTS reuse.levels
     // by distance (and the billboard is interleaved into the array), so reuse.levels[i]
@@ -384,12 +385,24 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
     // transient mesh so seed/species edits cannot leave stale instances behind.
     removeTransientGroup(level, 'fruitMesh');
     if (species.fruit && assets.fruitGeo && assets.fruitMat && i < 2 && species.foliage !== false) {
-      const frng = new Rng(`${species.name}:${seed}:fruit${i}`);
-      const fcfg = i === 0 ? species.fruit
-        : { ...species.fruit, maxCount: Math.max(1, Math.round((species.fruit.maxCount ?? 120) * 0.35)) };
-      // the level's spray clusters: fruit with `outside` set moves out to their outer face (fruit.js)
-      const sprays = species.foliageType === 'sprayClusters' ? [level.userData.folGroup] : null;
-      const fruit = buildFruits(terminalStems, fcfg, frng, assets.fruitGeo, assets.fruitMat, stems, sprays);
+      let fruit;
+      if (species.fruit.outside > 0) {
+        // Fruit that seeks the outside is planned once, on LOD0's stems and sprays (on the sprays' pictured twigs
+        // too: fruit.sockets), and LOD1 draws the most exposed third of that plan on its own sprays and stem view:
+        // every fruit hangs from wood or a pictured twig on both rungs, and the switch only thins it.
+        const view = (s) => stemFoliageView(s, meshParams);
+        if (i === 0) {
+          fruitPlan = planFruit(terminalStems, species.fruit, new Rng(`${species.name}:${seed}:fruit0`), assets.fruitGeo,
+            { foliage: [level.userData.folGroup], obstacles: stems, floor: species.plantSink ?? 0.2 });
+        }
+        fruit = placeFruit(fruitPlan, assets.fruitGeo, assets.fruitMat,
+          { keep: i === 0 ? 1 : 0.35, cards: [level.userData.folGroup], stemView: view });
+      } else {
+        const frng = new Rng(`${species.name}:${seed}:fruit${i}`);
+        const fcfg = i === 0 ? species.fruit
+          : { ...species.fruit, maxCount: Math.max(1, Math.round((species.fruit.maxCount ?? 120) * 0.35)) };
+        fruit = buildFruits(terminalStems, fcfg, frng, assets.fruitGeo, assets.fruitMat, stems);
+      }
       if (fruit) {
         leafInstances += fruit.count;
         level.add(fruit);
@@ -982,6 +995,7 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
   // (levels=2 species map LOD3 and LOD4 onto the same `1:full` set) must clone
   // the quads or the later rung's instance wind attrs overwrite the earlier's.
   const placedCardGeometries = new Set();
+  let fruitPlan = null; // fruit that seeks the outside: planned on LOD0, drawn on LOD1 (fruit.js)
   const thinGuideRoots = (roots, prune) => {
     const byParent = new Map();
     for (const stem of roots) {
@@ -1171,7 +1185,18 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
         const deepestWood = Math.max(...meshStems.map((s) => s.level));
         fruitStems = meshStems.filter((s) => s.level === deepestWood);
       }
-      const fruit = buildFruits(fruitStems, fcfg, frng, fruitGeo, assets.fruitMat, meshStems);
+      let fruit;
+      if (species.fruit.outside > 0 && !atlasFruit) {
+        // Fruit that seeks the outside (fruit.js planFruit) is ranked once against LOD0's leaves; LOD1 keeps the
+        // most exposed quarter of it, each where LOD0 hangs it, on the twigs LOD1 still draws.
+        if (i === 0) {
+          fruitPlan = planFruit(fruitStems, species.fruit, frng, fruitGeo,
+            { foliage: foliage ? [foliage] : null, obstacles: meshStems, floor: species.plantSink ?? 0.2 });
+        }
+        fruit = placeFruit(fruitPlan, fruitGeo, assets.fruitMat, { keep: i === 0 ? 1 : keep, stems: fruitStems });
+      } else {
+        fruit = buildFruits(fruitStems, fcfg, frng, fruitGeo, assets.fruitMat, meshStems);
+      }
       if (fruit) {
         leafInstances += fruit.count;
         level.add(fruit);

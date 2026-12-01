@@ -20,8 +20,13 @@ export const olive = {
   tileWorldSize: 1.18,  // the bark tile covers 1.18 m of real bark at its true scale (bark_tile_from_photo.py)
   controls: broadleafControls,
   // Hand-built drupes (scripts/bake_tree_fruit.py olive): two green, one turning, drawn at 2.5x in proportion to the
-  // LOD0 shoot cards (about three times a real shoot).
-  fruit: { mesh: 'olive_drupes.glb', perBranch: 1, scale: 2.5, chance: 0.5, startFrac: 0.45, maxCount: 70, scaleVar: 0.15, tiltVar: 18 },
+  // LOD0 shoot cards (about three times a real shoot). A fruiting olive carries its drupes in small clusters all along
+  // the leafy shoots of the outer crown: tries along every shoot from a third of the way out, and the clusters open to
+  // view kept (outside), not a few scattered through the crown's interior where the leaves hide them.
+  fruit: {
+    mesh: 'olive_drupes.glb', perBranch: 3, scale: 2.5, chance: 0.5, startFrac: 0.3, maxCount: 150, scaleVar: 0.15, tiltVar: 18,
+    outside: 0.8,
+  },
   foliage: {
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.0, clusterSizeVar: 0.3, clusterQuads: 2,
     tint: 0xc8d0c4,    // the silvery grey of olive foliage

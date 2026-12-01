@@ -20,7 +20,13 @@ export const commonJuniper = {
     chance: 1,
     startFrac: 0.72,
     maxCount: 60,
-    outside: 0.85,      // the cones sit on the shoots among the needles: out on the sprays' face, not inside them
+    // The cones sit on the needled shoots, which are what the sprays picture: they hang from points on the pictured
+    // shoots (sockets: u across the card, v up from its base; assets/leaves/juniper_scrub_albedo.png) as well as from the
+    // real stems, and the ones open to view are kept (outside: that share of the choice, the rest chance).
+    outside: 0.85,
+    sockets: [[0.425, 0.26], [0.737, 0.276], [0.333, 0.283], [0.22, 0.304], [0.586, 0.31], [0.797, 0.333],
+      [0.473, 0.347], [0.698, 0.356], [0.35, 0.373], [0.85, 0.399], [0.429, 0.421], [0.251, 0.455], [0.455, 0.524],
+      [0.148, 0.538], [0.549, 0.544], [0.366, 0.615], [0.604, 0.649], [0.421, 0.787]],
   },
   foliage: {
     clustersPerBranch: 5,

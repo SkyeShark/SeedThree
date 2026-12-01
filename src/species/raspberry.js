@@ -20,7 +20,9 @@ export const raspberry = {
     chance: 1,
     startFrac: 0.6,
     maxCount: 24,
-    outside: 0.7,       // fruit hangs from the laterals on the outside of the canes, not buried in the sprays
+    // The fruit hangs under the leaves from the ends of the fruiting laterals (real stems here), on the outside of
+    // the clump: the lateral places open to view are kept (outside: that share of the choice, the rest chance).
+    outside: 0.7,
   },
   foliage: {
     clustersPerBranch: 4,

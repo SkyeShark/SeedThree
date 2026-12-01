@@ -23,7 +23,8 @@ Kinds:
 - london_plane (Platanus x hispanica): two balls of achenes strung on a long, thin hanging stalk.
 - european_ash (Fraxinus excelsior): a bunch of sixteen narrow, twisted keys on a branched panicle.
 - walnut (Juglans regia): two green, lenticelled husks at a shoot's tip.
-- olive (Olea europaea): three drupes on a short axis, two green and one turning violet.
+- olive (Olea europaea): three drupes on a short axis, ripening unevenly: one pale unripe green, one turning
+  wine-violet, one ripe purple-black.
 - date_bunch (Phoenix dactylifera): the bunch the date palm's LOD0 hangs from each fruit stalk: a short rachis, some
   thirty hanging strands splayed into a broom and about two hundred dates on them, smooth golden among wrinkled brown.
 
@@ -864,13 +865,17 @@ elif kind == 'walnut':
     assemble = make_assemble(places)
 
 elif kind == 'olive':
-    # Olea europaea: small ovoid drupes about 2 cm long, smooth and waxy, green ripening through violet to black, in
-    # loose clusters of two to five on short stalks from the leaf axils: here two green and one turning violet.
+    # Olea europaea: small ovoid drupes about 2 cm long, smooth and waxy, in loose clusters of two to five on short
+    # stalks from the leaf axils. They ripen unevenly through the autumn: a pale yellow-green, lighter than the grey-green
+    # leaves, then wine-violet, then a glossy purple-black, the shades that pick a fruiting tree's olives out against its
+    # foliage (a dark leaf-green drupe vanishes into it): here one unripe, one turning and one ripe.
     NAME = 'olive_drupes'
     RX, RZ = 0.0080, 0.0115
-    G_UV, V_UV, PED_UV, AXIS_UV = (0.0, 0.42, 0.48, 1.0), (0.50, 0.42, 0.98, 1.0), (0.0, 0.0, 0.48, 0.38), (0.50, 0.0, 1.0, 0.38)
-    green_mat = dotted_material('olive green', (0.10, 0.16, 0.03), (0.18, 0.22, 0.08), 1400.0, 0.12, 0.3)
-    violet_mat = dotted_material('olive turning', (0.07, 0.025, 0.04), (0.12, 0.08, 0.08), 1400.0, 0.12, 0.28)
+    G_UV, V_UV, B_UV = (0.0, 0.42, 0.32, 1.0), (0.34, 0.42, 0.66, 1.0), (0.68, 0.42, 1.0, 1.0)
+    PED_UV, AXIS_UV = (0.0, 0.0, 0.48, 0.38), (0.50, 0.0, 1.0, 0.38)
+    green_mat = dotted_material('olive unripe', (0.30, 0.37, 0.08), (0.42, 0.46, 0.2), 1400.0, 0.12, 0.3)
+    violet_mat = dotted_material('olive turning', (0.16, 0.025, 0.05), (0.24, 0.11, 0.13), 1400.0, 0.12, 0.26)
+    black_mat = dotted_material('olive ripe', (0.018, 0.012, 0.022), (0.05, 0.04, 0.05), 1400.0, 0.1, 0.2)
     stalk_mat = flat_m('stalk', (0.09, 0.11, 0.04), (0.17, 0.17, 0.08), 0.75)
     PED = 0.008
     def unit_olive(high, mat, uv):
@@ -886,14 +891,16 @@ elif kind == 'olive':
         if high: a.data.materials.append(stalk_mat)
         return [a]
 
-    hi = slot(unit_olive(True, green_mat, G_UV), 0) + slot(unit_olive(True, violet_mat, V_UV), 1) + slot(unit_axis(True), 2)
-    lo = slot(unit_olive(False, None, G_UV), 0) + slot(unit_olive(False, None, V_UV), 1) + slot(unit_axis(False), 2)
+    hi = (slot(unit_olive(True, green_mat, G_UV), 0) + slot(unit_olive(True, violet_mat, V_UV), 1) + slot(unit_axis(True), 2)
+          + slot(unit_olive(True, black_mat, B_UV), 3))
+    lo = (slot(unit_olive(False, None, G_UV), 0) + slot(unit_olive(False, None, V_UV), 1) + slot(unit_axis(False), 2)
+          + slot(unit_olive(False, None, B_UV), 3))
     high, low = join(hi, NAME + '_high'), join(lo, NAME)
     EXTRUDE, RAY = 0.001, 0.0022
     top = RZ * 0.92 + PED
     def hang(p, yaw, tilt):
         return Matrix.Translation(p) @ Matrix.Rotation(yaw, 4, 'Z') @ Matrix.Rotation(math.radians(tilt), 4, 'Y') @ Matrix.Translation((0, 0, -top))
-    places = [(2, Matrix()), (0, hang(Vector(axis_p[-1]), 0.2, 12)),
+    places = [(2, Matrix()), (3, hang(Vector(axis_p[-1]), 0.2, 12)),
               (0, hang(Vector(axis_p[1]), 2.3, 55)), (1, hang(Vector(axis_p[1]).lerp(Vector(axis_p[2]), 0.6), 4.3, 50))]
     assemble = make_assemble(places)
 

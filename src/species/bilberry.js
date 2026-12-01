@@ -20,7 +20,14 @@ export const bilberry = {
     chance: 1,
     startFrac: 0.72,
     maxCount: 40,
-    outside: 0.7,       // berries hang under the leaves along the stems: out on the sprays' face, not inside them
+    // Berries hang singly from the leaf axils of the leafy shoots, under the leaves. Those shoots are what the sprays
+    // picture, so the berries hang from points on the pictured twigs (sockets: u across the card, v up from its base;
+    // assets/leaves/bilberry_albedo.png) as well as from the real stems, and the ones open to view are kept (outside:
+    // that share of the choice, the rest chance), so they show on the shrub's surface without leaving their twigs.
+    outside: 0.7,
+    sockets: [[0.5, 0.285], [0.271, 0.327], [0.718, 0.357], [0.537, 0.368], [0.441, 0.383], [0.626, 0.438],
+      [0.492, 0.441], [0.98, 0.456], [0.339, 0.478], [0.46, 0.518], [0.359, 0.566], [0.696, 0.57], [0.445, 0.634],
+      [0.24, 0.65], [0.366, 0.693], [0.679, 0.694], [0.594, 0.77], [0.807, 0.775]],
   },
   foliage: {
     clustersPerBranch: 4,
