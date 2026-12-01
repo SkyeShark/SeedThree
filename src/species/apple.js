@@ -1,10 +1,12 @@
 // Cultivated apple (Malus domestica) — standard (non-dwarf) orchard form.
-// Reference habit: a short stout trunk that forks low into a few HEAVY scaffold
-// limbs; the lowest leave nearly horizontal and arch under load, upper ones rise
-// steeper, so the crown reads as a broad dome wider than tall. No persistent
-// leader (the trunk ends at its scaffolds — classic pruned orchard shape). The
-// crown interior fills with short, kinked fruiting spurs — a dense fine twig
-// lattice in winter, a full round canopy in leaf.
+// Reference habit: a short stout trunk that forks low (about 1.2-1.5 m) into a
+// few HEAVY scaffold limbs; the lowest leave nearly horizontal and arch under
+// load, upper ones rise steeper, so the crown reads as a broad dome wider than
+// tall, its rim hanging down to about a metre. No persistent leader (the trunk
+// ends at its scaffolds — classic pruned orchard shape). Side limbs spread from
+// the outer part of the scaffolds and carry short, kinked fruiting spurs, each
+// with its rosette of leaves, so the canopy is an even shell with the fruit
+// hanging through it — a dense fine twig lattice in winter.
 
 import { broadleafControls } from './broadleaf-controls.js';
 
@@ -25,42 +27,55 @@ export const apple = {
   fruit: { mesh: 'apple.glb', perBranch: 2, chance: 0.7, startFrac: 0.3, maxCount: 170 },
   foliage: {
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 0.72, clusterSizeVar: 0.18, clusterQuads: 2,
-    tint: 0xc8dda5, leavesPerBranch: 9, size: 0.24, sizeVar: 0.2,
+    tint: 0xc8dda5, leavesPerBranch: 18, size: 0.24, sizeVar: 0.2,
     startFrac: 0.1, downAngle: 50, bend: 0,
     trunkClearRadius: 0.45,
+    lengthScaled: 1,   // leaves in proportion to each spur shoot's length: no pile on the short ones
   },
   params: {
-    scale: 5.2, scaleV: 0.5, levels: 4, ratio: 0.036, ratioPower: 1.35,
-    baseSize: 0.32, shape: 2 /* hemispherical — broad low dome */, flare: 0.55,
-    attractionUp: 0.35, attractionUpMinLevel: 1, // scaffolds curl up along their run
+    // About five metres tall and six to seven across.
+    scale: 5.5, scaleV: 0.5, levels: 4, ratio: 0.036, ratioPower: 1.35,
+    // The scaffolds all leave a short stretch of trunk, the lowest longest and
+    // the top ones about half as long (tapered cylindrical), so the dome comes
+    // from their angles — low ones wide, top ones steep — not from a leader with
+    // short limbs piled at its top.
+    baseSize: 0.24, shape: 4, flare: 0.55,
+    attractionUp: 0.2, attractionUpMinLevel: 1, // limbs spread, their tips lift a little
     baseSplits: 0, baseSplitAngle: 0,
     decurrentTrunk: true, decurrentTrunkExtension: 0.015,
-    //          trunk  L1 scaffold  L2 bough  L3 fruiting spur
-    length:    [1.0,  0.62,        0.32,     0.14],
-    lengthV:   [0.0,  0.12,        0.08,     0.04],
+    //          trunk  L1 scaffold  L2 side limb  L3 fruiting spur
+    length:    [1.0,  0.66,        0.48,         0.14],
+    lengthV:   [0.0,  0.10,        0.08,         0.04],
     // Spur twigs stay uniformly short — the dense shell of kinked fruiting wood.
     lengthAbsolute:  [null, null, null, 0.42],
     lengthAbsoluteV: [0,    0,    0,    0.10],
     lengthMin:       [0,    0,    0,    0.28],
     lengthMax:       [null, null, null, 0.60],
-    taper:     [1.0,  1.0,         1.0,      1.0],
-    curveRes:  [10,   9,           6,        4],
-    curve:     [8,    20,          10,       4],
-    curveBack: [0,   -8,           6,        0],   // scaffolds arch out, tips lift
-    curveV:    [12,   22,          30,       20],  // apple-gnarl without spaghetti
+    taper:     [1.0,  1.0,         1.0,          1.0],
+    curveRes:  [10,   9,           6,            4],
+    curve:     [8,    14,          26,           4],
+    curveBack: [0,   -10,          0,            0],   // scaffolds arch out, tips lift; side limbs sag under their fruit, so the rim hangs
+    curveV:    [12,   26,          30,           20],  // apple-gnarl without spaghetti
     // Low scaffolds near-horizontal under crop load; upper ones leave steeper.
-    downAngle:         [0, 64,  48, 56],
-    downAngleV:        [0, 12,  10, 12],
-    downAngleProgress: [0, -14, -6, 0], // top scaffolds still spread — no leader ball
-    rotate:    [0,    137,         150,      160],
-    rotateV:   [0,    28,          24,       18],
-    branches:  [0,    8,           17,       16],
+    // Side limbs leave wide, so they fill the gaps between scaffolds.
+    downAngle:         [0, 72,  64, 56],
+    downAngleV:        [0, 9,   10, 12],
+    downAngleProgress: [0, -36, -6, 0],
+    rotate:    [0,    137,         150,          160],
+    rotateV:   [0,    22,          24,           18],
+    branches:  [0,    7,           12,           10],
     radialSegments: [11, 8, 5, 4],
-    // Irregular attachment, fine growth biased outward (no bead rows, no
+    // The scaffolds leave the trunk between about 1.2 and 2.9 m; side limbs grow
+    // on the outer four fifths of a scaffold, so the centre stays open, and spurs
+    // all along the side limbs, fine growth biased outward (no bead rows, no
     // foliage bundled on the trunk).
-    branchStart:     [0, 0.08, 0.12, 0.05],
-    branchEnd:       [1, 0.85, 0.98, 0.98],
+    branchStart:     [0, 0.24, 0.22, 0.05],
+    branchEnd:       [1, 0.52, 0.98, 0.98],
     branchDistPower: [1, 1.0,  0.92, 1.0],
     branchJitter:    [0, 0.020, 0.018, 0.015],
+    // A side limb every 27 cm along a scaffold and a spur every 11 cm along a side
+    // limb, so short limbs carry a few and long ones many: no ball of leaves on a
+    // short limb or at the top of the crown.
+    branchSpacing: [0, 0, 0.27, 0.11], branchMin: [0, 0, 2, 2], branchMax: [0, 0, 11, 13],
   },
 };
