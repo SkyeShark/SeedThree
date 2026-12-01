@@ -293,7 +293,8 @@ function buildExportTree(lodRoot) {
       const geo = mergeGeometries(grouped.map((p) => p.geo), true);
       disposables.push(geo);
       const leaves = new Mesh(geo, grouped.map((p) => p.material));
-      leaves.name = `${src.name}_leaves`;
+      // fruit alone (a palm's modelled date bunches beside its merged frond mesh, already `_leaves`) exports as `_fruit`
+      leaves.name = `${src.name}_${instanced.every((im) => im.name === 'fruit') ? 'fruit' : 'leaves'}`;
       lg.add(leaves);
     }
 
