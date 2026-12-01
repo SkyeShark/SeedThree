@@ -14,7 +14,9 @@ export const olive = {
   bark: 'olive_albedo.png',
   leaf: 'olive_single_albedo.png',
   biome: 'desert',       // Mediterranean, dry-summer: with the fig and pomegranate
-  tileWorldSize: 0.28,   // the bark tile covers 0.28 m of real bark (bark_tile_from_photo.py)
+  groundTexture: 'desert_ground_albedo.png',
+  rockTexture: 'desert_rock_albedo.png',
+  tileWorldSize: 1.18,  // the bark tile covers 1.18 m of real bark at its true scale (bark_tile_from_photo.py)
   controls: broadleafControls,
   // Hand-built drupes (scripts/bake_tree_fruit.py olive): two green, one turning, drawn at 2.5x in proportion to the
   // LOD0 shoot cards (about three times a real shoot).

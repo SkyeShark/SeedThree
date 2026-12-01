@@ -13,7 +13,7 @@ export const norwayMaple = {
   bark: 'norway_maple_albedo.png',
   leaf: 'norway_maple_single_albedo.png',
   biome: 'temperate',
-  tileWorldSize: 0.52,   // the bark tile covers 0.52 m of real bark (bark_tile_from_photo.py)
+  tileWorldSize: 1.18,  // the bark tile covers 1.18 m of real bark at its true scale (bark_tile_from_photo.py)
   controls: broadleafControls,
   // Hand-built samara clusters (scripts/bake_tree_fruit.py norway_maple): three pairs on one stalk, summer green,
   // hanging from the outer twigs as they do from June to autumn.

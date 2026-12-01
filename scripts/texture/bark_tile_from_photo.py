@@ -18,9 +18,14 @@ Steps:
    With `lichen`, pale lichen patches keep their texture but most of their contrast goes, so none repeats loudly.
 3. Colour: `white_balance` (a mean bark colour, sRGB) undoes a warm or cold cast; then the mean linear luminance is
    brought to the recipe's `lum` (the library's barks run 0.14-0.29; birch and sycamore lighter).
-4. Seamless: the tile is made to wrap by image quilting's own trick: the right edge band is laid over the left one and
+4. Size: a trunk photo shows only a few decimetres of bark, and a tile that small repeats every few decimetres up and
+   round the trunk (the woven look). With `grow_to_m` the bark is image-quilted (Efros & Freeman) from the photo's own
+   patches to cover that many metres at its true scale, each patch matched to its neighbours and joined along a
+   minimum-error cut; aim for about 1.2 m, inside the 0.6-3 m the library's bark tiling runs.
+5. Seamless: the tile is made to wrap by image quilting's own trick: the right edge band is laid over the left one and
    cut along the path where the two differ least (a minimum-error boundary, found by dynamic programming), then the
    same for the bottom and top. No mirroring or cross-fading, so nothing ghosts.
+Keep `light.sigma` broad (about 0.25 of the band): a narrow one divides out the plates' own shading and leaves noise.
 The tile's real size is printed: use it as the species' `tileWorldSize`.
 """
 import json, math, os, sys, urllib.request
@@ -60,18 +65,7 @@ def seam_wrap(img, overlap, axis):
         return seam_wrap(img.transpose(1, 0, 2), overlap, 1).transpose(1, 0, 2)
     h, w = img.shape[:2]
     a, b = img[:, w - overlap:], img[:, :overlap]          # a: right band (continues past the right edge), b: left band
-    err = ((a - b) ** 2).sum(2)
-    cost = err.copy()
-    for y in range(1, h):                                   # DP: a vertical path, one column step per row at most
-        prev = cost[y - 1]
-        left = np.r_[np.inf, prev[:-1]]; right = np.r_[prev[1:], np.inf]
-        cost[y] += np.minimum(np.minimum(left, prev), right)
-    cut = np.zeros(h, int)
-    cut[-1] = int(np.argmin(cost[-1]))
-    for y in range(h - 2, -1, -1):
-        c = cut[y + 1]
-        lo, hi = max(c - 1, 0), min(c + 2, overlap)
-        cut[y] = lo + int(np.argmin(cost[y, lo:hi]))
+    cut = min_cut(((a - b) ** 2).sum(2))
     out = img[:, :w - overlap].copy()
     cols = np.arange(overlap)[None, :]
     take_a = cols < cut[:, None]                            # left of the cut: the right band's pixels
@@ -80,6 +74,69 @@ def seam_wrap(img, overlap, axis):
     blend = np.clip((cols - cut[:, None] + 1.5) / 3.0, 0, 1)[:, :, None]
     out[:, :overlap] = a * (1 - blend) + b * blend
     return out
+
+
+def min_cut(err):
+    """The minimum-error vertical path through `err` (rows x cols, one column step per row at most): per row, the
+    column where the path crosses."""
+    h, w = err.shape
+    cost = err.copy()
+    for y in range(1, h):
+        prev = cost[y - 1]
+        left = np.r_[np.inf, prev[:-1]]; right = np.r_[prev[1:], np.inf]
+        cost[y] += np.minimum(np.minimum(left, prev), right)
+    cut = np.zeros(h, int)
+    cut[-1] = int(np.argmin(cost[-1]))
+    for y in range(h - 2, -1, -1):
+        c = cut[y + 1]
+        lo, hi = max(c - 1, 0), min(c + 2, w)
+        cut[y] = lo + int(np.argmin(cost[y, lo:hi]))
+    return cut
+
+
+def quilt(src, out_h, out_w, patch, overlap, seed=7, tol=0.15, scale=0.5):
+    """Image quilting (Efros & Freeman 2001): an out_h x out_w texture laid down from square `patch` windows of `src`.
+    Each window is picked at random among the source windows that best match what is already laid down in its overlaps
+    (within (1 + tol) of the best, matched at `scale` resolution), and joined to it along minimum-error cuts. The bark
+    keeps its true scale; there is just more of it than the photo showed in one piece."""
+    rnd = np.random.default_rng(seed)
+    H, W = src.shape[:2]
+    step = patch - overlap
+    ny = max(1, math.ceil((out_h - overlap) / step)); nx = max(1, math.ceil((out_w - overlap) / step))
+    Ht, Wt = ny * step + overlap, nx * step + overlap
+    out = np.zeros((Ht, Wt, 3), np.float32)
+    have = np.zeros((Ht, Wt), np.float32)
+    src_s = cv2.resize(src, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+    ps = max(4, int(round(patch * scale)))
+    for iy in range(ny):
+        for ix in range(nx):
+            y, x = iy * step, ix * step
+            if iy == 0 and ix == 0:
+                sy, sx = int(rnd.integers(0, H - patch + 1)), int(rnd.integers(0, W - patch + 1))
+            else:
+                t = cv2.resize(out[y:y + patch, x:x + patch], (ps, ps), interpolation=cv2.INTER_AREA)
+                m = cv2.resize(have[y:y + patch, x:x + patch], (ps, ps), interpolation=cv2.INTER_AREA)
+                m = np.repeat((m > 0.5).astype(np.float32)[:, :, None], 3, 2)
+                res = np.maximum(cv2.matchTemplate(src_s, t, cv2.TM_SQDIFF, mask=m), 0)   # rounding can dip below 0
+                best = float(res.min())
+                cand = np.argwhere(res <= best * (1 + tol) + 1e-6)
+                cy, cx = cand[int(rnd.integers(0, len(cand)))]
+                sy = int(min(H - patch, round(cy / scale))); sx = int(min(W - patch, round(cx / scale)))
+            new = src[sy:sy + patch, sx:sx + patch]
+            old = out[y:y + patch, x:x + patch]
+            keep_old = np.zeros((patch, patch), bool)
+            if ix > 0:   # the left overlap: old left of the cut
+                cut = min_cut(((new[:, :overlap] - old[:, :overlap]) ** 2).sum(2))
+                keep_old[:, :overlap] |= np.arange(overlap)[None, :] < cut[:, None]
+            if iy > 0:   # the top overlap: old above the cut
+                cut = min_cut(((new[:overlap] - old[:overlap]) ** 2).sum(2).T)
+                keep_old[:overlap, :] |= (np.arange(overlap)[:, None] < cut[None, :])
+            k = cv2.GaussianBlur(keep_old.astype(np.float32), (0, 0), 1.0)[:, :, None]   # a pixel or two of softening
+            if ix == 0 and iy == 0:
+                k[:] = 0
+            out[y:y + patch, x:x + patch] = old * k + new * (1 - k)
+            have[y:y + patch, x:x + patch] = 1
+    return out[:out_h, :out_w]
 
 
 def main():
@@ -141,6 +198,17 @@ def main():
         un = un * (1 - g) + neutral * g
     # square, then seamless both ways
     side = min(un.shape[0], un.shape[1])
+    if r.get('grow_to_m'):
+        # a tile covering grow_to_m metres of bark at its true scale: quilted from the photographed bark (a trunk photo
+        # shows only a band of a few decimetres; a tile that small repeats every few decimetres up and round the trunk)
+        g = r['grow_to_m'] / (side * metres_per_px)
+        if g > 1:
+            q = r.get('quilt', {})
+            n = int(round(side * g * (1 + r.get('overlap', 0.12))))
+            patch = int(q.get('patch', 0.45) * side)
+            un = quilt(un, n, n, patch, max(8, int(q.get('overlap', 0.18) * patch)), seed=q.get('seed', 7), tol=q.get('tol', 0.15))
+            side = n
+            print(f'quilted to {n} px ({n * metres_per_px:.2f} m before the wrap), patches of {patch} px')
     un = un[:side, :side] if un.shape[0] >= side else un
     ov = int(r.get('overlap', 0.12) * side)
     t = seam_wrap(un, ov, 1)

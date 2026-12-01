@@ -13,7 +13,7 @@ export const europeanAsh = {
   bark: 'european_ash_albedo.png',
   leaf: 'european_ash_single_albedo.png',
   biome: 'temperate',
-  tileWorldSize: 0.44,   // the bark tile covers 0.44 m of real bark (bark_tile_from_photo.py)
+  tileWorldSize: 1.18,  // the bark tile covers 1.18 m of real bark at its true scale (bark_tile_from_photo.py)
   controls: broadleafControls,
   // Hand-built key bunches (scripts/bake_tree_fruit.py european_ash), drawn at 2.5x in proportion to the LOD0 leaf
   // cards (about three times a real leaf).

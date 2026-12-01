@@ -13,7 +13,7 @@ export const walnut = {
   bark: 'walnut_albedo.png',
   leaf: 'walnut_single_albedo.png',
   biome: 'temperate',
-  tileWorldSize: 0.45,   // the bark tile covers 0.45 m of real bark (bark_tile_from_photo.py)
+  tileWorldSize: 1.18,  // the bark tile covers 1.18 m of real bark at its true scale (bark_tile_from_photo.py)
   controls: broadleafControls,
   // Hand-built husks (scripts/bake_tree_fruit.py walnut): two at a shoot tip, drawn at 2.5x in proportion to the
   // LOD0 leaf cards (about three times a real leaf).

@@ -13,7 +13,8 @@
   "trunk_radius_m": 0.33,
   "band": 0.7,
   "overlap": 0.12,
-  "light": { "sigma": 0.1, "strength": 0.95 },
+  "light": { "sigma": 0.22, "strength": 0.9 },
+  "grow_to_m": 1.2,
   "lichen": { "ratio": 1.18, "sat_max": 60, "keep": 0.5 },
   "lum": 0.2,
   "size": 1024

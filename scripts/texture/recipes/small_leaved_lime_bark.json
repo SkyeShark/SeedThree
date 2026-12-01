@@ -13,8 +13,10 @@
   "trunk_radius_m": 0.19,
   "band": 0.75,
   "overlap": 0.12,
-  "light": { "sigma": 0.08, "strength": 0.95 },
-  "lichen": { "ratio": 1.15, "sat_max": 70, "keep": 0.45 },
+  "light": { "sigma": 0.22, "strength": 0.9 },
+  "grow_to_m": 1.2,
+  "lichen": { "ratio": 1.12, "sat_max": 70, "keep": 0.35 },
+  "algae": { "keep": 0.25, "margin": 1.0 },
   "white_balance": [120, 116, 108],
   "lum": 0.2,
   "size": 1024

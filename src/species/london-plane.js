@@ -15,7 +15,7 @@ export const londonPlane = {
   bark: 'london_plane_albedo.png',
   leaf: 'london_plane_single_albedo.png',
   biome: 'temperate',
-  tileWorldSize: 0.37,   // the bark tile covers 0.37 m of real bark (bark_tile_from_photo.py)
+  tileWorldSize: 1.18,  // the bark tile covers 1.18 m of real bark at its true scale (bark_tile_from_photo.py)
   controls: broadleafControls,
   // Hand-built fruit balls (scripts/bake_tree_fruit.py london_plane): two on a long hanging stalk.
   // Drawn at 2.5x, in proportion to the LOD0 leaf cards (about four times a real leaf).

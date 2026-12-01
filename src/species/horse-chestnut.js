@@ -13,7 +13,7 @@ export const horseChestnut = {
   bark: 'horse_chestnut_albedo.png',
   leaf: 'horse_chestnut_single_albedo.png',
   biome: 'temperate',
-  tileWorldSize: 0.48,   // the bark tile covers 0.48 m of real bark (bark_tile_from_photo.py)
+  tileWorldSize: 1.18,  // the bark tile covers 1.18 m of real bark at its true scale (bark_tile_from_photo.py)
   controls: broadleafControls,
   // Hand-built husks (scripts/bake_tree_fruit.py horse_chestnut): two spiny husks from the old flower candle.
   // Drawn at 2.5x, in proportion to the LOD0 leaf cards (about 2.5x a real leaf).

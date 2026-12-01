@@ -11,7 +11,8 @@
   "flat": { "cols": [300, 2736], "width_m": 0.55 },
   "rows": [800, 3600],
   "overlap": 0.12,
-  "light": { "sigma": 0.08, "strength": 0.95 },
+  "light": { "sigma": 0.22, "strength": 0.9 },
+  "grow_to_m": 1.2,
   "white_balance": [118, 108, 98],
   "lum": 0.17,
   "size": 1024

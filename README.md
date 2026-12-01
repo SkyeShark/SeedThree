@@ -137,7 +137,7 @@ When the cut goes wrong, draw its outline over the photo before changing anythin
 
 Bark recipes can also tone green `algae` patches toward the bark's own colour. **A frame-filling bark close-up** on a trunk far wider than the frame is near enough flat: give `flat: {cols: [x0, x1], width_m}` instead of `trunk`, with the metres those columns span judged from the bark's plates or fissures.
 
-**Bark tile** — a trunk seen straight on, in soft light. The recipe gives the trunk's left and right edges, the rows to use (clear of paint, wounds and branch scars) and the trunk's radius in metres; the tool unrolls the cylinder so the fissures keep their spacing, divides out the light, tones down big lichen patches, white-balances, and makes the tile seamless by a minimum-error seam cut. It prints the metres of bark the tile covers: that is the species' `tileWorldSize`.
+**Bark tile** — a trunk seen straight on, in soft light. The recipe gives the trunk's left and right edges, the rows to use (clear of paint, wounds and branch scars) and the trunk's radius in metres; the tool unrolls the cylinder so the fissures keep their spacing, divides out the light, tones down big lichen patches, white-balances, and makes the tile seamless by a minimum-error seam cut. It prints the metres of bark the tile covers: that is the species' `tileWorldSize`. A trunk photo holds only a few decimetres of bark, and a tile that small repeats every few decimetres up and round the trunk (a woven look), so set `grow_to_m` (about 1.2): the tool image-quilts the photo's own bark, at its true scale, out to that size. Keep `light.sigma` broad (about 0.22) so the plates keep their own shading.
 ```bash
 python scripts/texture/bark_tile_from_photo.py scripts/texture/recipes/<bark>.json --preview repeat.png
 node scripts/texture/check-tile.mjs assets/bark/<bark>_albedo.png
@@ -184,7 +184,7 @@ The bar a new species should pass before it ships:
 - **Beside the reference, every time:** the habit from eye height at a few tree-heights' distance, a close look at leaves and bark, and the fruit, each next to a photo of the real species (crown shape and density, how low the crown starts, how the limbs leave the trunk).
 - **Even foliage, seen from above too:** look down on the crown and along its silhouette, over a few seeds. The top must be no denser or darker than the sides, and there must be no balls of leaves on short stubs or where twigs gather (see "Keep the foliage even" above).
 - **Leaf card:** coverage of the card 0.34–0.42 like the library's, the leaf's effective albedo in the library's range, no background colour along the margin, and the petiole at the bottom centre.
-- **Bark:** true to scale (`tileWorldSize` is the metres of bark the tile covers), seamless (`check-tile.mjs` passes) and with no single feature that repeats loudly.
+- **Bark:** true to scale (`tileWorldSize` is the metres of bark the tile covers), a tile of about a metre or more (the library's bark tiling runs 0.6-3 m), seamless (`check-tile.mjs` passes) and with no single feature that repeats loudly; look at the trunk from a couple of metres.
 - **LODs:** every rung lighter than the one before; LOD0 in line with the library (a large broadleaf with its fruit lands around 70–100k triangles).
 - **Fruit:** at its real size, hanging where the species carries it, and visible from where people stand.
 

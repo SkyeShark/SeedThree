@@ -13,7 +13,7 @@ export const sycamoreMaple = {
   bark: 'sycamore_maple_albedo.png',
   leaf: 'sycamore_maple_single_albedo.png',
   biome: 'temperate',
-  tileWorldSize: 0.54,   // the bark tile covers 0.54 m of real bark (bark_tile_from_photo.py)
+  tileWorldSize: 1.18,  // the bark tile covers 1.18 m of real bark at its true scale (bark_tile_from_photo.py)
   controls: broadleafControls,
   // Hand-built key racemes (scripts/bake_tree_fruit.py sycamore_maple): five pairs, flushed pink-red in summer.
   // Drawn at 2.5x: the LOD0 leaf cards are about four times a real leaf, so the fruit keeps near its real

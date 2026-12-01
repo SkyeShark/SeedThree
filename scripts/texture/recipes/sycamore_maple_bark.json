@@ -13,7 +13,8 @@
   "trunk_radius_m": 0.33,
   "band": 0.8,
   "overlap": 0.12,
-  "light": { "sigma": 0.06, "strength": 1.0 },
+  "light": { "sigma": 0.22, "strength": 0.9 },
+  "grow_to_m": 1.2,
   "lum": 0.2,
   "size": 1024
 }

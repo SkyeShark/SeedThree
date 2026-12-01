@@ -14,7 +14,7 @@ export const smallLeavedLime = {
   bark: 'small_leaved_lime_albedo.png',
   leaf: 'small_leaved_lime_single_albedo.png',
   biome: 'temperate',
-  tileWorldSize: 0.27,   // the bark tile covers 0.27 m of real bark (bark_tile_from_photo.py)
+  tileWorldSize: 1.18,  // the bark tile covers 1.18 m of real bark at its true scale (bark_tile_from_photo.py)
   controls: broadleafControls,
   // Hand-built bracts (scripts/bake_tree_fruit.py small_leaved_lime): six nutlets under each pale bract.
   // Drawn at 2.5x: the LOD0 leaf cards are about four times a real leaf, so the fruit keeps near its real

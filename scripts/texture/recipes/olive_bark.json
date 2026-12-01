@@ -2,16 +2,19 @@
   "name": "olive",
   "species": "Olea europaea",
   "source": {
-    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/344618337/original.jpeg",
-    "file": "olive_trunk_inat344618337.jpg",
-    "page": "https://www.inaturalist.org/observations/195830224",
+    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/478423864/original.jpg",
+    "file": "olive_trunk_inat478423864.jpg",
+    "page": "https://www.inaturalist.org/observations/266284808",
     "license": "CC0",
-    "note": "a close-up on an old olive trunk: grey bark broken into small rough plates and long fissures; the twisted, smooth wood at the right left out"
+    "note": "a trunk straight on: grey bark broken into small rough plates and long fissures; the rows below the twig crossing it, clear of the blurred stem in front at the right"
   },
-  "flat": { "cols": [0, 780], "width_m": 0.32 },
-  "rows": [0, 1000],
+  "trunk": [600, 1240],
+  "rows": [880, 1650],
+  "trunk_radius_m": 0.2,
+  "band": 0.75,
   "overlap": 0.12,
-  "light": { "sigma": 0.1, "strength": 0.9 },
+  "light": { "sigma": 0.22, "strength": 0.9 },
+  "grow_to_m": 1.2,
   "lichen": { "ratio": 1.2, "sat_max": 50, "keep": 0.5 },
   "lum": 0.18,
   "size": 1024
