@@ -2,7 +2,8 @@
 // drought- and salt-tolerant shade tree of arid river banks and oases.
 // Weber–Penn: a short, gnarled,
 // LEANING trunk (often two leaders) under a BROAD IRREGULAR DOME, usually wider
-// than tall; the crown is an airy, fine-textured olive / straw-green HAZE of
+// than tall and branching low, its skirt hanging to within a metre of the
+// ground; the crown is an airy, fine-textured dusty grey-green HAZE of
 // thousands of thin jointed scale-leaf branchlets hanging in soft drooping
 // curtains, light passing through it — never solid puffs. Pale pink-to-cream
 // flower spikes at the twig tips are optional (off).
@@ -30,7 +31,10 @@
 // Materials: LOD0 = bark + ONE leaf material on an atlas
 // (assets/leaves/tamarisk_atlas_*): the drooping branchlet card + the flower
 // panicle accent card (both authored hanging, flipped so their attachment is
-// the card base). No fruit.
+// the card base). No fruit. The branchlet rect is graded to the dusty
+// grey-green of photographed trees, from olive to glaucous: saturation x0.36,
+// hue pulled halfway to 90 deg, the same albedo (scripts/texture/
+// grade-atlas-rect.mjs); a fresh green reads as a broadleaf.
 
 import { understoreyControls, flowerToggle } from './understorey-controls.js';
 
@@ -48,6 +52,9 @@ export const tamarisk = {
   groundTexture: 'desert_ground_albedo.png',
   rockTexture: 'desert_rock_albedo.png',
   tileWorldSize: 1.0,
+  // A see-through haze: its impostor's density match would thin whole texel clumps, which show
+  // as square holes at the switch; it may thicken it, never punch holes in it.
+  impostorMinGain: 1,
   controls: understoreyControls([flowerToggle('Flower plumes')]),
   // The branchlet level is leaf scaffolding, not wood (see header).
   terminalStemsAreGuides: true,
@@ -57,6 +64,7 @@ export const tamarisk = {
     mergeExportPiles: true, // GLB export: leaves + accents + atlas fruit write ONE leaves primitive (export-glb.js)
     clustersPerBranch: 1, clusterSize: 0.7, clusterSizeVar: 0.25, clusterQuads: 2,
     tint: 0xffffff, leavesPerBranch: 2, size: 0.44, sizeVar: 0.35, widthRatio: 0.62, quads: 2, alphaTest: 0.4,
+    lengthScaled: 1, // branchlets in proportion to each twiglet's length: no heaped shoots anywhere in the crown
     taper: 0.15, startFrac: 0.15, downAngle: 25, downAngleV: 20, droop: 85, droopV: 20, bend: 0,
     trunkClearRadius: 0.35,
     transmit: [0.3, 0.32, 0.13], // olive / straw-green backlight
@@ -68,10 +76,10 @@ export const tamarisk = {
   params: {
     scale: 5.4, scaleV: 0.9, levels: 4, ratio: 0.036, ratioPower: 1.25,
     baseSize: 0.14, shape: 2 /* broad dome: long low limbs, short top */, flare: 0.7,
-    attractionUp: 0.1, attractionUpMinLevel: 1,
+    attractionUp: 0.15, attractionUpMinLevel: 1, // limbs and shoots lift a little: the lowest sprays hang clear of the ground
     baseSplits: 0, baseSplitAngle: 15,
-    // one short gnarled bole forking low into two leaning leaders
-    trunkForkHeight: 0.14, trunkForkCount: 2, trunkForkAngle: 14, trunkForkAngleV: 8,
+    // one short gnarled bole forking knee-high into two leaning leaders
+    trunkForkHeight: 0.12, trunkForkCount: 2, trunkForkAngle: 16, trunkForkAngleV: 8,
     trunkForkRadiusKeep: 0.74, trunkForkBaseTaper: 0.18, trunkForkFlareScale: 0.95,
     //          trunk  L1     L2     L3 guide
     length:    [1.0,  0.5,   0.5,   0.1], lengthV: [0.0, 0.12, 0.1, 0.02],
@@ -81,13 +89,20 @@ export const tamarisk = {
     lengthMax:       [null, null, null, 0.5],
     taper:     [1.0,  1.0,   1.0,   1.0],
     curveRes:  [10,   8,     5,     3],
-    curve:     [26,   24,   -30,    20], curveBack: [-22, -30, 0, 0], curveV: [60, 70, 50, 30], // gnarled limbs; L2 arches over and down
-    downAngle: [0,    52,    46,    50], downAngleV: [0, 14, 16, 18],
-    downAngleProgress: [0, -18, 0, 0],
+    // gnarled leaders; limbs rise, then their outer half arches over so the branchlets curtain the crown's edge
+    curve:     [26,   -8,   -36,    20], curveBack: [-22, 20, 0, 0], curveV: [60, 45, 50, 30],
+    // low limbs spread almost level, the upper ones climb: a broad dome whose skirt hangs near the ground
+    downAngle: [0,    66,    48,    50], downAngleV: [0, 14, 16, 18],
+    downAngleProgress: [0, -36, 0, 0],
     rotate:    [0,    140,   140,   140], rotateV: [0, 30, 30, 40],
-    branches:  [0,    20,    16,    28],
+    branches:  [0,    24,    16,    28], // many limbs: one continuous dome, not a star of arms
     radialSegments: [12, 7, 5, 3],
-    branchStart: [0, 0.2, 0.08, 0.04], branchEnd: [1, 0.96, 0.99, 1],
+    // limbs from just above the fork (the crown starts low); each limb's inner fifth bare, the dark wood seen under the dome
+    branchStart: [0, 0.03, 0.2, 0.04], branchEnd: [1, 0.96, 0.99, 1],
     branchJitter: [0, 0.03, 0.02, 0.03],
+    // shoots every 20 cm along a limb and twiglets every 4.2 cm along a shoot, so a short upper limb carries
+    // a few and a long low one many: the crown fills evenly, never heaped at the top (branches[2..3] now only switch
+    // those levels on)
+    branchSpacing: [0, 0, 0.2, 0.042], branchMin: [0, 0, 2, 3], branchMax: [0, 0, 14, 44],
   },
 };
