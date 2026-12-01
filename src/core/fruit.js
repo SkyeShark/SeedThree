@@ -601,17 +601,19 @@ export function makeAtlasFruitGeometry(cfg) {
     if (!cfg.lowPoly) latheParts([[0.01, 0.0, 'calyx'], [0.01, 0.07 * R, 'calyx'], [0, 0.09 * R, 'calyx']], 5, atlas, pos, nrm, uvs, idx);
     latheParts(prof, segs, atlas, pos, nrm, uvs, idx);
     const yb = -1.86 * R; // bottom pole
-    // calyx neck (open tube) below the globe (hero only)
-    if (!cfg.lowPoly) latheParts([[yb + 0.12 * R, 0.34 * R, 'calyx'], [yb - 0.16 * R, 0.27 * R, 'calyx'], [yb - 0.28 * R, 0.34 * R, 'calyx']], 6, atlas, pos, nrm, uvs, idx);
-    // sepal teeth: 6 flared triangles (two-sided by the DoubleSide material)
+    // The crown is small beside the fruit: about a third of its width across the teeth, standing out 15-20 % of its
+    // height (to yb - 0.34 R). Calyx neck (open tube) below the globe (hero only).
+    if (!cfg.lowPoly) latheParts([[yb + 0.1 * R, 0.24 * R, 'calyx'], [yb - 0.1 * R, 0.19 * R, 'calyx'], [yb - 0.18 * R, 0.23 * R, 'calyx']], 6, atlas, pos, nrm, uvs, idx);
+    // sepal teeth: 6 flared triangles (two-sided by the DoubleSide material); without the neck they start on the
+    // globe and reach the same tips
     const [u0, v0, u1, v1] = atlas.calyx;
     const teeth = 6;
     for (let t = 0; t < teeth; t++) {
       const a0 = ((t - 0.4) / teeth) * Math.PI * 2, a1 = ((t + 0.4) / teeth) * Math.PI * 2, am = (t / teeth) * Math.PI * 2;
       const b = pos.length / 3;
-      const yr = cfg.lowPoly ? yb + 0.04 * R : yb - 0.28 * R, rr = cfg.lowPoly ? 0.3 * R : 0.34 * R;
+      const yr = cfg.lowPoly ? yb + 0.02 * R : yb - 0.18 * R, rr = cfg.lowPoly ? 0.21 * R : 0.23 * R;
       pos.push(rr * Math.cos(a0), yr, rr * Math.sin(a0), rr * Math.cos(a1), yr, rr * Math.sin(a1),
-        0.56 * R * Math.cos(am), yr - 0.42 * R, 0.56 * R * Math.sin(am));
+        0.32 * R * Math.cos(am), yb - 0.34 * R, 0.32 * R * Math.sin(am));
       for (let k = 0; k < 3; k++) nrm.push(Math.cos(am) * 0.6, -0.8, Math.sin(am) * 0.6);
       uvs.push(u0, v0, u1, v0, (u0 + u1) / 2, v1);
       idx.push(b, b + 1, b + 2);
