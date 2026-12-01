@@ -6,7 +6,7 @@
     "file": "english_oak_leaf_commons_woerrstadt.jpg",
     "page": "https://commons.wikimedia.org/wiki/File:W%C3%B6rrstadt_-_Blatt_einer_Stieleiche.jpg",
     "license": "CC0",
-    "note": "one whole leaf hanging tip-down in front of the crown: deep rounded lobes, its auricled base (dim, slightly out of focus) on a very short petiole at the twig. Sun glints on its lower lobes and two dark specks are painted over from the leaf's own texture (clone); leaf points sit in every lobe, so each pale, sunlit lobe tip stays leaf"
+    "note": "one whole leaf hanging tip-down in front of the crown: deep rounded lobes, its auricled base (dim, slightly out of focus) on a very short petiole at the twig. Sun glints on its lower lobes and two dark specks are painted over from the leaf's own texture (clone); leaf points sit in every lobe, so each pale, sunlit lobe tip stays leaf. Glare had bleached the rim of the lobe beside the terminal one (lower left in the photo) to white beyond its green: that rim is cut away (erase), and the outermost pixels of every margin take the colour just inside them (rim), so no pale halo outlines the lobes; two pale highlights by the auricles are cloned over. The photo's petiole stub, a short pale flap, is cut away too, so the drawn stalk starts at the base itself"
   },
   "green": {
     "h": [0, 360],
@@ -22,7 +22,7 @@
   "other": [[2600, 300], [2800, 600], [100, 500], [650, 300], [700, 900], [1650, 100], [2000, 120], [2150, 650], [700, 3650], [2200, 3650], [2700, 3100], [2850, 2000], [100, 3400], [2450, 3350], [1100, 3750], [1800, 3850], [2900, 3700], [150, 1750]],
   "bg": [[1950, 450], [2000, 300], [1375, 195], [1430, 200], [1480, 212]],
   "hull": [[1290, 110], [1000, 190], [760, 440], [60, 1080], [20, 1680], [150, 2520], [540, 3260], [1470, 3580], [2080, 3200], [2720, 2660], [2780, 1800], [2740, 900], [2200, 560], [1760, 200]],
-  "base": [1292, 195],
+  "base": [1297, 236],
   "tip": [1450, 3440],
   "petiole": {
     "sample": [[1300, 300], [1297, 260], [1294, 230]],
@@ -54,5 +54,9 @@
   },
   "inpaint": [[2480, 1745, 45]],
   "clone": [[690, 3040, 180, 330, -330], [1361, 3274, 45, 0, -110], [1226, 3041, 35, 60, -60], [1590, 2790, 95, 110, 170], [910, 2007, 25, 0, -60], [1035, 2015, 30, 0, -60],
-            [1462, 1885, 35, -10, -110], [1525, 3055, 60, -5, 150], [1173, 2878, 40, 60, -80], [2470, 1740, 65, -150, -72], [1630, 905, 35, -80, 40]]
+            [1462, 1885, 35, -10, -110], [1525, 3055, 60, -5, 150], [1173, 2878, 40, 60, -80], [2470, 1740, 65, -150, -72], [1630, 905, 35, -80, 40],
+            [1128, 640, 40, -75, 30], [1430, 787, 30, 70, 0]],
+  "erase": [[[1262, 150], [1345, 150], [1345, 236], [1262, 230]],
+            [[590, 3040], [614, 3045], [620, 3060], [633, 3090], [648, 3120], [665, 3145], [685, 3165], [710, 3180], [740, 3192], [770, 3200], [770, 3260], [590, 3260]]],
+  "rim": 9
 }

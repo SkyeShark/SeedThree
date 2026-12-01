@@ -6,7 +6,7 @@
     "file": "horse_chestnut_leaf_inat236277620.jpg",
     "page": "https://www.inaturalist.org/observations/138256383",
     "license": "CC0",
-    "note": "one whole palmate leaf lying on grass, seen from above: five toothed, obovate leaflets from the top of a long petiole; late-season yellow-green, graded back to summer green. The leaflets' short stalks, pale against the grass, fail the green test: each is filled from its leaflet to the petiole's top (fill), so the five leaflets join the petiole as on the tree"
+    "note": "one whole palmate leaf lying on grass, seen from above: five toothed, obovate leaflets from the top of a long petiole; late-season yellow-green, graded back to summer green, its yellow mottling pulled to the leaf's green (light.chroma). The leaflets' short stalks, pale against the grass, fail the green test: each is filled from its leaflet to the petiole's top (fill), so the five leaflets join the petiole as on the tree. GrabCut gave the pale, sunlit strip along the right leaflet's inner margin and the upper-left leaflet's inner base to the grass, so the watershed's cut is kept (grabcut false) with leaf points along them. Insect bites in three margins and the top leaflet's pale midrib by its base are filled back (fill), the holes and filled bites painted over from the leaf's own texture (clone); grass blades caught in the gaps between leaflets and on a margin, and the dark tail of the lower-right leaflet's curled tip, are cut away (erase); the outermost pixels of the margin, shadowed grass in the cut, take the leaf's colour (rim)"
   },
   "green": {
     "h": [50, 100],
@@ -15,7 +15,10 @@
     "close": 9
   },
   "seed_radius": 16,
-  "fg": [[410, 615], [317, 484], [800, 465], [782, 745], [1080, 652], [1192, 521], [410, 1043], [261, 1006], [968, 1192], [1117, 1266], [726, 1040], [600, 900], [880, 950], [840, 250], [1035, 600], [1050, 520], [1010, 680]],
+  "grabcut": false,
+  "fg": [[410, 615], [317, 484], [800, 465], [782, 745], [1080, 652], [1192, 521], [410, 1043], [261, 1006], [968, 1192], [1117, 1266], [600, 900], [880, 950], [840, 250], [1035, 600], [1050, 520], [1010, 680],
+         [790, 1010], [830, 950], [870, 880], [905, 810], [935, 750], [960, 690], [985, 630], [1005, 580], [1030, 530],
+         [435, 425], [452, 432], [465, 448], [365, 930], [388, 936], [410, 948], [425, 962], [440, 975]],
   "other": [[1378, 763]],
   "bg": [[112, 559], [112, 1304], [1304, 1117], [1397, 1676], [559, 1676], [931, 1769], [1304, 279], [559, 186], [1024, 186], [1266, 1415], [186, 1862], [466, 1397], [410, 317], [1080, 931], [620, 1250], [840, 1250]],
   "hull": [[205, 250], [857, 90], [1360, 354], [1360, 838], [1300, 1420], [700, 1280], [112, 1230], [80, 894], [186, 559]],
@@ -36,7 +39,8 @@
   },
   "light": {
     "sigma": 0.06,
-    "strength": 0.8
+    "strength": 0.8,
+    "chroma": 0.7
   },
   "card": {
     "size": 1024,
@@ -49,6 +53,15 @@
     "specks": 1.35,
     "max_area": 900
   },
+  "inpaint": [[850, 494, 7], [1191, 674, 7]],
   "fill": [[[720, 1028], [720, 1069], [732, 1069], [732, 1028]], [[679, 1043], [723, 1074], [729, 1064], [685, 1033]], [[690, 1087], [728, 1075], [724, 1063], [686, 1075]],
-           [[769, 1035], [723, 1064], [729, 1074], [775, 1045]], [[748, 1084], [730, 1065], [722, 1073], [740, 1092]], [[716, 1060], [736, 1060], [738, 1078], [714, 1078]]]
+           [[769, 1035], [723, 1064], [729, 1074], [775, 1045]], [[748, 1084], [730, 1065], [722, 1073], [740, 1092]], [[716, 1060], [736, 1060], [738, 1078], [714, 1078]],
+           [[736, 872], [750, 872], [746, 920], [741, 960], [736, 1000], [733, 1030], [719, 1030], [721, 1000], [726, 960], [731, 920]],
+           [[650, 965], [662, 958], [678, 950], [683, 975], [687, 1000], [692, 1025], [698, 1045], [690, 1050], [672, 1030], [655, 1000], [646, 985]],
+           [[878, 220], [884, 228], [890, 238], [896, 250], [880, 248], [870, 240]],
+           [[940, 617], [950, 615], [958, 632], [956, 655], [942, 662], [926, 656], [930, 636]]],
+  "erase": [[[674, 932], [690, 932], [697, 972], [682, 975]], [[804, 900], [812, 904], [778, 982], [770, 978]], [[355, 904], [377, 904], [377, 916], [355, 916]],
+            [[1222, 1306], [1280, 1306], [1280, 1360], [1222, 1360], [1222, 1336], [1242, 1330], [1222, 1312]]],
+  "clone": [[756, 320, 18, 0, 40], [927, 405, 24, -30, 40], [1155, 565, 22, -26, 43], [655, 985, 16, -32, -50], [883, 236, 12, -30, 4], [943, 638, 22, 35, -15]],
+  "rim": 5
 }

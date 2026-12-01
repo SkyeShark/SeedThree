@@ -6,7 +6,7 @@
     "file": "european_ash_leaf_inat160052362.jpg",
     "page": "https://www.inaturalist.org/observations/96347992",
     "license": "CC0",
-    "note": "one whole pinnate leaf by flash on a dark ground: five pairs of toothed, pointed leaflets and a terminal one along a long rachis; its stalk runs off the right edge (the base is where the lowest pair of leaflets joins the rachis; the lowest pair's upper leaflet, folded and yellowed, is left out). An out-of-focus leaf of the next shoot lies behind the second pair, the same green: neighbour points on it and leaf points on both halves of the leaflets it crosses keep those leaflets whole. The rachis, a few pixels wide and in shadow where it meets the leaflets, is filled along its run (fill) so the leaflets stay joined to it"
+    "note": "one whole pinnate leaf by flash on a dark ground: five pairs of toothed, pointed leaflets and a terminal one along a long rachis; its stalk runs off the right edge (the base is where the lowest pair of leaflets joins the rachis; the lowest pair's upper leaflet, folded and yellowed, is left out). An out-of-focus leaf of the next shoot lies behind the second pair, the same green: neighbour points on it and leaf points on both halves of the leaflets it crosses keep those leaflets whole. The rachis, a few pixels wide and in shadow where it meets the leaflets, is filled along its run (fill) so the leaflets stay joined to it. A bite by the terminal leaflet's tip is filled back and its yellowed, scorched patch painted over from the leaflet's own texture (fill, clone; light.chroma evens the leaflets' yellowing); a flap of the blurred leaf behind and a dark crack between two upper leaflets are cut away (erase), and the outermost pixels of the margins take the colour just inside them (rim)"
   },
   "green": {
     "h": [40, 130],
@@ -41,7 +41,8 @@
   },
   "light": {
     "sigma": 0.06,
-    "strength": 0.8
+    "strength": 0.8,
+    "chroma": 0.5
   },
   "card": {
     "size": 1024,
@@ -57,5 +58,10 @@
   "inpaint": [[895, 680, 34], [965, 658, 30], [1009, 643, 30], [1404, 570, 30], [1545, 943, 30], [1978, 450, 32]],
   "fill": [[[1650, 391], [1750, 355], [1855, 319], [1858, 333], [1752, 369], [1652, 405]],
            [[1350, 499], [1480, 459], [1655, 392], [1655, 404], [1480, 471], [1350, 511]],
-           [[1500, 250], [1600, 250], [1665, 245], [1670, 295], [1600, 295], [1500, 282]]]
+           [[1500, 250], [1600, 250], [1665, 245], [1670, 295], [1600, 295], [1500, 282]],
+           [[160, 1015], [190, 1020], [197, 1030], [190, 1040], [168, 1048], [160, 1035]]],
+  "clone": [[205, 1030, 40, 60, -40], [167, 1026, 14, 34, -40], [262, 1012, 34, 48, -62], [272, 985, 20, 40, -45]],
+  "erase": [[[1470, 70], [1540, 70], [1532, 100], [1524, 130], [1520, 160], [1515, 190], [1470, 190]],
+            [[1494, 255], [1516, 255], [1518, 302], [1496, 302]]],
+  "rim": 3
 }

@@ -6,7 +6,7 @@
     "file": "common_lime_leaf_inat77285066.jpg",
     "page": "https://www.inaturalist.org/observations/48700515",
     "license": "CC0",
-    "note": "one whole leaf by flash on a dark ground, touching nothing: broad, heart-shaped with an oblique base, sharply toothed, with a short point and its petiole below. Four pale leaf-miner blotches are painted over from the leaf's own texture (clone), and the dry, curled tip and the bite beside it are filled back into the outline (fill)"
+    "note": "one whole leaf by flash on a dark ground, touching nothing: broad, heart-shaped with an oblique base, sharply toothed, with a short point and its petiole below. Four pale leaf-miner blotches are painted over from the leaf's own texture (clone), and the dry, curled tip and the bite beside it are filled back into the outline (fill). The filled tip's squared, brown-rimmed shoulder is trimmed back to the short point's straight flank (erase), a dark hole at the apex is cloned over, and the outermost pixels of the margin take the colour just inside them (rim)"
   },
   "green": {
     "h": [0, 360],
@@ -52,5 +52,7 @@
   "fill": [[[1248, 200], [1262, 203], [1292, 191], [1302, 206], [1286, 229], [1256, 233], [1244, 216]],
            [[1186, 40], [1200, 46], [1232, 68], [1262, 86], [1269, 100], [1267, 135], [1256, 152], [1240, 122], [1210, 96], [1184, 74]]],
   "clone": [[512, 662, 62, 130, 0], [815, 560, 70, 0, -160], [880, 715, 78, -170, 0], [1225, 215, 70, 60, 150], [1032, 546, 18, -40, 0], [1228, 90, 50, -50, 110],
-            [879, 256, 22, -60, 0], [959, 339, 22, -60, 0]]
+            [879, 256, 22, -60, 0], [959, 339, 22, -60, 0], [807, 494, 16, -40, 0], [1196, 47, 7, 0, 13]],
+  "erase": [[[1196, 38], [1300, 38], [1300, 160], [1262, 172], [1240, 125], [1218, 82]]],
+  "rim": 3
 }

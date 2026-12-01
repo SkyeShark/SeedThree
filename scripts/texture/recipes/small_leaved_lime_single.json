@@ -6,7 +6,7 @@
     "file": "small_leaved_lime_leaves_commons_20130604Linde1.jpg",
     "page": "https://commons.wikimedia.org/wiki/File:20130604Linde_Hockenheim1.jpg",
     "license": "CC0",
-    "note": "two leaves laid flat on pale paper; the right one, the small heart-shaped leaf with its long petiole and abruptly pointed tip"
+    "note": "two leaves laid flat on pale paper; the right one, the small heart-shaped leaf with its long petiole and abruptly pointed tip. The petiole is sampled down its centre line (points beside the thin stalk land on the paper and drew it whitish grey); the paper's cool light gives the blade a teal cast and glossy sheen streaks, so its hue is pulled to the leaf's green (grade.hue_pull, light.chroma)"
   },
   "green": {
     "paper": { "v_min": 0.72, "s_max": 0.25 }
@@ -18,21 +18,22 @@
   "base": [2156, 1321],
   "tip": [1888, 285],
   "petiole": {
-    "sample": [[2072, 1406], [1966, 1501], [1839, 1628], [1734, 1765]],
+    "sample": [[2057, 1420], [1960, 1520], [1873, 1620], [1787, 1720]],
     "width": [0.016, 0.011],
     "curve": 0.008,
-    "gain": 0.55
+    "gain": 0.5
   },
   "tint": "dfe8c8",
   "grade": {
     "lum": 0.1,
-    "hue": 95,
-    "hue_pull": 0.4,
-    "sat": 1.0
+    "hue": 92,
+    "hue_pull": 0.75,
+    "sat": 1.1
   },
   "light": {
     "sigma": 0.06,
-    "strength": 0.75
+    "strength": 0.75,
+    "chroma": 0.7
   },
   "card": {
     "size": 1024,
@@ -44,5 +45,6 @@
   "clean": {
     "specks": 1.35,
     "max_area": 900
-  }
+  },
+  "rim": 3
 }

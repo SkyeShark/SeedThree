@@ -132,10 +132,13 @@ When the cut goes wrong, draw its outline over the photo before changing anythin
 - `inpaint`: `[x, y, radius]` blemishes (galls, holes, glare) filled before the cut;
 - `petiole.gain`: darkens a pale petiole graded up together with a dark leaf.
 - `grabcut: false`: keeps the watershed's cut, for a leaf whose paler parts share colours with what lies behind it;
-- `drop_dark`: removes the shadowed gaps between overlapping leaflets of a compound leaf (after the pin-hole fill, so a gap ringed by leaflets and the rachis stays open);
+- `drop_dark`: removes the shadowed gaps between overlapping leaflets of a compound leaf (after the pin-hole fill, so a gap ringed by leaflets and the rachis stays open; crumbs it leaves between the gaps are dropped with the other stray pieces);
 - `fill`: polygons put back into the outline: an insect's bite, a tear, a leaflet's stalk that fails the green test (on a card repeated over a crown, one bite becomes every leaf's);
-- `clone`: `[x, y, radius, dx, dy]` paints sun glare, a blotch or a filled bite with the leaf's own texture from the spot `dx, dy` away (a smooth `inpaint` of a large patch reads as a grey smear);
-- `smooth`: blurs the cut before thresholding it, for an entire, smooth-edged leaf (the olive's);
+- `erase`: polygons cut out of the outline after `fill`: a tip curled over in shadow, debris or a hair stuck to the margin, a glare-bleached rim;
+- `smooth`: blurs the final outline (after `fill` and `erase`) before thresholding it, for an entire, smooth-edged leaf (the olive's);
+- `clone`: `[x, y, radius, dx, dy]` paints sun glare, a blotch or a filled bite with the leaf's own texture from the spot `dx, dy` away (a smooth `inpaint` of a large patch reads as a grey smear); a disc is clipped to where its source lies inside the photo;
+- `rim`: the outermost `rim` photo pixels of the leaf take the colour from just inside them, so a shadowed, curled or background-tinged margin doesn't draw a dark or toothed edge;
+- `light.chroma`: pulls each texel's colour toward the leaf's mean colour at its own brightness (0-1), for mottling (late-season yellow, a sunlit half) the light flattening alone leaves;
 - `radial`: a polar opening and closing about the base, for a needle tuft: keeps the long radial needles and drops the blocky pieces of an out-of-focus tuft behind;
 - `cut: "colour"` with `sharp`: needles against clear sky (a watershed has nothing to grow along a needle a few pixels wide): the colour test alone inside the `hull`, kept only near crisp edges so an out-of-focus branch behind drops out (the ponderosa pine's tuft);
 - `compound`: composes a pinnate leaf (or a leafy shoot) from one photographed leaflet, a terminal one over `pairs` of scaled, angled copies on a drawn rachis, when no photograph shows the whole leaf flat and clear (see the walnut and olive recipes).

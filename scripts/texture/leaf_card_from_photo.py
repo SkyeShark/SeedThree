@@ -16,17 +16,21 @@ Then derive the rest from it as for any leaf card (README, "Adding a species"):
 Steps:
 1. Cut out: every pixel that isn't leaf-green is background; the green is split between the leaf and its neighbours by
    a watershed from the recipe's points (the split follows the edge where one leaf overlaps another), then GrabCut
-   refines the outline with the neighbours held as definite background. An entire leaf's outline can be smoothed
-   (`smooth`); an insect's bite or a tear in the margin is filled back into the outline (`fill` polygons), since a
-   card repeats over the whole crown and one bite becomes every leaf's.
+   refines the outline with the neighbours held as definite background. An insect's bite or a tear in the margin is
+   filled back into the outline (`fill` polygons), since a card repeats over the whole crown and one bite becomes
+   every leaf's; a tip curled over in shadow or debris stuck to the margin is cut away (`erase` polygons). Then an
+   entire leaf's outline can be smoothed (`smooth`).
 2. Light: broad shading is divided out inside the leaf (a blur that only sees the leaf), so sun gradients and soft
-   shadows go while the veins stay. With `clean`, small pale debris specks are inpainted first; `clone` paints sun
-   glare, blotches and filled bites with the leaf's own texture from a nearby spot (a smooth inpaint of a large
-   patch reads as a grey smear on the blade).
+   shadows go while the veins stay; `light.chroma` also pulls mottled colour (late-season yellow patches, a sunlit
+   half's paler tint) toward the leaf's mean colour, keeping its brightness detail. With `clean`, small pale debris
+   specks are inpainted first; `clone` paints sun glare, blotches and filled bites with the leaf's own texture from a
+   nearby spot (a smooth inpaint of a large patch reads as a grey smear on the blade); `rim` gives the outermost
+   photo pixels of the leaf the colour just inside them (a margin curled under in shadow, or a fringe of background
+   caught in the cut, would draw a dark line round every leaf on the card).
 3. Colour: the leaf's mean linear albedo, times the species' tint, is brought to the recipe's target luminance and
    hue, so it sits in the library's range (the other broadleaves' effective leaf albedo runs 0.07-0.22).
 4. Layout: rotated so base -> tip points up, scaled to fill the card, the petiole drawn from the base down through the
-   basal sinus to the card's foot in colours sampled from the photo's own petiole.
+   basal sinus to the card's foot in colours sampled from the photo's own petiole, its edges anti-aliased.
 5. Edges: the leaf's own colour is pushed out past the cut, so no background tint survives along the margin.
 """
 import json, math, os, sys, urllib.request
@@ -137,16 +141,19 @@ def cut_out(img, r):
         # grabcut: false keeps the watershed's cut: for a leaf whose paler parts share colours with what lies behind
         # it (GrabCut's colour models flip them to background), when the colour test alone already finds its edge
         out = cv2.morphologyEx(leaf.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)).astype(bool)
-    # keep the piece holding the base, and every piece holding a leaf point (a compound leaf's leaflets meet only at
-    # the petiole's tip, where the cut can part them), drop the rest; fill pin-holes
-    n, lab = cv2.connectedComponents(out.astype(np.uint8))
-    bx, by = r['base']
-    keep = {int(lab[int(by), int(bx)])}
-    keep |= {int(lab[int(y), int(x)]) for x, y in r.get('fg', []) if 0 <= int(y) < h and 0 <= int(x) < w}
-    keep.discard(0)
-    if not keep:  # the base sits in the sinus' edge and no leaf point landed: take the largest component
-        keep = {1 + int(np.argmax([(lab == k).sum() for k in range(1, n)]))}
-    out = np.isin(lab, list(keep))
+    def leaf_pieces(out):
+        # keep the piece holding the base, and every piece holding a leaf point (a compound leaf's leaflets meet only
+        # at the petiole's tip, where the cut can part them), drop the rest
+        n, lab = cv2.connectedComponents(out.astype(np.uint8))
+        bx, by = r['base']
+        keep = {int(lab[int(by), int(bx)])}
+        keep |= {int(lab[int(y), int(x)]) for x, y in r.get('fg', []) if 0 <= int(y) < h and 0 <= int(x) < w}
+        keep.discard(0)
+        if not keep:  # the base sits in the sinus' edge and no leaf point landed: take the largest component
+            keep = {1 + int(np.argmax([(lab == k).sum() for k in range(1, n)]))}
+        return np.isin(lab, list(keep))
+    out = leaf_pieces(out)
+    # fill pin-holes
     filled = out.astype(np.uint8).copy()
     ff = np.zeros((h + 2, w + 2), np.uint8)
     cv2.floodFill(filled, ff, (0, 0), 2)
@@ -162,22 +169,42 @@ def cut_out(img, r):
         for k in range(1, nd):
             if st[k, cv2.CC_STAT_AREA] >= dd.get('min_area', 300):
                 out &= labd != k
-    if r.get('smooth'):  # an entire (smooth-edged) leaf such as the olive's: the cut, blurred by `smooth` photo pixels
-        # and taken at half, loses the notches and stair-steps a pale or soft margin leaves in it, while its straight
-        # runs stay in place. Never on a toothed leaf: it rounds the teeth off too
-        out = cv2.GaussianBlur(out.astype(np.float32), (0, 0), float(r['smooth'])) > 0.5
+        out = leaf_pieces(out)  # the crumbs of green left between the gaps it opens, each a speck on the card
     return out
 
 
-def flatten_light(rgb_lin, mask, sigma, strength):
-    lum = rgb_lin @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+def flatten_light(rgb_lin, mask, sigma, strength, chroma=0.0):
+    w = np.array([0.2126, 0.7152, 0.0722], np.float32)
+    lum = rgb_lin @ w
     m = mask.astype(np.float32)
     num = cv2.GaussianBlur(lum * m, (0, 0), sigma)
     den = cv2.GaussianBlur(m, (0, 0), sigma)
     broad = num / np.maximum(den, 1e-4)
     mean = (lum * m).sum() / m.sum()
     gain = (mean / np.maximum(broad, 1e-4)) ** strength
-    return rgb_lin * gain[:, :, None]
+    out = rgb_lin * gain[:, :, None]
+    if chroma > 0:  # each leaf texel moves `chroma` of the way to the leaf's mean colour at its own luminance: the
+        # veins and texture keep their light and dark, while patches of another hue (late-season yellowing, the paler
+        # tint of a half turned to the sun) take the leaf's colour
+        mc = out[mask].mean(0)
+        mc = mc / max(float(mc @ w), 1e-6)
+        pulled = out * (1 - chroma) + (out @ w)[:, :, None] * mc * chroma
+        out = np.where(mask[:, :, None], pulled, out)
+    return out
+
+
+def stalk_coverage(S, path, ss=4):
+    """A stalk (petiole, rachis, twig) as anti-aliased coverage on an S x S card. `path(t)` gives (x, y, radius) in card
+    pixels for t in [0, 1]. Discs are stamped `ss` times finer than the card, one per fine pixel along the stalk, then
+    box-filtered down: discs a card pixel or more apart leave a saw-toothed edge."""
+    pts = [path(i / 64) for i in range(65)]
+    length = sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(pts, pts[1:]))
+    fine = np.zeros((S * ss, S * ss), np.uint8)
+    steps = max(2, int(length * ss) + 1)
+    for i in range(steps + 1):
+        x, y, rad = path(i / steps)
+        cv2.circle(fine, (int(round(x * ss)), int(round(y * ss))), max(1, int(round(rad * ss))), 255, -1)
+    return cv2.resize(fine, (S, S), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
 
 
 def grade(rgb_lin, mask, tint_hex, target_lum, target_hue, hue_pull, sat):
@@ -235,13 +262,7 @@ def compose_compound(rgb_r, m_r, big, cp, S, pet_col):
         acc = acc * (1 - a_) + a_
     # the rachis and petiole, on top of the leaflets' bases: from the card's foot up to the terminal leaflet
     w0, w1 = cp.get('rachis_width', [0.014, 0.008])
-    p = np.zeros((S, S), np.float32)
-    steps = 400
-    for i in range(steps + 1):
-        t = i / steps
-        yy = (end + (rach_top - end) * t) * S
-        rad = 0.5 * S * (w0 + (w1 - w0) * t)
-        cv2.circle(p, (int(round(S / 2)), int(round(yy))), max(1, int(round(rad))), 1.0, -1, lineType=cv2.LINE_AA)
+    p = stalk_coverage(S, lambda t: (S / 2, (end + (rach_top - end) * t) * S, 0.5 * S * (w0 + (w1 - w0) * t)))
     dist = cv2.distanceTransform((p > 0.5).astype(np.uint8), cv2.DIST_L2, 5)
     shade = 0.62 + 0.45 * np.sqrt(np.clip(dist / max(dist.max(), 1), 0, 1))
     pcol = pet_col[None, None, :] * shade[:, :, None]
@@ -286,6 +307,15 @@ def main():
         f = np.zeros(mask.shape, np.uint8)
         cv2.fillPoly(f, [np.array(poly, np.int32)], 1)
         mask = mask | f.astype(bool)
+    for poly in r.get('erase', []):  # a tip curled over in shadow, debris or a hair stuck to the margin: the polygon's
+        # texels are background
+        e = np.zeros(mask.shape, np.uint8)
+        cv2.fillPoly(e, [np.array(poly, np.int32)], 1)
+        mask = mask & ~e.astype(bool)
+    if r.get('smooth'):  # an entire (smooth-edged) leaf such as the olive's: the cut, blurred by `smooth` photo pixels
+        # and taken at half, loses the notches and stair-steps a pale or soft margin leaves in it (and a fill polygon's
+        # corners), while its straight runs stay in place. Never on a toothed leaf: it rounds the teeth off too
+        mask = cv2.GaussianBlur(mask.astype(np.float32), (0, 0), float(r['smooth'])) > 0.5
     cl = r.get('clean')
     if cl:  # debris and bird-lime specks: small pale, low-saturation spots far above the leaf's local brightness
         hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV).astype(np.float32)
@@ -302,21 +332,36 @@ def main():
         img = cv2.inpaint(img, keep, 5, cv2.INPAINT_TELEA)
     if r.get('clone'):  # sun glare or a blemish too large to inpaint (a smooth fill reads as a grey smear on the
         # blade): [x, y, radius, dx, dy] paints the disc at (x, y) with the leaf's own texture from (x + dx, y + dy),
-        # feathered over its outer third, on leaf texels only, so the outline stays the cut's
+        # feathered over its outer third, on leaf texels only, so the outline stays the cut's. Where the source would
+        # fall outside the photo, the disc is left as it is
         img = img.astype(np.float32)
         h, w = mask.shape
         for x, y, rad, dx, dy in r['clone']:
-            x0, x1, y0, y1 = max(x - rad, 0), min(x + rad + 1, w), max(y - rad, 0), min(y + rad + 1, h)
+            x0, x1 = max(x - rad, 0, -dx), min(x + rad + 1, w, w - dx)
+            y0, y1 = max(y - rad, 0, -dy), min(y + rad + 1, h, h - dy)
+            if x1 <= x0 or y1 <= y0:
+                continue
             yy, xx = np.mgrid[y0:y1, x0:x1]
             wgt = np.clip((rad - np.hypot(xx - x, yy - y)) / (rad / 3), 0, 1) * mask[y0:y1, x0:x1]
             src = img[y0 + dy:y1 + dy, x0 + dx:x1 + dx]
             img[y0:y1, x0:x1] = img[y0:y1, x0:x1] * (1 - wgt[:, :, None]) + src * wgt[:, :, None]
         img = img.clip(0, 255).astype(np.uint8)
+    if r.get('rim'):  # the outermost `rim` photo pixels of the leaf take the colour of the leaf just inside them: a
+        # margin curled under in shadow, or a fringe of background caught in the cut, would otherwise draw a dark line
+        # round every leaf on the card. The outline itself stays the cut's
+        k = int(r['rim'])
+        inner = cv2.erode(mask.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * k + 1, 2 * k + 1)))
+        inner = inner.astype(bool)
+        ys, xs = np.nonzero(mask)
+        y0, y1, x0, x1 = max(ys.min() - 2, 0), ys.max() + 3, max(xs.min() - 2, 0), xs.max() + 3
+        sub = push_out(img[y0:y1, x0:x1].astype(np.float32), inner[y0:y1, x0:x1])
+        band = (mask & ~inner)[y0:y1, x0:x1]
+        img[y0:y1, x0:x1][band] = sub[band].clip(0, 255).astype(np.uint8)
     rgb = srgb_to_lin(img[:, :, ::-1].astype(np.float32) / 255)
     ys, xs = np.nonzero(mask)
     size = max(xs.max() - xs.min(), ys.max() - ys.min())
     L = r.get('light', {})
-    rgb = flatten_light(rgb, mask, L.get('sigma', 0.06) * size, L.get('strength', 0.75))
+    rgb = flatten_light(rgb, mask, L.get('sigma', 0.06) * size, L.get('strength', 0.75), L.get('chroma', 0.0))
     G = r['grade']
     rgb = grade(rgb, mask, r['tint'], G['lum'], G.get('hue', 88), G.get('hue_pull', 0.0), G.get('sat', 1.0))
     # sample the petiole colour from the photo (before any rotation): mean over the recipe's petiole points
@@ -353,14 +398,8 @@ def main():
     end = c.get('petiole_end', 0.975)
     pw0, pw1 = pc.get('width', [0.016, 0.011])
     curve = pc.get('curve', 0.012)
-    p = np.zeros((S, S), np.float32); pcol = np.zeros((S, S, 3), np.float32)
-    steps = 400
-    for i in range(steps + 1):
-        t = i / steps
-        y = (base_y + (end - base_y) * t) * S
-        x = S / 2 + curve * S * math.sin(math.pi * t)
-        rad = 0.5 * S * (pw0 + (pw1 - pw0) * t)
-        cv2.circle(p, (int(round(x)), int(round(y))), max(1, int(round(rad))), 1.0, -1, lineType=cv2.LINE_AA)
+    p = stalk_coverage(S, lambda t: (S / 2 + curve * S * math.sin(math.pi * t), (base_y + (end - base_y) * t) * S,
+                                     0.5 * S * (pw0 + (pw1 - pw0) * t)))
     # shade the stalk round: lighter down its middle, darker at its sides
     dist = cv2.distanceTransform((p > 0.5).astype(np.uint8), cv2.DIST_L2, 5)
     rim = np.clip(dist / max(dist.max(), 1), 0, 1)

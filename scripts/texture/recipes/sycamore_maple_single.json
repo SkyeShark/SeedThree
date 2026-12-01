@@ -6,7 +6,7 @@
     "file": "sycamore_maple_leaf_inat66168592.jpg",
     "page": "https://www.inaturalist.org/observations/41709352",
     "license": "CC0",
-    "note": "a young plant's opposite pair over beech litter; the right leaf, whole and touching nothing. Its terminal lobe points right, the laterals sit symmetrically about it"
+    "note": "a young plant's opposite pair over beech litter; the right leaf, whole and touching nothing. Its terminal lobe points right, the laterals sit symmetrically about it. A dark scrap of litter caught on the margin of the lateral lobe above the terminal one is cut away (erase), and the outermost pixels of the margin take the colour just inside them (rim)"
   },
   "green": {
     "h": [40, 110],
@@ -45,5 +45,7 @@
     "specks": 1.35,
     "max_area": 900
   },
-  "inpaint": [[1277, 807, 24]]
+  "inpaint": [[1277, 807, 24]],
+  "erase": [[[1584, 501], [1600, 484], [1606, 482], [1615, 492], [1615, 512], [1584, 512]]],
+  "rim": 3
 }

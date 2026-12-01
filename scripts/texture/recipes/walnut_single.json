@@ -6,7 +6,7 @@
     "file": "walnut_leaflet_inat534398063.jpg",
     "page": "https://www.inaturalist.org/observations/296765345",
     "license": "CC0",
-    "note": "one leaflet lying on a hand, upper side up: large, elliptic, smooth-edged with a short point. No photograph showed a whole leaf flat and clear, so the pinnate leaf (a large terminal leaflet over three pairs, smaller toward the base, smooth-edged as in Juglans regia) is composed from this one leaflet"
+    "note": "one leaflet lying on a hand, upper side up: large, elliptic, smooth-edged with a short point. No photograph showed a whole leaf flat and clear, so the pinnate leaf (a large terminal leaflet over three pairs, smaller toward the base, smooth-edged as in Juglans regia) is composed from this one leaflet. The leaflet is entire, so its outline is smoothed (smooth); a dark, shadowed bulge on its margin near the tip and a scrap of the hand's skin caught in the cut by its base are cut away (erase), and the outermost pixels of the margin take the colour just inside them (rim). The cool shade under the canopy gives it a bluish cast, pulled to the leaf's green (grade.hue_pull, light.chroma)"
   },
   "green": {
     "h": [60, 200],
@@ -28,13 +28,14 @@
   "tint": "dfe8c8",
   "grade": {
     "lum": 0.1,
-    "hue": 95,
-    "hue_pull": 0.5,
-    "sat": 1.0
+    "hue": 92,
+    "hue_pull": 0.8,
+    "sat": 1.12
   },
   "light": {
-    "sigma": 0.08,
-    "strength": 0.85
+    "sigma": 0.05,
+    "strength": 0.85,
+    "chroma": 0.6
   },
   "compound": {
     "terminal": 0.32,
@@ -52,5 +53,10 @@
     "specks": 1.3,
     "max_area": 900
   },
-  "inpaint": [[770, 857, 60], [1180, 1000, 40], [1020, 430, 40]]
+  "inpaint": [[770, 857, 60], [1180, 1000, 40], [1020, 430, 40]],
+  "smooth": 8,
+  "erase": [[[365, 770], [432, 722], [432, 700], [365, 700]],
+            [[1372, 1084], [1395, 1068], [1418, 1056], [1445, 1044], [1445, 1110], [1372, 1110]]],
+  "clone": [[397, 752, 10, 25, 25]],
+  "rim": 4
 }

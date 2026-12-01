@@ -6,7 +6,7 @@
     "file": "norway_maple_leaf_inat49492870.jpg",
     "page": "https://www.inaturalist.org/observations/31613430",
     "license": "CC0",
-    "note": "summer leaf, front-lit, over a tan trunk; two neighbouring leaves touch it. The tip is on the outline's symmetry axis (161 deg from the base)"
+    "note": "summer leaf, front-lit, over a tan trunk; two neighbouring leaves touch it. The tip is on the outline's symmetry axis (161 deg from the base). A pale gall spot with a dark centre, pale scars, two dark blotches and a pale, dark-flecked spot by the right lobe's margin are painted over from the leaf's own texture (clone), since every leaf of the crown would carry them; the outermost pixels of the margin take the colour just inside them (rim)"
   },
   "green": {
     "h": [40, 110],
@@ -44,5 +44,7 @@
   "clean": {
     "specks": 1.35,
     "max_area": 900
-  }
+  },
+  "clone": [[730, 992, 18, 0, 42], [426, 869, 13, 0, 18], [428, 912, 16, 0, -24], [697, 740, 13, 0, 22], [694, 791, 14, 0, 36], [667, 170, 17, 32, 22]],
+  "rim": 3
 }
