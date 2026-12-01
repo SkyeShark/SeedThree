@@ -363,6 +363,40 @@ function halfTables() {
 }
 
 // A readback (rows padded to 256 bytes) -> tight RGBA8 rows, bottom-first.
+/**
+ * Box a supersampled pair of atlases down by `ss`: each texel's alpha is the share of its ss x ss block the foliage
+ * covered; its colour the coverage-weighted mean in linear light (sRGB bytes in and out); the normal/depth atlas is
+ * weighted by the same coverage (its texels are data). Returns { albedo, nd } at sideR / ss.
+ */
+export function boxDownAtlases(albedoR, ndR, sideR, ss) {
+  const side = sideR / ss;
+  const toLin = new Float32Array(256), n2 = ss * ss;
+  for (let i = 0; i < 256; i++) { const c = i / 255; toLin[i] = c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }
+  const toS8 = (l) => { const c = l <= 0.0031308 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - 0.055; return Math.max(0, Math.min(255, Math.round(c * 255))); };
+  const albedo = new Uint8Array(side * side * 4), nd = new Uint8Array(side * side * 4);
+  for (let y = 0; y < side; y++) {
+    for (let x = 0; x < side; x++) {
+      let w = 0, r = 0, g = 0, b = 0, d0 = 0, d1 = 0, d2 = 0, d3 = 0;
+      for (let dy = 0; dy < ss; dy++) {
+        let s = ((y * ss + dy) * sideR + x * ss) * 4;
+        for (let dx = 0; dx < ss; dx++, s += 4) {
+          const a = albedoR[s + 3] / 255;
+          if (a <= 0) continue;
+          w += a;
+          r += toLin[albedoR[s]] * a; g += toLin[albedoR[s + 1]] * a; b += toLin[albedoR[s + 2]] * a;
+          d0 += ndR[s] * a; d1 += ndR[s + 1] * a; d2 += ndR[s + 2] * a; d3 += ndR[s + 3] * a;
+        }
+      }
+      const o = (y * side + x) * 4;
+      if (w <= 0) continue;
+      albedo[o] = toS8(r / w); albedo[o + 1] = toS8(g / w); albedo[o + 2] = toS8(b / w);
+      albedo[o + 3] = Math.round((w / n2) * 255);
+      nd[o] = Math.round(d0 / w); nd[o + 1] = Math.round(d1 / w); nd[o + 2] = Math.round(d2 / w); nd[o + 3] = Math.round(d3 / w);
+    }
+  }
+  return { albedo, nd };
+}
+
 function atlasBytes(px, side, half, flipped) {
   const elem = half ? 2 : 1;
   const rowElems = Math.ceil((side * 4 * elem) / 256) * 256 / elem;
@@ -392,6 +426,11 @@ export async function bakeImpostorAtlas(renderer, sourceRoot, opts = {}) {
   const grid = opts.grid ?? IMPOSTOR_DEFAULTS.grid;
   const fs = opts.frameSize ?? IMPOSTOR_DEFAULTS.frameSize;
   const side = grid * fs;
+  // opts.supersample (a species' impostorSupersample): render every view at that many times the frame size and box it
+  // down, so foliage finer than a bake texel (an olive's narrow leaves) lands as partial coverage instead of failing
+  // the alpha cut whole, which left such a crown's impostor its bare grey branches. 1 (the default) bakes as before.
+  const ss = Math.max(1, Math.round(opts.supersample ?? 1));
+  const fsR = fs * ss, sideR = side * ss;
   // Each view renders LOD0 at about the scale the viewer sees it at the switch
   // (one texel ~ one pixel), so it holds the coverage LOD0 itself shows there.
   // (Measured: a 2x supersampled bake made the white oak denser than LOD0 and the
@@ -420,13 +459,13 @@ export async function bakeImpostorAtlas(renderer, sourceRoot, opts = {}) {
     rt: renderer.getRenderTarget(), color: renderer.getClearColor(new Color()), alpha: renderer.getClearAlpha(),
     autoClear: renderer.autoClear, wind: windStrength.value,
   };
-  const rtAlbedo = new RenderTarget(side, side, { type: HalfFloatType });
-  const rtNd = new RenderTarget(side, side);
+  const rtAlbedo = new RenderTarget(sideR, sideR, { type: HalfFloatType });
+  const rtNd = new RenderTarget(sideR, sideR);
   // three (r184) skips setViewport when a viewport equals the CANVAS's drawing-buffer
   // rect, even while rendering to a target: on the bake worker's 64 x 64 canvas, the
   // 64-texel view at (0, 0) drew across the whole atlas. Shrink the canvas while baking.
   const dbs = renderer.getDrawingBufferSize(new Vector2());
-  const canvasSize = dbs.x === fs && dbs.y === fs ? renderer.getSize(new Vector2()) : null;
+  const canvasSize = dbs.x === fsR && dbs.y === fsR ? renderer.getSize(new Vector2()) : null;
   if (canvasSize) renderer.setSize(1, 1, false);
   const cam = new OrthographicCamera(-radius, radius, radius, -radius, 0.05, plane.camDist + radius + 1);
   const frames = frameList(grid);
@@ -441,12 +480,12 @@ export async function bakeImpostorAtlas(renderer, sourceRoot, opts = {}) {
     for (const [ch, rt] of [['albedo', rtAlbedo], ['nd', rtNd]]) {
       for (const m of meshes) m.material = ch === 'albedo' ? original.get(m) : captures.get(m);
       renderer.setRenderTarget(rt);
-      rt.viewport.set(0, 0, side, side);
+      rt.viewport.set(0, 0, sideR, sideR);
       renderer.autoClear = true;
       renderer.clear();
       renderer.autoClear = false; // every frame keeps the others
       for (const fr of frames) {
-        rt.viewport.set(fr.i * fs, (fromTop ? grid - 1 - fr.j : fr.j) * fs, fs, fs);
+        rt.viewport.set(fr.i * fsR, (fromTop ? grid - 1 - fr.j : fr.j) * fsR, fsR, fsR);
         cam.position.set(center.x + fr.dir[0] * plane.camDist, center.y + fr.dir[1] * plane.camDist, center.z + fr.dir[2] * plane.camDist);
         cam.up.set(fr.basis.up[0], fr.basis.up[1], fr.basis.up[2]);
         cam.lookAt(center);
@@ -462,8 +501,8 @@ export async function bakeImpostorAtlas(renderer, sourceRoot, opts = {}) {
       }
     }
     tRead = now();
-    pxAlbedo = await renderer.readRenderTargetPixelsAsync(rtAlbedo, 0, 0, side, side);
-    pxNd = await renderer.readRenderTargetPixelsAsync(rtNd, 0, 0, side, side);
+    pxAlbedo = await renderer.readRenderTargetPixelsAsync(rtAlbedo, 0, 0, sideR, sideR);
+    pxNd = await renderer.readRenderTargetPixelsAsync(rtNd, 0, 0, sideR, sideR);
   } finally {
     for (const m of meshes) m.material = original.get(m);
     for (const c of captures.values()) c.dispose();
@@ -477,9 +516,10 @@ export async function bakeImpostorAtlas(renderer, sourceRoot, opts = {}) {
     scene.remove(sourceRoot);
   }
   const tMips = now();
-  const albedo = atlasBytes(pxAlbedo, side, true, flipped);
-  const nd = atlasBytes(pxNd, side, false, flipped);
+  let albedo = atlasBytes(pxAlbedo, sideR, true, flipped);
+  let nd = atlasBytes(pxNd, sideR, false, flipped);
   pxAlbedo = pxNd = null;
+  if (ss > 1) ({ albedo, nd } = boxDownAtlases(albedo, nd, sideR, ss));
   // Box-filtered alpha: a level's alpha is the share of its footprint LOD0 covers, which the
   // runtime alpha-tests texel by texel against a hashed threshold, so that share of the texels
   // stays (impostor-material.js). (A coverage-preserving
@@ -719,7 +759,7 @@ export async function bakeImpostor(renderer, sourceGroup, opts = {}) {
   clone.visible = true; // the source level may be LOD-hidden right now
   clone.position.set(0, 0, 0);
   const bake = await bakeImpostorAtlas(renderer, clone, {
-    grid: opts.grid, frameSize: opts.frameSize, onProgress: opts.onProgress, yield: opts.yield,
+    grid: opts.grid, frameSize: opts.frameSize, supersample: opts.supersample, onProgress: opts.onProgress, yield: opts.yield,
   });
   return createImpostor(bake, opts);
 }

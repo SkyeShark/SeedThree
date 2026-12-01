@@ -66,6 +66,7 @@ export const datePalm = {
   groundTexture: 'desert_ground_albedo.png',
   rockTexture: 'desert_rock_albedo.png',
   foliageType: 'fronds',
+  impostorSupersample: 2,   // fine leaflets: the far impostor bakes at 2x so they land as coverage, not as gaps
   tileWorldSize: 0.75,
   plantSink: 0.15,
   lodDistanceMultipliers: { lod1: 1.5, lod2: 3.0, billboard: 5.5 },

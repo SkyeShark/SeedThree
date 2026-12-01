@@ -185,6 +185,7 @@ The bar a new species should pass before it ships:
 - **Even foliage, seen from above too:** look down on the crown and along its silhouette, over a few seeds. The top must be no denser or darker than the sides, and there must be no balls of leaves on short stubs or where twigs gather (see "Keep the foliage even" above).
 - **Leaf card:** coverage of the card 0.34–0.42 like the library's, the leaf's effective albedo in the library's range, no background colour along the margin, and the petiole at the bottom centre.
 - **Bark:** true to scale (`tileWorldSize` is the metres of bark the tile covers), a tile of about a metre or more (the library's bark tiling runs 0.6-3 m), seamless (`check-tile.mjs` passes) and with no single feature that repeats loudly; look at the trunk from a couple of metres.
+- **Impostor:** at its switch distance, beside LOD2: the same colour and density. Foliage finer than a bake texel (narrow leaves, palm leaflets) fails the bake's alpha cut and leaves the impostor its bare branches; `impostorSupersample: 2` bakes it at twice the resolution so the leaves land as coverage.
 - **LODs:** every rung lighter than the one before; LOD0 in line with the library (a large broadleaf with its fruit lands around 70–100k triangles).
 - **Fruit:** at its real size, hanging where the species carries it, and visible from where people stand.
 

@@ -83,7 +83,7 @@ self.onmessage = async (e) => {
       // Every view frames the plant's bounding sphere, centred ON THE TRUNK AXIS
       // (x = z = 0: plants grow from their origin), so an asymmetric crown (Joshua
       // arms) keeps its trunk on the same line in every view.
-      const impostor = await bakeImpostorAtlas(renderer, group, { grid: msg.impostor?.grid, frameSize: msg.impostor?.frameSize });
+      const impostor = await bakeImpostorAtlas(renderer, group, { grid: msg.impostor?.grid, frameSize: msg.impostor?.frameSize, supersample: msg.impostor?.supersample });
 
       // Transfer every mip level's buffer back (zero-copy).
       const transfers = [];

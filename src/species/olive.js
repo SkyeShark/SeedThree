@@ -16,6 +16,7 @@ export const olive = {
   biome: 'desert',       // Mediterranean, dry-summer: with the fig and pomegranate
   groundTexture: 'desert_ground_albedo.png',
   rockTexture: 'desert_rock_albedo.png',
+  impostorSupersample: 2,   // fine foliage: the far impostor bakes at 2x so the leaves land as coverage, not as gaps
   tileWorldSize: 1.18,  // the bark tile covers 1.18 m of real bark at its true scale (bark_tile_from_photo.py)
   controls: broadleafControls,
   // Hand-built drupes (scripts/bake_tree_fruit.py olive): two green, one turning, drawn at 2.5x in proportion to the

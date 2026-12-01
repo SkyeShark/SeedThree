@@ -1021,6 +1021,7 @@ async function main() {
       const opts = {
         name: species.name, lodName: `LOD${geomLevels.length}`,
         grid: optState.impostorGrid, frameSize: optState.impostorFrame,
+        supersample: species.impostorSupersample, // fine-leaved species: foliage finer than a bake texel kept as coverage
         // The far LOD's translucency is re-tinted with the SPECIES transmit — the
         // broadleaf-green default re-tinted grey desert shrubs at range.
         transmit: species.foliage?.transmit,
@@ -1035,7 +1036,7 @@ async function main() {
         // returned atlases (their mip chains already made on the worker).
         const { payload, transfers } = await serializeSource(source, { ...assets, foliageCfg: species.foliage }, center);
         payload.id = ++bakeReqId;
-        payload.impostor = { grid: opts.grid, frameSize: opts.frameSize };
+        payload.impostor = { grid: opts.grid, frameSize: opts.frameSize, supersample: opts.supersample };
         setBakeProgress(0.5);
         const res = await new Promise((resolve, reject) => { bakePending.set(payload.id, { resolve, reject }); bakeWorker.postMessage(payload, transfers); });
         bb = createImpostor(res.impostor, opts);
@@ -1510,7 +1511,7 @@ async function main() {
   async function bakeWorkerImpostor(source, assets, foliageCfg, center, opts) {
     const { payload, transfers } = await serializeSource(source, { ...assets, foliageCfg }, center);
     payload.id = ++bakeReqId;
-    payload.impostor = { grid: opts.grid, frameSize: opts.frameSize };
+    payload.impostor = { grid: opts.grid, frameSize: opts.frameSize, supersample: opts.supersample };
     const res = await new Promise((resolve, reject) => { bakePending.set(payload.id, { resolve, reject }); bakeWorker.postMessage(payload, transfers); });
     return createImpostor(res.impostor, opts);
   }

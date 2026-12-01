@@ -43,6 +43,7 @@ export const pomegranate = {
   latin: 'Punica granatum',
   bark: 'pomegranate_bark_albedo.png',
   leaf: 'pomegranate_atlas_albedo.png',
+  impostorSupersample: 2,   // fine foliage: the far impostor bakes at 2x so the leaves land as coverage, not as gaps
   biome: 'desert',
   groundTexture: 'desert_ground_albedo.png',
   rockTexture: 'desert_rock_albedo.png',

@@ -540,7 +540,7 @@ export async function growForestSpecies(renderer, o) {
   const source = tree.levels.find((l) => l.object.userData.lodName === 'LOD0').object;
   const center = (cards?.centerUniform?.value ?? new Vector3(0, 6, 0)).clone();
   const opts = {
-    name: sp.name, lodName: 'LOD3', grid: o.grid, frameSize: o.frameSize,
+    name: sp.name, lodName: 'LOD3', grid: o.grid, frameSize: o.frameSize, supersample: sp.impostorSupersample,
     transmit: sp.foliage?.transmit, roughness: meanFoliageRoughness(assets), windWeight: tree.userData.foliageWind,
     canopy: center.toArray(),
   };
