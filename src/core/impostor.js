@@ -1185,6 +1185,8 @@ async function measureTone(renderer, o) {
   return {
     knots: fitTone(pts), perCamera: pts.map((p) => [+p.c.toFixed(3), +p.r.toFixed(3)]),
     referenceLum: sumOf('refLit') / sumOf('refWhite'), subjectLum: sumOf('subLit') / sumOf('subWhite'),
+    // the subject's coverage over the reference's, per camera (their white sums)
+    coverage: dirs.map((_, di) => +((sums.subWhite[di] || 0) / Math.max(1e-9, sums.refWhite[di] || 0)).toFixed(3)),
     ms: now() - t0, passMs,
   };
 }
@@ -1217,7 +1219,7 @@ export async function calibrateCardTone(renderer, o) {
     if (!m) return null;
     T.set(m.knots[0], m.knots[1], m.knots[2], m.knots[3]);
     TE.value = m.knots[4];
-    tone.calibration = { tone: m.knots, perCamera: m.perCamera, lod0Lum: m.referenceLum, cardsLum: m.subjectLum, ms: m.ms, passMs: m.passMs };
+    tone.calibration = { tone: m.knots, perCamera: m.perCamera, lod0Lum: m.referenceLum, cardsLum: m.subjectLum, coverage: m.coverage, ms: m.ms, passMs: m.passMs };
     return tone.calibration;
   } finally {
     reference.dispose();

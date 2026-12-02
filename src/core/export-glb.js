@@ -140,6 +140,11 @@ function exportMaterial(material, cache, disposables) {
   if (Array.isArray(material)) return material.map((m) => exportMaterial(m, cache, disposables));
   if (!material || cache.has(material)) return cache.get(material) ?? material;
   let out = material;
+  // a card's plain alphaTest is its shadow cut (branch-cards.js makeCardMaterial): the exported cutoff is the drawn one
+  if (material.userData?.drawnAlphaTest != null) {
+    out = Object.create(material);
+    out.alphaTest = material.userData.drawnAlphaTest;
+  }
   for (const key of ['roughnessMap', 'metalnessMap']) {
     const tex = material[key];
     if (!tex?.isDataTexture || typeof document === 'undefined') continue;

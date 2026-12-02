@@ -20,7 +20,7 @@ import {
 } from 'three/webgpu';
 import {
   texture, uniform, positionWorld, attribute, cameraViewMatrix, vec3, vec4, float, mix, mrt, output, normalView, Fn,
-  uv, fwidth, log2, max, interleavedGradientNoise, screenCoordinate, materialAlphaTest,
+  uv, fwidth, log2, max, interleavedGradientNoise, screenCoordinate,
   dFdx, dFdy, step, cameraPosition, cameraWorldMatrix, cameraProjectionMatrix, dot, normalize, select,
 } from 'three/tsl';
 import { Rng } from './rng.js';
@@ -35,6 +35,13 @@ import { groveTint, FarLitSSSMaterial, farSunShare, farSunParams } from './impos
 import { foliageWindPosition, WIND_DIR, sunDirectionUniform } from './wind.js';
 
 const MAX_CARD_INSTANCES = 4096; // aThickness allocation on the shared geometry
+// The cut a card is drawn with, and the lower one it casts shadow through. A card pictures its twig's leaves on one
+// plane: seen from the sun, aslant, it covers less than LOD0's leaves do in their clusters, so cast at the drawn cut
+// the card rung threw a pale shadow, on the ground and on its own crown, where LOD0's leaves threw a dense one: its
+// crown went unshadowed and, against the sun (the side a viewer sees then is the crown's shaded side), read up to
+// 1.5x LOD0's. Casting through the leaves' soft edges and the mips' partly covered texels makes the shadow up.
+const CARD_DRAWN_CUT = 0.35;
+const CARD_SHADOW_CUT = 0.12;
 
 /**
  * The card set's lit tone against LOD0's leaves (impostor.js calibrateCardTone): one pair of uniforms per baked set,
@@ -350,10 +357,14 @@ async function bakeLeafThickness(renderer, group, views, size) {
 // Same material family + dome-normal blend as LOD0 leaves — matched diffuse
 // response across the LOD switch is what hides the pop (proxy-normal transfer).
 export function makeCardMaterial(t, centerUniform, opts = {}) {
+  // Two cuts. The drawn pass cuts at CARD_DRAWN_CUT through alphaTestNode (below, always set). three's shadow pass
+  // reads the material's plain alphaTest instead (Renderer _getShadowNodes: the map's alpha against
+  // material.alphaTest, never alphaTestNode), so that number is the cards' SHADOW cut, CARD_SHADOW_CUT.
   const mat = new MeshSSSNodeMaterial({
     map: t.albedo, normalMap: t.normal, roughnessMap: t.rough,
-    alphaTest: 0.35, side: DoubleSide, roughness: 1.0, metalness: 0.0,
+    alphaTest: CARD_SHADOW_CUT, side: DoubleSide, roughness: 1.0, metalness: 0.0,
   });
+  mat.userData.drawnAlphaTest = CARD_DRAWN_CUT; // export-glb.js writes this as the cards' alphaCutoff
   // Canopy-sphere field evaluated from WORLD position via cameraViewMatrix —
   // NOT transformNormalToView, which applies each instance's rotation and makes
   // neighboring crossed cards disagree about the dome (crosshatch shadowing).
@@ -385,7 +396,8 @@ export function makeCardMaterial(t, centerUniform, opts = {}) {
   // A species' card coverage gain (lod2CoverGain): the cut falls by that factor, so partly covered texels (a leaf's
   // soft edge, a mip's share of a small leaf) pass. LOD0's sub-pixel leaves blend into every pixel they touch, while
   // a card's cut keeps fewer texels: an open crown of small leaves thinned on its card rung, more with distance.
-  const baseCut = opts.coverGain ? materialAlphaTest.div(uniform(opts.coverGain)) : materialAlphaTest;
+  const drawnCut = uniform(CARD_DRAWN_CUT);
+  const baseCut = opts.coverGain ? drawnCut.div(uniform(opts.coverGain)) : drawnCut;
   let cut = opts.coverGain ? baseCut : null;
   if (opts.alphaDitherMip != null) {
     const fw = fwidth(uv().mul(float(t.albedo.image?.width ?? 512)));
@@ -403,7 +415,7 @@ export function makeCardMaterial(t, centerUniform, opts = {}) {
     mat.userData.edgeFadeTerm = edgeFadeTerm;
     cut = (cut ?? baseCut).add(edgeFadeTerm);
   }
-  if (cut) mat.alphaTestNode = cut;
+  mat.alphaTestNode = cut ?? baseCut; // the drawn cut, always through the node (the number is the shadow's)
   // the set's calibrated tone against LOD0's leaves (calibrateCardTone), on the colour and the backlight alike
   const tone = opts.tone ? cardToneNode(opts.tone, centerUniform) : null;
   if (tone) {
