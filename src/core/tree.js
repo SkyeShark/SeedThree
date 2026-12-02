@@ -656,9 +656,112 @@ function buildFrondTree(species, seed, assets, lodOpts) {
   return { group: lod, stems, tips: [] };
 }
 
-import { barkWindPosition, instancedBarkWindPosition } from './wind.js';
-import { texture, mix, smoothstep, positionWorld, uniform, float, vec3, uv, fract, abs } from 'three/tsl';
-import { mx_fractal_noise_float } from 'three/tsl';
+import { barkWindPosition, instancedBarkWindPosition, sunDirectionUniform } from './wind.js';
+import {
+  texture, mix, smoothstep, positionWorld, uniform, float, vec2, vec3, uv, fract, abs, attribute, floor, clamp, max,
+  dot, normalize, dFdx, dFdy, hash, luminance, normalMap as normalMapNode, normalWorld, instanceIndex,
+} from 'three/tsl';
+import { mx_fractal_noise_float, mx_noise_float } from 'three/tsl';
+
+// Bark layers: what one photographed bark tile cannot do on its own over a trunk many tiles tall.
+//  - Break-up: the maps are read twice, at two offsets that change cell by cell along a slow noise, and switched by a
+//    height blend on the bark's own relief (one read's crevices meet the other's plates), so no plate repeats up the
+//    trunk and no seam ghosts. The reads keep the trunk UV's own gradients, so the mips never jump at a seam.
+//  - Variation over metres: value and warmth drift on a slower noise.
+//  - Weathering by where the bark is: grime and splashed soil at the foot; moss on the faces that look up and away
+//    from the sun, densest low on the trunk and in its crevices first (temperate), or pale dust on the up-facing
+//    faces (dry climates).
+// All of it on the wood's rest pose (attribute 'position', not the swaying one), so nothing slides in the wind and
+// every rung of a tree and its impostor carry the same pattern; a forest copy offsets the noise per instance.
+// assets.barkLayers (BARK_LAYER_DEFAULTS merged with the species' own, main.js barkLayersFor) turns them on.
+export const BARK_LAYER_DEFAULTS = {
+  breakup: 1,                       // 0 = the plain tile
+  cell: 1.4,                        // m: how far one offset of the tile runs along the wood before the next takes over
+  macro: 0.12,                      // value drift over metres (±)
+  macroScale: 3.0,                  // m
+  grime: 0.35,                      // darkening at the foot (0..1)
+  grimeHeight: 0.5,                 // m above the root
+  moss: 0,                          // 0..1: how much of the bark it may take
+  mossColor: [0.04, 0.062, 0.014],  // linear: the shaded cushions
+  mossLight: [0.12, 0.16, 0.03],    // linear: their sunlit yellow-green tips
+  mossHeight: 2.2,                  // m: densest below, thinning out by about twice that (it still sits on up-facing limbs)
+  dust: 0,                          // 0..1, dry climates
+  dustColor: [0.42, 0.36, 0.28],    // linear
+};
+
+// The bark layers a species gets: none where the bark carries its own (a cactus skin, a thatch sleeve, a palm's bark
+// atlas) or on a shrub's thin stems; moss on the temperate trees, dust on the dry ones. A species' own barkLayers
+// object adds to that; barkLayers: false turns them off.
+export function barkLayersFor(species) {
+  if (!species || species.barkLayers === false || species.cactus || species.thatchBark || species.params?.barkAtlas
+    || species.category === 'shrub') return null;
+  const dry = species.biome === 'desert';
+  return { ...(dry ? { dust: 0.45, grime: 0.25 } : { moss: 0.45 }), ...(species.barkLayers ?? {}) };
+}
+
+function barkLayerNodes(maps, cfg, perInstance = false) {
+  const c = { ...BARK_LAYER_DEFAULTS, ...cfg };
+  const P = attribute('position', 'vec3');
+  const seed = perInstance ? vec3(hash(instanceIndex), hash(instanceIndex.add(7)), hash(instanceIndex.add(13))).mul(97) : vec3(0);
+  const uv0 = uv();
+  const gx = dFdx(uv0), gy = dFdy(uv0);
+  const read = (tex, off) => texture(tex, uv0.add(off)).grad(gx, gy);
+  // break-up: index k along a slow noise; the reads at offsets of cells i and i + 1, blended across each cell's
+  // last fifth by the bark's own height
+  let col = texture(maps.map), nrm = maps.normalMap ? texture(maps.normalMap).rgb : null;
+  let rgh = maps.roughnessMap ? texture(maps.roughnessMap).r : float(1);
+  let h = luminance(col.rgb);
+  if (c.breakup > 0) {
+    const k = mx_noise_float(P.div(c.cell).add(seed)).mul(0.5).add(0.5).mul(7);
+    const i = floor(k), f = fract(k);
+    const oA = vec2(hash(i), hash(i.add(31))), oB = vec2(hash(i.add(1)), hash(i.add(32)));
+    const cA = read(maps.map, oA), cB = read(maps.map, oB);
+    const hA = luminance(cA.rgb), hB = luminance(cB.rgb);
+    const w = clamp(f.sub(0.5).mul(5).add(hB.sub(hA).mul(3)).add(0.5), 0, 1);
+    col = mix(cA, cB, w);
+    h = mix(hA, hB, w);
+    if (maps.normalMap) nrm = mix(read(maps.normalMap, oA).rgb, read(maps.normalMap, oB).rgb, w);
+    if (maps.roughnessMap) rgh = mix(read(maps.roughnessMap, oA).r, read(maps.roughnessMap, oB).r, w);
+  }
+  let rgb = col.rgb;
+  // variation over metres: value, and a drift between cool grey and warm
+  const m1 = mx_fractal_noise_float(P.div(c.macroScale).add(seed.mul(0.37)), 2, 2.0, 0.5, 1.0);
+  const m2 = mx_noise_float(P.div(c.macroScale * 1.7).add(seed.mul(0.71)).add(vec3(5.3, 1.7, 9.1)));
+  rgb = rgb.mul(float(1).add(m1.mul(c.macro * 2))).mul(mix(vec3(0.94, 0.97, 1.03), vec3(1.05, 1.0, 0.93), m2.mul(0.5).add(0.5)));
+  // grime and splashed soil at the foot, its top edge broken
+  if (c.grime > 0) {
+    const edge = c.grimeHeight * 0.6;
+    const g = float(1).sub(smoothstep(0, c.grimeHeight, P.y.add(mx_noise_float(P.mul(3.1).add(seed)).mul(edge)))).mul(c.grime);
+    rgb = mix(rgb, rgb.mul(vec3(0.55, 0.5, 0.45)).add(vec3(0.02, 0.014, 0.008)), g);
+    rgh = mix(rgh, float(1), g.mul(0.5));
+  }
+  // moss: up-facing and turned from the sun, low on the trunk, in clumps, into the crevices first (a crevice is darker
+  // than the tile's own mean, read from its smallest mip, so a dark bark is not all crevice)
+  if (c.moss > 0) {
+    const up = normalWorld.y;
+    const sunH = normalize(vec3(sunDirectionUniform.x, 0, sunDirectionUniform.z).add(vec3(1e-4, 0, 0)));
+    const shade = float(1).sub(max(dot(normalWorld, sunH), 0));
+    const low = float(1).sub(smoothstep(c.mossHeight * 0.4, c.mossHeight * 2, P.y));
+    const clumps = mx_fractal_noise_float(P.mul(2.3).add(seed), 4, 2.0, 0.55, 1.0);
+    const reach = clumps.mul(0.7).add(up.mul(0.45)).add(shade.mul(0.3)).add(low.mul(0.55)).sub(1.05 - c.moss * 0.9);
+    const hMean = max(luminance(texture(maps.map, uv0).level(10).rgb), 1e-3);
+    const mm = clamp(reach.mul(6).add(float(1).sub(h.div(hMean)).mul(1.2)), 0, 1);
+    // cushions from dark to yellow-green, finely mottled
+    const tone = mx_fractal_noise_float(P.mul(9).add(seed), 2, 2.0, 0.5, 1.0).mul(0.8).add(0.5).clamp(0, 1);
+    const fine = mx_noise_float(P.mul(57).add(seed)).mul(0.3).add(1);
+    const moss = mix(vec3(...c.mossColor), vec3(...c.mossLight), tone).mul(fine);
+    rgb = mix(rgb, moss, mm);
+    rgh = mix(rgh, float(0.92), mm);
+    if (nrm) nrm = mix(nrm, vec3(0.5, 0.5, 1).add(nrm.sub(0.5).mul(0.4)), mm.mul(0.7));
+  }
+  // dust settled on the faces that look up
+  if (c.dust > 0) {
+    const d = smoothstep(0.15, 0.85, normalWorld.y).mul(mx_noise_float(P.mul(1.7).add(seed)).mul(0.3).add(0.7)).mul(c.dust);
+    rgb = mix(rgb, vec3(...c.dustColor), d.mul(0.55));
+    rgh = mix(rgh, float(1), d.mul(0.4));
+  }
+  return { colorNode: vec3(rgb), normalNode: nrm ? normalMapNode(nrm) : null, roughnessNode: rgh };
+}
 
 // Bark material — created once per species (reused across rebuilds, see buildTree).
 export function makeBarkMaterial(assets = {}) {
@@ -671,6 +774,15 @@ export function makeBarkMaterial(assets = {}) {
     metalness: 0.0,
   });
   mat.positionNode = barkWindPosition(); // sway ∝ baked aWind (trunk-stiff → tip-sway)
+  if (assets.barkLayers && assets.barkTexture) {
+    const L = barkLayerNodes({ map: assets.barkTexture, normalMap: assets.barkNormal, roughnessMap: assets.barkRoughness }, assets.barkLayers);
+    mat.colorNode = L.colorNode;
+    if (L.normalNode) mat.normalNode = L.normalNode;
+    mat.roughnessNode = L.roughnessNode;
+    mat.userData.barkLayers = assets.barkLayers;
+    // the card bake's twigs keep the plain tile: their bake frame has its own ground and up
+    mat.userData.plainTwin = makeBarkMaterial({ ...assets, barkLayers: null });
+  }
   return mat;
 }
 
@@ -772,6 +884,13 @@ export function forestBarkMaterial(srcMat) {
     color: srcMat.color.clone(), roughness: srcMat.roughness, metalness: srcMat.metalness,
   });
   mat.positionNode = instancedBarkWindPosition();
+  if (srcMat.userData.barkLayers && srcMat.map) {
+    // the hero's bark layers, each tree's noise offset by its instance
+    const L = barkLayerNodes({ map: srcMat.map, normalMap: srcMat.normalMap, roughnessMap: srcMat.roughnessMap }, srcMat.userData.barkLayers, true);
+    mat.colorNode = L.colorNode;
+    if (L.normalNode) mat.normalNode = L.normalNode;
+    mat.roughnessNode = L.roughnessNode;
+  }
   srcMat.addEventListener('dispose', () => { mat.dispose(); forestBarkMats.delete(srcMat); });
   forestBarkMats.set(srcMat, mat);
   return mat;

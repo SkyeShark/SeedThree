@@ -31,7 +31,7 @@ import {
   controlsFromSpecies, applySpeciesControls, ADVANCED_LEVEL_PARAMS, CROWN_SHAPES,
 } from '../ui/controls.js';
 import {
-  buildTree, makeBarkMaterial, makeCactusBarkMaterial, makeThatchBarkMaterial, individualizePalm,
+  buildTree, makeBarkMaterial, makeCactusBarkMaterial, makeThatchBarkMaterial, individualizePalm, barkLayersFor,
 } from '../core/tree.js';
 import { makeFoliageMaterial } from '../core/leaf-cards.js';
 import { makeAtlasFruitGeometry, makeAtlasFruitGeometryLow } from '../core/fruit.js';
@@ -498,6 +498,7 @@ function composeMaterials(sp, assets, sunLight = null) {
     assets.barkMat = makeCactusBarkMaterial(assets);
     assets.spineMat = makeSpineMaterial(assets, sunLight);
   } else {
+    assets.barkLayers = barkLayersFor(sp);
     assets.barkMat = makeBarkMaterial(assets);
   }
   if (sp.thatchBark && assets.thatchTexture) {

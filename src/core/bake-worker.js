@@ -55,6 +55,7 @@ self.onmessage = async (e) => {
     if (msg.type === 'bake') {
       if (!renderer) throw new Error('renderer not initialised');
       const assets = bitmapsToTextures(msg.bitmaps);
+      assets.barkLayers = msg.barkLayers ?? null;
       const center = new Vector3(msg.center[0], msg.center[1], msg.center[2]);
       const cfg = msg.foliageCfg || {};
       prepareBakeTextures(assets, cfg);

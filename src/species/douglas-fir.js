@@ -13,6 +13,7 @@ export const douglasFir = {
   leaf: 'douglas_fir_needle_albedo.png',
   biome: 'temperate',
   tileWorldSize: 1.3,
+  barkLayers: { moss: 0.25 },         // some moss low on the furrowed bark, less than on a broadleaf (tree.js barkLayersFor)
   controls: broadleafControls,
   foliage: {
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.1, clusterSizeVar: 0.3, clusterQuads: 2,

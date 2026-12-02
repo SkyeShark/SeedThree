@@ -540,7 +540,8 @@ export async function bakeBranchCards(renderer, species, assets, opts = {}) {
     let twigGeo = null;
     if (!opts.foliageOnly && branchStems.length) {
       twigGeo = buildBranchGeometry(branchStems, { tileWorldSize: species.tileWorldSize ?? 1.5 });
-      group.add(new Mesh(twigGeo, assets.barkMat));
+      // the plain tile: the bark layers' ground, up and sun are the tree's, not the bake frame's (tree.js)
+      group.add(new Mesh(twigGeo, assets.barkMat?.userData?.plainTwin ?? assets.barkMat));
     }
     const frng = new Rng(`${species.name}:cards:${vi}`);
     // trunkClearRadius culls leaves near the WORLD axis (the real trunk). The exemplar

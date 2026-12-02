@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { prepareFruitGeometry, makeFruitMaterial, makeAtlasFruitGeometry, makeAtlasFruitGeometryLow } from './core/fruit.js';
 import { fruitUrl } from './core/fruit-assets.js';
-import { buildTree, makeBarkMaterial, makeCactusBarkMaterial, makeThatchBarkMaterial, forestBarkMaterial, MESHQ_DEFAULT } from './core/tree.js';
+import { buildTree, makeBarkMaterial, makeCactusBarkMaterial, makeThatchBarkMaterial, forestBarkMaterial, barkLayersFor, MESHQ_DEFAULT } from './core/tree.js';
 import { makeFoliageMaterial } from './core/leaf-cards.js';
 import { bakeFrondCards } from './core/frond-builder.js';
 import { makeYuccaMaterial } from './core/yucca-leaves.js';
@@ -146,6 +146,7 @@ async function loadSpeciesAssets(species, sunLight = null) {
     // samples the real cast-shadow map (body self-shadow).
     assets.spineMat = makeSpineMaterial(assets, sunLight);
   } else {
+    assets.barkLayers = barkLayersFor(species); // break-up, variation over metres, moss/dust and grime (tree.js)
     assets.barkMat = makeBarkMaterial(assets);
   }
   // Thatch bark (dead-leaf sleeve) — clads the tube on reduced/mobile LODs where the
