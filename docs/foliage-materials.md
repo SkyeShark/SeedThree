@@ -270,6 +270,34 @@ Measured (125–150 ms per bake, on the main thread):
 species but the creosote sat on the floor, so the impostors stayed 1.4–1.7× as dense as the rung
 they replaced, and thinning past that floor shrank the crown instead of thinning it.)
 
+**Tone at the switch (`calibrateImpostorTone`).** With the density matched, the impostor still
+read brighter than the rung it replaced for most broadleaves (the crown's mean colour at the
+switch, from the hero camera: walnut 1.24× LOD2's, ash 1.23, hornbeam 1.22, horse chestnut 1.19,
+London plane 1.17, pine 1.13) and darker for a few (olive 0.92, date palm 0.93). Term by term
+(tele lens, 4 directions, front / back lit) it is the shadow the crown casts on itself: LOD0 lit
+under the impostor's shadow map reads 1.10 / 1.13× its own luminance (horse chestnut) and 1.25 /
+1.72× (pine), the impostor lit under LOD0's map 0.95 / 1.00 and 0.83 / 1.03. One reconstructed
+surface per pixel casts and receives less of it than LOD0's layers of leaves; the receiver's
+bias, the roughness and the density gain each move it by under 5 %. So after the density, the
+app draws the rung and then the impostor lit by copies of the scene's own lights (the sun aimed
+through the crown, its shadow map the scene's own size, bias and frustum), and each white
+through its own alpha, from nine cameras at the switch distance with the viewer's fov and pixel
+density: eight 12° up at 0, 60, 120, 150, 180, 210, 240 and 300° from the sun's azimuth, one 50°
+up beside it. Per camera the tone that matches is the rung's mean lit colour over the
+impostor's, and it depends on where the viewer stands against the sun: flat from the sun behind
+the viewer to well past beside it, then climbing steeply against it, where the rung's cards glow
+(the ash: 0.76–0.83, then 1.53). So the tone is a piecewise-linear curve in the cosine between
+the sun and the viewer seen from the crown's centre, through the cameras' values (knots at −1,
+−0.5, 0, 0.5 and 1, within 0.5 to 2.5), and scales the impostor's albedo and translucency per
+tree, at every distance. The forest's far variant past the shadow map keeps tone 1: its
+crown-sphere sun share is matched to LOD0 on its own. The crown's mean colour, LOD2 → impostor,
+all 38 species, from the hero camera / beside it / against the sun: 0.89–1.10 / 0.97–1.04 /
+0.82–1.04, against 0.92–1.24 from the hero camera before, sixteen species then more than 8 % off
+and three now (apple 0.90, blackbrush 0.89, the weeping willow's sheet rung 1.10). Against the
+sun the coppiced hornbeam, whose impostor takes over at 20 m, reads 0.82. Cost: 0.4–1.6 s the
+first time a species bakes (the probe's lighting builds each material's pipeline once), about
+0.5 s after.
+
 **The layout, chosen by measurement** (LOD0 against the impostor over 36 directions between
 views, at the billboard distance; image error = mean |ΔRGB| over the union of both silhouettes,
 app lens):
@@ -344,38 +372,47 @@ mean falls under 0.65 of LOD0's local mean (LOD0's own share by the same test in
 
 | tele lens | luminance, all (front / back) | shape IoU | pixel IoU | coverage | blotches |
 |---|---|---|---|---|---|
-| white oak | 1.01 (1.04 / 0.97) | 0.93 | 0.80 | 1.05 | 0.12 (0.20) |
-| Douglas fir | 1.03 (1.04 / 1.02) | 0.88 | 0.51 | 0.97 | 0.11 (0.20) |
-| creosote | 0.97 (0.98 / 0.97) | 0.82 | 0.60 | 0.83 | 0.08 (0.05) |
-| red maple | 1.04 (1.08 / 0.99) | 0.91 | 0.73 | 1.07 | 0.10 (0.21) |
-| pine | 1.07 (1.09 / 1.05) | 0.80 | 0.39 | 0.92 | 0.11 (0.23) |
+| white oak | 1.05 (1.03 / 1.07) | 0.92 | 0.80 | 1.05 | 0.10 (0.21) |
+| Douglas fir | 1.01 (0.95 / 1.08) | 0.92 | 0.66 | 0.97 | 0.14 (0.24) |
+| creosote | 1.01 (1.00 / 1.01) | 0.80 | 0.60 | 0.81 | 0.06 (0.04) |
+| red maple | 1.05 (1.02 / 1.08) | 0.92 | 0.77 | 1.06 | 0.08 (0.20) |
+| pine | 1.20 (1.05 / 1.34) | 0.76 | 0.64 | 0.76 | 0.08 (0.28) |
 
 | app lens | luminance, all (front / back) | shape IoU | pixel IoU | coverage | blotches |
 |---|---|---|---|---|---|
-| white oak | 0.99 (1.06 / 0.92) | 0.91 | 0.78 | 1.00 | 0.10 (0.06) |
-| Douglas fir | 1.07 (1.14 / 1.00) | 0.68 | 0.42 | 1.07 | 0.07 (0.05) |
-| creosote | 0.99 (1.03 / 0.96) | 0.83 | 0.51 | 1.06 | 0.03 (0.05) |
-| red maple | 1.01 (1.09 / 0.94) | 0.85 | 0.69 | 0.98 | 0.08 (0.04) |
-| pine | 1.22 (1.28 / 1.17) | 0.62 | 0.32 | 1.12 | 0.07 (0.13) |
+| white oak | 1.03 (1.04 / 1.02) | 0.90 | 0.78 | 1.00 | 0.07 (0.07) |
+| Douglas fir | 1.00 (1.02 / 0.98) | 0.80 | 0.56 | 1.02 | 0.10 (0.05) |
+| creosote | 1.07 (1.11 / 1.04) | 0.77 | 0.47 | 1.11 | 0.02 (0.04) |
+| red maple | 1.00 (1.00 / 1.00) | 0.85 | 0.72 | 0.99 | 0.05 (0.03) |
+| pine | 1.44 (1.50 / 1.39) | 0.72 | 0.41 | 1.31 | 0.03 (0.21) |
 
-**At the switch** (1.02× the switch distance, app lens, 8 directions round the horizon, the app's
-sun) the impostor has the rung's density, and the card rung sits within 5 % of LOD0's luminance for
-the broadleaves; what is left of the step is mostly the impostor's own brightness:
+(The pine at the app lens: there LOD0's needles thin out under their alpha cut, which the
+impostor, baked close up, does not, so it covers 1.31× LOD0's pixels and reads brighter with them.)
+
+**At the switch** (1.02× the switch distance, app lens, 8 directions round the horizon 8° up, the
+app's sun, on a plain background) the impostor has the rung's density and its tone, and the card
+rung sits within 5 % of LOD0's luminance for the broadleaves:
 
 | | impostor / LOD2 luminance | impostor / LOD2 pixels | LOD2 / LOD0 luminance, pixels | impostor / LOD0 luminance |
 |---|---|---|---|---|
-| white oak | 1.07 | 1.01 | 1.05, 0.91 | 1.12 |
-| Douglas fir | 1.16 | 1.05 | 0.97, 0.73 | 1.13 |
-| creosote | 0.98 | 1.04 | 1.01, 0.95 | 0.98 |
-| red maple | 1.07 | 1.02 | 1.03, 0.86 | 1.10 |
-| pine | 1.42 | 0.91 | 1.23, 1.79 | 1.73 |
+| white oak | 1.04 | 1.01 | 1.05, 0.91 | 1.09 |
+| Douglas fir | 1.08 | 1.05 | 0.97, 0.73 | 1.05 |
+| creosote | 1.02 | 1.04 | 1.01, 0.95 | 1.03 |
+| red maple | 1.05 | 1.02 | 1.03, 0.86 | 1.08 |
+| pine | 1.20 | 0.91 | 1.23, 1.79 | 1.46 |
+
+(Before the tone: 1.07, 1.16, 0.98, 1.07, 1.42. Against the plain background the pine's sparse
+needles leave it 1.20; over its crown in the scene, its ground showing through, the step is 1.01
+from the hero camera, 1.01 beside it and 0.98 against the sun.)
 
 (The pine's card rung covers 1.79× LOD0's pixels there: at that range LOD0's needles thin out
 under their alpha cut, while its twig cards keep theirs.)
 
 - **In motion.** A dolly through every switch (the change at each switch over the dolly's own
-  motion around it): LOD2 → impostor, white oak 3.37, Douglas fir 2.29, creosote 2.33 (LOD1 →
-  LOD2 is 2.91 / 1.91 / 1.08): still each dolly's largest step.
+  median frame-to-frame change): LOD2 → impostor, white oak 2.9, Douglas fir 2.3, creosote 1.7
+  (LOD1 → LOD2 2.2 / 1.5 / 1.6): still each dolly's largest step, now for the pattern rather
+  than the tone (the oak's card rung draws its leaves in clusters a few pixels across, the
+  impostor in a fine speckle).
   A slow orbit at 1.3× the switch (480 frames for 360°; the mean change between frames over the
   plant, median / max): white oak 20.6 / 25.8 (LOD0 24.3 / 28.0), Douglas fir 29.6 / 36.3 (LOD0
   32.0 / 33.4), creosote 24.9 / 33.4 (LOD0 35.9 / 42.1): the speckle moves about as LOD0's
@@ -388,8 +425,10 @@ under their alpha cut, while its twig cards keep theirs.)
 - **bake**, on the worker (144 views, two readbacks, both coverage chains): white oak 378–445 ms,
   Douglas fir 363–379 ms, creosote 445–461 ms over three runs (render 33–47, readback 68–162,
   chains 204–311). The app's whole far-LOD rebake, from the request to the impostor on screen
-  with its calibration: about 0.65–0.77 s;
-- **calibration**: 125–150 ms on the main thread, once per bake;
+  with its density calibration: about 0.65–0.77 s, and the tone's after it;
+- **calibration**: the density 125–150 ms on the main thread, once per bake; the tone 0.4–1.6 s
+  the first time a species bakes (its materials' pipelines under the probe's light), about 0.5 s
+  after (nine cameras, four shots each, one shadow map per lit object);
 - **memory**: 24 MiB of atlas per species (two 1536² RGBA8 chains) against the crossed cards'
   44.7 MB; a page with three species loaded in turn tracked 499 MB of GPU textures against 667 MB
   with the crossed cards;
@@ -415,14 +454,11 @@ card's material also carries the whole atlas in a `SEEDTHREE_impostor` extension
 view size, sphere centre and radius, the albedo and normal-depth images) for engines that run an
 octahedral-impostor shader; loaders that don't know it ignore it.
 
-**Limits.** The density gain is one number per bake, measured at the switch distance: moving the
-*Billboard at* slider does not re-measure it. The step left at the switch is mostly the impostor's
-own: it reads 1.10–1.13× LOD0's luminance at the switch for the oak, the fir and the maple (the
-pine 1.73×, the creosote 0.98×), because it casts less shadow on itself than LOD0 does. Measured
-term by term (tele lens, 4 directions, front / back lit): LOD0 lit under the impostor's shadow map
-reads 1.10 / 1.13× its own luminance (horse chestnut) and 1.25 / 1.72× (pine), while the impostor
-lit under LOD0's map reads 0.95 / 1.00 and 0.83 / 1.03; the receiver's bias, the roughness and the
-density gain each move it by under 5 %. Not fixed. Past the shadow map the back-lit broadleaf
+**Limits.** The density gain and the tone are measured once per bake, at the switch distance and
+under the sun of that moment: moving the *Billboard at* slider or the sun does not re-measure
+them. The tone matches the crown's mean colour, not its pattern: the impostor's self-shadow still
+lies on one surface per pixel, so its crown is evener than LOD0's, whose sunlit leaves are
+brighter and whose interior, seen through the gaps, is darker. Past the shadow map the back-lit broadleaf
 crowns read ~1.2× LOD0 under its real
 shadow (white oak 1.21, red maple 1.17; front-lit 0.92–0.95): one sphere stands in for the crown's
 own shadow. The per-pixel IoU fell for the speckled crowns at the app lens (their speckle lands on

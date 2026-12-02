@@ -195,10 +195,11 @@ brackets, from hiding them):
 trees take 0.95-3.20 ms where they are drawn.)
 
 **Build** (a mode switch, behind the loading overlay; the wall time includes the hero's own
-rebuild and far-LOD re-bake): 19.5-23.0 s broadleaf, 19.4 s conifer. Per species: branch cards
-1.2-2.2 s (each twig baked from two sides, with the leaves' thickness), tree 30-55 ms, impostor
-on the worker 645-1056 ms, calibration 214-292 ms. On the CPU: grids 57-63 ms, scatter 190-312
-ms, field 155-187 ms, crown tile 158-230 ms (640-740 ms in all); materials and meshes 183-210 ms.
+rebuild and far-LOD re-bake): 23.9 s broadleaf, 18.4 s conifer. Per species: branch cards
+0.9-1.4 s (each twig baked from two sides, with the leaves' thickness), tree 29-42 ms, impostor
+on the worker 610-827 ms, calibration 724-1337 ms (the density, then the tone under the scene's
+light). On the CPU: grids 54-64 ms, scatter 161-274 ms, field 138-167 ms, crown tile 164-199 ms
+(554-670 ms in all); materials and meshes 151-169 ms.
 Kept across species switches and mixes while the mode is on. Rebins in flight: the near set
 0.5-1.2 ms; the impostor buckets about 1 ms a frame over a few frames. A 30 s flight at 30 m/s
 (RTX 5090 laptop, headless Chrome, uncapped), conifer mix: at 3840x2160 the median 78.7 fps,
@@ -245,10 +246,10 @@ changes more pixels from frame to frame than a blended crown would.
 ## Limits
 
 - **The LOD2 → impostor step**: the impostor grows in at LOD2's density and eases to LOD0's
-  over the window; LOD2 sits within 5 % of LOD0's luminance (white oak 1.05×, red maple 1.03×),
-  but the impostor reads 1.10-1.13× LOD0 there, the ponderosa pine's 1.73× (it casts less shadow
-  on itself than LOD0 does: `foliage-materials.md`, the impostor's *Limits*), so the crowns
-  brighten as they grow in, the pines most.
+  over the window, at LOD2's tone under the scene's light (each species' impostor calibrated
+  against its near rung at the forest's switch: `foliage-materials.md`, *Tone at the switch*).
+  Past the shadow map (the far bucket) the tone stays 1 and the crown-sphere sun share stands in
+  for the crown's own shadow (back-lit broadleaf crowns there up to ~1.2× LOD0, below).
 - **Cost**: +1.5 to +3.0 ms of GPU over the default scene at 720p on a high-end laptop GPU, most
   of it the near LOD2 trees' crossed twig cards under overdraw (1.6-3.3 ms at the hero and pan
   cameras), then the impostors' per-pixel work (0.8-1.3 ms there, 1.8-2.5 ms from 140 m up): the

@@ -40,7 +40,7 @@ import { makeSpineMaterial } from '../core/cactus-spines.js';
 import { generateSkeleton } from '../core/weber-penn.js';
 import { generateDichotomous } from '../core/dichotomous.js';
 import { applyFoliageAssetMips } from '../core/coverage-mips.js';
-import { bakeImpostor, impostorOf, meanFoliageRoughness, calibrateImpostorCoverage } from '../core/impostor.js';
+import { bakeImpostor, impostorOf, meanFoliageRoughness, calibrateImpostorCoverage, calibrateImpostorTone } from '../core/impostor.js';
 import { IMPOSTOR_DEFAULTS, IMPOSTOR_GRIDS, IMPOSTOR_FRAME_SIZES, atlasBytes } from '../core/impostor-layout.js';
 import { Rng } from '../core/rng.js';
 import { windStrength, windSpeed } from '../core/wind.js';
@@ -209,11 +209,13 @@ export const FOREST_OPTIONS = [
  * @param {object} [o.sampler]  a height sampler (makeHorizonSampler(seed) by default)
  * @param {object} [o.bands]  overrides of FOREST_BANDS; [o.extent=4000]; [o.nearMax=95]
  * @param {object} [o.groundTextures]  { grass, grassNormal, rock, rockNormal } for the far terrain
+ * @param {THREE.Scene} [o.scene]  the scene the forest is lit in: its lights set each impostor's tone against its
+ *   near rung (calibrateImpostorTone; without it the tones stay 1)
  * @returns {Promise<object>} { forest: { group, update(camera), stats(), setDebug(on), dispose() }, far (Group),
  *   shell, scatter, field, canopy, grids, timings, dispose() }: add forest.group and far to your scene and call
  *   forest.update(camera) every frame
  */
-export async function buildHorizonForest({ renderer, mix = DEFAULT_FOREST_MIX, seed = 1, loadTexture = null, assetsDir = 'assets', sampler = null, bands = {}, extent = 4000, nearMax = 95, grid, frameSize, groundTextures = {} } = {}) {
+export async function buildHorizonForest({ renderer, mix = DEFAULT_FOREST_MIX, seed = 1, loadTexture = null, assetsDir = 'assets', sampler = null, bands = {}, extent = 4000, nearMax = 95, grid, frameSize, groundTextures = {}, scene = null } = {}) {
   if (!renderer) throw new Error('[seedthree] buildHorizonForest needs a renderer (card, impostor and calibration bakes)');
   const m = FOREST_MIXES[mix];
   if (!m) throw new Error(`[seedthree] unknown forest mix "${mix}". Known: ${Object.keys(FOREST_MIXES).join(', ')}`);
@@ -224,7 +226,7 @@ export async function buildHorizonForest({ renderer, mix = DEFAULT_FOREST_MIX, s
     const controls = controlsFromSpecies(sp);
     const e = await growForestSpecies(renderer, {
       key: s.key, species: sp, shaped: applySpeciesControls(sp, controls), seed: controls.seed, assets,
-      nearMax, grid: grid ?? IMPOSTOR_DEFAULTS.grid, frameSize: frameSize ?? IMPOSTOR_DEFAULTS.frameSize,
+      nearMax, grid: grid ?? IMPOSTOR_DEFAULTS.grid, frameSize: frameSize ?? IMPOSTOR_DEFAULTS.frameSize, scene,
     });
     entries.push({ ...e, weight: s.weight });
   }
@@ -659,9 +661,11 @@ export async function createTree({ species, seed = 1, controls = {}, lod = {}, l
  * @param {THREE.LOD} o.group  from generate() / createTree()
  * @param {object} [o.assets]  the material bag (createTree's res.assets) — its foliage roughness map
  * @param {number} [o.grid=12] views per side; [o.frameSize=128] texels per view; [o.distance=120] switch (m)
+ * @param {THREE.Scene} [o.scene]  the scene the tree is lit in: its lights set the impostor's tone against the
+ *   rung it replaces (calibrateImpostorTone; without it the tone stays 1)
  * @returns {Promise<{ level: THREE.Group, stats: object }>}
  */
-export async function bakeImpostorLevel({ renderer, group, assets = null, grid, frameSize, distance = 120, onProgress } = {}) {
+export async function bakeImpostorLevel({ renderer, group, assets = null, grid, frameSize, distance = 120, onProgress, scene = null } = {}) {
   if (!renderer) throw new Error('[seedthree] bakeImpostorLevel needs a renderer (render-to-texture)');
   if (!group?.isLOD) throw new Error('[seedthree] bakeImpostorLevel needs the THREE.LOD from generate()/createTree()');
   const old = group.levels.findIndex((l) => l.object.userData?.isImpostor);
@@ -686,9 +690,11 @@ export async function bakeImpostorLevel({ renderer, group, assets = null, grid, 
   const before = shown.filter((l) => l.distance < distance);
   const rung = (before.length ? before : shown)[(before.length ? before : shown).length - 1].object;
   const calibration = await calibrateImpostorCoverage(renderer, level, { rung, tree: group, distance, minGain: sp?.impostorMinGain });
+  // and its lit tone against the same rung, under the scene's light
+  const tone = scene ? await calibrateImpostorTone(renderer, level, { rung, tree: group, distance, scene }) : null;
   group.addLevel(level, distance, 0.05);
   const h = impostorOf(level);
-  return { level, stats: { ...(h.bakeStats ?? {}), gpuBytes: h.gpuBytes, atlas: atlasBytes(h.grid, h.frameSize), calibration } };
+  return { level, stats: { ...(h.bakeStats ?? {}), gpuBytes: h.gpuBytes, atlas: atlasBytes(h.grid, h.frameSize), calibration, tone } };
 }
 
 // ---- presets (app-compatible seedthree-preset/1) --------------------------

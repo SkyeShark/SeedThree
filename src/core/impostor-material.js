@@ -192,6 +192,13 @@ export function makeImpostorMaterial(tex, p) {
   const uShadowBias = uniform(1 / 127.5);
   const uCoverGain = uniform(1); // the density at the switch, against the rung it replaces (calibrateImpostorCoverage)
   const uNearDist = uniform(0);  // the switch distance (the hero's calibration distance; bands: the species' switch)
+  // the lit crown's colour against the rung it replaces, under the scene's own light (calibrateImpostorTone): one
+  // reconstructed surface per pixel casts and receives less of the crown's shadow than LOD0's layers of leaves do,
+  // so the impostor read 1.1-1.7x as bright as LOD0 at the switch with the sun behind the viewer, and darker than the
+  // rung against the sun (the cards' backlight). A piecewise-linear curve in c, the cosine between the sun and the
+  // viewer as seen from the crown's centre: its values at c = -1, -0.5, 0, 0.5 (uTone) and 1 (uToneEnd)
+  const uTone = uniform(new Vector4(1, 1, 1, 1));
+  const uToneEnd = uniform(1);
   const uFarSun = uniform(farSunParams(p.opacity)); // the sun through the crown past the shadow map (farSunShare)
 
   const vA = varyingProperty('vec4', 'vImpA');       // frame A: uv, parallax slope
@@ -421,12 +428,17 @@ export function makeImpostorMaterial(tex, p) {
   // grove tint (foliage only) and, past the shadow frustum, the sun through the crown (farSunShare)
   const tint = mix(vec3(1), groveTint(vBase.xz), leafy.mul(vRot.z));
   mat.sunScaleNode = farSunShare(surf, C, Rs, vCan.w, uFarSun);
-  const lit = albedo.mul(tint);
+  const tSun = dot(normalize(cameraPosition.sub(C)), sunDirectionUniform).add(1).mul(2).clamp(0, 4); // 0..4 over the knots
+  const tone = select(tSun.lessThan(1), mix(uTone.x, uTone.y, tSun),
+    select(tSun.lessThan(2), mix(uTone.y, uTone.z, tSun.sub(1)),
+      select(tSun.lessThan(3), mix(uTone.z, uTone.w, tSun.sub(2)), mix(uTone.w, uToneEnd, tSun.sub(3))))).toVar('impTone');
+  const lit = albedo.mul(tint).mul(tone);
   // The shadow map takes the same test (maskShadowNode, its one sample a texel): the texels the
   // viewer sees are the ones that cast, and the crown passes the light its gaps pass, where the
   // vote's cut one level coarser cast a solid blob (the far crowns self-shadowed darker).
   mat.alphaTest = 0;
   mat.alphaToCoverage = true;
+  let alphaOut = null; // the alpha the pixel's samples are covered by (the tone calibration's white probe)
   if (BD) {
     // A cheap discard first (the mask runs before any colour work): none of the three views has
     // coverage near this ray at mip 4 (a texel = 1/8 of a view, wider than any depth parallax
@@ -443,6 +455,7 @@ export function makeImpostorMaterial(tex, p) {
     const grown = clamp(cover.sub(float(1).sub(t)).div(t), 0, 1);
     const share = grown.mul(vBand.x).toVar('impShare');
     const alpha = keep(share).toVar('impAlpha');
+    alphaOut = alpha;
     mat.maskShadowNode = hit.and(share.greaterThan(P.cut));
     mat.colorNode = Fn(() => {
       alpha.lessThanEqual(0).discard();
@@ -450,6 +463,7 @@ export function makeImpostorMaterial(tex, p) {
     })();
   } else {
     const alpha = keep(cover).toVar('impAlpha');
+    alphaOut = alpha;
     mat.maskNode = alpha.greaterThan(0);
     mat.maskShadowNode = cover.greaterThan(P.cut);
     mat.colorNode = vec4(lit, alpha);
@@ -457,7 +471,7 @@ export function makeImpostorMaterial(tex, p) {
   mat.normalNode = normalize(cameraViewMatrix.mul(vec4(nWorld, 0)).xyz);
   mat.roughnessNode = uRoughness;
   mat.metalnessNode = float(0);
-  mat.thicknessColorNode = uTransmitHue.mul(thick);
+  mat.thicknessColorNode = uTransmitHue.mul(thick).mul(tone);
   mat.thicknessDistortionNode = uniform(0.3);
   mat.thicknessAmbientNode = uniform(0.16);
   mat.thicknessAttenuationNode = uniform(1.0);
@@ -484,10 +498,10 @@ export function makeImpostorMaterial(tex, p) {
 
   return {
     material: mat,
-    uniforms: { uGrid, uFrame, uMaxLod, uCenter, uRadius, uHeight, uCanopy, uTransmitHue, uRoughness, uWindWeight, uShadowBias, uCoverGain, uNearDist, uFarSun },
-    // the blend's intermediate values, for the coverage calibration and debug views (an unlit material
-    // can show them through this material's positionNode): blended albedo, coverage (before and after
-    // the gain), world normal, surface point, translucency, mip level
-    nodes: { albedo, cover, coverRaw, normal: nWorld, surface: surf, thick, lod },
+    uniforms: { uGrid, uFrame, uMaxLod, uCenter, uRadius, uHeight, uCanopy, uTransmitHue, uRoughness, uWindWeight, uShadowBias, uCoverGain, uNearDist, uFarSun, uTone, uToneEnd },
+    // the blend's intermediate values, for the calibrations and debug views (an unlit material can
+    // show them through this material's positionNode): blended albedo, coverage (before and after
+    // the gain), the pixel's alpha, world normal, surface point, translucency, mip level
+    nodes: { albedo, cover, coverRaw, alpha: alphaOut, normal: nWorld, surface: surf, thick, lod },
   };
 }

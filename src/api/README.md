@@ -136,15 +136,19 @@ const res = await st.createTree({ species: 'whiteOak', seed: 42, loadTexture, as
 const { level, stats } = await st.bakeImpostorLevel({
     renderer, group: res.group, assets: res.assets,   // assets: its foliage roughness map
     grid: 12, frameSize: 128, distance: 120,         // describe(species, 'impostor')
+    scene,                                           // optional: its lights set the impostor's tone
 });
 scene.add(res.group); // a THREE.LOD: LOD0 … LOD2, then the impostor from 120 m
 ```
 
 `stats` reports the bake (`renderMs`, `mipsMs`, `totalMs`), its GPU bytes and the
 density match against the rung it replaces (`calibration.gain`: the impostor's
-summed coverage made equal to that rung's at the switch distance). A second call
-replaces the first impostor. `exportGLB()` writes the far LOD as two crossed cards
-(the impostor's own +z and +x views).
+summed coverage made equal to that rung's at the switch distance). Pass the
+`scene` the tree is lit in and the impostor's lit colour is matched to that rung's
+too, under the scene's own lights, as a curve in the angle between the viewer and
+the sun (`stats.tone`; without a scene the tone stays 1). A second call replaces the
+first impostor. `exportGLB()` writes the far LOD as two crossed cards (the
+impostor's own +z and +x views).
 
 *Not yet run under eidoverse's Deno engine*; run in the browser (WebGPU, headless
 Chrome) on `generate()`'s placeholder materials and the app's renderer: bake,

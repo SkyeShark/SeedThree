@@ -29,7 +29,7 @@ import {
   attribute, texture, vec2, vec3, vec4, float, uniform, positionLocal, positionWorld, cameraViewMatrix,
   sin, time, mix, mrt, output, normalView, select, step, smoothstep, interleavedGradientNoise, screenCoordinate,
 } from 'three/tsl';
-import { impostorOf, bakeImpostor, calibrateImpostorCoverage, meanFoliageRoughness } from './impostor.js';
+import { impostorOf, bakeImpostor, calibrateImpostorCoverage, calibrateImpostorTone, meanFoliageRoughness } from './impostor.js';
 import { forestBarkMaterial, buildTree, MESHQ_DEFAULT } from './tree.js';
 import { bakeBranchCards } from './branch-cards.js';
 import { groveTint, forestBandUniforms, FarLitSSSMaterial, farSunShare, farSunParams } from './impostor-material.js';
@@ -540,10 +540,12 @@ export function createHorizonForest(o) {
  * One species of a forest mix, grown and baked for the forest: its own desktop branch-card
  * set (never the hero's cached one: placing a second tree from a set rewrites that set's
  * per-card wind buffers), its tree, its impostor baked from LOD0 and calibrated against its
- * LOD2 at the forest's switch distance, and its crown measured from above.
+ * LOD2 at the forest's switch distance (its density, and with `scene` its lit tone), and its
+ * crown measured from above.
  * @param {object} renderer
  * @param {object} o  { key, species (preset), shaped (applySpeciesControls of its defaults), seed, assets (material bag),
  *   cardRes=512, cardVariants=3, grid, frameSize, nearMax=95, fov=50, aspect=16/9,
+ *   scene?: the scene whose lights the tone calibration copies (calibrateImpostorTone),
  *   bakeImpostorFn?: (source, center, opts) => Promise<Group> (e.g. the app's bake worker) }
  */
 export async function growForestSpecies(renderer, o) {
@@ -579,12 +581,17 @@ export async function growForestSpecies(renderer, o) {
   const t3 = performance.now();
   const calibration = await calibrateImpostorCoverage(renderer, bb, { rung: lastMeshRung(tree), tree, distance: nearDist, fov, minGain: sp.impostorMinGain })
     .catch((e) => { console.warn('[horizon] calibration failed (gain 1):', e); return null; });
+  // the lit tone against the same rung, under the scene's light (o.scene; without one the tone stays 1)
+  const tone = o.scene
+    ? await calibrateImpostorTone(renderer, bb, { rung: lastMeshRung(tree), tree, distance: nearDist, fov, scene: o.scene })
+      .catch((e) => { console.warn('[horizon] tone calibration failed (tone 1):', e); return null; })
+    : null;
   const t4 = performance.now();
   const crown = crownFromAbove(zenithView(impostorOf(bb))); // its outline from above spaces the stand
   return {
     key, species: sp, tree, cards, nearDist, framedDist: framing.distance, crownRadius: crown.radius, crownArea: crown.area,
     boxRadius: framing.crownRadius, height: framing.height, centerLocal: center,
-    transmit: sp.foliage?.transmit ?? [0.42, 0.62, 0.24], calibration,
+    transmit: sp.foliage?.transmit ?? [0.42, 0.62, 0.24], calibration, tone,
     timings: { cardsMs: t1 - t0, treeMs: t2 - t1, impostorMs: t3 - t2, calibrationMs: t4 - t3 },
   };
 }

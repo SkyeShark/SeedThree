@@ -7,6 +7,7 @@ import {
   IMPOSTOR_DEFAULTS, IMPOSTOR_GRIDS, IMPOSTOR_FRAME_SIZES,
 } from '../src/core/impostor-layout.js';
 import { buildCoverageMips } from '../src/core/coverage-mips.js';
+import { fitTone, toneAt, TONE_KNOTS } from '../src/core/impostor.js';
 import { getSchema, describe as describeSpecies, IMPOSTOR_OPTIONS } from '../src/api/seedthree.js';
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -168,4 +169,21 @@ test('the headless API exposes the impostor bake through schema and describe', (
   const folder = describeSpecies('whiteOak', 'impostor');
   assert.match(folder, /grid — Impostor views per side/);
   assert.match(folder, /bakeImpostorLevel/);
+});
+
+test('the impostor tone fit: a piecewise-linear curve in the cosine to the sun, through the cameras, flat past them', () => {
+  const near = (a, b) => Math.abs(a - b) < 1e-9;
+  // flat from the sun behind the viewer to well past beside it, climbing steeply against it (the ash's cameras)
+  const pts = [[0.959, 0.764], [0.529, 0.774], [0.529, 0.808], [0.365, 0.805], [-0.331, 0.81], [-0.331, 0.829],
+    [-0.61, 1.1], [-0.761, 1.527]].map(([c, r]) => ({ c, r }));
+  const k = fitTone(pts);
+  assert.equal(k.length, TONE_KNOTS.length);
+  assert.ok(near(k[4], 0.764) && near(k[0], 1.527)); // held flat past the outermost cameras
+  // the two cameras at c = 0.529 averaged (0.791), then read on the line to the 0.365 camera at c = 0.5
+  assert.ok(near(k[3], 0.791 + ((0.805 - 0.791) * (0.5 - 0.529)) / (0.365 - 0.529)));
+  // toneAt reads the knots as the material does: at a knot its value, between two the line
+  assert.ok(near(toneAt(k, 0.5), k[3]) && near(toneAt(k, 0.25), (k[2] + k[3]) / 2) && near(toneAt(k, 3), k[4]));
+  // kept within 0.5 to 2.5; no cameras: 1
+  assert.deepEqual(fitTone([{ c: 0, r: 3 }, { c: 0.5, r: 0.2 }]), [2.5, 2.5, 2.5, 0.5, 0.5]);
+  assert.deepEqual(fitTone([]), [1, 1, 1, 1, 1]);
 });
