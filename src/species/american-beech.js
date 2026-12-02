@@ -18,7 +18,8 @@ export const americanBeech = {
   // sprays at about 0.6 of LOD0's crown at the switch, bare limbs showing.
   crossedLod2Cards: true,
   // ...and keep the soft edges of its small leaves (the cards' coverage gain): LOD0's open sprays blend into every
-  // pixel they touch at range, and the cards still covered only about 0.67 of its crown at the switch.
+  // pixel they touch at range, and the cards covered only about 0.67 of its crown at the switch. Where the gain starts
+  // (and stays without a calibration): a bake matches it to LOD0's coverage (impostor.js calibrateCardCoverage).
   lod2CoverGain: 1.6,
   foliage: {
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.3, clusterSizeVar: 0.3, clusterQuads: 2,

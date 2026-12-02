@@ -11,7 +11,7 @@ import { makeSpineMaterial } from './core/cactus-spines.js';
 import { buildEnvironment } from './core/environment.js';
 import { buildTerrainArrays, buildTerrainMaterial } from './core/terrain-material.js';
 import { buildVolumetricClouds } from './core/clouds.js';
-import { bakeImpostor, createImpostor, disposeBillboard, impostorOf, meanFoliageRoughness, calibrateImpostorCoverage, calibrateImpostorTone, calibrateCardTone } from './core/impostor.js';
+import { bakeImpostor, createImpostor, disposeBillboard, impostorOf, meanFoliageRoughness, calibrateImpostorCoverage, calibrateImpostorTone, calibrateCardTone, calibrateCardCoverage } from './core/impostor.js';
 import { IMPOSTOR_DEFAULTS } from './core/impostor-layout.js';
 import { applyFoliageAssetMips, applyCoverageMips } from './core/coverage-mips.js';
 import { serializeSource } from './core/bake-transfer.js';
@@ -1058,6 +1058,11 @@ async function main() {
         .sort((a, b) => a.distance - b.distance);
       const last = shown[shown.length - 1]?.object;
       if (h && last && token === bakeToken && currentTree === tree) {
+        // the card rung's coverage against LOD0's at its own switch first: the impostor's density and both tones
+        // then measure the rung as it draws
+        try {
+          await calibrateCardCoverage(renderer, { tree, distance: optState.lod2Dist, fov: camera.fov });
+        } catch (e) { console.warn('[SeedThree] card coverage calibration failed (species gain):', e); }
         try {
           const t1 = performance.now();
           await calibrateImpostorCoverage(renderer, bb, { rung: last, tree, distance: optState.billboardDist, fov: camera.fov, minGain: species.impostorMinGain });

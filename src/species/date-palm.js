@@ -73,7 +73,8 @@ export const datePalm = {
   // thin fronds, and up close the per-pixel view pick turned the fronds into a speckled ball.
   lodDistanceMultipliers: { lod1: 1.5, lod2: 3.0, billboard: 9 },
   // Its frond cards keep the soft edges of their thin leaflets (the cards' coverage gain): at the LOD2 switch they
-  // covered only about 0.7 of the meshed crown.
+  // covered only about 0.7 of the meshed crown. Where the gain starts (and stays without a calibration): a bake
+  // matches it to LOD0's coverage (impostor.js calibrateCardCoverage).
   lod2CoverGain: 1.8,
   controls: [
     { key: 'trunkHeight', name: 'Height (m)', min: 4, max: 18, step: 0.5, get: (s) => s.params.trunkHeight, set: (s, v) => { s.params.trunkHeight = v; } },

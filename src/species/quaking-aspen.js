@@ -14,7 +14,8 @@ export const quakingAspen = {
   biome: 'temperate',
   tileWorldSize: 1.25,
   // Its LOD2 cards keep the soft edges of its small round leaves (the cards' coverage gain): LOD0's open crown blends
-  // into every pixel it touches at range, and the cards covered only about 0.75 of it at the switch.
+  // into every pixel it touches at range, and the cards covered only about 0.75 of it at the switch. Where the gain
+  // starts (and stays without a calibration): a bake matches it to LOD0's coverage (impostor.js calibrateCardCoverage).
   lod2CoverGain: 1.6,
   controls: broadleafControls,
   foliage: {

@@ -1228,6 +1228,96 @@ export async function calibrateCardTone(renderer, o) {
 }
 
 /**
+ * Match the card rung's coverage to LOD0's at the card switch: both drawn white through their own cut (rungProbes)
+ * from six cameras round the plant and two above it at that distance with the viewer's fov and pixel density, and
+ * the card set's coverage gain (branch-cards.js: the drawn cut falls by it, every card material of the rung and its
+ * forest copies share it) bisected until the cards' white sum matches LOD0's. A card pictures its twig's leaves on
+ * one plane: at the switch some sets covered 0.8 of LOD0's crown (it thinned, the limbs showing through: apple,
+ * American sycamore, dogwood), the conifers' needle sprays up to 1.5x (the needles thickened into solid blades:
+ * ponderosa pine). Run before the card tone and the impostor's calibrations, which measure the rung as it then draws.
+ * @param {object} o  { tree: the LOD, distance: LOD2's switch, fov=50, canvasHeight }
+ * @returns {Promise<{gain:number, coverage:number, before:number, ms:number}|null>}
+ */
+export async function calibrateCardCoverage(renderer, o) {
+  const { tree, distance } = o ?? {};
+  if (!tree?.levels || !(distance > 0)) return null;
+  const level = (n) => tree.levels.find((l) => l.object.userData?.lodName === n)?.object ?? null;
+  const lod0 = level('LOD0'), lod2 = level('LOD2');
+  if (!lod0 || !lod2) return null;
+  const covers = new Set();
+  lod2.traverse((m) => { if (m.isMesh && m.material?.userData?.cardCover) covers.add(m.material.userData.cardCover); });
+  if (!covers.size) return null;
+  const t0 = now();
+  tree.updateMatrixWorld(true);
+  const sphere = new Box3().setFromObject(lod0).getBoundingSphere(new Sphere());
+  const C = sphere.center, R = sphere.radius;
+  const fov = o.fov ?? 50;
+  const canvasH = o.canvasHeight ?? renderer.getDrawingBufferSize(new Vector2()).y;
+  const half = Math.atan((1.05 * R) / distance);
+  const size = Math.max(32, Math.min(512, Math.round((canvasH * Math.tan(half)) / Math.tan((fov * Math.PI) / 360))));
+  const cam = new PerspectiveCamera((2 * half * 180) / Math.PI, 1, Math.max(0.05, distance - 2 * R), distance + 2 * R);
+  const rt = new RenderTarget(size, size, { samples: 4 });
+  if (!TONE_RIG.plain) { TONE_RIG.lit = new Scene(); TONE_RIG.plain = new Scene(); }
+  const plain = TONE_RIG.plain;
+  const dirs = [[20, 10], [80, 10], [140, 10], [200, 10], [260, 10], [320, 10], [50, 40], [230, 40]];
+  const rowBytes = Math.ceil((size * 4) / 256) * 256;
+  const reference = rungProbes(lod0), subject = rungProbes(lod2);
+  const prev = { rt: renderer.getRenderTarget(), color: renderer.getClearColor(new Color()), alpha: renderer.getClearAlpha() };
+  // the white sum (coverage) of one rung from every camera
+  const shoot = async (obj) => {
+    obj.updateMatrixWorld(true);
+    const out = [];
+    for (const [az, elDeg] of dirs) {
+      const a = (az * Math.PI) / 180, el = (elDeg * Math.PI) / 180;
+      cam.position.set(C.x + Math.cos(a) * Math.cos(el) * distance, C.y + Math.sin(el) * distance, C.z + Math.sin(a) * Math.cos(el) * distance);
+      cam.lookAt(C); cam.updateMatrixWorld();
+      plain.add(obj);
+      renderer.setRenderTarget(rt);
+      await renderer.renderAsync(plain, cam);
+      plain.remove(obj);
+      const px = await renderer.readRenderTargetPixelsAsync(rt, 0, 0, size, size);
+      let s = 0;
+      for (let y = 0; y < size; y++) for (let x = 0, i = y * rowBytes; x < size; x++, i += 4) s += px[i];
+      out.push(s / 255);
+    }
+    return out;
+  };
+  try {
+    renderer.setClearColor(0x000000, 0);
+    const ref = await shoot(reference.white);
+    const ratio = async (g) => {
+      for (const u of covers) u.value = g;
+      const sub = await shoot(subject.white);
+      let s = 0, n = 0;
+      for (let i = 0; i < dirs.length; i++) if (ref[i] > 0) { s += sub[i] / ref[i]; n++; }
+      return n ? s / n : 1;
+    };
+    const start = [...covers][0].value;
+    const before = await ratio(start);
+    // coverage rises with the gain: bisect its log between 0.4 and 5 (the cut from 0.88 down to 0.07) for a match
+    // within ~1 %
+    let lo = 0.4, hi = 5;
+    if (before < 1) lo = start; else hi = start;
+    let r = before, g = start;
+    for (let it = 0; it < 8 && Math.abs(r - 1) > 0.01; it++) {
+      g = Math.sqrt(lo * hi);
+      r = await ratio(g);
+      if (r < 1) lo = g; else hi = g;
+    }
+    for (const u of covers) u.value = g;
+    const result = { gain: +g.toFixed(3), coverage: +r.toFixed(3), before: +before.toFixed(3), ms: Math.round(now() - t0) };
+    for (const u of covers) u.calibration = result;
+    return result;
+  } finally {
+    renderer.setRenderTarget(prev.rt);
+    renderer.setClearColor(prev.color, prev.alpha);
+    rt.dispose();
+    reference.dispose();
+    subject.dispose();
+  }
+}
+
+/**
  * The species' foliage roughness for the impostor: the foliage roughness map's
  * mean over the leaf's own coverage (green channel, as the leaf material reads
  * it), else the material's scalar. Measured once per bake.

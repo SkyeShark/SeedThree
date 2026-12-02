@@ -21,7 +21,8 @@ export const olive = {
   // close the per-pixel view pick turned the crown into a mottled grey-blue mass
   lodDistanceMultipliers: { lod1: 1.5, lod2: 3.0, billboard: 12 },
   tileWorldSize: 1.18,  // the bark tile covers 1.18 m of real bark at its true scale (bark_tile_from_photo.py)
-  // its card rung covered 0.91 of LOD0's crown at the switch and the grey limbs showed through it
+  // its card rung covered 0.91 of LOD0's crown at the switch and the grey limbs showed through it. Where the cards'
+  // coverage gain starts (and stays without a calibration): a bake matches it to LOD0's (calibrateCardCoverage).
   lod2CoverGain: 1.35,
   controls: broadleafControls,
   // Hand-built drupes (scripts/bake_tree_fruit.py olive): two green, one turning, drawn at 2.5x in proportion to the

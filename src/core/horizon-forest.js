@@ -29,7 +29,7 @@ import {
   attribute, texture, vec2, vec3, vec4, float, uniform, positionLocal, positionWorld, cameraViewMatrix,
   sin, time, mix, mrt, output, normalView, select, step, smoothstep, interleavedGradientNoise, screenCoordinate,
 } from 'three/tsl';
-import { impostorOf, bakeImpostor, calibrateImpostorCoverage, calibrateImpostorTone, calibrateCardTone, meanFoliageRoughness } from './impostor.js';
+import { impostorOf, bakeImpostor, calibrateImpostorCoverage, calibrateImpostorTone, calibrateCardTone, calibrateCardCoverage, meanFoliageRoughness } from './impostor.js';
 import { forestBarkMaterial, buildTree, MESHQ_DEFAULT } from './tree.js';
 import { bakeBranchCards, cardToneNode } from './branch-cards.js';
 import { groveTint, forestBandUniforms, FarLitSSSMaterial, farSunShare, farSunParams } from './impostor-material.js';
@@ -582,11 +582,17 @@ export async function growForestSpecies(renderer, o) {
   const bb = o.bakeImpostorFn ? await o.bakeImpostorFn(source, center, opts) : await bakeImpostor(renderer, source, opts);
   tree.addLevel(bb, nearDist, 0.05);
   const t3 = performance.now();
+  // the card rung's coverage against LOD0's at its own switch first (the forest's merged cards share the set's gain),
+  // then the impostor's density against that rung as it now draws
+  const lod2At = tree.levels.find((l) => l.object.userData?.lodName === 'LOD2')?.distance;
+  const cardCover = lod2At > 0
+    ? await calibrateCardCoverage(renderer, { tree, distance: lod2At, fov })
+      .catch((e) => { console.warn('[horizon] card coverage calibration failed (species gain):', e); return null; })
+    : null;
   const calibration = await calibrateImpostorCoverage(renderer, bb, { rung: lastMeshRung(tree), tree, distance: nearDist, fov, minGain: sp.impostorMinGain })
     .catch((e) => { console.warn('[horizon] calibration failed (gain 1):', e); return null; });
   // the lit tones under the scene's light (o.scene; without one they stay 1): the card rung's against LOD0's leaves at
   // its own switch, then the impostor's against that rung as it now draws
-  const lod2At = tree.levels.find((l) => l.object.userData?.lodName === 'LOD2')?.distance;
   const cardTone = o.scene && lod2At > 0
     ? await calibrateCardTone(renderer, { tree, distance: lod2At, fov, scene: o.scene })
       .catch((e) => { console.warn('[horizon] card tone calibration failed (tone 1):', e); return null; })

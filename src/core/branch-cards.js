@@ -393,12 +393,16 @@ export function makeCardMaterial(t, centerUniform, opts = {}) {
   // shadow, and past this mip of the card the alpha cut fades into a screen-space dither, so the card covers about
   // its mean alpha, as the leaves it pictures do at that range.
   if (opts.shadowAlphaCut != null) mat.maskShadowNode = texture(t.albedo).a.greaterThan(uniform(opts.shadowAlphaCut));
-  // A species' card coverage gain (lod2CoverGain): the cut falls by that factor, so partly covered texels (a leaf's
-  // soft edge, a mip's share of a small leaf) pass. LOD0's sub-pixel leaves blend into every pixel they touch, while
-  // a card's cut keeps fewer texels: an open crown of small leaves thinned on its card rung, more with distance.
+  // The set's coverage gain (opts.cover, shared by its materials and the forest's copies; or a fixed opts.coverGain):
+  // the cut falls by that factor, so partly covered texels (a leaf's soft edge, a mip's share of a small leaf) pass,
+  // or rises, so fewer do. LOD0's sub-pixel leaves blend into every pixel they touch while a card's cut keeps fewer
+  // texels (an open crown of small leaves thinned on its card rung), and a conifer's needle sprays, pictured on few
+  // planes, came out denser than its needles (impostor.js calibrateCardCoverage matches them at the switch).
   const drawnCut = uniform(CARD_DRAWN_CUT);
-  const baseCut = opts.coverGain ? drawnCut.div(uniform(opts.coverGain)) : drawnCut;
-  let cut = opts.coverGain ? baseCut : null;
+  const cover = opts.cover ?? (opts.coverGain ? uniform(opts.coverGain) : null);
+  const baseCut = cover ? drawnCut.div(cover) : drawnCut;
+  let cut = cover ? baseCut : null;
+  if (cover) mat.userData.cardCover = cover;
   if (opts.alphaDitherMip != null) {
     const fw = fwidth(uv().mul(float(t.albedo.image?.width ?? 512)));
     const w = log2(max(fw.x, fw.y).max(1e-4)).sub(opts.alphaDitherMip).clamp(0, 1);
@@ -490,8 +494,10 @@ export async function bakeBranchCards(renderer, species, assets, opts = {}) {
   const cardShade = {
     // one tone for the whole set, calibrated against LOD0's leaves once the tree stands (impostor.js calibrateCardTone)
     tone: makeCardTone(),
+    // and one coverage gain (the drawn cut falls by it), calibrated against LOD0's coverage at the card switch
+    // (impostor.js calibrateCardCoverage); a species' lod2CoverGain is where it starts, and what stays uncalibrated
+    cover: uniform(species.lod2CoverGain ?? 1),
     ...(f.transmit ? { transmit: f.transmit } : {}),
-    ...(species.lod2CoverGain ? { coverGain: species.lod2CoverGain } : {}),
     ...(f.alphaDitherMip != null ? { alphaDitherMip: f.alphaDitherMip, alphaDitherRange: f.alphaDitherRange } : {}),
     ...(f.selfShadowFloor != null ? {
       selfShadowFloor: f.selfShadowFloor,

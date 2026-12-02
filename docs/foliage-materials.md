@@ -292,11 +292,25 @@ the sun and the viewer seen from the crown's centre, through the cameras' values
 tree, at every distance. The forest's far variant past the shadow map keeps tone 1: its
 crown-sphere sun share is matched to LOD0 on its own. The crown's mean colour, LOD2 → impostor,
 all 38 species, the viewer with the sun behind / beside / against them: 0.94–1.13 / 0.97–1.07 /
-0.83–1.02, against 0.92–1.24 from one camera before, sixteen species then more than 8 % off. Now
+0.83–1.03, against 0.92–1.24 from one camera before, sixteen species then more than 8 % off. Now
 one is with the sun behind (the weeping willow's sheet rung, 1.13), none beside, and four against
-it, all darker: the coppiced hornbeam, whose impostor takes over at 20 m, 0.83, blackbrush and
-tamarisk 0.89, sweetgum 0.91. Cost: 0.4–1.6 s the first time a species bakes (the probe's lighting
+it, all darker: the coppiced hornbeam, whose impostor takes over at 20 m, 0.83, blackbrush,
+tamarisk and sweetgum 0.89. Cost: 0.4–1.6 s the first time a species bakes (the probe's lighting
 builds each material's pipeline once), about 0.5 s after.
+
+**Card coverage at the switch (`calibrateCardCoverage`).** A card pictures its twig's leaves on
+one plane, and against LOD0's leaves the card rungs covered 0.80–1.47 of the crown at their
+switch: some thinned (apple 0.81, American sycamore 0.83, dogwood 0.85, sweetgum 0.89, red maple
+and fig 0.90, their limbs showing through), the conifers' needle sprays thickened into solid
+blades (ponderosa pine 1.47, loblolly 1.22; ash 1.22, cherry 1.10). Each card set now carries one
+coverage gain, shared by its materials and the forest's copies (the drawn cut falls or rises by
+it; a species' `lod2CoverGain` is where it starts, and what stays without a bake). Before the
+tones and the impostor's density, the bake draws LOD0 and the card rung white through their own
+cuts from six cameras round the plant and two above it, at the card switch's distance with the
+viewer's fov and pixel density, and bisects the gain until the cards' coverage matches LOD0's:
+0.98–1.03 for every set but two the gain's range (0.4–5) cannot reach, the apple 0.95 and the
+tamarisk's haze 0.80. Cost: 0.2–4.1 s (median 0.5 s) a bake, the most for a species' first, whose
+white pipelines it builds for the tone's probe after it.
 
 **Card tone at the switch (`calibrateCardTone`).** The card rung read brighter than the leaves it
 replaces, most against the sun, where its cards glow evenly over their whole area while LOD0's
@@ -317,10 +331,11 @@ crown, where LOD0's leaves threw a dense one (the olive's LOD2 shadow was its br
 side a viewer sees against the sun is the crown's shaded side. The cards now cast through a lower
 cut than they draw with (0.12 against 0.35): three's shadow pass reads a material's plain
 `alphaTest`, never its `alphaTestNode`, so the number is the shadow's cut and the drawn cut rides
-the node (an exported card keeps the drawn one as its `alphaCutoff`). Those five now: 0.92 / 0.98
-/ 1.10, 1.05 / 1.02 / 1.02, 1.04 / 1.01 / 1.01, 1.01 / 1.01 / 1.05, 1.01 / 1.02 / 1.10; all 38
-species 0.92–1.07 / 0.98–1.08 / 0.99–1.14. With the sun behind or beside the viewer none is more
-than 8 % off; against it five still read brighter (the fig 1.14, apple and weeping willow 1.10,
+the node (an exported card keeps the drawn one as its `alphaCutoff`). Those five now, with the
+coverage matched too: 0.91 / 0.98 / 1.11, 0.99 / 1.00 / 1.01, 1.04 / 1.01 / 1.01, 0.97 / 0.99 /
+1.04, 1.02 / 1.01 / 1.09; all 38 species 0.91–1.07 / 0.98–1.06 / 0.99–1.11. With the sun behind or
+beside the viewer one is more than 8 % off (the weeping willow's sheets, 0.91 with the sun
+behind); against it five still read brighter (the weeping willow 1.11, fig 1.10, apple and
 tamarisk 1.09, whose see-through crown keeps its sparse shadow, Norway maple 1.08), against twelve
 before the shadow. Cost: 0.8–4.6 s the first time a species with cards bakes (median 1.9 s), on
 top of the impostor's: the probe lights LOD0's leaves and the cards under its own copies of the
@@ -482,10 +497,10 @@ card's material also carries the whole atlas in a `SEEDTHREE_impostor` extension
 view size, sphere centre and radius, the albedo and normal-depth images) for engines that run an
 octahedral-impostor shader; loaders that don't know it ignore it.
 
-**Limits.** The density gain and the two tones are measured once per bake, at the switch distances
+**Limits.** The cards' coverage, the impostor's density and the two tones are measured once per bake, at the switch distances
 and under the sun of that moment: moving the *Billboard at* or *LOD2 at* slider or the sun does not
 re-measure them. Against the sun the card rung stays brighter than its leaves for five species
-(up to 1.14×, the card tone above) and the impostor darker than its rung for four (down to 0.83×,
+(up to 1.11×, the card tone above) and the impostor darker than its rung for four (down to 0.83×,
 the coppiced hornbeam, its impostor taking over at 20 m): the tones match colour on a black
 background, while against the sun a bright one shows through whatever a rung leaves uncovered, and
 the cosine to the sun alone does not hold everything that changes against it. The tone matches the crown's mean colour, not
