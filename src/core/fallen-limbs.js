@@ -1,22 +1,26 @@
 // Fallen limbs: dead branch pieces scattered on the terrain around the tree.
 // A few reusable gnarled variants (mini dichotomous skeletons, no foliage),
 // textured with the species bark, INSTANCED like the rocks — but placed with
-// real RESTING contact: each piece is laid on its side, pitched to follow the
-// local slope, and seated so its lowest surface point sits just inside the
-// ground. No floating tips, no buried logs.
+// real RESTING contact: each piece has settled flat (its forks in the ground
+// plane), lies on the plane fitted to the ground under it, and is let down
+// until its lowest wood sits just inside the ground. No propped ends, no
+// floating tips, no buried logs.
 
 import {
   Group, InstancedMesh, Matrix4, Quaternion, Vector3, Euler,
   MeshStandardNodeMaterial, Color,
 } from 'three/webgpu';
 import { Rng } from './rng.js';
-import { generateDichotomous } from './dichotomous.js';
+import { generateDichotomous, buildMergedMesh } from './dichotomous.js';
+
+// How much of its forks' and kinks' rise out of the ground plane a settled limb keeps.
+const SETTLE = 0.25;
 
 // One dead limb: a short, strongly-kinked forked branch grown along +Y, then
-// rotated to lie along +X. Reuses the dichotomous grammar so the wood language
-// (kinks, V-forks, taper) matches the standing trees.
+// laid along +X and settled flat. Reuses the dichotomous grammar so the wood
+// language (kinks, V-forks, taper) matches the standing trees.
 function limbGeometry(rng, seedTag) {
-  const { geometry } = generateDichotomous({
+  const params = {
     trunks: 1,
     firstForkHeight: 0.28,
     armLength: 0.24,
@@ -38,11 +42,37 @@ function limbGeometry(rng, seedTag) {
     radialSegs: 6,
     segCurveRes: 2,
     tileWorldSize: 0.5,
-  }, new Rng(`limb:${seedTag}`));
-  // Lay the piece down: growth axis +Y → ground axis +X.
-  geometry.rotateZ(-Math.PI / 2);
+  };
+  const { stems } = generateDichotomous(params, new Rng(`limb:${seedTag}`));
+  // Settle the skeleton before it is meshed (the wood stays round): lay it down (growth axis +Y -> ground axis +X),
+  // turn it about that axis until its forks spread least upward, and keep only a share of what still rises out of
+  // that plane. Grown upright, the forks fan out all round the axis; laid down as grown, one fork's tip propped the
+  // whole piece up to ~40 cm off the ground. A fallen limb settles until its forks lie on the ground.
+  const pts = [...new Set(stems.flatMap((s) => s.points))];
+  for (const p of pts) p.set(p.y, -p.x, p.z);
+  let my = 0, mz = 0;
+  for (const p of pts) { my += p.y; mz += p.z; }
+  my /= pts.length; mz /= pts.length;
+  let syy = 0, szz = 0, syz = 0;
+  for (const p of pts) { const y = p.y - my, z = p.z - mz; syy += y * y; szz += z * z; syz += y * z; }
+  const spreadUp = (phi) => { const c = Math.cos(phi), s = Math.sin(phi); return c * c * syy - 2 * s * c * syz + s * s * szz; };
+  const phi0 = 0.5 * Math.atan2(2 * syz, syy - szz);
+  const phi = spreadUp(phi0) < spreadUp(phi0 + Math.PI / 2) ? phi0 : phi0 + Math.PI / 2;
+  const c = Math.cos(phi), s = Math.sin(phi);
+  for (const p of pts) {
+    const y = p.y - my, z = p.z - mz;
+    p.set(p.x, my + (y * c - z * s) * SETTLE, mz + y * s + z * c);
+  }
+  const geometry = buildMergedMesh(stems, params);
   geometry.computeBoundingBox();
   return geometry;
+}
+
+// A strided handful of a piece's vertices: its rest pose is solved on these.
+function restSamples(geo, n = 120) {
+  const p = geo.attributes.position, step = Math.max(1, Math.floor(p.count / n)), out = [];
+  for (let k = 0; k < p.count; k += step) out.push(new Vector3().fromBufferAttribute(p, k));
+  return out;
 }
 
 /**
@@ -69,6 +99,7 @@ export function buildFallenLimbs(opts = {}) {
   const maxR = (opts.sampler?.R ?? 75) * 0.6;
 
   const variants = Array.from({ length: 3 }, (_, i) => limbGeometry(rng, `${opts.seed ?? 1}:${i}`));
+  const samples = variants.map((g) => restSamples(g));
 
   const group = new Group();
   group.name = 'fallenLimbs';
@@ -80,11 +111,9 @@ export function buildFallenLimbs(opts = {}) {
   const scl = new Vector3();
   const perVariant = variants.map(() => []);
   const Y = new Vector3(0, 1, 0);
-  const bb = new Vector3();
 
   for (let i = 0; i < count; i++) {
     const vi = i % variants.length;
-    const geo = variants[vi];
     const a = rng.range(0, Math.PI * 2);
     // Bias under/near the canopy (limbs fall from the tree) with a tail
     // scattered out into the field.
@@ -93,31 +122,33 @@ export function buildFallenLimbs(opts = {}) {
     const s = rng.range(0.6, 1.5);
     const yaw = rng.range(0, Math.PI * 2);
 
-    // RESTING pose: pitch the piece so its long axis follows the ground slope
-    // under its two ends (sampled along the yaw heading), then roll a little.
-    geo.boundingBox.getSize(bb);
-    const half = (bb.x * s) / 2;
-    const dx = Math.cos(yaw), dz = -Math.sin(yaw); // local +X after yaw
-    const hA = heightAt(x - dx * half, z - dz * half);
-    const hB = heightAt(x + dx * half, z + dz * half);
-    const pitch = Math.atan2(hB - hA, half * 2);
+    // RESTING pose: the piece (its forks already flat) lies on the plane fitted to the ground under its outline,
+    // turned a little about its own length, then is let down until its lowest wood sinks ~1.5 cm into the
+    // ground under it, vertex by vertex: so it lies along the ground, not propped on one end or one fork.
     qYaw.setFromEuler(new Euler(0, yaw, 0));
-    qTilt.setFromEuler(new Euler(rng.vary(0, 0.25), 0, -pitch));
-    q.copy(qYaw).multiply(qTilt);
-
-    // Seat by the piece's LOWEST corner under this rotation: transform the
-    // bbox corners, take min world y, and sink it ~1.5 cm into the dirt.
-    let minY = Infinity;
-    for (let cx = 0; cx <= 1; cx++) for (let cy = 0; cy <= 1; cy++) for (let cz = 0; cz <= 1; cz++) {
-      pos.set(
-        cx ? geo.boundingBox.max.x : geo.boundingBox.min.x,
-        cy ? geo.boundingBox.max.y : geo.boundingBox.min.y,
-        cz ? geo.boundingBox.max.z : geo.boundingBox.min.z,
-      ).multiplyScalar(s).applyQuaternion(q);
-      minY = Math.min(minY, pos.y);
+    const pts = samples[vi].map((v) => v.clone().multiplyScalar(s).applyQuaternion(qYaw));
+    let sw = 0, sx = 0, sz = 0, sxx = 0, szz = 0, sxz = 0, sh = 0, sxh = 0, szh = 0;
+    for (const v of pts) {
+      const h = heightAt(x + v.x, z + v.z);
+      sw++; sx += v.x; sz += v.z; sxx += v.x * v.x; szz += v.z * v.z; sxz += v.x * v.z; sh += h; sxh += v.x * h; szh += v.z * h;
     }
-    const ground = Math.min(hA, hB, heightAt(x, z));
-    pos.set(x, ground - minY - 0.015, z);
+    // least squares h = a + b x + c z over the outline (the 3 x 3 normal equations, Cramer's rule)
+    const det3 = (m) => m[0] * (m[4] * m[8] - m[5] * m[7]) - m[1] * (m[3] * m[8] - m[5] * m[6]) + m[2] * (m[3] * m[7] - m[4] * m[6]);
+    const A = [sw, sx, sz, sx, sxx, sxz, sz, sxz, szz];
+    const D = det3(A);
+    let b = 0, c = 0;
+    if (Math.abs(D) > 1e-9) {
+      b = det3([sw, sh, sz, sx, sxh, sxz, sz, szh, szz]) / D;
+      c = det3([sw, sx, sh, sx, sxx, sxh, sz, sxz, szh]) / D;
+    }
+    qTilt.setFromUnitVectors(Y, new Vector3(-b, 1, -c).normalize());
+    q.copy(qTilt).multiply(qYaw).multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), rng.vary(0, 0.08)));
+    let lift = -Infinity;
+    for (const v0 of samples[vi]) {
+      const v = v0.clone().multiplyScalar(s).applyQuaternion(q);
+      lift = Math.max(lift, heightAt(x + v.x, z + v.z) - v.y);
+    }
+    pos.set(x, lift - 0.015, z);
     scl.setScalar(s);
     perVariant[vi].push(new Matrix4().compose(pos, q, scl));
   }
