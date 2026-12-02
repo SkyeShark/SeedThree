@@ -45,8 +45,12 @@ export const fig = {
   crossedLod2Cards: true,
   fruit: {
     atlas: { skin: ATLAS.skin, neck: ATLAS.neck },
-    shape: 'fig', radius: 0.021, segments: 8,
-    perBranch: 2, chance: 0.35, startFrac: 0.45, maxCount: 60, scaleVar: 0.15, tiltVar: 30,
+    shape: 'fig', radius: 0.025, segments: 8,   // a ripe fig 5 cm across, 7.4 cm long
+    // Figs sit in the leaf axils along the outer part of each shoot, many to a shoot in season, and show between the
+    // big leaves; hung anywhere along the shoots, every one hid inside its leaf pad. The places open to view are kept
+    // (outside: that share of the choice, the rest chance).
+    perBranch: 5, chance: 0.7, startFrac: 0.1, maxCount: 95, scaleVar: 0.15, tiltVar: 30,
+    outside: 0.95,
   },
   foliage: {
     mode: 'leaves', atlasFruit: true, leafUV: ATLAS.leaf,

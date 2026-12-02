@@ -493,7 +493,11 @@ tamarisk are built this way:
 - **Atlas fruit** — `fruit.atlas: { skin, calyx|neck }` + `fruit.shape`
   ('pomegranate' | 'fig') builds a small lathe mesh (`core/fruit.js
   makeAtlasFruitGeometry`) UV-mapped into the atlas, hung by `buildFruits` and
-  drawn with the leaf material. It carries a per-vertex `aThickness = 0`;
+  drawn with the leaf material. With `fruit.outside` it is planned like any
+  fruit that seeks the crown's outside (`planFruit`, ranked against LOD0's
+  leaves; the fig's closed mound of big leaves hid every fig hung anywhere along
+  its shoots), and the lighter rungs keep their share of that plan as the
+  low-poly twin. It carries a per-vertex `aThickness = 0`;
   with `foliage.atlasFruit: true` the leaf material reads that as SOLID (true
   geometric normal instead of the canopy dome, no SSS, no flutter). Fruit
   rides LOD0 (hero mesh), LOD1 (½, low-poly twin) and the LOD2 card rung (¼,

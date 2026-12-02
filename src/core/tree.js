@@ -1281,9 +1281,10 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
         fruitStems = meshStems.filter((s) => s.level === deepestWood);
       }
       let fruit;
-      if (species.fruit.outside > 0 && !atlasFruit) {
-        // Fruit that seeks the outside (fruit.js planFruit) is ranked once against LOD0's leaves; LOD1 keeps the
-        // most exposed quarter of it, each where LOD0 hangs it, on the twigs LOD1 still draws.
+      if (species.fruit.outside > 0) {
+        // Fruit that seeks the outside (fruit.js planFruit) is ranked once against LOD0's leaves; the lighter rungs
+        // keep the most exposed share of it (atlas fruit as its low copy), each where LOD0 hangs it, on the twigs they
+        // still draw. (Atlas fruit used to skip this and rank blind: buildFruits got no leaves to rank against.)
         if (i === 0) {
           fruitPlan = planFruit(fruitStems, species.fruit, frng, fruitGeo,
             { foliage: foliage ? [foliage] : null, obstacles: meshStems, floor: species.plantSink ?? 0.2 });

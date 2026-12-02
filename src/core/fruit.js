@@ -585,10 +585,10 @@ export function makeAtlasFruitGeometry(cfg) {
     // Pear/teardrop: narrow green neck at the stem, bulbous body, flattened
     // bottom (ostiole). Length ≈ 2.4 R.
     const H = 2.4 * R;
+    // (seven rings: the outline of a fig a few centimetres long, ~105 triangles, so a tree can carry a crop of them)
     const prof = [
-      [0, 0.12, 'neck'], [-0.06, 0.2, 'neck'], [-0.16, 0.34, 'neck'], [-0.28, 0.55, 'skin'],
-      [-0.42, 0.8, 'skin'], [-0.58, 0.97, 'skin'], [-0.73, 1.0, 'skin'], [-0.86, 0.9, 'skin'],
-      [-0.95, 0.62, 'skin'], [-1.0, 0.0, 'skin'],
+      [0, 0.12, 'neck'], [-0.16, 0.34, 'neck'], [-0.3, 0.6, 'skin'],
+      [-0.5, 0.92, 'skin'], [-0.72, 1.0, 'skin'], [-0.92, 0.72, 'skin'], [-1.0, 0.0, 'skin'],
     ].map(([y, r, k]) => [y * H, r * R, k]);
     latheParts(prof, segs, atlas, pos, nrm, uvs, idx);
     // short stalk on top (neck swatch; hero only)
