@@ -175,6 +175,11 @@ export function makeImpostorMaterial(tex, p) {
   const uGrid = uniform(p.grid);
   const uFrame = uniform(p.frameSize);
   const uMaxLod = uniform(Math.max(0, Math.log2(p.frameSize) - 1));
+  // At the switch the mip level read is this many levels finer than a pixel's footprint (vLodBias): LOD0 and the card
+  // rung draw a far crown a few point samples a pixel, each one leaf lit or in shadow, a fine mottle; the footprint's
+  // own level averaged dozens of leaves a texel, and the olive's impostor at 200 m read as a smooth pale lit half and a
+  // dark half, its limbs solid shapes between them. One level finer it mottles as they do.
+  const uLodBias = uniform(p.lodBias ?? 1);
   const uCenter = uniform(new Vector3(...p.center));
   const uRadius = uniform(p.radius);
   const uHeight = uniform(p.height ?? p.radius * 1.6);
@@ -211,6 +216,7 @@ export function makeImpostorMaterial(tex, p) {
   const vBase = varyingProperty('vec4', 'vImpBase');   // tree base (world), height (scaled)
   const vCan = varyingProperty('vec4', 'vImpCan');     // canopy origin (world), far-analytic share
   const vGain = varyingProperty('float', 'vImpGain');  // the coverage gain at this tree's distance
+  const vLodBias = varyingProperty('float', 'vImpLodBias'); // the mip bias at this tree's distance
   const BD = p.bands ?? null;
   const vBand = BD ? varyingProperty('vec4', 'vImpBand') : null; // show (dissolve), sparse thinning, survivor, -
 
@@ -258,6 +264,10 @@ export function makeImpostorMaterial(tex, p) {
     const win = BD ? BD.uGrow.z : float(0.25);
     const shadowCam = cameraProjectionMatrix.element(3).w.greaterThan(0.5);
     vGain.assign(select(shadowCam, float(1), mix(uCoverGain, float(1), smoothstep(uNearDist, uNearDist.mul(win.add(1)), dView))));
+    // and there the mip level read uLodBias finer than the pixel's footprint, easing to the footprint's own over the
+    // same window (the main view only; uNearDist 0: none)
+    vLodBias.assign(select(shadowCam.or(uNearDist.lessThanEqual(0)), float(0),
+      uLodBias.mul(float(1).sub(smoothstep(uNearDist, uNearDist.mul(win.add(1)), dView)))));
     // which camera: perspective (main view) or orthographic (the sun's shadow camera)
     const ortho = cameraProjectionMatrix.element(3).w;
     const camBack = normalize(cameraWorldMatrix.element(2).xyz);
@@ -335,7 +345,7 @@ export function makeImpostorMaterial(tex, p) {
   const C = vCtr.xyz, Rs = vCtr.w, cY = vRot.x, sY = vRot.y;
   const k = uGrid.sub(1);
   const duv = max(length(dFdx(vA.xy)), length(dFdy(vA.xy))).mul(uFrame);
-  const lod = clamp(log2(duv.max(1e-6)), 0, uMaxLod).toVar('impLod');
+  const lod = clamp(log2(duv.max(1e-6)).sub(vLodBias), 0, uMaxLod).toVar('impLod');
   // Magnified (a texel spans more than a pixel), a view's bilinear coverage is sharpened so its
   // edges stay a pixel wide: crisp leaves instead of soft, half-transparent smudges. The centre
   // 0.38 keeps a lone covered texel's area (a bilinear tent is above t over 4(1 - t + t ln t)
@@ -498,7 +508,7 @@ export function makeImpostorMaterial(tex, p) {
 
   return {
     material: mat,
-    uniforms: { uGrid, uFrame, uMaxLod, uCenter, uRadius, uHeight, uCanopy, uTransmitHue, uRoughness, uWindWeight, uShadowBias, uCoverGain, uNearDist, uFarSun, uTone, uToneEnd },
+    uniforms: { uGrid, uFrame, uMaxLod, uLodBias, uCenter, uRadius, uHeight, uCanopy, uTransmitHue, uRoughness, uWindWeight, uShadowBias, uCoverGain, uNearDist, uFarSun, uTone, uToneEnd },
     // the blend's intermediate values, for the calibrations and debug views (an unlit material can
     // show them through this material's positionNode): blended albedo, coverage (before and after
     // the gain), the pixel's alpha, world normal, surface point, translucency, mip level

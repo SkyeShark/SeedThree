@@ -236,7 +236,12 @@ a channel render into one target through per-view viewports, then one readback p
   below), whole 4 × 4-texel clumps at a time (texel by texel the crown turned to a pale dust; LOD2's
   sparseness is gaps between clusters), easing back to LOD0's density by 1.25× the switch distance;
   a gain over 1 (an impostor thinner than its rung) thickens the part-covered texels instead. The
-  shadow camera always draws gain 1, or the switch would thin the tree's shadow;
+  shadow camera always draws gain 1, or the switch would thin the tree's shadow. Over the same
+  window the mip level read eases from one level finer than the pixel's footprint to the
+  footprint's own (`uLodBias`, 1; the main view only): LOD0 and the cards draw a far crown a few
+  point samples a pixel, each one leaf lit or in shadow, a fine mottle, where the footprint's own
+  level averaged dozens of leaves a texel, and the olive's impostor at its switch (about 200 m)
+  read as a smooth pale lit half and a dark half, its limbs solid shapes between them;
 - tried and dropped (*Matching LOD0*, below): votes per view at the chain's
   cutoff, one mip level coarser, added up by weight (kept the trunk-near core, the fir a column);
   alpha to coverage on the share itself (a pale see-through crown); a screen-space dither (a
