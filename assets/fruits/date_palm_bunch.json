@@ -1,21 +1,21 @@
 {
   "asset": "date_palm_bunch",
   "source": "scripts/bake_tree_fruit.py: procedural high, authored low (no decimation), Cycles bake",
-  "triangles": 7890,
+  "triangles": 2099,
   "dimensionsMeters": [
-    0.37446,
-    0.40202,
-    0.56222
+    0.26915,
+    0.25352,
+    0.62651
   ],
   "maps": [
     "base_color",
     "normal",
     "roughness"
   ],
-  "mapSize": 512,
+  "mapSize": 1024,
   "bakeCoverage": {
-    "base_color": 0.681,
-    "normal": 0.681,
-    "roughness": 0.681
+    "base_color": 0.851,
+    "normal": 0.851,
+    "roughness": 0.851
   }
 }

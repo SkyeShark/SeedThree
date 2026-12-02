@@ -588,8 +588,8 @@ function buildFrondTree(species, seed, assets, lodOpts) {
     // Card rungs still mesh the fruit stalks (peduncles) as bark tubes — the
     // cards carry the fronds, the instanced bunches hang from the stalk ends.
     if (layout) {
-      crown = buildCrownGeometry(layout, ind.foliage, meshBunches ? { ...lv.spec, bunches: false } : lv.spec,
-        { skipDead: !!lv.cards?.skipDead, pedunclesOnly: useCards });
+      crown = buildCrownGeometry(layout, ind.foliage, lv.spec,
+        { skipDead: !!lv.cards?.skipDead, pedunclesOnly: useCards, bunchCards: !meshBunches });
     }
     // Rachis tubes join the trunk: ONE bark mesh (branches slot).
     const barkGeo = crown?.bark ? mergeIndexedGeometries([trunkGeo, crown.bark]) : trunkGeo;

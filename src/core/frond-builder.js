@@ -708,9 +708,11 @@ export function buildCrownGeometry(layout, cfg, spec, opts = {}) {
       leaflets += emitLeaflets(fr, c, spec, leaves, layout.domeOrigin);
     }
   }
+  // The fruit stalks hang on every rung that hangs bunches; opts.bunchCards === false leaves out only the crossed
+  // bunch cards (LOD0 hangs its modelled bunches from the stalk ends instead, tree.js buildFrondTree)
   if (spec.bunches) {
     for (const pd of layout.peduncles ?? []) emitRachis(pd, c, spec, bark, layout.domeOrigin);
-    if (!opts.pedunclesOnly) for (const b of layout.bunches) emitBunch(b, c, leaves, layout.domeOrigin);
+    if (!opts.pedunclesOnly && opts.bunchCards !== false) for (const b of layout.bunches) emitBunch(b, c, leaves, layout.domeOrigin);
   }
   return { bark: accToBarkGeometry(bark), leaves: accToLeafGeometry(leaves), leaflets };
 }

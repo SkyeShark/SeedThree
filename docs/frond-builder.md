@@ -95,8 +95,11 @@ droopPow, length, roll, dead, wBase, age, key, scale? }`.
   the old stalkless bunches at the crown. At **LOD0** a species with
   `bunchMesh` (the date palm: `date_palm_bunch.glb`, built by
   `scripts/bake_tree_fruit.py date_bunch`) hangs a MODELLED bunch from each
-  stalk end instead: a short rachis, ~28 strands that splay out and droop under
-  ~300 dates, smooth golden among wrinkled brown as the atlas card shows, one
+  stalk end instead, still on its stalk: a lumpy bundle the length and outline
+  of the atlas card's bunch, baked from ~700 dates packed in two layers over it
+  (smooth golden among wrinkled brown, the crevices between them in its colour),
+  with real geometry where the outline needs it: the rachis, the bare strand tops
+  it hangs by, and 36 of the outermost dates (~2.1k triangles a bunch). It is one
   instanced mesh on the fruit path (`hangFruit`: the card's own hang direction,
   spin and length, the fruit wind). The lighter rungs keep the cards, so the
   crown there stays on one leaves material. Without the GLB (the headless API,
@@ -153,7 +156,7 @@ per card, never by thinning fronds or leaflets: one folded segment per leaflet
 (4 tris; the gravity sag rides in the card's chord), two segments only on the
 oldest ~10 % of fronds, flat cards on the dead skirt, 6-ring dead rachises.
 Default crowns land at 65–82k over seeds 1–40 (tested, the card bunches); the
-modelled bunches add ~7.9k each (~40k for the default five: LOD0 ~110k in the app); the full-dial dead
+modelled bunches add ~2.1k each (~10k for the default five: LOD0 ~80k in the app); the full-dial dead
 skirt (40 fronds) adds ~13k and can exceed the budget (cultivated palms are usually trimmed). Mobile ladder: LOD0/LOD1 parked, cards as the
 near rung, then card rungs without the skirt (LOD3) and with a stable 60 %
 frond subset (LOD4).

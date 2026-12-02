@@ -266,11 +266,13 @@ def uv_mask(obj, size):
 
 
 
-def bake_and_export(high, low, name, size, extrude, ray, out_dir, source, before_export=None):
+def bake_and_export(high, low, name, size, extrude, ray, out_dir, source, before_export=None, ao=None):
     """Bake base colour, normal and roughness from `high` onto `low` (selected-to-active), fill the texels the low
     doesn't cover from the ones it does, and export `low` as <out_dir>/<name>.glb with the maps embedded, plus
     <name>.json. `before_export(low)` may rebuild the baked low first (copies of a baked part sharing its UVs: a fruit
-    cluster). Returns the report."""
+    cluster). ao = {'distance': m, 'power': p}: also bake the high's ambient occlusion within that distance and multiply
+    it (raised to p) into the base colour, so a cluster baked onto one surface keeps the crevices between its pieces.
+    Returns the report."""
     SIZE, NAME, EXTRUDE, RAY, OUT = size, name, extrude, ray, out_dir
     COVER = uv_mask(low, SIZE)
     mat = bpy.data.materials.new(NAME + '_baked')
@@ -280,6 +282,27 @@ def bake_and_export(high, low, name, size, extrude, ray, out_dir, source, before
     nt = mat.node_tree; n = nt.nodes; l = nt.links; bs = n.get('Principled BSDF')
     bs.inputs['Metallic'].default_value = 0.0
     images = {}
+    ao_map = None
+    if ao:
+        try:
+            bpy.context.scene.world.light_settings.distance = ao.get('distance', 0.05)
+        except Exception as e:
+            print('[fruit] AO distance not set:', e)
+        im = bpy.data.images.new(f'{NAME}_ao', SIZE, SIZE, alpha=True)
+        im.generated_color = (0, 0, 0, 0)
+        im.colorspace_settings.name = 'Non-Color'
+        tex = n.new('ShaderNodeTexImage'); tex.image = im
+        for nd in n:
+            nd.select = False
+        tex.select = True; n.active = tex
+        bpy.ops.object.select_all(action='DESELECT')
+        high.select_set(True); low.select_set(True)
+        bpy.context.view_layer.objects.active = low
+        bpy.ops.object.bake(type='AO', use_selected_to_active=True, cage_extrusion=EXTRUDE, max_ray_distance=RAY, margin=2)
+        a = np.array(im.pixels[:], dtype=np.float32).reshape(SIZE, SIZE, 4)
+        ao_map = np.where(a[:, :, 3] > 0.5, a[:, :, 0], 1.0) ** ao.get('power', 1.0)
+        n.remove(tex)
+        print(f'[fruit] baked ambient occlusion within {ao.get("distance", 0.05) * 100:.0f} cm: mean {ao_map[COVER].mean():.2f}')
     for label, btype in [('base_color', 'DIFFUSE'), ('normal', 'NORMAL'), ('roughness', 'ROUGHNESS')]:
         im = bpy.data.images.new(f'{NAME}_{label}', SIZE, SIZE, alpha=True)
         im.generated_color = (0, 0, 0, 0)
@@ -299,6 +322,8 @@ def bake_and_export(high, low, name, size, extrude, ray, out_dir, source, before
         # fill every texel the bake didn't reach from the ones it did (push-pull), so no mip ever averages in black: a
         # texel counts only where the low covers it AND a ray found the high (a miss keeps the image's clear black)
         px = np.array(im.pixels[:], dtype=np.float32).reshape(SIZE, SIZE, 4)
+        if label == 'base_color' and ao_map is not None:
+            px[:, :, :3] *= ao_map[:, :, None]
         missed = COVER & (px[:, :, 3] < 0.5)
         cov = (COVER & ~missed).astype(np.float32)
         levels = [(px[:, :, :3] * cov[:, :, None], cov)]

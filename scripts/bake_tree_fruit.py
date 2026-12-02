@@ -908,21 +908,31 @@ elif kind == 'date_bunch':
     # Phoenix dactylifera: the bunch at the end of the orange-yellow fruit stalk. A short main axis (rachis) carries
     # some thirty thin strands (rachillae) that hang down and splay into a broom; along each, oblong dates 3-4 cm long
     # hang on short stalks under a three-lobed calyx, ripening unevenly: smooth, glossy golden ones among wrinkled
-    # brown ones (as the leaf atlas's bunch card shows, so the near and far bunches match). Built as four units (a
-    # golden date, a brown date, a strand, the rachis); ~200 dates and the strands are placed from them.
+    # brown ones (as the leaf atlas's bunch card shows, so the near and far bunches match).
+    # The high is that whole bunch, ~250 dates on their strands round a dark core (the shaded inside of the bunch).
+    # The low is a lumpy bundle: a shell drawn round the outside of the dates (how far they reach, ring by ring and
+    # side by side), the bunch baked onto it, with real geometry only where the outline needs it: the rachis and the
+    # bare tops of the strands it hangs by, and a few of the outermost dates standing proud of the shell.
+    UNIT_GAP = 1.0                            # the shell unit is half a metre across: a metre between bake slots
     NAME = 'date_palm_bunch'
     RX, RZ = 0.0125, 0.021                    # a date 4.2 cm long, 2.5 cm across
     PED, CAL = 0.007, 0.0042                  # its stalk's length, the calyx's radius
     GOLD, BROWN = (0.55, 0.30, 0.04), (0.19, 0.085, 0.035)
     STRAND_COL = ((0.45, 0.25, 0.025), (0.61, 0.35, 0.032))
     STRAND_L, RACHIS_L = 0.5, 0.22
-    UV = {'gold': (0.0, 0.55, 0.46, 1.0), 'gold_cal': (0.0, 0.47, 0.2, 0.53), 'gold_ped': (0.22, 0.47, 0.46, 0.53),
-          'brown': (0.5, 0.55, 0.96, 1.0), 'brown_cal': (0.5, 0.47, 0.7, 0.53), 'brown_ped': (0.72, 0.47, 0.96, 0.53),
-          'strand': (0.0, 0.0, 0.46, 0.44), 'rachis': (0.5, 0.0, 0.96, 0.44)}
+    UV = {'shell': (0.0, 0.42, 1.0, 1.0),
+          'gold': (0.0, 0.0, 0.2, 0.36), 'brown': (0.22, 0.0, 0.42, 0.36),
+          'strand': (0.44, 0.0, 0.7, 0.36), 'rachis': (0.72, 0.0, 0.98, 0.36),
+          # only the high's calyx and pedicel use these (the low dates are too small to model them)
+          'gold_cal': (0.0, 0.38, 0.1, 0.4), 'gold_ped': (0.11, 0.38, 0.21, 0.4),
+          'brown_cal': (0.22, 0.38, 0.32, 0.4), 'brown_ped': (0.33, 0.38, 0.43, 0.4)}
     gold_mat = vcol_material('golden date', 0.32, var=0.07, scale=600.0)
     brown_mat = vcol_material('brown date', 0.5, var=0.1, scale=900.0)
     calyx_mat = flat_m('calyx', (0.22, 0.12, 0.02), (0.34, 0.2, 0.035), 0.7, 2500.0)
     strand_mat = flat_m('strand', STRAND_COL[0], STRAND_COL[1], 0.6, 400.0)
+    # the inside of the bunch: strands and dates in each other's shade, seen between the outer dates
+    core_mat = flat_m('bunch core', (0.14, 0.075, 0.018), (0.22, 0.12, 0.03), 0.8, 120.0)
+    AO = {'distance': 0.04, 'power': 0.6}        # the crevices between the dates, baked into the shell's colour
 
     def gold_color(n):
         f = 0.25 * max(0.0, -n.z) ** 2           # a little deeper toward the tip
@@ -939,9 +949,9 @@ elif kind == 'date_bunch':
         crease = (1 - abs(math.sin(9 * a + 2.0 * n.z + 0.7 * math.sin(5 * n.z)))) ** 3
         return tuple(c * (1 - 0.45 * crease) for c in BROWN)
 
-    def unit_date(high, golden):
+    def unit_date(high, golden, hseg=(64, 48)):
         k = 'gold' if golden else 'brown'
-        body = blob('date', RX, RX * 0.94, RZ, 64 if high else 6, 48 if high else 3, high, UV[k],
+        body = blob('date', RX, RX * 0.94, RZ, hseg[0] if high else 6, hseg[1] if high else 3, high, UV[k],
                     disp=(None if golden else brown_disp) if high else None,
                     color=(gold_color if golden else brown_color) if high else None, pinch=0.04)
         body.location = (0, 0, -(PED + RZ * 0.95))
@@ -969,8 +979,8 @@ elif kind == 'date_bunch':
         return parts
 
     # a strand leaves the rachis splayed out (+X) and droops to the vertical under its dates: an arc whose angle from
-    # the vertical falls from SPLAY to 0 along its length (so the bunch fills out into the card's teardrop, not a spindle)
-    SPLAY = math.radians(58)
+    # the vertical falls from SPLAY to 0 along its length, gathering into the bunch below the rachis
+    SPLAY = math.radians(34)
     def strand_point(s):
         x = z = 0.0
         n = 24
@@ -979,8 +989,11 @@ elif kind == 'date_bunch':
             x += math.sin(th) / n; z -= math.cos(th) / n
         return Vector((x * STRAND_L, 0, z * STRAND_L))
     strand_p = [tuple(strand_point(k / 6)) for k in range(7)]
+    STRAND_R = [0.0022, 0.0021, 0.0019, 0.0017, 0.0015, 0.0014, 0.0013]
+    STUB = 3                                      # the low keeps a strand's first two segments: its bare top
     def unit_strand(high):
-        s = tube('strand', strand_p, [0.0022, 0.0021, 0.0019, 0.0017, 0.0015, 0.0014, 0.0013], 8 if high else 3, UV['strand'])
+        n = len(strand_p) if high else STUB
+        s = tube('strand', strand_p[:n], STRAND_R[:n], 8 if high else 3, UV['strand'])
         if high: s.data.materials.append(strand_mat)
         return [s]
 
@@ -990,45 +1003,159 @@ elif kind == 'date_bunch':
         if high: r.data.materials.append(strand_mat)
         return [r]
 
-    hi = slot(unit_date(True, True), 0) + slot(unit_date(True, False), 1) + slot(unit_strand(True), 2) + slot(unit_rachis(True), 3)
-    lo = slot(unit_date(False, True), 0) + slot(unit_date(False, False), 1) + slot(unit_strand(False), 2) + slot(unit_rachis(False), 3)
-    high, low = join(hi, NAME + '_high'), join(lo, NAME)
-    EXTRUDE, RAY = 0.004, 0.009   # the 6 x 3 date lows sit up to 3 mm inside their highs
-
+    # ---- the strands: where each leaves the rachis (golden-angle turns down it) ----
     rnd = random.Random(41)
-    places = [(3, Matrix())]
-    centres = []                                  # placed date centres: no date sinks into another
+    strands = []                                  # (its top's z, its placement)
     NS, GA = 28, math.pi * (3 - math.sqrt(5))
-    down = Vector((0, 0, -1))
     for i in range(NS):
         t = (i + 0.5) / NS
         top = Vector((0.003 * t, 0, -RACHIS_L * (0.08 + 0.92 * t)))
         az = i * GA + rnd.uniform(-0.2, 0.2)
         sc = rnd.uniform(0.8, 1.05) * (1.0 - 0.3 * t)   # the upper strands are the longest
-        L = STRAND_L * sc
         R = Matrix.Rotation(az, 4, 'Z') @ Matrix.Rotation(rnd.uniform(-0.12, 0.12), 4, 'Y')
-        S = Matrix.Scale(sc, 4)
-        places.append((2, Matrix.Translation(top) @ R @ S))
-        nd = max(5, int(round(L / 0.036)))
-        for k in range(nd):
-            for _ in range(10):                   # a few tries for a free spot
-                s = 0.1 + 0.9 * (k + rnd.uniform(0.0, 0.6)) / nd
-                p = top + (R @ S @ strand_point(s).to_4d()).to_3d()
-                d = ((R @ S @ strand_point(min(1.0, s + 0.02)).to_4d()).to_3d() - (R @ S @ strand_point(max(0.0, s - 0.02)).to_4d()).to_3d()).normalized()
-                side0 = d.cross(Vector((0, 0, 1)))
-                side0 = side0.normalized() if side0.length > 1e-6 else Vector((1, 0, 0))
-                phi = rnd.uniform(0, 2 * math.pi)
-                side = (Matrix.Rotation(phi, 4, d) @ side0.to_4d()).to_3d()
-                anchor = p + side * 0.0025
-                tilt = math.radians(rnd.uniform(15, 50))
-                M = (Matrix.Translation(anchor) @ Matrix.Rotation(math.atan2(side.y, side.x), 4, 'Z')
-                     @ Matrix.Rotation(-tilt, 4, 'Y'))   # leaning out, away from its strand
-                c = (M @ Vector((0, 0, -(PED + RZ)))).xyz
-                if all((c - q).length > 1.5 * RX for q in centres):
-                    centres.append(c)
-                    places.append((0 if rnd.random() < 0.68 else 1, M))
-                    break
-    print(f'[fruit] {NAME}: {NS} strands, {len(centres)} dates')
+        strands.append((top.z, Matrix.Translation(top) @ R @ Matrix.Scale(sc, 4)))
+
+    # ---- the shell: the bunch's outline, the bunch card's long teardrop (narrow where the strands gather under the
+    # rachis, widest a third of the way down, tapering to a rounded tip), lumped where the strands crowd together ----
+    RD = 0.5 * (RX + RZ)                          # a date as a ball (its mean radius)
+    NRING, NSIDE = 18, 24
+    z_top, z_bot = -0.085, -0.6
+    zs = np.linspace(z_top, z_bot, NRING)
+    phis = np.arange(NSIDE) * 2 * math.pi / NSIDE
+    PROF = [(0.0, 0.045), (0.1, 0.078), (0.25, 0.104), (0.4, 0.113), (0.55, 0.109), (0.7, 0.097), (0.85, 0.074),
+            (0.95, 0.047), (1.0, 0.03)]           # (fraction down the bunch, radius m)
+    u = (zs - z_top) / (z_bot - z_top)
+    lrnd = random.Random(5)
+    lumps = np.zeros((NRING, NSIDE))
+    for f in (2, 3, 5, 7):                        # clumps round it, drifting round as they go down
+        a, p0, dp = lrnd.uniform(0.06, 0.09) / f ** 0.4, lrnd.uniform(0, 2 * math.pi), lrnd.uniform(-4.0, 4.0)
+        lumps += a * np.cos(f * phis[None, :] + p0 + dp * u[:, None])
+    lumps += np.array([[lrnd.uniform(-0.05, 0.05) for _ in range(NSIDE)] for _ in range(NRING)])   # and date by date
+    shell_r = np.interp(u, [p[0] for p in PROF], [p[1] for p in PROF])[:, None] * (1 + lumps)
+    print(f'[fruit] {NAME}: shell {NRING} x {NSIDE}, {shell_r.min():.3f}..{shell_r.max():.3f} m round')
+
+    def ring_surface(name, radii, uv_rect, cap_lift):
+        """A closed surface of revolution about the rachis through the given ring radii (NRING x NSIDE), each end closed by
+        two narrowing rings and a point on the axis (cap_lift = how far each point stands past its end ring, as a
+        fraction of that ring's mean radius); lat-long UVs over uv_rect, v by arc length."""
+        prof = []                                 # (z, radii per side)
+        r0, r1 = radii[0], radii[-1]
+        m0, m1 = float(r0.mean()), float(r1.mean())
+        prof += [(zs[0] + cap_lift * m0, np.zeros(NSIDE)), (zs[0] + 0.8 * cap_lift * m0, 0.35 * r0), (zs[0] + 0.45 * cap_lift * m0, 0.75 * r0)]
+        prof += [(z, radii[i]) for i, z in enumerate(zs)]
+        prof += [(zs[-1] - 0.45 * cap_lift * m1, 0.75 * r1), (zs[-1] - 0.8 * cap_lift * m1, 0.35 * r1), (zs[-1] - cap_lift * m1, np.zeros(NSIDE))]
+        mean_r = [float(r.mean()) for _, r in prof]
+        arc = np.concatenate([[0], np.cumsum([math.hypot(prof[k + 1][0] - prof[k][0], mean_r[k + 1] - mean_r[k]) for k in range(len(prof) - 1)])])
+        u0, v0, u1, v1 = uv_rect
+        vv = v1 - (v1 - v0) * arc / arc[-1]
+        bm = bmesh.new(); uvl = bm.loops.layers.uv.new()
+        rows = []
+        for (z, r) in prof:
+            if not r.any():
+                rows.append([bm.verts.new((0.003, 0.0, z))] * NSIDE)
+            else:
+                rows.append([bm.verts.new((r[j] * math.cos(phis[j]), r[j] * math.sin(phis[j]), z)) for j in range(NSIDE)])
+        for k in range(len(rows) - 1):
+            for j in range(NSIDE):
+                jb = (j + 1) % NSIDE
+                ua, ub = u0 + (u1 - u0) * j / NSIDE, u0 + (u1 - u0) * (j + 1) / NSIDE
+                a, b, c, d = rows[k][j], rows[k][jb], rows[k + 1][jb], rows[k + 1][j]
+                quad = [(a, (ua, vv[k])), (d, (ua, vv[k + 1])), (c, (ub, vv[k + 1])), (b, (ub, vv[k]))]
+                quad = [q for n_, q in enumerate(quad) if all(q[0] is not p[0] for p in quad[:n_])]   # a pole: a triangle
+                f = bm.faces.new([q[0] for q in quad])
+                for lp, q in zip(f.loops, quad):
+                    lp[uvl].uv = q[1]
+        bm.normal_update()
+        o = link(name, bm)
+        smooth(o)
+        return o
+
+    # ---- the bunch's outside: dates packed over the shell below its bare top, hanging down their stalks and leaning a
+    # little out of it, as the dates of a ripe bunch cover its strands ----
+    LIFT = 0.5                                    # the shell's end points stand this far past its end rings (x mean r)
+    m1 = float(shell_r[-1].mean())
+    pz = np.concatenate([zs, [zs[-1] - 0.45 * LIFT * m1, zs[-1] - 0.8 * LIFT * m1]])
+    pr = np.vstack([shell_r, 0.75 * shell_r[-1:], 0.35 * shell_r[-1:]])
+    def shell_at(z, ph):
+        """The shell's radius at height z and angle ph (bilinear over its rings and sides) and its slope dr/dz."""
+        k = int(np.clip(np.searchsorted(-pz, -z) - 1, 0, len(pz) - 2))
+        f = (pz[k] - z) / (pz[k] - pz[k + 1])
+        x = (ph % (2 * math.pi)) / (2 * math.pi / NSIDE); j = int(x) % NSIDE; g = x - int(x); jb = (j + 1) % NSIDE
+        ra = pr[k, j] * (1 - g) + pr[k, jb] * g; rb = pr[k + 1, j] * (1 - g) + pr[k + 1, jb] * g
+        return ra * (1 - f) + rb * f, (ra - rb) / (pz[k] - pz[k + 1])
+    prnd = random.Random(7)
+    rmax = float(pr.max())
+    SH, SV = 1.75 * RX, 1.3 * RZ                  # the dates' spacing round the bunch and down it: touching, overlapping
+    def pack(depth, lean):
+        """Dates hung over the shell with their centres `depth` out of it (in date radii), each down its stalk,
+        leaning out by a share in `lean` and turned a little either way: (unit, placement, centre, lean)."""
+        out, P = [], np.zeros((0, 3))
+        for _ in range(90000):
+            z = prnd.uniform(pz[-1], pz[0]); ph = prnd.uniform(0, 2 * math.pi)
+            r, dr = shell_at(z, ph)
+            if prnd.random() > r / rmax:          # even over the surface's area
+                continue
+            n = Vector((math.cos(ph), math.sin(ph), -dr)).normalized()
+            c = Vector((r * math.cos(ph), r * math.sin(ph), z)) + n * (depth * RX)
+            if len(P) and ((np.hypot(P[:, 0] - c.x, P[:, 1] - c.y) / SH) ** 2 + ((P[:, 2] - c.z) / SV) ** 2 < 1).any():
+                continue
+            down = Vector((0, 0, -1)) - n * (-n.z)
+            down = down.normalized() if down.length > 1e-4 else Vector((0, 0, -1))
+            side = n.cross(down)
+            a = (down + n * prnd.uniform(*lean) + side * prnd.uniform(-0.55, 0.55)).normalized()
+            Rm = Vector((0, 0, -1)).rotation_difference(a).to_matrix().to_4x4() @ Matrix.Rotation(prnd.uniform(0, 2 * math.pi), 4, 'Z')
+            out.append((0 if prnd.random() < 0.8 else 1, Matrix.Translation(c - a * (PED + 0.95 * RZ)) @ Rm, c, a.dot(n)))
+            P = np.vstack([P, [tuple(c)]])
+        return out
+    packed = pack(0.3, (0.1, 0.75))               # the outer dates
+    under = pack(-0.5, (0.0, 0.4))                # and the ones between and behind them
+    # every outer date's far side inside the bake cage, and the rays reach on past it to the core
+    EXTRUDE = 0.004 + max(0.3 * RX + math.sqrt((RZ * an) ** 2 + RX * RX * (1 - an * an)) for *_, an in packed)
+    RAY = EXTRUDE + 0.03
+    print(f'[fruit] {NAME}: {len(packed)} + {len(under)} dates packed over the shell; cage {EXTRUDE * 100:.1f} cm')
+
+    # ---- the units: four baked as themselves, and the shell baked from the whole bunch ----
+    def bunch_high():
+        """The whole bunch at full detail (copies of the high units at their places) round its dark core."""
+        parts = []
+        src = {0: unit_date(True, True, (32, 24)), 1: unit_date(True, False, (32, 24)), 2: unit_strand(True), 3: unit_rachis(True)}
+        for k, M in [(3, Matrix())] + [(2, M) for _, M in strands] + [(k, M) for k, M, *_ in packed + under]:
+            for o in src[k]:
+                cp = o.copy(); cp.data = o.data.copy()
+                bpy.context.collection.objects.link(cp)
+                cp.matrix_world = M @ o.matrix_world
+                parts.append(cp)
+        for objs in src.values():
+            for o in objs:
+                bpy.data.objects.remove(o, do_unlink=True)
+        core = ring_surface('core', np.maximum(0.5 * RD, shell_r - 0.8 * RD), UV['shell'], LIFT)
+        core.data.materials.append(core_mat)
+        parts.append(core)
+        apply(parts)
+        return parts
+
+    def shell_low():
+        return [ring_surface('shell', shell_r, UV['shell'], LIFT)]
+
+    hi = (slot(unit_date(True, True), 0) + slot(unit_date(True, False), 1) + slot(unit_strand(True), 2)
+          + slot(unit_rachis(True), 3) + slot(bunch_high(), 4))
+    lo = (slot(unit_date(False, True), 0) + slot(unit_date(False, False), 1) + slot(unit_strand(False), 2)
+          + slot(unit_rachis(False), 3) + slot(shell_low(), 4))
+    high, low = join(hi, NAME + '_high'), join(lo, NAME)
+
+    # ---- the low bunch: the shell, the rachis, the bare strand tops above it, and some packed dates as real ones (the
+    # ones leaning furthest out, spread round the bunch) ----
+    places = [(4, Matrix()), (3, Matrix())]
+    places += [(2, M) for z, M in strands if z > z_top - RD]
+    picked = []
+    for n_ in sorted(range(len(packed)), key=lambda q: -packed[q][3]):
+        if len(picked) >= 36:
+            break
+        if all((packed[n_][2] - packed[m][2]).length > 0.055 for m in picked):
+            picked.append(n_)
+    places += [(packed[n_][0], packed[n_][1]) for n_ in picked]
+    print(f'[fruit] {NAME}: {NS} strands and {len(packed)} dates baked onto the shell; the low keeps '
+          f'{sum(1 for z, _ in strands if z > z_top - RD)} strand tops and {len(picked)} dates')
     assemble = make_assemble(places)
 
 else:
@@ -1036,4 +1163,4 @@ else:
 
 bake_and_export(high, low, NAME, SIZE, EXTRUDE, RAY, OUT,
                 'scripts/bake_tree_fruit.py: procedural high, authored low (no decimation), Cycles bake',
-                before_export=assemble)
+                before_export=assemble, ao=globals().get('AO'))

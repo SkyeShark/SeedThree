@@ -160,6 +160,9 @@ test('date palm LOD0 hangs the modelled bunch at each stalk end; the lighter run
     fruit.getMatrixAt(i, m); p.setFromMatrixPosition(m);
     assert.ok(tops.some((t) => p.distanceTo(new Vector3(...t)) < 0.01), `bunch ${i} hangs from a stalk end`);
   }
+  // the stalks stay: LOD0's bark is the same with the modelled bunches as with the cards
+  const bark = (g, lod) => meshesOf(lodObject(g, lod)).find((x) => !x.isInstancedMesh && !x.name.endsWith('_leaves'));
+  assert.equal(bark(on.group, 'LOD0').geometry.index.count, bark(cards.group, 'LOD0').geometry.index.count, 'LOD0 keeps the fruit stalks');
   // the crossed bunch cards are gone from LOD0's leaves, kept on LOD1
   const leaves = (g, lod) => meshesOf(lodObject(g, lod)).find((x) => x.name.endsWith('_leaves'));
   assert.ok(leaves(on.group, 'LOD0').geometry.index.count < leaves(cards.group, 'LOD0').geometry.index.count, 'no bunch cards at LOD0');
