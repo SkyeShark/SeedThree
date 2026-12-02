@@ -1041,18 +1041,23 @@ export async function calibrateImpostorTone(renderer, group, o) {
     // Near the switch the impostor shades at its leaves' own roughness (impostor-material.js: the widening by the
     // level read), and the glints catch the sun as LOD0's do. On some crowns, against the sun, they catch it as a
     // sheet the rung doesn't: the light the tone does not scale outshines the rung by itself, and a camera's tone
-    // falls under the curve's floor (0.5; the ash's, the pine's below 0). Those keep the widened roughness at every
-    // level, and the tone is measured again.
+    // falls under the curve's floor (0.5; the ash's, the pine's below 0). Those widen the roughness they keep there,
+    // by the least share (a half, three quarters, all of it: the widened roughness at every level) that brings every
+    // camera against the sun over the floor, the tone measured again at each.
     const LR = h.uniforms.uLeafRoughness, WR = h.uniforms.uRoughness;
-    let widened = false;
-    if (LR && WR && LR.value < WR.value && m.perCamera.some(([c, r]) => c < 0 && r < 0.5)) {
-      LR.value = WR.value;
-      widened = true;
-      const m2 = await measure();
-      if (m2) {
+    const sheet = (mm) => mm.perCamera.some(([c, r]) => c < 0 && r < 0.5);
+    let widened = 0;
+    if (LR && WR && LR.value < WR.value && sheet(m)) {
+      const r0 = LR.value, rw = WR.value;
+      for (const share of [0.5, 0.75, 1]) {
+        LR.value = Math.sqrt(r0 * r0 + share * (rw * rw - r0 * r0));
+        const m2 = await measure();
+        if (!m2) break;
         m = m2;
+        widened = share;
         T.set(m.knots[0], m.knots[1], m.knots[2], m.knots[3]);
         TE.value = m.knots[4];
+        if (!sheet(m)) break;
       }
     }
     h.toneCalibration = { tone: m.knots, perCamera: m.perCamera, fixed: m.fixed, widened, rungLum: m.referenceLum, impostorLum: m.subjectLum, ms: m.ms, passMs: m.passMs };

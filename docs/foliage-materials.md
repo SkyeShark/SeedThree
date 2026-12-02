@@ -215,13 +215,15 @@ a channel render into one target through per-view viewports, then one readback p
   the hue the cards' (the grove toward the sun unchanged). Some crowns at their leaves' roughness
   catch the sun as a sheet against it, which the rung doesn't: the light the tone does not scale
   outshines the rung by itself (the pine's, the ash's, a camera's tone below 0). When the tone's
-  probe finds a camera against the sun under the curve's floor (0.5), the crown keeps the widened
-  roughness at every level (`uLeafRoughness` set to `uRoughness`; the forest's bands take it) and
-  the tone is measured again: eight of the 38 species do (cherry, common lime, European ash, horse
-  chestnut, loblolly, London plane, ponderosa pine, sycamore maple). Over all 38, the impostor's hue
-  against its rung's at the switch (green over blue, the worst of three views) went from 37 % off
-  at the median to 13 % (the tulip poplar's from 87 % to its rung's), the share of near-white pixels
-  from 6.6 points apart at the median to 2.0; shadows are **received at the surface point**
+  probe finds a camera against the sun under the curve's floor (0.5), the crown widens the
+  roughness it keeps there by the least share of the full widening (a half, three quarters, all
+  of it) that brings every camera against the sun over the floor, the tone measured again at each
+  (`uLeafRoughness`; the forest's bands take it): six of the 38 species take half (cherry, common
+  lime, horse chestnut, London plane, sycamore maple) or three quarters (European ash), the two
+  pines (ponderosa, loblolly) all of it. Over all 38, the impostor's hue against its rung's at the
+  switch (green over blue, the worst of three views) went from 37 % off at the median to 13 %, more
+  than 25 % off for 7 species against 24 (the tulip poplar's from 87 % to its rung's), the share of
+  near-white pixels from 6.6 points apart at the median to 1.9; shadows are **received at the surface point**
   (`receivedShadowPositionNode`) and the **depth written is that point's** (`depthNode`), in both
   passes, so the crown self-shadows like LOD0 against the impostor's own sun-view depth (the
   receiver moves toward the sun by one depth step per mip footprint, 2^lod: at a constant bias
@@ -548,9 +550,10 @@ for the cards and 6 % for the impostor, up to 22 % for the pine's cards and 31 %
 impostor). The tone matches the crown's mean colour, not
 its pattern: the impostor's self-shadow still
 lies on one surface per pixel, so its crown is evener than LOD0's, whose interior, seen through
-the gaps, is darker; and the eight crowns that keep the widened roughness (*light*, above) don't
-glint where LOD0's sunlit leaves do, their hue at the switch 47–52 % off their rung's against the
-sun (sycamore maple, London plane, horse chestnut, ash, pine; the loblolly's 45 % from the side). Past the shadow map the back-lit broadleaf
+the gaps, is darker; and the crowns that widen their roughness (*light*, above) glint less than
+LOD0's sunlit leaves, the two that widen it all the way not at all: the ponderosa pine's hue at the
+switch 47 % off its rung's against the sun, the loblolly's 45 % from the side, the ash's (three
+quarters) 31 %. Past the shadow map the back-lit broadleaf
 crowns read ~1.2× LOD0 under its real
 shadow (white oak 1.21, red maple 1.17; front-lit 0.92–0.95): one sphere stands in for the crown's
 own shadow. The per-pixel IoU fell for the speckled crowns at the app lens (their speckle lands on
