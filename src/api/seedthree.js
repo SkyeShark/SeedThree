@@ -26,6 +26,7 @@
 // toPreset/fromPreset) is what an agent uses to know which knobs exist, set them,
 // and hand a `seedthree-preset/1` JSON back to the human to open in the app.
 
+import '../core/instancing.js'; // one shader program per material, not per instanced mesh
 import { SPECIES, DEFAULT_SPECIES } from '../species/index.js';
 import {
   controlsFromSpecies, applySpeciesControls, ADVANCED_LEVEL_PARAMS, CROWN_SHAPES,

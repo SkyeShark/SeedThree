@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import './core/instancing.js'; // one shader program per material, not per instanced mesh (before any mesh is drawn)
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { prepareFruitGeometry, makeFruitMaterial, makeAtlasFruitGeometry, makeAtlasFruitGeometryLow } from './core/fruit.js';
