@@ -289,20 +289,21 @@ through the crown, its shadow map the scene's own size, bias and frustum), and e
 through its own alpha, from thirteen cameras at the switch distance with the viewer's fov and pixel
 density: eight 12° up at 0, 60, 120, 150, 180, 210, 240 and 300° from the sun's azimuth, four 24° up
 at 0, 150, 180 and 210° (the same cosine to the sun seen from higher shows more of the crown's lit
-top), one 50° up beside it. Per camera the tone that matches is the rung's mean lit colour over the
-impostor's, and it depends on where the viewer stands against the sun: flat from the sun behind
+top), one 50° up beside it. Per camera the tone that matches puts the impostor's mean lit colour at
+the rung's (the part of its light the tone does not scale stands: *The part the tone does not
+scale*, below), and it depends on where the viewer stands against the sun: flat from the sun behind
 the viewer to well past beside it, then climbing steeply against it, where the rung's cards glow
 (the ash: 0.76–0.83, then 1.53). So the tone is a piecewise-linear curve in the cosine between
 the sun and the viewer seen from the crown's centre, through the cameras' values (knots at −1,
 −0.5, 0, 0.5 and 1, within 0.5 to 2.5), and scales the impostor's albedo and translucency per
 tree, at every distance. The forest's far variant past the shadow map keeps tone 1: its
 crown-sphere sun share is matched to LOD0 on its own. The crown's mean colour, LOD2 → impostor,
-all 38 species, the viewer with the sun behind / beside / against them: 0.94–1.12 / 0.97–1.07 /
-0.85–1.04, against 0.92–1.24 from one camera before, sixteen species then more than 8 % off. Now
-two are with the sun behind (the weeping willow's sheet rung 1.12, ponderosa pine 1.08), none
-beside, and three against it, all darker: the coppiced hornbeam, whose impostor takes over at
-20 m, 0.85, blackbrush 0.89, sweetgum 0.91. Cost: 0.5–2 s the first time a species bakes (the
-probe's lighting builds each material's pipeline once), under 1 s after.
+all 38 species, the viewer with the sun behind / beside / against them: 0.94–1.09 / 0.98–1.07 /
+0.88–1.04, against 0.92–1.24 from one camera before, sixteen species then more than 8 % off. Now
+one is with the sun behind (the weeping willow's sheet rung, 1.09), none beside, and one against
+it: the coppiced hornbeam, whose impostor takes over at 20 m, 0.88. Cost: 0.5–2 s the first time
+a species bakes (the probe's lighting builds each material's pipeline once), under 1 s after; the
+heaviest crowns (walnut, London plane, horse chestnut, olive) more, every pass of theirs 1–2 s.
 
 **Card coverage at the switch (`calibrateCardCoverage`).** A card pictures its twig's leaves on
 one plane, and against LOD0's leaves the card rungs covered 0.80–1.47 of the crown at their
@@ -339,13 +340,30 @@ side a viewer sees against the sun is the crown's shaded side. The cards now cas
 cut than they draw with (0.12 against 0.35): three's shadow pass reads a material's plain
 `alphaTest`, never its `alphaTestNode`, so the number is the shadow's cut and the drawn cut rides
 the node (an exported card keeps the drawn one as its `alphaCutoff`). Those five now, with the
-coverage matched too: 0.93 / 0.98 / 1.12, 0.99 / 1.00 / 1.01, 1.04 / 1.01 / 1.01, 0.97 / 0.99 /
-1.04, 1.02 / 1.01 / 1.09; all 38 species 0.93–1.07 / 0.98–1.06 / 0.99–1.12. With the sun behind or
-beside the viewer none is more than 8 % off; against it four still read brighter (the weeping
-willow 1.12, fig 1.10, apple 1.09, Norway maple 1.08), against twelve before the shadow. Cost:
-0.7–5.1 s the first time a species with cards bakes (median 1.6 s), on top of the impostor's: the
-probe lights LOD0's leaves and the cards under its own copies of the scene's lights, building
-their pipelines.
+coverage matched and the tone solved for the part it does not scale (below): 0.92 / 0.97 / 1.08,
+0.99 / 1.00 / 1.00, 1.04 / 1.01 / 1.00, 0.97 / 0.99 / 1.03, 1.01 / 1.00 / 1.06; all 38 species
+0.92–1.07 / 0.97–1.06 / 0.99–1.08. With the sun behind or beside the viewer none is more than 8 %
+off; against it two read about 8 % brighter (the weeping willow and the fig, 1.08), against twelve
+before the shadow. Cost: 0.8–2 s the first time a species with cards bakes (median 2.0 s), on top
+of the impostor's: the probe lights LOD0's leaves and the cards under its own copies of the
+scene's lights, building their pipelines; the heaviest crowns, every pass of theirs 1–2 s, up to
+9 s.
+
+**The part the tone does not scale.** Both probes solved a tone as if all of a rung's light
+scaled with it. Not all of it does: the specular, and whatever else a tone does not multiply,
+stands. Drawn once more with its tone at 0 (one synchronous render a camera, the tone put back
+before the app's next frame, which draws the same uniforms), that part was, against the sun,
+18–63 % of a card rung's light (the Norway maple's 47 %, the apple's 36 %, the quaking aspen's 63 %)
+and up to 26 % of an impostor's (the coppiced hornbeam's); with the sun behind the viewer 4–29 %
+of the cards' (the loblolly's needles the most) and 3–14 % of an impostor's.
+Solved as if it scaled, a tone that had to fall fell too little: the Norway maple's cards at their
+tone 0.83 drew 1.09× LOD0's leaves against the sun, the apple's at 0.72 1.14×, as the survey
+measured them (1.08 and 1.13); and a tone that had to rise rose too little. Each camera's tone now
+puts the part that stands plus the scaled rest at the reference's colour. Against the sun, LOD1 →
+LOD2: Norway maple 1.08 → 1.05, apple 1.09 → 1.06, weeping willow 1.12 → 1.08; LOD2 → impostor:
+sweetgum 0.91 → 0.95, hornbeam 0.85 → 0.88; no step of the 38 species' further from 1 by more than
+3 points. Cost: a fifth pass on top of the probe's four (median 83 ms for the cards, 54 ms for the
+impostor).
 
 **The layout, chosen by measurement** (LOD0 against the impostor over 36 directions between
 views, at the billboard distance; image error = mean |ΔRGB| over the union of both silhouettes,
@@ -505,11 +523,14 @@ octahedral-impostor shader; loaders that don't know it ignore it.
 
 **Limits.** The cards' coverage, the impostor's density and the two tones are measured once per bake, at the switch distances
 and under the sun of that moment: moving the *Billboard at* or *LOD2 at* slider or the sun does not
-re-measure them. Against the sun the card rung stays brighter than its leaves for four species
-(up to 1.12×, the card tone above) and the impostor darker than its rung for three (down to 0.85×,
-the coppiced hornbeam, its impostor taking over at 20 m): the tones match colour on a black
-background, while against the sun a bright one shows through whatever a rung leaves uncovered, and
-the cosine to the sun alone does not hold everything that changes against it. The tone matches the crown's mean colour, not
+re-measure them. Against the sun the card rung stays about 8 % brighter than its leaves for two
+species (the weeping willow and the fig, the card tone above) and the impostor darker than its rung
+for one (0.88×, the coppiced hornbeam, its impostor taking over at 20 m): the tones match colour on
+a black background, while against the sun a bright one shows through whatever a rung leaves
+uncovered, and the cosine to the sun alone does not hold everything that changes against it (the
+tones two cameras at the same cosine find on either side of the crown differ by 3 % at the median
+for the cards and 6 % for the impostor, up to 22 % for the pine's cards and 31 % for the olive's
+impostor). The tone matches the crown's mean colour, not
 its pattern: the impostor's self-shadow still
 lies on one surface per pixel, so its crown is evener than LOD0's, whose sunlit leaves are
 brighter and whose interior, seen through the gaps, is darker. Past the shadow map the back-lit broadleaf

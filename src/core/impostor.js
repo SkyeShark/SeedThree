@@ -1029,11 +1029,12 @@ export async function calibrateImpostorTone(renderer, group, o) {
     const m = await measureTone(renderer, {
       ...o, C: new Vector3(...h.center).applyMatrix4(tree.matrixWorld), R: h.radius * scl.x,
       reference, subject: { lit: impAs(h.material, true), white: impAs(white, false) }, was: [T.x, T.y, T.z, T.w, TE.value],
+      tone: { uTone: h.uniforms.uTone, uToneEnd: TE },
     });
     if (!m) return null;
     T.set(m.knots[0], m.knots[1], m.knots[2], m.knots[3]);
     TE.value = m.knots[4];
-    h.toneCalibration = { tone: m.knots, perCamera: m.perCamera, rungLum: m.referenceLum, impostorLum: m.subjectLum, ms: m.ms, passMs: m.passMs };
+    h.toneCalibration = { tone: m.knots, perCamera: m.perCamera, fixed: m.fixed, rungLum: m.referenceLum, impostorLum: m.subjectLum, ms: m.ms, passMs: m.passMs };
     return h.toneCalibration;
   } finally {
     white.dispose();
@@ -1082,13 +1083,29 @@ function rungProbes(rung) {
 }
 
 /**
+ * One camera's matching tone: the tone that puts a subject's mean lit colour at a reference's. `rl`, `rw`: the
+ * reference's lit and white sums; `sl`, `sw`: the subject's, drawn at tone `w`; `S`: the subject's lit sum at tone 0,
+ * the part of its light the tone does not scale (left out: all of it scales). The subject's lit sum that matches is
+ * the reference's colour over the subject's coverage; S of it stands, the rest (sl - S at tone w) scales.
+ * @returns {{r:number, fixed:number}}  the tone, and S's share of the subject's light (0 when it is not known)
+ */
+export function matchTone(rl, rw, sl, sw, w, S) {
+  const match = (rl / rw) * sw;
+  if (S >= 0 && sl - S > 1e-3 * sl) return { r: ((match - S) * w) / (sl - S), fixed: S / sl };
+  return { r: (match / sl) * w, fixed: 0 };
+}
+
+/**
  * The tone measurement both rungs' calibrations share. `reference` and `subject` are { lit, white } pairs of
  * Object3Ds standing where the plant stands; each is drawn lit by copies of the scene's lights (syncToneLights) and
  * white through its own alpha, from cameras round the sun's azimuth at `distance` (centre C, radius R, the viewer's
- * fov and pixel density). Per camera the subject's tone that matches is the reference's mean lit colour (lit sum
- * over white sum, both resolved over the same 4x MSAA samples on black) over the subject's, times the tone the
- * subject was drawn with (`was`, values at TONE_KNOTS); fitTone draws the curve through them.
- * @returns {Promise<{knots:number[], perCamera:number[][], referenceLum:number, subjectLum:number, ms:number, passMs:object}|null>}
+ * fov and pixel density). Per camera the subject's tone that matches puts its mean lit colour (lit sum over white
+ * sum, both resolved over the same 4x MSAA samples on black) at the reference's. Not all of the subject's light
+ * scales with its tone (`o.tone`, its { uTone, uToneEnd }): the subject is drawn lit a second time with its tone at
+ * 0, and that part (S, the specular and whatever else the tone does not multiply) stands, the rest (its lit sum less
+ * S, drawn at `was`, values at TONE_KNOTS) scales. Against the sun S was 36-45 % of a card rung's light, and a tone
+ * solved as if all of it scaled left the cards 8-14 % brighter than LOD0's leaves. fitTone draws the curve.
+ * @returns {Promise<{knots:number[], perCamera:number[][], fixed:number[], referenceLum:number, subjectLum:number, ms:number, passMs:object}|null>}
  */
 async function measureTone(renderer, o) {
   const t0 = now();
@@ -1134,12 +1151,20 @@ async function measureTone(renderer, o) {
       [sunAz + 240, 12], [sunAz + 300, 12], [sunAz + 90, 50],
       [sunAz, 24], [sunAz + 150, 24], [sunAz + 180, 24], [sunAz + 210, 24]]
     : [[20, 10], [110, 10], [200, 10], [290, 10], [65, 40], [245, 70]]);
-  const sums = { refLit: [], refWhite: [], subLit: [], subWhite: [] }; // per camera
+  const sums = { refLit: [], refWhite: [], subLit: [], subWhite: [], subZero: [] }; // per camera
   const shot = async (sc, obj, key, di) => {
     const isHalf = sc === lit, target = isHalf ? rt : rtWhite;
     sc.add(obj);
     renderer.setRenderTarget(target);
-    await renderer.renderAsync(sc, cam);
+    if (key === 'subZero') {
+      // the subject's tone at 0 for one synchronous render and put back after it: the host's frames, which go on
+      // between these shots, draw the same uniforms
+      const T = o.tone.uTone.value, E = o.tone.uToneEnd, keep = [T.x, T.y, T.z, T.w, E.value];
+      T.set(0, 0, 0, 0); E.value = 0;
+      try { renderer.render(sc, cam); } finally { T.set(keep[0], keep[1], keep[2], keep[3]); E.value = keep[4]; }
+    } else {
+      await renderer.renderAsync(sc, cam);
+    }
     sc.remove(obj);
     sums[key][di] = lumSum(await renderer.readRenderTargetPixelsAsync(target, 0, 0, size, size), isHalf);
   };
@@ -1166,7 +1191,9 @@ async function measureTone(renderer, o) {
   const passMs = {};
   try {
     renderer.setClearColor(0x000000, 0);
-    for (const [sc, obj, key] of [[lit, reference.lit, 'refLit'], [plain, reference.white, 'refWhite'], [lit, subject.lit, 'subLit'], [plain, subject.white, 'subWhite']]) {
+    const passes = [[lit, reference.lit, 'refLit'], [plain, reference.white, 'refWhite'], [lit, subject.lit, 'subLit'], [plain, subject.white, 'subWhite']];
+    if (o.tone?.uTone && o.tone?.uToneEnd) passes.push([lit, subject.lit, 'subZero']);
+    for (const [sc, obj, key] of passes) {
       const t = now();
       await pass(sc, obj, key);
       passMs[key] = Math.round(now() - t);
@@ -1181,12 +1208,12 @@ async function measureTone(renderer, o) {
   for (let di = 0; di < dirs.length; di++) {
     const rw = sums.refWhite[di], sw = sums.subWhite[di], sl = sums.subLit[di], rl = sums.refLit[di];
     if (!(rw > 0) || !(sw > 0) || !(sl > 0) || !(rl >= 0)) continue;
-    pts.push({ c: cosSun[di], r: ((rl / rw) / (sl / sw)) * toneAt(was, cosSun[di]) });
+    pts.push({ c: cosSun[di], ...matchTone(rl, rw, sl, sw, toneAt(was, cosSun[di]), sums.subZero[di]) });
   }
   if (!pts.length) return null;
   const sumOf = (k) => sums[k].reduce((s, v) => s + (v || 0), 0);
   return {
-    knots: fitTone(pts), perCamera: pts.map((p) => [+p.c.toFixed(3), +p.r.toFixed(3)]),
+    knots: fitTone(pts), perCamera: pts.map((p) => [+p.c.toFixed(3), +p.r.toFixed(3)]), fixed: pts.map((p) => +p.fixed.toFixed(3)),
     referenceLum: sumOf('refLit') / sumOf('refWhite'), subjectLum: sumOf('subLit') / sumOf('subWhite'),
     // the subject's coverage over the reference's, per camera (their white sums)
     coverage: dirs.map((_, di) => +((sums.subWhite[di] || 0) / Math.max(1e-9, sums.refWhite[di] || 0)).toFixed(3)),
@@ -1218,11 +1245,11 @@ export async function calibrateCardTone(renderer, o) {
   const reference = rungProbes(lod0), subject = rungProbes(lod2);
   const T = tone.uTone.value, TE = tone.uToneEnd;
   try {
-    const m = await measureTone(renderer, { ...o, C: sphere.center, R: sphere.radius, reference, subject, was: [T.x, T.y, T.z, T.w, TE.value] });
+    const m = await measureTone(renderer, { ...o, C: sphere.center, R: sphere.radius, reference, subject, was: [T.x, T.y, T.z, T.w, TE.value], tone });
     if (!m) return null;
     T.set(m.knots[0], m.knots[1], m.knots[2], m.knots[3]);
     TE.value = m.knots[4];
-    tone.calibration = { tone: m.knots, perCamera: m.perCamera, lod0Lum: m.referenceLum, cardsLum: m.subjectLum, coverage: m.coverage, ms: m.ms, passMs: m.passMs };
+    tone.calibration = { tone: m.knots, perCamera: m.perCamera, fixed: m.fixed, lod0Lum: m.referenceLum, cardsLum: m.subjectLum, coverage: m.coverage, ms: m.ms, passMs: m.passMs };
     return tone.calibration;
   } finally {
     reference.dispose();

@@ -7,7 +7,7 @@ import {
   IMPOSTOR_DEFAULTS, IMPOSTOR_GRIDS, IMPOSTOR_FRAME_SIZES,
 } from '../src/core/impostor-layout.js';
 import { buildCoverageMips } from '../src/core/coverage-mips.js';
-import { fitTone, toneAt, TONE_KNOTS } from '../src/core/impostor.js';
+import { fitTone, toneAt, matchTone, TONE_KNOTS } from '../src/core/impostor.js';
 import { getSchema, describe as describeSpecies, IMPOSTOR_OPTIONS } from '../src/api/seedthree.js';
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -186,4 +186,25 @@ test('the impostor tone fit: a piecewise-linear curve in the cosine to the sun, 
   // kept within 0.5 to 2.5; no cameras: 1
   assert.deepEqual(fitTone([{ c: 0, r: 3 }, { c: 0.5, r: 0.2 }]), [2.5, 2.5, 2.5, 0.5, 0.5]);
   assert.deepEqual(fitTone([]), [1, 1, 1, 1, 1]);
+});
+
+test('a camera\'s matching tone: the part of the light the tone does not scale stands, the rest scales to the match', () => {
+  const near = (a, b) => Math.abs(a - b) < 1e-9;
+  // all of it scaling: the subject's colour over the reference's sets the tone (0.125 a covered unit at tone 0.8,
+  // against 0.1 over the same coverage: 0.64)
+  let m = matchTone(10, 100, 12.5, 100, 0.8, 0);
+  assert.ok(near(m.r, 0.64) && m.fixed === 0);
+  assert.ok(near(matchTone(10, 100, 12.5, 100, 0.8).r, 0.64)); // S not measured: the same
+  // a subject whose light is 4 that stands and 8 a unit of tone, drawn at 1 (12), against a reference at 10 over
+  // the same coverage: the tone 0.75 puts it at 4 + 0.75 x 8 = 10, where the ratio alone (10/12) left it at 10.67,
+  // the Norway maple's cards against the sun reading 1.09x LOD0's leaves
+  m = matchTone(10, 1, 12, 1, 1, 4);
+  assert.ok(near(m.r, 0.75) && near(m.fixed, 4 / 12) && near(4 + m.r * 8, 10));
+  assert.ok(4 + matchTone(10, 1, 12, 1, 1).r * 8 > 10.6);
+  // drawn at another tone: the scaled part is the lit sum less S at that tone (S 4, 8 a unit at 0.5: 8)
+  assert.ok(near(4 + matchTone(10, 1, 8, 1, 0.5, 4).r * 8, 10));
+  // and a too-dark subject rises further than the ratio alone would take it
+  assert.ok(matchTone(10, 1, 8, 1, 1, 4).r > matchTone(10, 1, 8, 1, 1).r);
+  // nothing that scales (all of it standing): the ratio, as before
+  assert.ok(near(matchTone(10, 1, 12, 1, 1, 12).r, 10 / 12));
 });
