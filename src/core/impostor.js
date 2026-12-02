@@ -954,7 +954,7 @@ export function toneAt(knots, c) {
  * (within 0.05), then the line through the neighbouring cameras read at each knot, held flat past the outermost
  * ones. The tone is flat from the sun behind the viewer to well past beside it and climbs steeply against it (the
  * rung's backlight), which no low-order curve through the cameras followed.
- * @returns {number[]} the values at TONE_KNOTS, each within 0.5 to 2.5
+ * @returns {number[]} the values at TONE_KNOTS, each within 0.35 to 2.5
  */
 export function fitTone(pts) {
   if (!pts.length) return TONE_KNOTS.map(() => 1);
@@ -975,7 +975,8 @@ export function fitTone(pts) {
       const a = at[j], b = at[j + 1];
       v = a.r + ((b.r - a.r) * (k - a.c)) / (b.c - a.c);
     }
-    return Math.min(2.5, Math.max(0.5, v)); // (the back-lit olive and hornbeam need 2.2)
+    // (the back-lit olive and hornbeam need 2.2; the weeping willow's sheets against the sun 0.44)
+    return Math.min(2.5, Math.max(0.35, v));
   });
 }
 
@@ -1041,7 +1042,7 @@ export async function calibrateImpostorTone(renderer, group, o) {
     // Near the switch the impostor shades at its leaves' own roughness (impostor-material.js: the widening by the
     // level read), and the glints catch the sun as LOD0's do. On some crowns, against the sun, they catch it as a
     // sheet the rung doesn't: the light the tone does not scale outshines the rung by itself, and a camera's tone
-    // falls under the curve's floor (0.5; the ash's, the pine's below 0). Those widen the roughness they keep there,
+    // falls under 0.5 (the ash's, the pine's below 0). Those widen the roughness they keep there,
     // by the least share (a half, three quarters, all of it: the widened roughness at every level) that brings every
     // camera against the sun over the floor, the tone measured again at each.
     const LR = h.uniforms.uLeafRoughness, WR = h.uniforms.uRoughness;

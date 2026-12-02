@@ -312,7 +312,7 @@ scale*, below), and it depends on where the viewer stands against the sun: flat 
 the viewer to well past beside it, then climbing steeply against it, where the rung's cards glow
 (the ash: 0.76–0.83, then 1.53). So the tone is a piecewise-linear curve in the cosine between
 the sun and the viewer seen from the crown's centre, through the cameras' values (knots at −1,
-−0.5, 0, 0.5 and 1, within 0.5 to 2.5), and scales the impostor's albedo and translucency per
+−0.5, 0, 0.5 and 1, within 0.35 to 2.5), and scales the impostor's albedo and translucency per
 tree, at every distance. The forest's far variant past the shadow map keeps tone 1: its
 crown-sphere sun share is matched to LOD0 on its own. The crown's mean colour, LOD2 → impostor,
 all 38 species, the viewer with the sun behind / beside / against them: 0.94–1.09 / 0.97–1.05 /
@@ -357,10 +357,11 @@ side a viewer sees against the sun is the crown's shaded side. The cards now cas
 cut than they draw with (0.12 against 0.35): three's shadow pass reads a material's plain
 `alphaTest`, never its `alphaTestNode`, so the number is the shadow's cut and the drawn cut rides
 the node (an exported card keeps the drawn one as its `alphaCutoff`). Those five now, with the
-coverage matched and the tone solved for the part it does not scale (below): 0.92 / 0.97 / 1.08,
+coverage matched and the tone solved for the part it does not scale (below): 0.92 / 0.97 / 1.07,
 0.99 / 1.00 / 1.00, 1.04 / 1.01 / 1.00, 0.97 / 0.99 / 1.03, 1.01 / 1.00 / 1.06; all 38 species
 0.92–1.07 / 0.97–1.06 / 0.99–1.08. With the sun behind or beside the viewer none is more than 8 %
-off; against it two read about 8 % brighter (the weeping willow and the fig, 1.08), against twelve
+off; against it the fig reads 1.08 and the weeping willow 1.07 (its sheets need a tone of 0.44
+exactly against the sun, under the curve's old floor of 0.5, now 0.35), against twelve
 before the shadow. Cost: 0.8–2 s the first time a species with cards bakes (median 2.0 s), on top
 of the impostor's: the probe lights LOD0's leaves and the cards under its own copies of the
 scene's lights, building their pipelines; the heaviest crowns, every pass of theirs 1–2 s, up to
@@ -540,9 +541,10 @@ octahedral-impostor shader; loaders that don't know it ignore it.
 
 **Limits.** The cards' coverage, the impostor's density and the two tones are measured once per bake, at the switch distances
 and under the sun of that moment: moving the *Billboard at* or *LOD2 at* slider or the sun does not
-re-measure them. Against the sun the card rung stays about 8 % brighter than its leaves for two
-species (the weeping willow and the fig, the card tone above), and with the sun behind the viewer
-the willow's impostor 1.09× its sheets: the tones match colour on
+re-measure them. Against the sun the card rung stays 7–8 % brighter than its leaves for two
+species (the fig 1.08, the weeping willow 1.07: the card tone above; the fig's tone between the
+curve's knots, which a straight line cannot follow where it climbs), and with the sun behind the
+viewer the willow's impostor 1.09× its sheets: the tones match colour on
 a black background, while against the sun a bright one shows through whatever a rung leaves
 uncovered, and the cosine to the sun alone does not hold everything that changes against it (the
 tones two cameras at the same cosine find on either side of the crown differ by 3 % at the median

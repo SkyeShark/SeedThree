@@ -183,8 +183,8 @@ test('the impostor tone fit: a piecewise-linear curve in the cosine to the sun, 
   assert.ok(near(k[3], 0.791 + ((0.805 - 0.791) * (0.5 - 0.529)) / (0.365 - 0.529)));
   // toneAt reads the knots as the material does: at a knot its value, between two the line
   assert.ok(near(toneAt(k, 0.5), k[3]) && near(toneAt(k, 0.25), (k[2] + k[3]) / 2) && near(toneAt(k, 3), k[4]));
-  // kept within 0.5 to 2.5; no cameras: 1
-  assert.deepEqual(fitTone([{ c: 0, r: 3 }, { c: 0.5, r: 0.2 }]), [2.5, 2.5, 2.5, 0.5, 0.5]);
+  // kept within 0.35 to 2.5; no cameras: 1
+  assert.deepEqual(fitTone([{ c: 0, r: 3 }, { c: 0.5, r: 0.2 }]), [2.5, 2.5, 2.5, 0.35, 0.35]);
   assert.deepEqual(fitTone([]), [1, 1, 1, 1, 1]);
 });
 
