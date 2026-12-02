@@ -543,7 +543,12 @@ octahedral-impostor shader; loaders that don't know it ignore it.
 
 **Limits.** The cards' coverage, the impostor's density and the two tones are measured once per bake, at the switch distances
 and under the sun of that moment: moving the *Billboard at* or *LOD2 at* slider or the sun does not
-re-measure them. Against the sun the card rung stays up to 7 % brighter than its leaves (the fig,
+re-measure them. Past the card switch the card rung holds the crown's brightness with distance, as
+a lit crown does; LOD0, never drawn out there, darkens as its leaves go under a pixel (with the sun
+behind the viewer, the leaves' own colour at the far switch against at the card switch: sycamore
+maple 0.64×, weeping willow 0.59×, common lime 0.72×, London plane 0.76×; the rung's 0.89–0.97×),
+so against LOD0 at the far switch the rung reads up to 1.27× (median of the 38: 1.01). The rungs
+are matched where they meet, so this is no step. Against the sun the card rung stays up to 7 % brighter than its leaves (the fig,
 the card tone above), and the impostor up to 8 % brighter than its rung (the sycamore maple); with
 the sun behind the viewer the willow's impostor 1.09× its sheets: the tones match colour on
 a black background, while against the sun a bright one shows through whatever a rung leaves
