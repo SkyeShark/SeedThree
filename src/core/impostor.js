@@ -49,7 +49,7 @@ import {
   IMPOSTOR_DEFAULTS, frameList, frameBasis, frameDirection, cropFrame, hemiOctDecode, halfToFloat,
   FRONT_FRAME, SIDE_FRAME,
 } from './impostor-layout.js';
-import { makeImpostorMaterial } from './impostor-material.js';
+import { makeImpostorMaterial, TONE_KNOTS, toneAt } from './impostor-material.js';
 
 // The alpha test of the materials that sample a bake: the impostor here and the
 // branch / rosette cards (branch-cards.js makeCardMaterial). The bakes' mips are
@@ -719,7 +719,7 @@ export function createImpostor(bake, opts = {}) {
         // crown-sphere sun share, matched to LOD0 under its real shadow on its own: farSunParams)
         if (!cheap) {
           set[key].uniforms.uTone.value.copy(uniforms.uTone.value);
-          set[key].uniforms.uToneEnd.value = uniforms.uToneEnd.value;
+          set[key].uniforms.uToneEnd.value.copy(uniforms.uToneEnd.value);
         }
       }
       const g = impostorGeometry(capacity);
@@ -938,14 +938,18 @@ function syncToneLights(scene, C) {
   return { lit, plain: TONE_RIG.plain, lights: [...pairs.values()] };
 }
 
-/** The tone's knots: its values at these cosines between the sun and the viewer (impostor-material.js uTone, uToneEnd). */
-export const TONE_KNOTS = [-1, -0.5, 0, 0.5, 1];
+// The tone curve (its knots, toneAt) lives with the materials that read it (impostor-material.js).
+export { TONE_KNOTS, toneAt };
 
-/** A piecewise-linear tone (values at TONE_KNOTS) at cosine c, as the material evaluates it. */
-export function toneAt(knots, c) {
-  const t = Math.min(4, Math.max(0, (c + 1) * 2));
-  const i = Math.min(3, Math.floor(t));
-  return knots[i] + (knots[i + 1] - knots[i]) * (t - i);
+/** A tone's values at TONE_KNOTS, from its uniforms ({ uTone: vec4, uToneEnd: vec2 }). */
+export function toneKnotsOf(tone) {
+  const T = tone.uTone.value, E = tone.uToneEnd.value;
+  return [T.x, T.y, T.z, T.w, E.x, E.y];
+}
+/** Set a tone's uniforms to the values `k` at TONE_KNOTS. */
+export function setToneKnots(tone, k) {
+  tone.uTone.value.set(k[0], k[1], k[2], k[3]);
+  tone.uToneEnd.value.set(k[4], k[5]);
 }
 
 /**
@@ -1027,24 +1031,22 @@ export async function calibrateImpostorTone(renderer, group, o) {
     return m;
   };
   const reference = rungProbes(rung);
-  const T = h.uniforms.uTone.value, TE = h.uniforms.uToneEnd;
+  const tone = { uTone: h.uniforms.uTone, uToneEnd: h.uniforms.uToneEnd };
   const lit = impAs(h.material, true), whiteMesh = impAs(white, false);
   const measure = () => measureTone(renderer, {
     ...o, C: new Vector3(...h.center).applyMatrix4(tree.matrixWorld), R: h.radius * scl.x,
-    reference, subject: { lit, white: whiteMesh }, was: [T.x, T.y, T.z, T.w, TE.value],
-    tone: { uTone: h.uniforms.uTone, uToneEnd: TE },
+    reference, subject: { lit, white: whiteMesh }, was: toneKnotsOf(tone), tone,
   });
   try {
     let m = await measure();
     if (!m) return null;
-    T.set(m.knots[0], m.knots[1], m.knots[2], m.knots[3]);
-    TE.value = m.knots[4];
+    setToneKnots(tone, m.knots);
     // Near the switch the impostor shades at its leaves' own roughness (impostor-material.js: the widening by the
     // level read), and the glints catch the sun as LOD0's do. On some crowns, against the sun, they catch it as a
     // sheet the rung doesn't: the light the tone does not scale outshines the rung by itself, and a camera's tone
     // falls under 0.5 (the ash's, the pine's below 0). Those widen the roughness they keep there,
     // by the least share (a half, three quarters, all of it: the widened roughness at every level) that brings every
-    // camera against the sun over the floor, the tone measured again at each.
+    // camera against the sun over 0.5, the tone measured again at each.
     const LR = h.uniforms.uLeafRoughness, WR = h.uniforms.uRoughness;
     const sheet = (mm) => mm.perCamera.some(([c, r]) => c < 0 && r < 0.5);
     let widened = 0;
@@ -1056,8 +1058,7 @@ export async function calibrateImpostorTone(renderer, group, o) {
         if (!m2) break;
         m = m2;
         widened = share;
-        T.set(m.knots[0], m.knots[1], m.knots[2], m.knots[3]);
-        TE.value = m.knots[4];
+        setToneKnots(tone, m.knots);
         if (!sheet(m)) break;
       }
     }
@@ -1186,9 +1187,9 @@ async function measureTone(renderer, o) {
     if (key === 'subZero') {
       // the subject's tone at 0 for one synchronous render and put back after it: the host's frames, which go on
       // between these shots, draw the same uniforms
-      const T = o.tone.uTone.value, E = o.tone.uToneEnd, keep = [T.x, T.y, T.z, T.w, E.value];
-      T.set(0, 0, 0, 0); E.value = 0;
-      try { renderer.render(sc, cam); } finally { T.set(keep[0], keep[1], keep[2], keep[3]); E.value = keep[4]; }
+      const keep = toneKnotsOf(o.tone);
+      setToneKnots(o.tone, TONE_KNOTS.map(() => 0));
+      try { renderer.render(sc, cam); } finally { setToneKnots(o.tone, keep); }
     } else {
       await renderer.renderAsync(sc, cam);
     }
@@ -1270,12 +1271,10 @@ export async function calibrateCardTone(renderer, o) {
   tree.updateMatrixWorld(true);
   const sphere = new Box3().setFromObject(lod0).getBoundingSphere(new Sphere());
   const reference = rungProbes(lod0), subject = rungProbes(lod2);
-  const T = tone.uTone.value, TE = tone.uToneEnd;
   try {
-    const m = await measureTone(renderer, { ...o, C: sphere.center, R: sphere.radius, reference, subject, was: [T.x, T.y, T.z, T.w, TE.value], tone });
+    const m = await measureTone(renderer, { ...o, C: sphere.center, R: sphere.radius, reference, subject, was: toneKnotsOf(tone), tone });
     if (!m) return null;
-    T.set(m.knots[0], m.knots[1], m.knots[2], m.knots[3]);
-    TE.value = m.knots[4];
+    setToneKnots(tone, m.knots);
     tone.calibration = { tone: m.knots, perCamera: m.perCamera, fixed: m.fixed, lod0Lum: m.referenceLum, cardsLum: m.subjectLum, coverage: m.coverage, ms: m.ms, passMs: m.passMs };
     return tone.calibration;
   } finally {

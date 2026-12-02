@@ -177,15 +177,19 @@ test('the impostor tone fit: a piecewise-linear curve in the cosine to the sun, 
   const pts = [[0.959, 0.764], [0.529, 0.774], [0.529, 0.808], [0.365, 0.805], [-0.331, 0.81], [-0.331, 0.829],
     [-0.61, 1.1], [-0.761, 1.527]].map(([c, r]) => ({ c, r }));
   const k = fitTone(pts);
+  assert.deepEqual(TONE_KNOTS, [-1, -0.75, -0.5, -0.25, 0.5, 1]); // four of the six against the sun
   assert.equal(k.length, TONE_KNOTS.length);
-  assert.ok(near(k[4], 0.764) && near(k[0], 1.527)); // held flat past the outermost cameras
+  assert.ok(near(k[5], 0.764) && near(k[0], 1.527)); // held flat past the outermost cameras
   // the two cameras at c = 0.529 averaged (0.791), then read on the line to the 0.365 camera at c = 0.5
-  assert.ok(near(k[3], 0.791 + ((0.805 - 0.791) * (0.5 - 0.529)) / (0.365 - 0.529)));
-  // toneAt reads the knots as the material does: at a knot its value, between two the line
-  assert.ok(near(toneAt(k, 0.5), k[3]) && near(toneAt(k, 0.25), (k[2] + k[3]) / 2) && near(toneAt(k, 3), k[4]));
+  assert.ok(near(k[4], 0.791 + ((0.805 - 0.791) * (0.5 - 0.529)) / (0.365 - 0.529)));
+  // against the sun, c = -0.75 between the cameras at -0.761 and -0.61, on the steep climb
+  assert.ok(near(k[1], 1.527 + ((1.1 - 1.527) * (-0.75 + 0.761)) / (-0.61 + 0.761)));
+  // toneAt reads the knots as the materials do: at a knot its value, between two the line (the spacing uneven)
+  assert.ok(near(toneAt(k, 0.5), k[4]) && near(toneAt(k, 0.75), (k[4] + k[5]) / 2) && near(toneAt(k, 3), k[5]));
+  assert.ok(near(toneAt(k, -0.625), (k[1] + k[2]) / 2) && near(toneAt(k, 0.125), (k[3] + k[4]) / 2) && near(toneAt(k, -2), k[0]));
   // kept within 0.35 to 2.5; no cameras: 1
-  assert.deepEqual(fitTone([{ c: 0, r: 3 }, { c: 0.5, r: 0.2 }]), [2.5, 2.5, 2.5, 0.35, 0.35]);
-  assert.deepEqual(fitTone([]), [1, 1, 1, 1, 1]);
+  assert.deepEqual(fitTone([{ c: 0, r: 3 }, { c: 0.5, r: 0.2 }]), [2.5, 2.5, 2.5, 2.5, 0.35, 0.35]);
+  assert.deepEqual(fitTone([]), [1, 1, 1, 1, 1, 1]);
 });
 
 test('a camera\'s matching tone: the part of the light the tone does not scale stands, the rest scales to the match', () => {

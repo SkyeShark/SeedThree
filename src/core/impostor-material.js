@@ -47,7 +47,7 @@
 // the tree, no screen-space pattern); a gone tree's quad collapses. p.cheap drops
 // the per-pixel depth and the received shadow (trees past the shadow map).
 
-import { MeshSSSNodeMaterial, DoubleSide, Color, Vector3, Vector4 } from 'three/webgpu';
+import { MeshSSSNodeMaterial, DoubleSide, Color, Vector2, Vector3, Vector4 } from 'three/webgpu';
 import {
   Fn, uniform, attribute, texture, vec2, vec3, vec4, float, varyingProperty,
   cameraPosition, cameraWorldMatrix, cameraProjectionMatrix, cameraViewMatrix,
@@ -95,6 +95,35 @@ export function forestBandUniforms(b, viewPos = new Vector3()) {
     uFar: uniform(new Vector3(b.fadeStart, b.fadeEnd, b.fadeDissolve)),
     uDebug: uniform(0),
   };
+}
+
+/**
+ * The tone curves' knots (the impostor's tone and the card sets', impostor.js calibrateImpostorTone,
+ * calibrateCardTone): their values at these cosines between the sun and the viewer, seen from the crown's centre (a
+ * vec4 uTone for the first four, a vec2 uToneEnd for the last two). Four lie against the sun, where the tone climbs
+ * steeply: with knots at -1, -0.5, 0, 0.5 and 1 the straight line from -1 to -0.5 missed the calibration cameras
+ * between by 6 % at the median for the cards and 8 % for the impostors (up to 39 %), and the fig's cards against the
+ * sun read 1.08x its leaves. The flat range from beside the sun to behind the viewer keeps 0.5 and 1.
+ */
+export const TONE_KNOTS = [-1, -0.75, -0.5, -0.25, 0.5, 1];
+
+/** A piecewise-linear tone (its values at TONE_KNOTS) at cosine c, as the materials evaluate it (toneCurveNode). */
+export function toneAt(knots, c) {
+  const K = TONE_KNOTS, x = Math.min(K[K.length - 1], Math.max(K[0], c));
+  let i = 0;
+  while (i < K.length - 2 && x > K[i + 1]) i++;
+  return knots[i] + ((knots[i + 1] - knots[i]) * (x - K[i])) / (K[i + 1] - K[i]);
+}
+
+/** The same in TSL: the tone at cosine `c` from a curve's uniforms, U (vec4: knots 0-3) and E (vec2: knots 4-5). */
+export function toneCurveNode(U, E, c) {
+  const [k0, k1, k2, k3, k4, k5] = TONE_KNOTS;
+  const x = c.clamp(k0, k5);
+  const seg = (a, b, ka, kb) => mix(a, b, x.sub(ka).div(kb - ka));
+  return select(x.lessThan(k1), seg(U.x, U.y, k0, k1),
+    select(x.lessThan(k2), seg(U.y, U.z, k1, k2),
+      select(x.lessThan(k3), seg(U.z, U.w, k2, k3),
+        select(x.lessThan(k4), seg(U.w, E.x, k3, k4), seg(E.x, E.y, k4, k5)))));
 }
 
 /**
@@ -205,9 +234,9 @@ export function makeImpostorMaterial(tex, p) {
   // reconstructed surface per pixel casts and receives less of the crown's shadow than LOD0's layers of leaves do,
   // so the impostor read 1.1-1.7x as bright as LOD0 at the switch with the sun behind the viewer, and darker than the
   // rung against the sun (the cards' backlight). A piecewise-linear curve in c, the cosine between the sun and the
-  // viewer as seen from the crown's centre: its values at c = -1, -0.5, 0, 0.5 (uTone) and 1 (uToneEnd)
+  // viewer as seen from the crown's centre: its values at TONE_KNOTS (the first four in uTone, the last two in uToneEnd)
   const uTone = uniform(new Vector4(1, 1, 1, 1));
-  const uToneEnd = uniform(1);
+  const uToneEnd = uniform(new Vector2(1, 1));
   const uFarSun = uniform(farSunParams(p.opacity)); // the sun through the crown past the shadow map (farSunShare)
 
   const vA = varyingProperty('vec4', 'vImpA');       // frame A: uv, parallax slope
@@ -442,10 +471,7 @@ export function makeImpostorMaterial(tex, p) {
   // grove tint (foliage only) and, past the shadow frustum, the sun through the crown (farSunShare)
   const tint = mix(vec3(1), groveTint(vBase.xz), leafy.mul(vRot.z));
   mat.sunScaleNode = farSunShare(surf, C, Rs, vCan.w, uFarSun);
-  const tSun = dot(normalize(cameraPosition.sub(C)), sunDirectionUniform).add(1).mul(2).clamp(0, 4); // 0..4 over the knots
-  const tone = select(tSun.lessThan(1), mix(uTone.x, uTone.y, tSun),
-    select(tSun.lessThan(2), mix(uTone.y, uTone.z, tSun.sub(1)),
-      select(tSun.lessThan(3), mix(uTone.z, uTone.w, tSun.sub(2)), mix(uTone.w, uToneEnd, tSun.sub(3))))).toVar('impTone');
+  const tone = toneCurveNode(uTone, uToneEnd, dot(normalize(cameraPosition.sub(C)), sunDirectionUniform)).toVar('impTone');
   const lit = albedo.mul(tint).mul(tone);
   // The shadow map takes the same test (maskShadowNode, its one sample a texel): the texels the
   // viewer sees are the ones that cast, and the crown passes the light its gaps pass, where the

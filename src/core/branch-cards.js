@@ -31,7 +31,7 @@ import { buildBranchGeometry } from './branch-mesh.js';
 import { buildFoliage, addThicknessAttribute, buildAccentCards, leafLengthRef } from './leaf-cards.js';
 import { buildFruits } from './fruit.js';
 import { bakeGroupToTextures } from './impostor.js';
-import { groveTint, FarLitSSSMaterial, farSunShare, farSunParams } from './impostor-material.js';
+import { groveTint, FarLitSSSMaterial, farSunShare, farSunParams, toneCurveNode } from './impostor-material.js';
 import { foliageWindPosition, WIND_DIR, sunDirectionUniform } from './wind.js';
 
 const MAX_CARD_INSTANCES = 4096; // aThickness allocation on the shared geometry
@@ -46,17 +46,15 @@ const CARD_SHADOW_CUT = 0.12;
 /**
  * The card set's lit tone against LOD0's leaves (impostor.js calibrateCardTone): one pair of uniforms per baked set,
  * shared by every card material of it and by their grove and forest twins. Its values at the cosines between the sun
- * and the viewer of impostor.js TONE_KNOTS (-1, -0.5, 0, 0.5 in uTone, 1 in uToneEnd); 1 until calibrated.
+ * and the viewer of impostor-material.js TONE_KNOTS (the first four in uTone, the last two in uToneEnd); 1 until
+ * calibrated.
  */
 export function makeCardTone() {
-  return { uTone: uniform(new Vector4(1, 1, 1, 1)), uToneEnd: uniform(1) };
+  return { uTone: uniform(new Vector4(1, 1, 1, 1)), uToneEnd: uniform(new Vector2(1, 1)) };
 }
 /** The tone read at this fragment: the piecewise-linear curve at the cosine between the sun and the viewer seen from `from`. */
 export function cardToneNode(tone, from) {
-  const t = dot(normalize(cameraPosition.sub(from)), sunDirectionUniform).add(1).mul(2).clamp(0, 4);
-  const U = tone.uTone, E = tone.uToneEnd;
-  return select(t.lessThan(1), mix(U.x, U.y, t), select(t.lessThan(2), mix(U.y, U.z, t.sub(1)),
-    select(t.lessThan(3), mix(U.z, U.w, t.sub(2)), mix(U.w, E, t.sub(3)))));
+  return toneCurveNode(tone.uTone, tone.uToneEnd, dot(normalize(cameraPosition.sub(from)), sunDirectionUniform));
 }
 const TRANSMIT = [0.42, 0.62, 0.24];
 // How far (rad) a world-grown twig card may roll either side of hanging its leaves straight toward the ground: real
