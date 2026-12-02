@@ -54,7 +54,7 @@ import {
   modelWorldMatrix, modelWorldMatrixInverse, positionGeometry,
   abs, max, min, clamp, mix, normalize, cross, dot, length, log2, exp2, floor,
   select, dFdx, dFdy, sin, cos, atan, fract, smoothstep, mrt, output, normalView, luminance,
-  screenCoordinate, hash, uint,
+  screenCoordinate, hash, uint, sqrt,
 } from 'three/tsl';
 import { windStrength, windDir, swayAt, sunDirectionUniform } from './wind.js';
 
@@ -190,7 +190,11 @@ export function makeImpostorMaterial(tex, p) {
   // The baked normals are LOD0's FILTERED (a texel, a mip, holds many leaves' normals averaged into
   // one smooth dome), so the lobe widens by the spread the filter took out (in quadrature, Toksvig
   // style: the foliage mean 0.6 -> 0.9). At the leaves' own roughness the smooth crown tops caught
-  // the sun as one sheet of grazing specular: a forest seen toward the sun read white.
+  // the sun as one sheet of grazing specular: a forest seen toward the sun read white. The spread
+  // grows with the level read, so the widening does too (roughnessNode, below): none at level 0,
+  // where a texel holds about one leaf's normal, all of it by level 3. uRoughness is the widened
+  // value (the forest's merged far material takes it), uLeafRoughness the leaves' own.
+  const uLeafRoughness = uniform(Math.min(1, p.roughness ?? 0.85));
   const uRoughness = uniform(Math.min(1, Math.sqrt((p.roughness ?? 0.85) ** 2 + 0.45)));
   const uWindWeight = uniform(p.windWeight ?? 0.9);
   // the receiver moves toward the sun by one depth step (8-bit depth over 2R) per mip footprint
@@ -479,7 +483,11 @@ export function makeImpostorMaterial(tex, p) {
     mat.colorNode = vec4(lit, alpha);
   }
   mat.normalNode = normalize(cameraViewMatrix.mul(vec4(nWorld, 0)).xyz);
-  mat.roughnessNode = uRoughness;
+  // the widening by the level read (above): at the switch, read finer, the impostor keeps the glints LOD0's and the
+  // cards' sunlit leaves catch (their roughness maps, per texel); widened throughout, its crown lost them (the
+  // hornbeam's, seen with the sun behind the viewer: 15 % of LOD0's pixels near white, none of the impostor's)
+  const leafR2 = uLeafRoughness.mul(uLeafRoughness);
+  mat.roughnessNode = sqrt(leafR2.add(uRoughness.mul(uRoughness).sub(leafR2).mul(clamp(lod.div(3), 0, 1))));
   mat.metalnessNode = float(0);
   mat.thicknessColorNode = uTransmitHue.mul(thick).mul(tone);
   mat.thicknessDistortionNode = uniform(0.3);
@@ -508,7 +516,7 @@ export function makeImpostorMaterial(tex, p) {
 
   return {
     material: mat,
-    uniforms: { uGrid, uFrame, uMaxLod, uLodBias, uCenter, uRadius, uHeight, uCanopy, uTransmitHue, uRoughness, uWindWeight, uShadowBias, uCoverGain, uNearDist, uFarSun, uTone, uToneEnd },
+    uniforms: { uGrid, uFrame, uMaxLod, uLodBias, uCenter, uRadius, uHeight, uCanopy, uTransmitHue, uRoughness, uLeafRoughness, uWindWeight, uShadowBias, uCoverGain, uNearDist, uFarSun, uTone, uToneEnd },
     // the blend's intermediate values, for the calibrations and debug views (an unlit material can
     // show them through this material's positionNode): blended albedo, coverage (before and after
     // the gain), the pixel's alpha, world normal, surface point, translucency, mip level

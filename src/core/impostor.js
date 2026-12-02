@@ -713,6 +713,8 @@ export function createImpostor(bake, opts = {}) {
       if (!set[key]) {
         set[key] = makeImpostorMaterial({ albedo, nd, rects }, { ...params, bands, cheap });
         set[key].uniforms.uCoverGain.value = uniforms.uCoverGain.value;
+        // and whether its leaves keep their own roughness near the switch (calibrateImpostorTone may widen it)
+        set[key].uniforms.uLeafRoughness.value = uniforms.uLeafRoughness.value;
         // the calibrated tone too, for the trees inside the shadow map (the cheap variant past it is lit by the
         // crown-sphere sun share, matched to LOD0 under its real shadow on its own: farSunParams)
         if (!cheap) {
@@ -1025,16 +1027,35 @@ export async function calibrateImpostorTone(renderer, group, o) {
   };
   const reference = rungProbes(rung);
   const T = h.uniforms.uTone.value, TE = h.uniforms.uToneEnd;
+  const lit = impAs(h.material, true), whiteMesh = impAs(white, false);
+  const measure = () => measureTone(renderer, {
+    ...o, C: new Vector3(...h.center).applyMatrix4(tree.matrixWorld), R: h.radius * scl.x,
+    reference, subject: { lit, white: whiteMesh }, was: [T.x, T.y, T.z, T.w, TE.value],
+    tone: { uTone: h.uniforms.uTone, uToneEnd: TE },
+  });
   try {
-    const m = await measureTone(renderer, {
-      ...o, C: new Vector3(...h.center).applyMatrix4(tree.matrixWorld), R: h.radius * scl.x,
-      reference, subject: { lit: impAs(h.material, true), white: impAs(white, false) }, was: [T.x, T.y, T.z, T.w, TE.value],
-      tone: { uTone: h.uniforms.uTone, uToneEnd: TE },
-    });
+    let m = await measure();
     if (!m) return null;
     T.set(m.knots[0], m.knots[1], m.knots[2], m.knots[3]);
     TE.value = m.knots[4];
-    h.toneCalibration = { tone: m.knots, perCamera: m.perCamera, fixed: m.fixed, rungLum: m.referenceLum, impostorLum: m.subjectLum, ms: m.ms, passMs: m.passMs };
+    // Near the switch the impostor shades at its leaves' own roughness (impostor-material.js: the widening by the
+    // level read), and the glints catch the sun as LOD0's do. On some crowns, against the sun, they catch it as a
+    // sheet the rung doesn't: the light the tone does not scale outshines the rung by itself, and a camera's tone
+    // falls under the curve's floor (0.5; the ash's, the pine's below 0). Those keep the widened roughness at every
+    // level, and the tone is measured again.
+    const LR = h.uniforms.uLeafRoughness, WR = h.uniforms.uRoughness;
+    let widened = false;
+    if (LR && WR && LR.value < WR.value && m.perCamera.some(([c, r]) => c < 0 && r < 0.5)) {
+      LR.value = WR.value;
+      widened = true;
+      const m2 = await measure();
+      if (m2) {
+        m = m2;
+        T.set(m.knots[0], m.knots[1], m.knots[2], m.knots[3]);
+        TE.value = m.knots[4];
+      }
+    }
+    h.toneCalibration = { tone: m.knots, perCamera: m.perCamera, fixed: m.fixed, widened, rungLum: m.referenceLum, impostorLum: m.subjectLum, ms: m.ms, passMs: m.passMs };
     return h.toneCalibration;
   } finally {
     white.dispose();

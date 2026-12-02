@@ -204,9 +204,24 @@ a channel render into one target through per-view viewports, then one readback p
   LOD0's terminal stems, the bark ramped by height); grove trees take one phase per tree, as
   their LOD2 does;
 - **light**: three's own sun, sky and shadows on the baked shading normals, at the species'
-  roughness widened for the normals a texel averages (`sqrt(r² + 0.45)`, Toksvig-style: at the
-  leaves' own roughness the smooth averaged crown tops caught the sun as one sheet of grazing
-  specular, white toward the sun); shadows are **received at the surface point**
+  roughness widened for the normals a texel averages, Toksvig-style, by the level read: none at
+  level 0, where a texel holds about one leaf's normal, `sqrt(r² + 0.45)` from level 3 on (at the
+  leaves' own roughness the smooth averaged crown tops of the far forest caught the sun as one
+  sheet of grazing specular, white toward the sun). Widened at every level, the impostor at its
+  switch, read a level finer, lost the glints LOD0's and the cards' sunlit leaves catch (their
+  roughness maps, per texel): the hornbeam's with the sun behind the viewer 0 % of its crown's
+  pixels near white against LOD0's 15 % and the cards' 16 %, the tulip poplar's against the sun
+  1.6 % against 9.1 %, and the crown's hue a step greener; by the level, 13.1 % and 9.3 %, and
+  the hue the cards' (the grove toward the sun unchanged). Some crowns at their leaves' roughness
+  catch the sun as a sheet against it, which the rung doesn't: the light the tone does not scale
+  outshines the rung by itself (the pine's, the ash's, a camera's tone below 0). When the tone's
+  probe finds a camera against the sun under the curve's floor (0.5), the crown keeps the widened
+  roughness at every level (`uLeafRoughness` set to `uRoughness`; the forest's bands take it) and
+  the tone is measured again: eight of the 38 species do (cherry, common lime, European ash, horse
+  chestnut, loblolly, London plane, ponderosa pine, sycamore maple). Over all 38, the impostor's hue
+  against its rung's at the switch (green over blue, the worst of three views) went from 37 % off
+  at the median to 13 % (the tulip poplar's from 87 % to its rung's), the share of near-white pixels
+  from 6.6 points apart at the median to 2.0; shadows are **received at the surface point**
   (`receivedShadowPositionNode`) and the **depth written is that point's** (`depthNode`), in both
   passes, so the crown self-shadows like LOD0 against the impostor's own sun-view depth (the
   receiver moves toward the sun by one depth step per mip footprint, 2^lod: at a constant bias
@@ -298,10 +313,10 @@ the sun and the viewer seen from the crown's centre, through the cameras' values
 −0.5, 0, 0.5 and 1, within 0.5 to 2.5), and scales the impostor's albedo and translucency per
 tree, at every distance. The forest's far variant past the shadow map keeps tone 1: its
 crown-sphere sun share is matched to LOD0 on its own. The crown's mean colour, LOD2 → impostor,
-all 38 species, the viewer with the sun behind / beside / against them: 0.94–1.09 / 0.98–1.07 /
-0.88–1.04, against 0.92–1.24 from one camera before, sixteen species then more than 8 % off. Now
-one is with the sun behind (the weeping willow's sheet rung, 1.09), none beside, and one against
-it: the coppiced hornbeam, whose impostor takes over at 20 m, 0.88. Cost: 0.5–2 s the first time
+all 38 species, the viewer with the sun behind / beside / against them: 0.94–1.09 / 0.97–1.05 /
+0.93–1.06, against 0.92–1.24 from one camera before, sixteen species then more than 8 % off. Now
+one is with the sun behind (the weeping willow's sheet rung, 1.09), none beside or against it (the
+coppiced hornbeam, whose impostor takes over at 20 m, the furthest, 0.93). Cost: 0.5–2 s the first time
 a species bakes (the probe's lighting builds each material's pipeline once), under 1 s after; the
 heaviest crowns (walnut, London plane, horse chestnut, olive) more, every pass of theirs 1–2 s.
 
@@ -524,16 +539,18 @@ octahedral-impostor shader; loaders that don't know it ignore it.
 **Limits.** The cards' coverage, the impostor's density and the two tones are measured once per bake, at the switch distances
 and under the sun of that moment: moving the *Billboard at* or *LOD2 at* slider or the sun does not
 re-measure them. Against the sun the card rung stays about 8 % brighter than its leaves for two
-species (the weeping willow and the fig, the card tone above) and the impostor darker than its rung
-for one (0.88×, the coppiced hornbeam, its impostor taking over at 20 m): the tones match colour on
+species (the weeping willow and the fig, the card tone above), and with the sun behind the viewer
+the willow's impostor 1.09× its sheets: the tones match colour on
 a black background, while against the sun a bright one shows through whatever a rung leaves
 uncovered, and the cosine to the sun alone does not hold everything that changes against it (the
 tones two cameras at the same cosine find on either side of the crown differ by 3 % at the median
 for the cards and 6 % for the impostor, up to 22 % for the pine's cards and 31 % for the olive's
 impostor). The tone matches the crown's mean colour, not
 its pattern: the impostor's self-shadow still
-lies on one surface per pixel, so its crown is evener than LOD0's, whose sunlit leaves are
-brighter and whose interior, seen through the gaps, is darker. Past the shadow map the back-lit broadleaf
+lies on one surface per pixel, so its crown is evener than LOD0's, whose interior, seen through
+the gaps, is darker; and the eight crowns that keep the widened roughness (*light*, above) don't
+glint where LOD0's sunlit leaves do, their hue at the switch 47–52 % off their rung's against the
+sun (sycamore maple, London plane, horse chestnut, ash, pine; the loblolly's 45 % from the side). Past the shadow map the back-lit broadleaf
 crowns read ~1.2× LOD0 under its real
 shadow (white oak 1.21, red maple 1.17; front-lit 0.92–0.95): one sphere stands in for the crown's
 own shadow. The per-pixel IoU fell for the speckled crowns at the app lens (their speckle lands on
