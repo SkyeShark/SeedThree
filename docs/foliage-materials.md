@@ -359,20 +359,23 @@ mean falls under 0.65 of LOD0's local mean (LOD0's own share by the same test in
 | pine | 1.22 (1.28 / 1.17) | 0.62 | 0.32 | 1.12 | 0.07 (0.13) |
 
 **At the switch** (1.02× the switch distance, app lens, 8 directions round the horizon, the app's
-sun) the impostor has the rung's density; what is left of the step is mostly LOD2's own departure
-from LOD0 (its luminance):
+sun) the impostor has the rung's density, and the card rung sits within 5 % of LOD0's luminance for
+the broadleaves; what is left of the step is mostly the impostor's own brightness:
 
-| | impostor / LOD2 luminance | impostor / LOD2 pixels | LOD2 / LOD0 luminance, pixels |
-|---|---|---|---|
-| white oak | 0.86 | 1.03 | 1.24, 0.69 |
-| Douglas fir | 1.16 | 1.01 | 0.93, 0.54 |
-| creosote | 0.94 | 1.01 | 1.02, 0.94 |
-| red maple | 0.98 | 1.03 | 1.14, 0.56 |
-| pine | 1.25 | 0.93 | 0.98, 0.69 |
+| | impostor / LOD2 luminance | impostor / LOD2 pixels | LOD2 / LOD0 luminance, pixels | impostor / LOD0 luminance |
+|---|---|---|---|---|
+| white oak | 1.07 | 1.01 | 1.05, 0.91 | 1.12 |
+| Douglas fir | 1.16 | 1.05 | 0.97, 0.73 | 1.13 |
+| creosote | 0.98 | 1.04 | 1.01, 0.95 | 0.98 |
+| red maple | 1.07 | 1.02 | 1.03, 0.86 | 1.10 |
+| pine | 1.42 | 0.91 | 1.23, 1.79 | 1.73 |
+
+(The pine's card rung covers 1.79× LOD0's pixels there: at that range LOD0's needles thin out
+under their alpha cut, while its twig cards keep theirs.)
 
 - **In motion.** A dolly through every switch (the change at each switch over the dolly's own
   motion around it): LOD2 → impostor, white oak 3.37, Douglas fir 2.29, creosote 2.33 (LOD1 →
-  LOD2 is 2.91 / 1.91 / 1.08): still each dolly's largest step, the oak's for LOD2's brightness.
+  LOD2 is 2.91 / 1.91 / 1.08): still each dolly's largest step.
   A slow orbit at 1.3× the switch (480 frames for 360°; the mean change between frames over the
   plant, median / max): white oak 20.6 / 25.8 (LOD0 24.3 / 28.0), Douglas fir 29.6 / 36.3 (LOD0
   32.0 / 33.4), creosote 24.9 / 33.4 (LOD0 35.9 / 42.1): the speckle moves about as LOD0's
@@ -413,12 +416,14 @@ view size, sphere centre and radius, the albedo and normal-depth images) for eng
 octahedral-impostor shader; loaders that don't know it ignore it.
 
 **Limits.** The density gain is one number per bake, measured at the switch distance: moving the
-*Billboard at* slider does not re-measure it. The step left at the switch is mostly LOD2's own: the
-white oak's LOD2 reads 1.24× LOD0's luminance (the red maple's 1.14×), so the impostor, which
-matches LOD0, still darkens the oak there (0.86 of LOD2) and the LOD2 → impostor switch is still
-each dolly's largest step; bringing LOD2 to LOD0 is that rung's work. The pines read brighter than
-LOD0 at the app lens (1.22 at 1.5× the switch, 1.07 at the tele lens; the Douglas fir 1.07 / 1.03),
-not traced. Past the shadow map the back-lit broadleaf crowns read ~1.2× LOD0 under its real
+*Billboard at* slider does not re-measure it. The step left at the switch is mostly the impostor's
+own: it reads 1.10–1.13× LOD0's luminance at the switch for the oak, the fir and the maple (the
+pine 1.73×, the creosote 0.98×), because it casts less shadow on itself than LOD0 does. Measured
+term by term (tele lens, 4 directions, front / back lit): LOD0 lit under the impostor's shadow map
+reads 1.10 / 1.13× its own luminance (horse chestnut) and 1.25 / 1.72× (pine), while the impostor
+lit under LOD0's map reads 0.95 / 1.00 and 0.83 / 1.03; the receiver's bias, the roughness and the
+density gain each move it by under 5 %. Not fixed. Past the shadow map the back-lit broadleaf
+crowns read ~1.2× LOD0 under its real
 shadow (white oak 1.21, red maple 1.17; front-lit 0.92–0.95): one sphere stands in for the crown's
 own shadow. The per-pixel IoU fell for the speckled crowns at the app lens (their speckle lands on
 other pixels than LOD0's) while the shape IoU rose for every species. Magnified past ~2× the
