@@ -22,6 +22,8 @@ export const weepingWillow = {
   leaf: 'weeping_willow_spray_albedo.png',
   biome: 'temperate',
   tileWorldSize: 1.35,
+  // moss on the furrowed foot: a waterside tree, its fissured bark damp low down (tree.js barkLayersFor)
+  barkLayers: { moss: 0.35, mossHeight: 1.0 },
   controls: willowControls,
   // Long curtains retain large screen-space features farther than ordinary
   // broadleaf crowns. Delay the grouped-sheet and billboard switches until the

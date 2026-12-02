@@ -17,6 +17,9 @@ export const apple = {
   leaf: 'apple_single_albedo.png',
   biome: 'temperate',
   tileWorldSize: 1.2,
+  // moss on the old orchard trunk's foot and crotches, its scaly bark kept damp under the low crown (tree.js
+  // barkLayersFor)
+  barkLayers: { moss: 0.3, mossHeight: 1.0 },
   controls: broadleafControls,
   // Deepest order = leaf-placement spurs, not renderable wood (beech recipe) —
   // keeps the twig lattice out of the tube mesh and the silhouette clean.

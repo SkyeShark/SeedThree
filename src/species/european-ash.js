@@ -14,6 +14,9 @@ export const europeanAsh = {
   leaf: 'european_ash_single_albedo.png',
   biome: 'temperate',
   tileWorldSize: 1.18,  // the bark tile covers 1.18 m of real bark at its true scale (bark_tile_from_photo.py)
+  // moss on the foot and the shaded ridges: its base-rich, net-ridged bark is among Europe's best for bryophytes (JNCC
+  // Report 483; the most moss-colonised street tree in Wroclaw) (tree.js barkLayersFor)
+  barkLayers: { moss: 0.38, mossHeight: 1.4 },
   controls: broadleafControls,
   // Hand-built key bunches (scripts/bake_tree_fruit.py european_ash), drawn at 2.5x in proportion to the LOD0 leaf
   // cards (about three times a real leaf).

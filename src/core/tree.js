@@ -691,13 +691,14 @@ export const BARK_LAYER_DEFAULTS = {
 };
 
 // The bark layers a species gets: none where the bark carries its own (a cactus skin, a thatch sleeve, a palm's bark
-// atlas) or on a shrub's thin stems; moss on the temperate trees, dust on the dry ones. A species' own barkLayers
-// object adds to that; barkLayers: false turns them off.
+// atlas) or on a shrub's thin stems. Every other tree's tile breaks up by its own bark varying (the offset cells, the
+// slow drift in tone, the grime at the foot); dust on the dry ones; moss only where a species sets it (its barkLayers:
+// the species that carry it in their range). A species' own barkLayers object adds to that; false turns them off.
 export function barkLayersFor(species) {
   if (!species || species.barkLayers === false || species.cactus || species.thatchBark || species.params?.barkAtlas
     || species.category === 'shrub') return null;
   const dry = species.biome === 'desert';
-  return { ...(dry ? { dust: 0.45, grime: 0.25 } : { moss: 0.45 }), ...(species.barkLayers ?? {}) };
+  return { ...(dry ? { dust: 0.45, grime: 0.25 } : {}), ...(species.barkLayers ?? {}) };
 }
 
 function barkLayerNodes(maps, cfg, perInstance = false) {

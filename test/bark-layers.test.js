@@ -4,16 +4,17 @@ import { Texture } from 'three/webgpu';
 import { makeBarkMaterial, forestBarkMaterial, barkLayersFor } from '../src/core/tree.js';
 import { SPECIES } from '../src/species/index.js';
 
-test('bark layers: moss on temperate trees, dust on dry ones, none on special barks or shrubs', () => {
+test('bark layers: every tree breaks its tile up by its own bark; moss only where its species sets it; dust on dry ones', () => {
   for (const [key, sp] of Object.entries(SPECIES)) {
     const L = barkLayersFor(sp);
     if (sp.cactus || sp.thatchBark || sp.params?.barkAtlas || sp.category === 'shrub' || sp.barkLayers === false) {
       assert.equal(L, null, `${key}: keeps its own bark`);
-    } else if (sp.biome === 'desert') {
-      assert.ok(L && !L.moss && L.dust > 0, `${key}: dust, no moss`);
-    } else {
-      assert.ok(L && L.moss > 0, `${key}: moss`);
+      continue;
     }
+    assert.ok(L, `${key}: its bark varies (the break-up layers on)`);
+    // no moss by default: only a species that carries it in its range says so
+    assert.equal(L.moss ?? 0, sp.barkLayers?.moss ?? 0, `${key}: moss only from its own barkLayers`);
+    if (sp.biome === 'desert') assert.ok(!L.moss && L.dust > 0, `${key}: dust, no moss`);
   }
 });
 

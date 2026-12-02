@@ -16,7 +16,6 @@ export const pine = {
   leaf: 'pine_needle_albedo.png',     // flat needle-spray alpha card (Codex, chroma-keyed)
   biome: 'temperate',
   tileWorldSize: 1.2,                 // bark tile (m)
-  barkLayers: { moss: 0.18 },         // a pine's flaking plates carry little moss (tree.js barkLayersFor)
   controls: broadleafControls,
   foliage: {
     mode: 'leaves',

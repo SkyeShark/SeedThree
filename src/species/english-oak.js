@@ -16,6 +16,9 @@ export const englishOak = {
   leaf: 'english_oak_single_albedo.png',
   biome: 'temperate',
   tileWorldSize: 1.18,  // the bark tile covers 1.18 m of real bark at its true scale (bark_tile_from_photo.py)
+  // moss on the root flare and up the shaded furrows (Hypnum on the north and west side); an open-grown oak's bole is
+  // otherwise mostly lichen (tree.js barkLayersFor)
+  barkLayers: { moss: 0.3, mossHeight: 1.2 },
   controls: broadleafControls,
   // Hand-built acorns (scripts/bake_tree_fruit.py english_oak): two on a 5 cm peduncle, summer green.
   // Drawn at 2.5x: the LOD0 leaf cards are about four times a real leaf, so the fruit keeps near its real

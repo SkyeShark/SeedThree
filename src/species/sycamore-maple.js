@@ -14,6 +14,9 @@ export const sycamoreMaple = {
   leaf: 'sycamore_maple_single_albedo.png',
   biome: 'temperate',
   tileWorldSize: 1.18,  // the bark tile covers 1.18 m of real bark at its true scale (bark_tile_from_photo.py)
+  // moss low on the flaking plates: base-rich bark, one of the good epiphyte trees of Britain and Ireland (JNCC 1996)
+  // (tree.js barkLayersFor)
+  barkLayers: { moss: 0.3, mossHeight: 1.3 },
   controls: broadleafControls,
   // Hand-built key racemes (scripts/bake_tree_fruit.py sycamore_maple): five pairs, flushed pink-red in summer.
   // Drawn at 2.5x: the LOD0 leaf cards are about four times a real leaf, so the fruit keeps near its real

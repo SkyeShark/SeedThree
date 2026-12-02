@@ -14,7 +14,6 @@ export const loblolly = {
   leaf: 'loblolly_needle_albedo.png',
   biome: 'temperate',
   tileWorldSize: 1.2,
-  barkLayers: { moss: 0.18 },         // a pine's flaking plates carry little moss (tree.js barkLayersFor)
   controls: broadleafControls,
   // One view per LOD2 twig card: a branchlet is a narrow, see-through brush, as full from any side. Its two crossed
   // views added up where they do not overlap, and the card rung covered about 1.4 times the crown LOD0 covers at its
