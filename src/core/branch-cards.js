@@ -407,7 +407,9 @@ export function makeCardMaterial(t, centerUniform, opts = {}) {
     const fw = fwidth(uv().mul(float(t.albedo.image?.width ?? 512)));
     const w = log2(max(fw.x, fw.y).max(1e-4)).sub(opts.alphaDitherMip).clamp(0, 1);
     const [lo, hi] = opts.alphaDitherRange ?? [0.05, 0.95];
-    cut = mix(baseCut, interleavedGradientNoise(screenCoordinate.xy).mul(hi - lo).add(lo), w);
+    // the dithered cut scales with the set's coverage gain too, as the plain one does
+    const dither = interleavedGradientNoise(screenCoordinate.xy).mul(hi - lo).add(lo);
+    cut = mix(baseCut, cover ? dither.div(cover) : dither, w);
   }
   // A view of a crossed twig pair leaves where it turns edge-on (cardEdgeFade): past the dither its cut rises above
   // any alpha. Only the main view reads it; the shadow pass keeps the plain cut, as the leaves are still there.

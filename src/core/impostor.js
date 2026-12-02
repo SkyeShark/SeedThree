@@ -1123,13 +1123,16 @@ async function measureTone(renderer, o) {
   };
   const prev = { rt: renderer.getRenderTarget(), color: renderer.getClearColor(new Color()), alpha: renderer.getClearAlpha() };
   // the cameras round the sun's azimuth (the sun behind the viewer, beside, against it: the tone depends on that),
-  // low as the viewer of a far tree mostly is, and one raised; without a sun, the coverage calibration's six
+  // low as the viewer of a far tree mostly is, a second ring higher with the sun behind and against the viewer (the
+  // same cosine to the sun from higher up shows more of the crown's lit top and less of its shaded underside), and one
+  // raised beside it; without a sun, the coverage calibration's six
   const sun = lights.find((l) => l.isDirectionalLight);
   const toSun = sun ? sun.position.clone().sub(sun.target.position).normalize() : null;
   const sunAz = toSun ? (Math.atan2(toSun.z, toSun.x) * 180) / Math.PI : 0;
   const dirs = o.directions ?? (toSun
     ? [[sunAz, 12], [sunAz + 60, 12], [sunAz + 120, 12], [sunAz + 150, 12], [sunAz + 180, 12], [sunAz + 210, 12],
-      [sunAz + 240, 12], [sunAz + 300, 12], [sunAz + 90, 50]]
+      [sunAz + 240, 12], [sunAz + 300, 12], [sunAz + 90, 50],
+      [sunAz, 24], [sunAz + 150, 24], [sunAz + 180, 24], [sunAz + 210, 24]]
     : [[20, 10], [110, 10], [200, 10], [290, 10], [65, 40], [245, 70]]);
   const sums = { refLit: [], refWhite: [], subLit: [], subWhite: [] }; // per camera
   const shot = async (sc, obj, key, di) => {
@@ -1294,9 +1297,9 @@ export async function calibrateCardCoverage(renderer, o) {
     };
     const start = [...covers][0].value;
     const before = await ratio(start);
-    // coverage rises with the gain: bisect its log between 0.4 and 5 (the cut from 0.88 down to 0.07) for a match
+    // coverage rises with the gain: bisect its log between 0.4 and 8 (the cut from 0.88 down to 0.044) for a match
     // within ~1 %
-    let lo = 0.4, hi = 5;
+    let lo = 0.4, hi = 8;
     if (before < 1) lo = start; else hi = start;
     let r = before, g = start;
     for (let it = 0; it < 8 && Math.abs(r - 1) > 0.01; it++) {
