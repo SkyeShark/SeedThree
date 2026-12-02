@@ -40,7 +40,7 @@ import { makeSpineMaterial } from '../core/cactus-spines.js';
 import { generateSkeleton } from '../core/weber-penn.js';
 import { generateDichotomous } from '../core/dichotomous.js';
 import { applyFoliageAssetMips } from '../core/coverage-mips.js';
-import { bakeImpostor, impostorOf, meanFoliageRoughness, calibrateImpostorCoverage, calibrateImpostorTone } from '../core/impostor.js';
+import { bakeImpostor, impostorOf, meanFoliageRoughness, calibrateImpostorCoverage, calibrateImpostorTone, calibrateCardTone } from '../core/impostor.js';
 import { IMPOSTOR_DEFAULTS, IMPOSTOR_GRIDS, IMPOSTOR_FRAME_SIZES, atlasBytes } from '../core/impostor-layout.js';
 import { Rng } from '../core/rng.js';
 import { windStrength, windSpeed } from '../core/wind.js';
@@ -691,11 +691,14 @@ export async function bakeImpostorLevel({ renderer, group, assets = null, grid, 
   const before = shown.filter((l) => l.distance < distance);
   const rung = (before.length ? before : shown)[(before.length ? before : shown).length - 1].object;
   const calibration = await calibrateImpostorCoverage(renderer, level, { rung, tree: group, distance, minGain: sp?.impostorMinGain });
-  // and its lit tone against the same rung, under the scene's light
+  // and the lit tones under the scene's light: the card rung's against LOD0's leaves at its own switch, then the
+  // impostor's against the rung as it now draws
+  const lod2At = geomLevels.find((l) => l.object.userData?.lodName === 'LOD2')?.distance;
+  const cardTone = scene && lod2At > 0 ? await calibrateCardTone(renderer, { tree: group, distance: lod2At, scene }) : null;
   const tone = scene ? await calibrateImpostorTone(renderer, level, { rung, tree: group, distance, scene }) : null;
   group.addLevel(level, distance, 0.05);
   const h = impostorOf(level);
-  return { level, stats: { ...(h.bakeStats ?? {}), gpuBytes: h.gpuBytes, atlas: atlasBytes(h.grid, h.frameSize), calibration, tone } };
+  return { level, stats: { ...(h.bakeStats ?? {}), gpuBytes: h.gpuBytes, atlas: atlasBytes(h.grid, h.frameSize), calibration, tone, cardTone } };
 }
 
 // ---- presets (app-compatible seedthree-preset/1) --------------------------

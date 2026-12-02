@@ -1002,34 +1002,51 @@ export function fitTone(pts) {
  * @returns {Promise<{tone:number[], perCamera:number[][], rungLum:number, impostorLum:number, ms:number, passMs:object}|null>}
  */
 export async function calibrateImpostorTone(renderer, group, o) {
-  const t0 = now();
   const h = impostorOf(group);
   if (!h || !h.uniforms.uTone || !h.uniforms.uToneEnd || !h.nodes.alpha || !o?.rung || !o?.tree || !o?.scene || !(o.distance > 0)) return null;
-  const { rung, tree, distance, scene } = o;
-  const fov = o.fov ?? 50;
-  const canvasH = o.canvasHeight ?? renderer.getDrawingBufferSize(new Vector2()).y;
+  const { rung, tree } = o;
   tree.updateMatrixWorld(true);
   const pos = new Vector3(), quat = new Quaternion(), scl = new Vector3();
   tree.matrixWorld.decompose(pos, quat, scl);
-  const C = new Vector3(...h.center).applyMatrix4(tree.matrixWorld);
-  const R = h.radius * scl.x;
-  const half = Math.atan((1.05 * R) / distance);
-  const size = Math.max(32, Math.min(512, Math.round((canvasH * Math.tan(half)) / Math.tan((fov * Math.PI) / 360))));
-  const cam = new PerspectiveCamera((2 * half * 180) / Math.PI, 1, Math.max(0.05, distance - 2 * R), distance + 2 * R);
-  // the lit shots in half float (the sun's light runs past 1), the white ones in RGBA8 (the coverage calibration's
-  // cutouts, so their pipelines are already built)
-  const rt = new RenderTarget(size, size, { samples: 4, type: HalfFloatType });
-  const rtWhite = new RenderTarget(size, size, { samples: 4 });
-  // the plant's materials write the scene pass's MRT (output, normal, aomask: mrtNode), matched to a target's textures
-  // by name: this target's one texture takes `output` (an unnamed one matched nothing, and their pipelines failed)
-  rt.texture.name = 'output';
-  // the scene's lights, copied (a light is in one scene at a time, and the host's frames go on between these renders)
-  const { lit, plain, lights } = syncToneLights(scene, C);
-  // the rung where it stands, lit with its own materials and drawn white through its own cut (new meshes on its
-  // geometry, each with its own copy of the instance matrices, as in calibrateImpostorCoverage)
+  // the impostor at the tree's transform: its own material, and white through the same alpha (alpha to coverage)
+  const mesh = group.children.find((c) => c.isMesh);
+  const white = new MeshBasicNodeMaterial({ side: DoubleSide });
+  white.positionNode = h.material.positionNode;
+  white.colorNode = vec4(1, 1, 1, h.nodes.alpha);
+  white.maskNode = h.nodes.alpha.greaterThan(0);
+  white.alphaTest = 0;
+  white.alphaToCoverage = true;
+  const impAs = (mat, shadows) => {
+    const m = new Mesh(mesh.geometry, mat);
+    m.position.copy(pos); m.quaternion.copy(quat); m.scale.copy(scl);
+    m.castShadow = m.receiveShadow = shadows;
+    m.frustumCulled = false;
+    return m;
+  };
+  const reference = rungProbes(rung);
+  const T = h.uniforms.uTone.value, TE = h.uniforms.uToneEnd;
+  try {
+    const m = await measureTone(renderer, {
+      ...o, C: new Vector3(...h.center).applyMatrix4(tree.matrixWorld), R: h.radius * scl.x,
+      reference, subject: { lit: impAs(h.material, true), white: impAs(white, false) }, was: [T.x, T.y, T.z, T.w, TE.value],
+    });
+    if (!m) return null;
+    T.set(m.knots[0], m.knots[1], m.knots[2], m.knots[3]);
+    TE.value = m.knots[4];
+    h.toneCalibration = { tone: m.knots, perCamera: m.perCamera, rungLum: m.referenceLum, impostorLum: m.subjectLum, ms: m.ms, passMs: m.passMs };
+    return h.toneCalibration;
+  } finally {
+    white.dispose();
+    reference.dispose();
+  }
+}
+
+// A rung where it stands, as the tone measurement draws it: lit with its own materials, and white through its own
+// cut (new meshes on its geometry, each with its own copy of the instance matrices, as in calibrateImpostorCoverage).
+function rungProbes(rung) {
   rung.updateMatrixWorld(true);
   const cuts = new Map();
-  const rungAs = (white) => {
+  const as = (white) => {
     const g = new Group();
     rung.traverse((m) => {
       if (!m.isMesh) return;
@@ -1054,31 +1071,50 @@ export async function calibrateImpostorTone(renderer, group, o) {
     });
     return g;
   };
-  const rungLit = rungAs(false), rungWhite = rungAs(true);
-  // the impostor at the tree's transform: its own material, and white through the same alpha (alpha to coverage)
-  const mesh = group.children.find((c) => c.isMesh);
-  const white = new MeshBasicNodeMaterial({ side: DoubleSide });
-  white.positionNode = h.material.positionNode;
-  white.colorNode = vec4(1, 1, 1, h.nodes.alpha);
-  white.maskNode = h.nodes.alpha.greaterThan(0);
-  white.alphaTest = 0;
-  white.alphaToCoverage = true;
-  const impAs = (mat, shadows) => {
-    const m = new Mesh(mesh.geometry, mat);
-    m.position.copy(pos); m.quaternion.copy(quat); m.scale.copy(scl);
-    m.castShadow = m.receiveShadow = shadows;
-    m.frustumCulled = false;
-    return m;
+  const lit = as(false), white = as(true);
+  return {
+    lit, white,
+    dispose() {
+      for (const m of cuts.values()) m.dispose();
+      for (const g of [lit, white]) for (const m of g.children) if (m.isInstancedMesh) m.dispose();
+    },
   };
-  const impLit = impAs(h.material, true), impWhite = impAs(white, false);
-  for (const g of [rungLit, rungWhite, impLit, impWhite]) g.updateMatrixWorld(true);
+}
+
+/**
+ * The tone measurement both rungs' calibrations share. `reference` and `subject` are { lit, white } pairs of
+ * Object3Ds standing where the plant stands; each is drawn lit by copies of the scene's lights (syncToneLights) and
+ * white through its own alpha, from cameras round the sun's azimuth at `distance` (centre C, radius R, the viewer's
+ * fov and pixel density). Per camera the subject's tone that matches is the reference's mean lit colour (lit sum
+ * over white sum, both resolved over the same 4x MSAA samples on black) over the subject's, times the tone the
+ * subject was drawn with (`was`, values at TONE_KNOTS); fitTone draws the curve through them.
+ * @returns {Promise<{knots:number[], perCamera:number[][], referenceLum:number, subjectLum:number, ms:number, passMs:object}|null>}
+ */
+async function measureTone(renderer, o) {
+  const t0 = now();
+  const { C, R, distance, scene, reference, subject, was } = o;
+  const fov = o.fov ?? 50;
+  const canvasH = o.canvasHeight ?? renderer.getDrawingBufferSize(new Vector2()).y;
+  const half = Math.atan((1.05 * R) / distance);
+  const size = Math.max(32, Math.min(512, Math.round((canvasH * Math.tan(half)) / Math.tan((fov * Math.PI) / 360))));
+  const cam = new PerspectiveCamera((2 * half * 180) / Math.PI, 1, Math.max(0.05, distance - 2 * R), distance + 2 * R);
+  // the lit shots in half float (the sun's light runs past 1), the white ones in RGBA8 (the coverage calibration's
+  // cutouts, so their pipelines are already built)
+  const rt = new RenderTarget(size, size, { samples: 4, type: HalfFloatType });
+  const rtWhite = new RenderTarget(size, size, { samples: 4 });
+  // the plant's materials write the scene pass's MRT (output, normal, aomask: mrtNode), matched to a target's textures
+  // by name: this target's one texture takes `output` (an unnamed one matched nothing, and their pipelines failed)
+  rt.texture.name = 'output';
+  // the scene's lights, copied (a light is in one scene at a time, and the host's frames go on between these renders)
+  const { lit, plain, lights } = syncToneLights(scene, C);
+  for (const g of [reference.lit, reference.white, subject.lit, subject.white]) g.updateMatrixWorld(true);
   // linear luminance summed over a readback (rows padded to 256 bytes): half floats, or bytes over 255
   const rowElems = (Math.ceil((size * 8) / 256) * 256) / 2, rowBytes = Math.ceil((size * 4) / 256) * 256;
-  const lumSum = (px, half) => {
+  const lumSum = (px, isHalf) => {
     let s = 0;
     for (let y = 0; y < size; y++) {
-      for (let x = 0, i = y * (half ? rowElems : rowBytes); x < size; x++, i += 4) {
-        s += half
+      for (let x = 0, i = y * (isHalf ? rowElems : rowBytes); x < size; x++, i += 4) {
+        s += isHalf
           ? 0.2126 * halfToFloat(px[i]) + 0.7152 * halfToFloat(px[i + 1]) + 0.0722 * halfToFloat(px[i + 2])
           : (0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]) / 255;
       }
@@ -1095,16 +1131,16 @@ export async function calibrateImpostorTone(renderer, group, o) {
     ? [[sunAz, 12], [sunAz + 60, 12], [sunAz + 120, 12], [sunAz + 150, 12], [sunAz + 180, 12], [sunAz + 210, 12],
       [sunAz + 240, 12], [sunAz + 300, 12], [sunAz + 90, 50]]
     : [[20, 10], [110, 10], [200, 10], [290, 10], [65, 40], [245, 70]]);
-  const sums = { rungLit: [], rungWhite: [], impLit: [], impWhite: [] }; // per camera
+  const sums = { refLit: [], refWhite: [], subLit: [], subWhite: [] }; // per camera
   const shot = async (sc, obj, key, di) => {
-    const half = sc === lit, target = half ? rt : rtWhite;
+    const isHalf = sc === lit, target = isHalf ? rt : rtWhite;
     sc.add(obj);
     renderer.setRenderTarget(target);
     await renderer.renderAsync(sc, cam);
     sc.remove(obj);
-    sums[key][di] = lumSum(await renderer.readRenderTargetPixelsAsync(target, 0, 0, size, size), half);
+    sums[key][di] = lumSum(await renderer.readRenderTargetPixelsAsync(target, 0, 0, size, size), isHalf);
   };
-  // each camera's cosine to the sun from the crown's centre (the first directional light), as the material takes it
+  // each camera's cosine to the sun from the crown's centre (the first directional light), as the materials take it
   const cosSun = dirs.map(([az, elDeg]) => {
     const a = (az * Math.PI) / 180, el = (elDeg * Math.PI) / 180;
     const v = new Vector3(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el));
@@ -1127,41 +1163,66 @@ export async function calibrateImpostorTone(renderer, group, o) {
   const passMs = {};
   try {
     renderer.setClearColor(0x000000, 0);
-    for (const [sc, obj, key] of [[lit, rungLit, 'rungLit'], [plain, rungWhite, 'rungWhite'], [lit, impLit, 'impLit'], [plain, impWhite, 'impWhite']]) {
+    for (const [sc, obj, key] of [[lit, reference.lit, 'refLit'], [plain, reference.white, 'refWhite'], [lit, subject.lit, 'subLit'], [plain, subject.white, 'subWhite']]) {
       const t = now();
       await pass(sc, obj, key);
       passMs[key] = Math.round(now() - t);
     }
   } finally {
-    white.dispose();
-    for (const m of cuts.values()) m.dispose();
-    for (const g of [rungLit, rungWhite]) for (const m of g.children) if (m.isInstancedMesh) m.dispose();
     for (const l of lights) l.shadow?.dispose?.(); // the shadow maps' memory (the lights stay: syncToneLights)
     rt.dispose(); rtWhite.dispose();
     renderer.setRenderTarget(prev.rt);
     renderer.setClearColor(prev.color, prev.alpha);
   }
-  // per camera: the tone that matches (rung's mean lit colour over the impostor's, times the tone it was drawn
-  // with); then the curve through them against the cosine to the sun (fitTone)
-  const T = h.uniforms.uTone.value, TE = h.uniforms.uToneEnd;
-  const was = [T.x, T.y, T.z, T.w, TE.value];
   const pts = [];
   for (let di = 0; di < dirs.length; di++) {
-    const rw = sums.rungWhite[di], iw = sums.impWhite[di], il = sums.impLit[di], rl = sums.rungLit[di];
-    if (!(rw > 0) || !(iw > 0) || !(il > 0) || !(rl >= 0)) continue;
-    pts.push({ c: cosSun[di], r: ((rl / rw) / (il / iw)) * toneAt(was, cosSun[di]) });
+    const rw = sums.refWhite[di], sw = sums.subWhite[di], sl = sums.subLit[di], rl = sums.refLit[di];
+    if (!(rw > 0) || !(sw > 0) || !(sl > 0) || !(rl >= 0)) continue;
+    pts.push({ c: cosSun[di], r: ((rl / rw) / (sl / sw)) * toneAt(was, cosSun[di]) });
   }
   if (!pts.length) return null;
-  const knots = fitTone(pts);
-  T.set(knots[0], knots[1], knots[2], knots[3]);
-  TE.value = knots[4];
   const sumOf = (k) => sums[k].reduce((s, v) => s + (v || 0), 0);
-  h.toneCalibration = {
-    tone: knots, perCamera: pts.map((p) => [+p.c.toFixed(3), +p.r.toFixed(3)]),
-    rungLum: sumOf('rungLit') / sumOf('rungWhite'), impostorLum: sumOf('impLit') / sumOf('impWhite'),
+  return {
+    knots: fitTone(pts), perCamera: pts.map((p) => [+p.c.toFixed(3), +p.r.toFixed(3)]),
+    referenceLum: sumOf('refLit') / sumOf('refWhite'), subjectLum: sumOf('subLit') / sumOf('subWhite'),
     ms: now() - t0, passMs,
   };
-  return h.toneCalibration;
+}
+
+/**
+ * Match the card rung's lit colour to LOD0's, under the scene's own light: the same measurement as the impostor's
+ * (measureTone), LOD0 against LOD2 at LOD2's switch distance, the tone set on the twig cards' shared uniforms (every
+ * card material of the set: branch-cards.js cardTone, so LOD1's inner twigs take it too and both switches close).
+ * A card pictures its twig's leaves on one plane, lit by the crown's dome with one shadow over it all; against
+ * LOD0's own leaves it read up to 1.22x as bright at the switch (the weeping willow's sheets; ash 1.14, horse
+ * chestnut 1.11).
+ * @param {object} o  { tree: the LOD, distance: LOD2's switch, scene, fov=50, canvasHeight, directions }
+ * @returns {Promise<{tone:number[], perCamera:number[][], lod0Lum:number, cardsLum:number, ms:number, passMs:object}|null>}
+ */
+export async function calibrateCardTone(renderer, o) {
+  const { tree, scene, distance } = o ?? {};
+  if (!tree?.levels || !scene || !(distance > 0)) return null;
+  const level = (n) => tree.levels.find((l) => l.object.userData?.lodName === n)?.object ?? null;
+  const lod0 = level('LOD0'), lod2 = level('LOD2');
+  if (!lod0 || !lod2) return null;
+  let tone = null;
+  lod2.traverse((m) => { if (!tone && m.isMesh && m.material?.userData?.cardTone) tone = m.material.userData.cardTone; });
+  if (!tone) return null;
+  tree.updateMatrixWorld(true);
+  const sphere = new Box3().setFromObject(lod0).getBoundingSphere(new Sphere());
+  const reference = rungProbes(lod0), subject = rungProbes(lod2);
+  const T = tone.uTone.value, TE = tone.uToneEnd;
+  try {
+    const m = await measureTone(renderer, { ...o, C: sphere.center, R: sphere.radius, reference, subject, was: [T.x, T.y, T.z, T.w, TE.value] });
+    if (!m) return null;
+    T.set(m.knots[0], m.knots[1], m.knots[2], m.knots[3]);
+    TE.value = m.knots[4];
+    tone.calibration = { tone: m.knots, perCamera: m.perCamera, lod0Lum: m.referenceLum, cardsLum: m.subjectLum, ms: m.ms, passMs: m.passMs };
+    return tone.calibration;
+  } finally {
+    reference.dispose();
+    subject.dispose();
+  }
 }
 
 /**

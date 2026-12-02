@@ -29,9 +29,9 @@ import {
   attribute, texture, vec2, vec3, vec4, float, uniform, positionLocal, positionWorld, cameraViewMatrix,
   sin, time, mix, mrt, output, normalView, select, step, smoothstep, interleavedGradientNoise, screenCoordinate,
 } from 'three/tsl';
-import { impostorOf, bakeImpostor, calibrateImpostorCoverage, calibrateImpostorTone, meanFoliageRoughness } from './impostor.js';
+import { impostorOf, bakeImpostor, calibrateImpostorCoverage, calibrateImpostorTone, calibrateCardTone, meanFoliageRoughness } from './impostor.js';
 import { forestBarkMaterial, buildTree, MESHQ_DEFAULT } from './tree.js';
-import { bakeBranchCards } from './branch-cards.js';
+import { bakeBranchCards, cardToneNode } from './branch-cards.js';
 import { groveTint, forestBandUniforms, FarLitSSSMaterial, farSunShare, farSunParams } from './impostor-material.js';
 import { swayAt, windStrength, windSpeed, WIND_DIR } from './wind.js';
 import { STRIDE, FOREST_BANDS, partitionTile, bandReach, scatterForest, canopyField } from './forest-scatter.js';
@@ -161,8 +161,11 @@ function mergedCardMaterial(srcMat, viewPos = null) {
   const treeScale = slotB.xyz.sub(slotA.xyz).length().mul(uFarCrown.w);
   mat.sunScaleNode = farSunShare(positionWorld, slotA.xyz.add(vec3(0, uFarCrown.y.mul(treeScale), 0)), uFarCrown.z.mul(treeScale), farW, uFarSun);
   const tint = groveTint(slotA.xz);
+  // the card set's calibrated tone (branch-cards.js makeCardMaterial) under the shadow map; past it the crown-sphere
+  // sun share, matched to LOD0 on its own, takes over (as for the impostors' far variant)
+  const tone = ud.cardTone ? mix(cardToneNode(ud.cardTone, slotB.xyz), float(1), farW) : float(1);
   const albedo = texture(srcMat.map);
-  mat.colorNode = vec4(mix(albedo.rgb.mul(tint), vec3(1, 0.15, 0.1).mul(albedo.g.mul(1.6).add(0.1)), nearDebug), albedo.a);
+  mat.colorNode = vec4(mix(albedo.rgb.mul(tint).mul(tone), vec3(1, 0.15, 0.1).mul(albedo.g.mul(1.6).add(0.1)), nearDebug), albedo.a);
   // the hero card's alpha cut, as the grove's twin takes it (branch-cards.js forestCardMaterial): a crossed view leaves
   // where it turns edge-on, a see-through crown keeps its haze and its sparse shadow
   if (paired) {
@@ -178,7 +181,7 @@ function mergedCardMaterial(srcMat, viewPos = null) {
   const leafThick = srcMat.userData.leafThickness; // each leaf's own thickness, where the bake carries it
   mat.thicknessColorNode = (dtMap ? texture(dtMap).r : float(1))
     .mul(leafThick ? texture(leafThick).r.mul(leafThick.userData.meanScale ?? 1) : card.x)
-    .mul(uniform(new Color().setRGB(...TRANSMIT)));
+    .mul(uniform(new Color().setRGB(...TRANSMIT))).mul(tone);
   mat.thicknessDistortionNode = uniform(0.3);
   mat.thicknessAmbientNode = uniform(0.16);
   mat.thicknessAttenuationNode = uniform(1.0);
@@ -581,7 +584,13 @@ export async function growForestSpecies(renderer, o) {
   const t3 = performance.now();
   const calibration = await calibrateImpostorCoverage(renderer, bb, { rung: lastMeshRung(tree), tree, distance: nearDist, fov, minGain: sp.impostorMinGain })
     .catch((e) => { console.warn('[horizon] calibration failed (gain 1):', e); return null; });
-  // the lit tone against the same rung, under the scene's light (o.scene; without one the tone stays 1)
+  // the lit tones under the scene's light (o.scene; without one they stay 1): the card rung's against LOD0's leaves at
+  // its own switch, then the impostor's against that rung as it now draws
+  const lod2At = tree.levels.find((l) => l.object.userData?.lodName === 'LOD2')?.distance;
+  const cardTone = o.scene && lod2At > 0
+    ? await calibrateCardTone(renderer, { tree, distance: lod2At, fov, scene: o.scene })
+      .catch((e) => { console.warn('[horizon] card tone calibration failed (tone 1):', e); return null; })
+    : null;
   const tone = o.scene
     ? await calibrateImpostorTone(renderer, bb, { rung: lastMeshRung(tree), tree, distance: nearDist, fov, scene: o.scene })
       .catch((e) => { console.warn('[horizon] tone calibration failed (tone 1):', e); return null; })
@@ -591,7 +600,7 @@ export async function growForestSpecies(renderer, o) {
   return {
     key, species: sp, tree, cards, nearDist, framedDist: framing.distance, crownRadius: crown.radius, crownArea: crown.area,
     boxRadius: framing.crownRadius, height: framing.height, centerLocal: center,
-    transmit: sp.foliage?.transmit ?? [0.42, 0.62, 0.24], calibration, tone,
+    transmit: sp.foliage?.transmit ?? [0.42, 0.62, 0.24], calibration, tone, cardTone,
     timings: { cardsMs: t1 - t0, treeMs: t2 - t1, impostorMs: t3 - t2, calibrationMs: t4 - t3 },
   };
 }

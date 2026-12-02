@@ -21,7 +21,7 @@ import {
 import {
   texture, uniform, positionWorld, attribute, cameraViewMatrix, vec3, vec4, float, mix, mrt, output, normalView, Fn,
   uv, fwidth, log2, max, interleavedGradientNoise, screenCoordinate, materialAlphaTest,
-  dFdx, dFdy, step, cameraPosition, cameraWorldMatrix, cameraProjectionMatrix,
+  dFdx, dFdy, step, cameraPosition, cameraWorldMatrix, cameraProjectionMatrix, dot, normalize, select,
 } from 'three/tsl';
 import { Rng } from './rng.js';
 import { generateSkeleton } from './weber-penn.js';
@@ -32,9 +32,25 @@ import { buildFoliage, addThicknessAttribute, buildAccentCards, leafLengthRef } 
 import { buildFruits } from './fruit.js';
 import { bakeGroupToTextures } from './impostor.js';
 import { groveTint, FarLitSSSMaterial, farSunShare, farSunParams } from './impostor-material.js';
-import { foliageWindPosition, WIND_DIR } from './wind.js';
+import { foliageWindPosition, WIND_DIR, sunDirectionUniform } from './wind.js';
 
 const MAX_CARD_INSTANCES = 4096; // aThickness allocation on the shared geometry
+
+/**
+ * The card set's lit tone against LOD0's leaves (impostor.js calibrateCardTone): one pair of uniforms per baked set,
+ * shared by every card material of it and by their grove and forest twins. Its values at the cosines between the sun
+ * and the viewer of impostor.js TONE_KNOTS (-1, -0.5, 0, 0.5 in uTone, 1 in uToneEnd); 1 until calibrated.
+ */
+export function makeCardTone() {
+  return { uTone: uniform(new Vector4(1, 1, 1, 1)), uToneEnd: uniform(1) };
+}
+/** The tone read at this fragment: the piecewise-linear curve at the cosine between the sun and the viewer seen from `from`. */
+export function cardToneNode(tone, from) {
+  const t = dot(normalize(cameraPosition.sub(from)), sunDirectionUniform).add(1).mul(2).clamp(0, 4);
+  const U = tone.uTone, E = tone.uToneEnd;
+  return select(t.lessThan(1), mix(U.x, U.y, t), select(t.lessThan(2), mix(U.y, U.z, t.sub(1)),
+    select(t.lessThan(3), mix(U.z, U.w, t.sub(2)), mix(U.w, E, t.sub(3)))));
+}
 const TRANSMIT = [0.42, 0.62, 0.24];
 // How far (rad) a world-grown twig card may roll either side of hanging its leaves straight toward the ground: real
 // twigs twist a little about their axes, and identical rolls would line every card of a crown up.
@@ -388,9 +404,16 @@ export function makeCardMaterial(t, centerUniform, opts = {}) {
     cut = (cut ?? baseCut).add(edgeFadeTerm);
   }
   if (cut) mat.alphaTestNode = cut;
+  // the set's calibrated tone against LOD0's leaves (calibrateCardTone), on the colour and the backlight alike
+  const tone = opts.tone ? cardToneNode(opts.tone, centerUniform) : null;
+  if (tone) {
+    mat.colorNode = texture(t.albedo).mul(vec4(vec3(tone), 1));
+    mat.userData.cardTone = opts.tone;
+  }
   // the leaves' own thickness where the bake carries it (bakeLeafThickness), else the card's one per instance
-  mat.thicknessColorNode = texture(t.trans).r
+  const thicknessColor = texture(t.trans).r
     .mul(t.thick ? texture(t.thick).r.mul(t.thick.userData.meanScale ?? 1) : attribute('aThickness', 'float')).mul(transmit);
+  mat.thicknessColorNode = tone ? thicknessColor.mul(tone) : thicknessColor;
   if (t.thick) mat.userData.leafThickness = t.thick; // the forest twins read the same
   mat.thicknessDistortionNode = uniform(0.3);
   mat.thicknessAmbientNode = uniform(0.16); // scatter floor — see leaf-cards.js
@@ -453,6 +476,8 @@ export async function bakeBranchCards(renderer, species, assets, opts = {}) {
   // fell out of them with distance until its far crown was bare wood.
   const f = species.foliage ?? {};
   const cardShade = {
+    // one tone for the whole set, calibrated against LOD0's leaves once the tree stands (impostor.js calibrateCardTone)
+    tone: makeCardTone(),
     ...(f.transmit ? { transmit: f.transmit } : {}),
     ...(species.lod2CoverGain ? { coverGain: species.lod2CoverGain } : {}),
     ...(f.alphaDitherMip != null ? { alphaDitherMip: f.alphaDitherMip, alphaDitherRange: f.alphaDitherRange } : {}),
@@ -1171,12 +1196,16 @@ export function forestCardMaterial(srcMat) {
   // per-tree foliage tint keyed on the slot's base (aAnchorPos): the grove's far
   // impostor applies the same one, so a tree keeps its colour across the switch
   const tint = groveTint(anchor.xz);
-  mat.colorNode = texture(srcMat.map).mul(vec4(tint, 1));
+  // the card set's calibrated tone (makeCardMaterial) under the shadow map, read from the tree's canopy origin;
+  // past it the crown-sphere sun share, matched to LOD0 on its own, takes over (as for the impostors' far variant)
+  const tone = srcMat.userData.cardTone
+    ? mix(cardToneNode(srcMat.userData.cardTone, anchor.add(vec3(0, uFarCrown.y.mul(treeScale), 0))), float(1), farW) : float(1);
+  mat.colorNode = texture(srcMat.map).mul(vec4(tint.mul(tone), 1));
   const transmit = uniform(new Color().setRGB(...TRANSMIT));
   const dtMap = srcMat.userData.gltfDiffuseTransmission?.map;
   const leafThick = srcMat.userData.leafThickness; // each leaf's own, where the bake carries it (bakeLeafThickness)
   mat.thicknessColorNode = (dtMap ? texture(dtMap).r : uniform(1))
-    .mul(leafThick ? texture(leafThick).r.mul(leafThick.userData.meanScale ?? 1) : attribute('aThickness', 'float')).mul(transmit);
+    .mul(leafThick ? texture(leafThick).r.mul(leafThick.userData.meanScale ?? 1) : attribute('aThickness', 'float')).mul(transmit).mul(tone);
   mat.thicknessDistortionNode = uniform(0.3);
   mat.thicknessAmbientNode = uniform(0.16);
   mat.thicknessAttenuationNode = uniform(1.0);

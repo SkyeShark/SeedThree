@@ -198,7 +198,9 @@ trees take 0.95-3.20 ms where they are drawn.)
 rebuild and far-LOD re-bake): 23.9 s broadleaf, 18.4 s conifer. Per species: branch cards
 0.9-1.4 s (each twig baked from two sides, with the leaves' thickness), tree 29-42 ms, impostor
 on the worker 610-827 ms, calibration 724-1337 ms (the density, then the tone under the scene's
-light). On the CPU: grids 54-64 ms, scatter 161-274 ms, field 138-167 ms, crown tile 164-199 ms
+light). These were timed before the card rung got its own tone, which a species' first build
+now adds: 1.2-2.8 s for the broadleaf mix's four, 1.2-2.5 s for the conifers' three
+(`foliage-materials.md`, *Card tone at the switch*). On the CPU: grids 54-64 ms, scatter 161-274 ms, field 138-167 ms, crown tile 164-199 ms
 (554-670 ms in all); materials and meshes 151-169 ms.
 Kept across species switches and mixes while the mode is on. Rebins in flight: the near set
 0.5-1.2 ms; the impostor buckets about 1 ms a frame over a few frames. A 30 s flight at 30 m/s
@@ -247,7 +249,9 @@ changes more pixels from frame to frame than a blended crown would.
 
 - **The LOD2 → impostor step**: the impostor grows in at LOD2's density and eases to LOD0's
   over the window, at LOD2's tone under the scene's light (each species' impostor calibrated
-  against its near rung at the forest's switch: `foliage-materials.md`, *Tone at the switch*).
+  against its near rung at the forest's switch: `foliage-materials.md`, *Tone at the switch*;
+  the near rung's cards, merged here, carry their own tone against LOD0's leaves, *Card tone at
+  the switch*).
   Past the shadow map (the far bucket) the tone stays 1 and the crown-sphere sun share stands in
   for the crown's own shadow (back-lit broadleaf crowns there up to ~1.2× LOD0, below).
 - **Cost**: +1.5 to +3.0 ms of GPU over the default scene at 720p on a high-end laptop GPU, most

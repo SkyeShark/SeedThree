@@ -11,7 +11,7 @@ import { makeSpineMaterial } from './core/cactus-spines.js';
 import { buildEnvironment } from './core/environment.js';
 import { buildTerrainArrays, buildTerrainMaterial } from './core/terrain-material.js';
 import { buildVolumetricClouds } from './core/clouds.js';
-import { bakeImpostor, createImpostor, disposeBillboard, impostorOf, meanFoliageRoughness, calibrateImpostorCoverage, calibrateImpostorTone } from './core/impostor.js';
+import { bakeImpostor, createImpostor, disposeBillboard, impostorOf, meanFoliageRoughness, calibrateImpostorCoverage, calibrateImpostorTone, calibrateCardTone } from './core/impostor.js';
 import { IMPOSTOR_DEFAULTS } from './core/impostor-layout.js';
 import { applyFoliageAssetMips, applyCoverageMips } from './core/coverage-mips.js';
 import { serializeSource } from './core/bake-transfer.js';
@@ -1063,7 +1063,13 @@ async function main() {
           await calibrateImpostorCoverage(renderer, bb, { rung: last, tree, distance: optState.billboardDist, fov: camera.fov, minGain: species.impostorMinGain });
           if (h.calibration) h.calibration.ms = performance.now() - t1;
         } catch (e) { console.warn('[SeedThree] impostor coverage calibration failed (gain 1):', e); }
-        // and its lit tone against the same rung, under this scene's light
+        // the card rung's lit tone against LOD0's leaves at its own switch, then the impostor's against the rung as it
+        // now draws, both under this scene's light
+        if (token === bakeToken && currentTree === tree) {
+          try {
+            await calibrateCardTone(renderer, { tree, distance: optState.lod2Dist, fov: camera.fov, scene });
+          } catch (e) { console.warn('[SeedThree] card tone calibration failed (tone 1):', e); }
+        }
         if (token === bakeToken && currentTree === tree) {
           try {
             await calibrateImpostorTone(renderer, bb, { rung: last, tree, distance: optState.billboardDist, fov: camera.fov, scene });
