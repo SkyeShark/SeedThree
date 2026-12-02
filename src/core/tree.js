@@ -676,7 +676,8 @@ import { mx_fractal_noise_float, mx_noise_float } from 'three/tsl';
 // assets.barkLayers (BARK_LAYER_DEFAULTS merged with the species' own, main.js barkLayersFor) turns them on.
 export const BARK_LAYER_DEFAULTS = {
   breakup: 1,                       // 0 = the plain tile
-  cell: 1.4,                        // m: how far one offset of the tile runs along the wood before the next takes over
+  cell: 0.6,                        // m: the scale of the noise the offsets change along: under the tile's own size, so
+                                    // no stretch of wood holds a whole repeat of one offset
   macro: 0.12,                      // value drift over metres (±)
   macroScale: 3.0,                  // m
   grime: 0.35,                      // darkening at the foot (0..1)
@@ -712,7 +713,7 @@ function barkLayerNodes(maps, cfg, perInstance = false) {
   let rgh = maps.roughnessMap ? texture(maps.roughnessMap).r : float(1);
   let h = luminance(col.rgb);
   if (c.breakup > 0) {
-    const k = mx_noise_float(P.div(c.cell).add(seed)).mul(0.5).add(0.5).mul(7);
+    const k = mx_noise_float(P.div(c.cell).add(seed)).mul(0.5).add(0.5).mul(11);
     const i = floor(k), f = fract(k);
     const oA = vec2(hash(i), hash(i.add(31))), oB = vec2(hash(i.add(1)), hash(i.add(32)));
     const cA = read(maps.map, oA), cB = read(maps.map, oB);
