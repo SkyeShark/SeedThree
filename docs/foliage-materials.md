@@ -319,8 +319,9 @@ tree, at every distance. The forest's far variant past the shadow map keeps tone
 crown-sphere sun share is matched to LOD0 on its own. The crown's mean colour, LOD2 → impostor,
 all 38 species, the viewer with the sun behind / beside / against them: 0.94–1.09 / 0.97–1.06 /
 0.94–1.08, against 0.92–1.24 from one camera before, sixteen species then more than 8 % off. Now
-one is with the sun behind (the weeping willow's sheet rung, 1.09), none beside, and against it
-the sycamore maple reads 1.08 (the coppiced hornbeam, whose impostor takes over at 20 m, 0.96). Cost: 0.5–2 s the first time
+none is more than 8 % off with the sun behind or beside the viewer, and against it the sycamore
+maple reads 1.08 and the weeping willow, whose vines now hand over to the impostor directly (*The
+weeping willow's ladder*, below), 0.91 (the coppiced hornbeam, whose impostor takes over at 20 m, 0.96). Cost: 0.5–2 s the first time
 a species bakes (the probe's lighting builds each material's pipeline once), under 1 s after; the
 heaviest crowns (walnut, London plane, horse chestnut, olive) more, every pass of theirs 1–2 s.
 
@@ -360,7 +361,7 @@ cut than they draw with (0.12 against 0.35): three's shadow pass reads a materia
 `alphaTest`, never its `alphaTestNode`, so the number is the shadow's cut and the drawn cut rides
 the node (an exported card keeps the drawn one as its `alphaCutoff`). Those five now, with the
 coverage matched, the tone solved for the part it does not scale (below) and the curve's knots
-four against the sun: 0.92 / 0.96 / 1.04, 0.99 / 1.00 / 1.00, 1.04 / 1.00 / 1.00, 0.97 / 0.99 /
+four against the sun: 0.92 / 0.96 / 1.04 (the willow's sheets, which the app no longer draws), 0.99 / 1.00 / 1.00, 1.04 / 1.00 / 1.00, 0.97 / 0.99 /
 1.03, 1.01 / 1.00 / 1.05; all 38 species 0.92–1.07 / 0.96–1.06 / 0.98–1.07: none more than 8 %
 off from any side (the fig against the sun the most, 1.07; the weeping willow's sheets need a
 tone of 0.44 exactly against the sun, under the curve's old floor of 0.5, now 0.35), against
@@ -384,6 +385,21 @@ LOD2: Norway maple 1.08 → 1.05, apple 1.09 → 1.06, weeping willow 1.12 → 1
 sweetgum 0.91 → 0.95, hornbeam 0.85 → 0.88; no step of the 38 species' further from 1 by more than
 3 points. Cost: a fifth pass on top of the probe's four (median 83 ms for the cards, 54 ms for the
 impostor).
+
+**The weeping willow's ladder.** The willow's card rung pictures each feeder's curtain on one
+crossed pair of gravity-aligned sheets. From every side, at eye level as from above, it read as
+separate smooth curtain strips with gaps between them, against LOD0's and LOD1's one veil of
+fine streaks: the curtains gather at their feeders, where the vines of neighbouring feeders
+interleave. Neither more vines a sheet, a darker shadow on it, a finer mip, an alpha dither nor a
+second pair turned 45° closed it (the coverage match thinned each denser variant back), so the
+app draws no grouped-sheet rung for the willow (`foliage.groupedCardsInApp: false`: the rung is
+built and kept out of range, `HIDE_DIST`): LOD1's vines hold until the impostor, baked from LOD0,
+which keeps the veil. The forest's willows and the mobile ladder still draw the sheets. At the
+impostor's switch LOD1's vines are under a pixel, their cover a haze over every pixel they cross,
+two thirds of the impostor's in total; matched to that, the impostor thinned in clumps and the
+veil turned to holes, so the willow's impostor never thins (`impostorMinGain: 1`). LOD1 →
+impostor, the sun behind / beside / against the viewer: 1.05 / 0.97 / 0.91. LOD1 costs 34,240
+triangles against the sheets' 8,976, on the one tree in view, from LOD2's switch to the impostor's.
 
 **The layout, chosen by measurement** (LOD0 against the impostor over 36 directions between
 views, at the billboard distance; image error = mean |ΔRGB| over the union of both silhouettes,
@@ -549,8 +565,8 @@ behind the viewer, the leaves' own colour at the far switch against at the card 
 maple 0.64×, weeping willow 0.59×, common lime 0.72×, London plane 0.76×; the rung's 0.89–0.97×),
 so against LOD0 at the far switch the rung reads up to 1.27× (median of the 38: 1.01). The rungs
 are matched where they meet, so this is no step. Against the sun the card rung stays up to 7 % brighter than its leaves (the fig,
-the card tone above), and the impostor up to 8 % brighter than its rung (the sycamore maple); with
-the sun behind the viewer the willow's impostor 1.09× its sheets: the tones match colour on
+the card tone above), and the impostor up to 8 % brighter than its rung (the sycamore maple) and
+9 % darker (the weeping willow's, against its vines): the tones match colour on
 a black background, while against the sun a bright one shows through whatever a rung leaves
 uncovered, and the cosine to the sun alone does not hold everything that changes against it (the
 tones two cameras at the same cosine find on either side of the crown differ by 3 % at the median

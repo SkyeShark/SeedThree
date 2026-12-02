@@ -1166,9 +1166,10 @@ async function main() {
       for (const lv of tree.levels) {
         const name = lv.object.userData.lodName;
         if (name === 'LOD1') lv.distance = optState.lod1Dist;
-        else if (name === 'LOD2') lv.distance = optState.lod2Dist;
+        else if (name === 'LOD2') lv.distance = lv.object.userData.hiddenInApp ? HIDE_DIST : optState.lod2Dist;
         else if (name === 'BB') lv.distance = optState.billboardDist;
       }
+      tree.levels.sort((a, b) => a.distance - b.distance); // a rung the app never draws (HIDE_DIST) sorts last
     }
     syncFromState();
     controls.update();
@@ -1654,9 +1655,10 @@ async function main() {
         for (const l of currentTree.levels) {
           const nm = l.object.userData.lodName;
           if (nm === 'LOD1') l.distance = optState.lod1Dist;
-          else if (nm === 'LOD2') l.distance = optState.lod2Dist;
+          else if (nm === 'LOD2') l.distance = l.object.userData.hiddenInApp ? HIDE_DIST : optState.lod2Dist;
           else if (nm === 'BB') l.distance = optState.billboardDist;
         }
+        currentTree.levels.sort((a, b) => a.distance - b.distance);
       }
       syncFromState(); // reflect any clamping back into the sliders
       updateStatsFromCurrent();

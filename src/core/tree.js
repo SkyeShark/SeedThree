@@ -1014,6 +1014,9 @@ function lodLevels(species, opts = {}) {
     Object.assign(base[2], {
       cardLevel: maxL,
       prune: 0,
+      // foliage.groupedCardsInApp false: the app never draws this rung, LOD1's vines hold until the impostor. It is
+      // still built: the forest's willow cards and the mobile ladder's near rung come from it.
+      ...(f.groupedCardsInApp === false ? { hiddenInApp: true } : {}),
       cards: {
         growScale: 1, keepFraction: keep2,
         // The real side bake keeps feeder sheets volumetric and closes the dark

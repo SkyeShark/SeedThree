@@ -27,8 +27,17 @@ export const weepingWillow = {
   // broadleaf crowns. Delay the grouped-sheet and billboard switches until the
   // 5–6 m vines are small enough for their baked representations.
   lodDistanceMultipliers: { lod1: 2.5, lod2: 6.5, billboard: 10.5 },
+  // LOD1's vines go under a pixel by the impostor's switch, their cover a haze over every pixel they cross (two
+  // thirds of the impostor's in total): matched to it, the impostor thinned in clumps and the veil turned to holes.
+  // The density match may thicken the impostor, never punch holes in it.
+  impostorMinGain: 1,
   foliage: {
     mode: 'willowCurtains', tint: 0xd2e3ad,
+    // Desktop draws no grouped-sheet rung: LOD1's vines hold until the impostor (tree.js, main.js). Each feeder's
+    // crossed pair of sheets read as separate smooth curtain strips with gaps between them, against LOD0's and LOD1's
+    // one veil of fine streaks, from every side and at eye level; the impostor, baked from LOD0, keeps the veil. The
+    // rung is still built (the forest's willows and the mobile ladder draw it).
+    groupedCardsInApp: false,
     // The real pendant shoot carries narrow, linear-lanceolate leaves (about
     // 10:1) held close along it, so a curtain reads as fine vertical streaks
     // rather than broad fronds: a slim ribbon keeps the spray's leaves narrow.
