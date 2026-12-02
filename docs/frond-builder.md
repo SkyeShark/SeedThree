@@ -104,6 +104,15 @@ droopPow, length, roll, dead, wBase, age, key, scale? }`.
   spin and length, the fruit wind). The lighter rungs keep the cards, so the
   crown there stays on one leaves material. Without the GLB (the headless API,
   which loads no fruit GLBs) LOD0 keeps the cards too.
+- **Boots** — the cut bases of the fronds already trimmed away, standing out of
+  the trunk in a band under the live crown (`bootCount`, `bootDepth`), in the
+  fronds' own spiral: each a short, wide, thin stub (`bootLength`, `bootRadius`,
+  `bootFlat`) leaving the trunk 28–40° off its axis, shorter and steeper the
+  older (lower) it is, its cut end capped, on the dead-rachis strip of the bark
+  atlas and swaying with the trunk. Mesh rungs only (~25 triangles each; the date
+  palm's 46 add ~1.2k at LOD0, ~0.9k at LOD1); the card rungs keep the trunk's
+  boot lattice texture. Laid out after everything else, they leave the rest of a
+  seed's crown where it was.
 - **Offshoots** — trunkless mini-crowns at the trunk foot (`offshoots`).
 
 Randomness per leaflet comes from a per-frond stream drawn in a fixed order, so
@@ -156,7 +165,7 @@ per card, never by thinning fronds or leaflets: one folded segment per leaflet
 (4 tris; the gravity sag rides in the card's chord), two segments only on the
 oldest ~10 % of fronds, flat cards on the dead skirt, 6-ring dead rachises.
 Default crowns land at 65–82k over seeds 1–40 (tested, the card bunches); the
-modelled bunches add ~2.1k each (~10k for the default five: LOD0 ~80k in the app); the full-dial dead
+modelled bunches add ~2.1k each (~10k for the default five) and the boots ~1.2k (LOD0 ~81k in the app); the full-dial dead
 skirt (40 fronds) adds ~13k and can exceed the budget (cultivated palms are usually trimmed). Mobile ladder: LOD0/LOD1 parked, cards as the
 near rung, then card rungs without the skirt (LOD3) and with a stable 60 %
 frond subset (LOD4).

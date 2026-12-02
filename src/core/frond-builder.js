@@ -98,6 +98,12 @@ export const FROND_DEFAULTS = {
   peduncleSeat: [0.3, 0.6], // attach band, fraction of crownDepth below the crown top
   // ---- basal offshoots ----
   offshoots: 0,
+  // ---- boots: the trimmed fronds' cut bases on the trunk below the crown ----
+  bootCount: 0,
+  bootDepth: 1.1,        // band down the trunk below the live crown (m)
+  bootLength: 0.24,      // how far the newest stand out (m)
+  bootRadius: 0.07,      // half-width across the trunk at the base (m)
+  bootFlat: 0.42,        // depth / width
   // ---- wind ----
   trunkTopWind: 0.3,     // sway weight at the crown (trunk base = 0, frond tips = 1)
   // ---- atlas (three.js UV rects [u0,v0,u1,v1]; v up) ----
@@ -157,6 +163,8 @@ function rachisRadiusAt(fr, cfg, s) {
   const x = s / fr.length;
   // Fruit stalk: a flattened strap, barely tapering, no sheath.
   if (fr.tube === 'peduncle') return cfg.peduncleRadius * (1 - 0.35 * x);
+  // A boot: a wide, thin cut base, narrowing a little to its cut end.
+  if (fr.tube === 'boot') return cfg.bootRadius * (fr.scale ?? 1) * (1 - 0.3 * x);
   const r = cfg.rachisRadius * (fr.scale ?? 1);
   const rt = cfg.rachisTipRadius * (fr.scale ?? 1);
   let rad = rt + (r - rt) * Math.pow(1 - x, 0.9);
@@ -345,8 +353,31 @@ export function layoutCrown(top, base, cfg, rng) {
     }
   }
 
+  // Boots: the cut bases of the fronds already trimmed away, persisting on the trunk in a band below the crown in
+  // the fronds' own spiral, wide across the trunk and thin, pointing up and out, shorter and smaller the older (lower)
+  // they are. Laid out last, so they draw nothing from the stream the fronds, skirt, stalks and bunches use.
+  const boots = [];
+  const nbt = Math.max(0, Math.round(c.bootCount));
+  if (nbt > 0) {
+    const along = trunkUnderCrown(top, base);
+    for (let j = 0; j < nbt; j++) {
+      const k = nbt > 1 ? j / (nbt - 1) : 0;
+      const theta = phase + (n + nd + j) * GOLDEN + rng.vary(0, 0.15);
+      const seat = along(c.crownDepth + 0.04 + k * c.bootDepth);
+      const h = hAt(theta);
+      h.addScaledVector(seat.dir, -h.dot(seat.dir)).normalize();
+      boots.push({
+        base: seat.pos.addScaledVector(h, top.radius * 0.9), axis: seat.dir, h,
+        elev: (28 + 12 * k + rng.vary(0, 5)) * DEG, droop: 0, droopPow: 1,
+        length: c.bootLength * (1 - 0.5 * k) * rng.range(0.8, 1.1), roll: rng.vary(0, 10) * DEG,
+        scale: 1 - 0.25 * k, dead: true, age: 1, tube: 'boot',
+        wBase: c.trunkTopWind * 0.92, tipWind: c.trunkTopWind * 0.92, key: `t${j}`, id: n + nd + j,
+      });
+    }
+  }
+
   const domeOrigin = top.pos.clone().addScaledVector(UP, -Math.max(2, c.frondLength * 0.6));
-  return { fronds, bunches, peduncles, domeOrigin, axis };
+  return { fronds, bunches, peduncles, boots, domeOrigin, axis };
 }
 
 // ---------------------------------------------------------------------------
@@ -437,13 +468,14 @@ const GRAV = new Vector3(0, -1, 0);
 // true tube normal faces the ground on the underside, so from below every rachis
 // read as a dark line against the backlit leaflets.
 function emitRachis(fr, cfg, spec, acc, domeOrigin) {
-  const ped = fr.tube === 'peduncle';
-  const rings = Math.max(2, ped ? (spec.peduncleRings ?? spec.rachisRings) : fr.dead ? (spec.deadRachisRings ?? spec.rachisRings) : spec.rachisRings);
+  const ped = fr.tube === 'peduncle', boot = fr.tube === 'boot';
+  const rings = boot ? 2 : Math.max(2, ped ? (spec.peduncleRings ?? spec.rachisRings) : fr.dead ? (spec.deadRachisRings ?? spec.rachisRings) : spec.rachisRings);
   const sides = Math.max(3, spec.rachisSides);
   const rect = ped ? (cfg.peduncleUV ?? cfg.rachisUV) : fr.dead ? (cfg.deadRachisUV ?? cfg.rachisUV) : cfg.rachisUV;
   const [u0, v0, u1, v1] = rect ?? [0, 0, 1, 1];
-  const flat = ped ? cfg.peduncleFlat : cfg.rachisFlat;
-  const bend = domeOrigin ? Math.max(0, Math.min(1, cfg.rachisNormalBend ?? 0)) : 0;
+  const flat = ped ? cfg.peduncleFlat : boot ? cfg.bootFlat : cfg.rachisFlat;
+  // a boot keeps its own normals: it sits under the crown, where the dome points at the ground
+  const bend = domeOrigin && !boot ? Math.max(0, Math.min(1, cfg.rachisNormalBend ?? 0)) : 0;
   const first = acc.pos.length / 3;
   for (let k = 0; k <= rings; k++) {
     // Ring cadence denser near the base (sheath flare + strongest bend there).
@@ -478,6 +510,18 @@ function emitRachis(fr, cfg, spec, acc, domeOrigin) {
       // (L, N, T) is right-handed → this winding faces outward.
       acc.idx.push(a0, a1, b0, a1, b1, b0);
     }
+  }
+  if (boot) {
+    // the cut end: a fan over the last ring, facing along the boot
+    frameAt(fr, fr.length, _f);
+    const c0 = acc.pos.length / 3, w = windAt(fr, fr.length);
+    acc.pos.push(_f.pos.x, _f.pos.y, _f.pos.z);
+    acc.nrm.push(_f.T.x, _f.T.y, _f.T.z);
+    acc.uv.push((u0 + u1) / 2, v1);
+    acc.wind.push(w);
+    acc.center.push(_f.pos.x, _f.pos.y, _f.pos.z);
+    const last = first + rings * rl;
+    for (let j = 0; j < sides; j++) acc.idx.push(last + j, c0, last + j + 1);
   }
 }
 
@@ -707,6 +751,8 @@ export function buildCrownGeometry(layout, cfg, spec, opts = {}) {
       emitRachis(fr, c, spec, bark, layout.domeOrigin);
       leaflets += emitLeaflets(fr, c, spec, leaves, layout.domeOrigin);
     }
+    // the boots on the trunk below the crown (the card rungs keep them as the trunk's texture)
+    for (const bt of layout.boots ?? []) emitRachis(bt, c, spec, bark, layout.domeOrigin);
   }
   // The fruit stalks hang on every rung that hangs bunches; opts.bunchCards === false leaves out only the crossed
   // bunch cards (LOD0 hangs its modelled bunches from the stalk ends instead, tree.js buildFrondTree)

@@ -129,6 +129,9 @@ export const datePalm = {
     deadCount: 0,              // no dead fronds by default, as a maintained palm (the Dead-frond skirt dial adds them)
     deadKeep: 0.8,             // dead fronds keep most leaflets → the skirt reads as a thick brown mass at high dial
     skirtDepth: 1.6,
+    // The cut bases of the trimmed fronds (boots) stand out of the trunk in a band under the crown, in the fronds' own
+    // spiral, as on a maintained palm: geometry at LOD0 and LOD1, the trunk's boot lattice texture below and beyond.
+    bootCount: 46, bootDepth: 1.15, bootLength: 0.24, bootRadius: 0.075, bootFlat: 0.42,
     bunchCount: DATE_BUNCHES,
     bunchLength: 1.0,
     // LOD0 hangs MODELLED bunches (scripts/bake_tree_fruit.py date_bunch: ~250 dates on some thirty strands, smooth

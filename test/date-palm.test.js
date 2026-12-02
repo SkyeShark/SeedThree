@@ -180,3 +180,33 @@ test('date palm fruit: peduncles in the bark slot, bunches hang from them', () =
   assert.ok(leavesOn > leavesOff, 'bunch cards are leaves geometry');
   assert.equal(meshesOf(lodObject(on.group, 'LOD0')).length, 2, 'still exactly two meshes');
 });
+
+test('date palm boots stand out of the trunk under the crown, pointing up, on the mesh rungs only', async () => {
+  const { Vector3 } = await import('three');
+  const { layoutCrown, buildCrownGeometry, FROND_LOD_SPECS } = await import('../src/core/frond-builder.js');
+  const { Rng } = await import('../src/core/rng.js');
+  const cfg = SPECIES.datePalm.foliage;
+  // a straight 10 m trunk, its crown seat at the top
+  const top = { pos: new Vector3(0, 10, 0), dir: new Vector3(0, 1, 0), radius: 0.24 };
+  const base = { pos: new Vector3(0, 0, 0), radius: 0.3 };
+  const lay = (c) => layoutCrown(top, base, c, new Rng('boots:test'));
+  const on = lay(cfg), off = lay({ ...cfg, bootCount: 0 });
+  assert.equal(on.boots.length, cfg.bootCount, 'one boot per bootCount');
+  // the rest of the crown is where it was without them
+  assert.deepEqual(on.fronds.map((f) => f.base.toArray()), off.fronds.map((f) => f.base.toArray()), 'fronds unmoved');
+  assert.deepEqual(on.bunches.map((b) => b.top.toArray()), off.bunches.map((b) => b.top.toArray()), 'bunches unmoved');
+  for (const b of on.boots) {
+    const radial = Math.hypot(b.base.x, b.base.z);
+    assert.ok(radial > 0.15 && radial < 0.3, `seated on the trunk's surface (${radial.toFixed(2)} m out)`);
+    assert.ok(b.base.y < 10 && b.base.y > 10 - cfg.crownDepth - cfg.bootDepth - 0.2, `in the band under the crown (y ${b.base.y.toFixed(2)})`);
+    assert.ok(b.elev > 0 && b.elev < (45 * Math.PI) / 180, 'pointing up along the trunk, out from it');
+  }
+  // geometry on the mesh rungs (LOD1 no more than LOD0), none on the card rungs
+  const tris = (g) => (g ? g.index.count / 3 : 0);
+  const bark = (layout, spec, opts = {}) => tris(buildCrownGeometry(layout, cfg, spec, opts).bark);
+  const d0 = bark(on, FROND_LOD_SPECS.LOD0) - bark(off, FROND_LOD_SPECS.LOD0);
+  const d1 = bark(on, FROND_LOD_SPECS.LOD1) - bark(off, FROND_LOD_SPECS.LOD1);
+  assert.ok(d0 > 600 && d0 < 2500, `boots at LOD0: ${d0} triangles`);
+  assert.ok(d1 > 0 && d1 <= d0, `boots at LOD1: ${d1} triangles`);
+  assert.equal(bark(on, FROND_LOD_SPECS.LOD2, { pedunclesOnly: true }), bark(off, FROND_LOD_SPECS.LOD2, { pedunclesOnly: true }), 'card rungs: none');
+});
