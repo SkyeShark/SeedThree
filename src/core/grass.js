@@ -1,17 +1,23 @@
 // Ground grass: real blades, instanced in patches over the ground round the plant.
-// Each patch is some thirty blades (three segments and a tip, tapering, leaning and curving their own ways) authored
+// Each patch is some thirty blades (two segments and a tip, tapering, leaning and curving their own ways) authored
 // at unit height; an instance scales it to its height, so the wind's sway stays a share of the blade (grassWindPosition).
-// The material is authored here, no texture: green from a dark root to a paler, yellower tip, a few dry straw blades,
-// per-blade and per-patch variation, the light let through the thin tips, and normals pulled toward the sky so the
-// lawn lights like the ground it covers. Blades receive the scene's shadows but cast none (the shadow pass stays
-// cheap; the root's own darkening stands for the grass shading itself).
+// The material: the blades' own maps (scripts/texture/grass_blade.py: an atlas of four blades, fresh, darker, browning
+// at the tip and dry straw, each with its keeled midrib, fine veins, streaks and lighter margins in colour, normal,
+// roughness and translucency); each blade takes one of the four, and per-blade and per-patch variation, the root's
+// shading and the light let through the thin upper blade go on top. Normals are pulled toward the sky so the lawn
+// lights like the ground it covers, the maps' relief (the midrib's fold, the veins) laid over that. Without the maps
+// (or any one of them) the blade falls back to the gradient authored here: green from a dark root to a paler, yellower
+// tip, a few dry straw blades. Blades receive the scene's shadows but cast none (the shadow pass stays cheap; the
+// root's own darkening stands for the grass shading itself).
 
 import {
   Group, InstancedMesh, InstancedBufferAttribute, BufferGeometry, BufferAttribute,
   MeshSSSNodeMaterial, Matrix4, Quaternion, Vector3, DoubleSide, Color,
+  ClampToEdgeWrapping, LinearFilter, LinearMipmapLinearFilter,
 } from 'three/webgpu';
 import {
-  attribute, vec3, vec4, uv, mix, smoothstep, step, fract, float, cameraViewMatrix, normalize, normalView, uniform,
+  attribute, vec2, vec3, vec4, uv, mix, smoothstep, step, fract, floor, float, clamp, cross, cameraViewMatrix,
+  normalize, normalView, faceDirection, texture, uniform, vertexStage,
 } from 'three/tsl';
 import { Rng } from './rng.js';
 import { grassWindPosition } from './wind.js';
@@ -21,6 +27,11 @@ const SEGMENTS = 2;     // segments up a blade below its tip (5 triangles a blad
 const NEAR = 22;        // m: an even sward out to here, where people stand round a plant
 const REACH = 45;       // m: thinning to nothing by here: past it a blade is under a pixel, and the terrain's own
                         // grass carries the ground
+// The blade atlas (grass_blade.py): four bands stacked up the maps, each one whole blade root to tip across the full
+// uv.x; odd bands run tip-down, so the coarse mips blend tip with tip and root with root.
+const BANDS = 4;        // 0 fresh, 1 darker, 2 browning tip, 3 dry straw
+const BAND_TEXELS = 512;
+const RELIEF = 0.8;     // how much of the maps' relief the lit normal takes, over its 70 % sky / 30 % blade blend
 
 // One patch: BLADES blades rooted in a disc of radius 1 (the patch's height), each a tapering strip of SEGMENTS
 // quads and a tip, leaning off the vertical and curving further over toward its tip.
@@ -74,25 +85,58 @@ function bladePatch(rng) {
   return g;
 }
 
-function bladeMaterial() {
+// The maps as the blades sample them: clamped (the atlas's bands must not wrap into each other), a full mip chain (the
+// veins average out at range instead of shimmering) and 8x anisotropic filtering, as the app's other maps (blades are
+// mostly seen edge-on; 16x measured the same and sharpens only blades a pixel or two across).
+function bladeMaps(maps) {
+  const out = {};
+  for (const key of ['albedo', 'normal', 'roughness', 'translucency']) {
+    const t = maps?.[key];
+    if (!t) continue;
+    t.wrapS = t.wrapT = ClampToEdgeWrapping;
+    t.generateMipmaps = true;
+    t.minFilter = LinearMipmapLinearFilter;
+    t.magFilter = LinearFilter;
+    t.anisotropy = 8;
+    out[key] = t;
+  }
+  return out;
+}
+
+function bladeMaterial(maps = {}) {
   const mat = new MeshSSSNodeMaterial({ side: DoubleSide, roughness: 0.7, metalness: 0 });
   const v = uv().y;
   const id = attribute('aBlade', 'float');
   const tint = attribute('aTint', 'vec3');
-  // root to tip: deep green in the sward, a fresher green up the blade, the tip paler and yellower
-  const root = vec3(0.018, 0.04, 0.008), mid = vec3(0.055, 0.12, 0.022), tip = vec3(0.13, 0.17, 0.04);
-  let col = mix(mix(root, mid, smoothstep(0, 0.45, v)), tip, smoothstep(0.45, 1, v));
-  // a few dry straw blades, and each blade a little lighter or darker than its neighbours
-  const dry = step(0.93, id);
-  col = mix(col, vec3(0.24, 0.19, 0.08).mul(mix(float(0.7), float(1.05), v)), dry);
+  const dry = step(0.93, id); // a few dry straw blades
+  // each blade's band of the atlas: the dry ones straw; of the green ones about 12 % browning at the tip, 30 % darker,
+  // the rest fresh, picked per blade and per patch so each copy of a patch mixes its blades differently (picked per
+  // vertex: a blade's vertices all agree, and the fragment rounds off the interpolation's float error)
+  const pick = fract(id.mul(13.17).add(tint.z.mul(31.7)));
+  const green = step(pick, 0.12).add(step(pick, 0.42)); // 2 browning tip, 1 darker, 0 fresh
+  const band = floor(vertexStage(mix(green, float(3), dry)).add(0.5));
+  const along = clamp(v, 0.5 / BAND_TEXELS, 1 - 0.5 / BAND_TEXELS);
+  const tipDown = fract(band.mul(0.5)).mul(2);
+  const atlasUV = vec2(uv().x, band.add(mix(along, along.oneMinus(), tipDown)).div(BANDS));
+  let col;
+  if (maps.albedo) col = texture(maps.albedo, atlasUV).rgb;
+  else {
+    // root to tip: deep green in the sward, a fresher green up the blade, the tip paler and yellower
+    const root = vec3(0.018, 0.04, 0.008), mid = vec3(0.055, 0.12, 0.022), tip = vec3(0.13, 0.17, 0.04);
+    col = mix(mix(root, mid, smoothstep(0, 0.45, v)), tip, smoothstep(0.45, 1, v));
+    col = mix(col, vec3(0.24, 0.19, 0.08).mul(mix(float(0.7), float(1.05), v)), dry);
+  }
+  // each blade a little lighter or darker than its neighbours, and the sward shading its own roots
   col = col.mul(fract(id.mul(7.31)).mul(0.3).add(0.85)).mul(tint);
-  // the sward shades its own roots
   col = col.mul(mix(float(0.4), float(1), smoothstep(0, 0.55, v)));
   mat.colorNode = vec4(col, 1);
-  mat.roughnessNode = mix(float(0.62), float(0.8), v);
-  // light through the thin upper blade, low sun behind the lawn glowing
+  mat.roughnessNode = maps.roughness ? texture(maps.roughness, atlasUV).r : mix(float(0.62), float(0.8), v);
+  // light through the thin upper blade (the map: least through the midrib and veins), low sun behind the lawn glowing
   const transmit = uniform(new Color().setRGB(0.42, 0.62, 0.18));
-  mat.thicknessColorNode = transmit.mul(tint.y).mul(smoothstep(0.2, 1, v)).mul(float(1).sub(dry.mul(0.6)));
+  const through = maps.translucency
+    ? texture(maps.translucency, atlasUV).r
+    : smoothstep(0.2, 1, v).mul(float(1).sub(dry.mul(0.6)));
+  mat.thicknessColorNode = transmit.mul(tint.y).mul(through);
   mat.thicknessDistortionNode = uniform(0.35);
   mat.thicknessAmbientNode = uniform(0.05);
   mat.thicknessAttenuationNode = uniform(1.0);
@@ -100,13 +144,24 @@ function bladeMaterial() {
   mat.thicknessScaleNode = uniform(2.2);
   // normals pulled toward the sky: the lawn lights like the ground, the blades keep a little of their own face
   const upView = cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz;
-  mat.normalNode = normalize(upView.mul(0.7).add(normalView.mul(0.3)));
+  const lawn = upView.mul(0.7).add(normalView.mul(0.3));
+  if (maps.normal) {
+    // the map's relief in the blade's own frame: every blade's width lies level (bladePatch builds it so, and an
+    // instance only turns and scales it about the vertical), so the sky's direction crossed with the blade's normal
+    // runs across it, toward uv.x = 1; on the back face all three axes turn over, as three.js's own normal maps do
+    const across = normalize(cross(upView, normalView));
+    const up = cross(normalView, across).mul(faceDirection);
+    const n = texture(maps.normal, atlasUV).xyz.mul(2).sub(1);
+    const relief = normalize(across.mul(n.x).add(up.mul(n.y)).add(normalView.mul(n.z)));
+    mat.normalNode = normalize(lawn.add(relief.sub(normalView).mul(RELIEF)));
+  } else mat.normalNode = normalize(lawn);
   mat.positionNode = grassWindPosition(1);
   return mat;
 }
 
 /**
- * @param {object} opts { sampler: { heightAt, rocknessAt, R }, seed, flatRadius, count (patches) }
+ * @param {object} opts { sampler: { heightAt, rocknessAt, R }, seed, flatRadius, count (patches),
+ *                        maps: { albedo, normal, roughness, translucency } (grass_blade_*.png; any may be null) }
  * @returns {Group}
  */
 export function buildGrass(opts = {}) {
@@ -115,7 +170,7 @@ export function buildGrass(opts = {}) {
   const heightAt = opts.sampler?.heightAt ?? (() => 0);
   const rocknessAt = opts.sampler?.rocknessAt ?? (() => 0);
   const maxR = Math.min((opts.sampler?.R ?? 75) * 0.8, REACH);
-  const mat = bladeMaterial();
+  const mat = bladeMaterial(bladeMaps(opts.maps));
   const variants = [0, 1, 2].map(() => {
     const geo = bladePatch(rng);
     const cap = Math.ceil(count / 3) + 1;

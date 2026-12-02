@@ -101,6 +101,19 @@ async function loadTex(url, srgb) {
   tex.anisotropy = 8;
   return tex;
 }
+// The grass blades' maps (scripts/texture/grass_blade.py), loaded once and kept across biome swaps; a map that fails
+// to load is null, and grass.js falls back to its authored gradient for it.
+let grassBladeMaps = null;
+async function loadGrassBladeMaps() {
+  if (!grassBladeMaps) {
+    const map = (name, srgb) => loadTex(groundUrl(`grass_blade_${name}.png`), srgb).catch(() => null);
+    const [albedo, normal, roughness, translucency] = await Promise.all([
+      map('albedo', true), map('normal', false), map('roughness', false), map('translucency', false),
+    ]);
+    grassBladeMaps = { albedo, normal, roughness, translucency };
+  }
+  return grassBladeMaps;
+}
 const assetCache = new Map();
 async function loadSpeciesAssets(species, sunLight = null) {
   if (assetCache.has(species.name)) return assetCache.get(species.name);
@@ -605,8 +618,8 @@ async function main() {
       if (limbs) group.add(limbs);
     }
     if (!isDesert) {
-      // a short sward of real blades (grass.js: authored geometry and material, no texture)
-      const grass = buildGrass({ sampler, seed: state.controls.seed, flatRadius: 15 });
+      // a short sward of real blades (grass.js: authored geometry, the blades' maps from grass_blade.py)
+      const grass = buildGrass({ sampler, seed: state.controls.seed, flatRadius: 15, maps: await loadGrassBladeMaps() });
       if (grass) group.add(grass);
     } else {
       // Desert scrub in place of grass: sagebrush / blackbrush / creosote alpha
