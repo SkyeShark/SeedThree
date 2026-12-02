@@ -64,7 +64,7 @@ test('small leaves keep their coverage where a box chain loses it', () => {
 
 test('SeedThree foliage atlases hold level 0 coverage at their own cutoff', async () => {
   for (const [file, cutoff] of [
-    ['creosote_albedo.png', 0.4], ['douglas_fir_needle_albedo.png', 0.4], ['grass_tuft.png', 0.42],
+    ['creosote_albedo.png', 0.4], ['douglas_fir_needle_albedo.png', 0.4],
     ['blackbrush_albedo.png', 0.52], ['loblolly_needle_albedo.png', 0.4],
   ]) {
     const chain = buildCoverageMips(await leaf(file), { cutoff, srgb: true });

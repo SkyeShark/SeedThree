@@ -604,12 +604,8 @@ async function main() {
       if (limbs) group.add(limbs);
     }
     if (!isDesert) {
-      const [tuftTexture, tuftNormal, tuftRoughness] = await Promise.all([
-        loadTex(leafUrl('grass_tuft.png'), true),                       // foliage cards live in assets/leaves/ now
-        loadTex(leafUrl('grass_tuft_normal.png'), false).catch(() => null),
-        loadTex(leafUrl('grass_tuft_roughness.png'), false).catch(() => null),
-      ]);
-      const grass = buildGrass({ tuftTexture, tuftNormal, tuftRoughness, sampler, seed: state.controls.seed, flatRadius: 15 });
+      // a short sward of real blades (grass.js: authored geometry and material, no texture)
+      const grass = buildGrass({ sampler, seed: state.controls.seed, flatRadius: 15 });
       if (grass) group.add(grass);
     } else {
       // Desert scrub in place of grass: sagebrush / blackbrush / creosote alpha

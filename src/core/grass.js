@@ -1,137 +1,156 @@
-// Ground grass: instanced crossed-quad tufts scattered over the flat ring.
-// Vegetation staples applied: vertex normals point straight UP (tufts inherit
-// the terrain's lighting instead of flickering by card angle), per-instance
-// shade variation breaks up tiling, and tips bend in the shared wind field.
+// Ground grass: real blades, instanced in patches over the ground round the plant.
+// Each patch is some thirty blades (three segments and a tip, tapering, leaning and curving their own ways) authored
+// at unit height; an instance scales it to its height, so the wind's sway stays a share of the blade (grassWindPosition).
+// The material is authored here, no texture: green from a dark root to a paler, yellower tip, a few dry straw blades,
+// per-blade and per-patch variation, the light let through the thin tips, and normals pulled toward the sky so the
+// lawn lights like the ground it covers. Blades receive the scene's shadows but cast none (the shadow pass stays
+// cheap; the root's own darkening stands for the grass shading itself).
 
 import {
   Group, InstancedMesh, InstancedBufferAttribute, BufferGeometry, BufferAttribute,
   MeshSSSNodeMaterial, Matrix4, Quaternion, Vector3, DoubleSide, Color,
 } from 'three/webgpu';
-import { texture, attribute, vec4, cameraViewMatrix, normalize, uniform, normalMap, normalView } from 'three/tsl';
+import {
+  attribute, vec3, vec4, uv, mix, smoothstep, step, fract, float, cameraViewMatrix, normalize, normalView, uniform,
+} from 'three/tsl';
 import { Rng } from './rng.js';
 import { grassWindPosition } from './wind.js';
-import { applyCoverageMipSet } from './coverage-mips.js';
 
-// Crossed base-anchored quads (y 0..1), up-facing normals. `planes` and `width`
-// give distinct tuft silhouettes so the meadow isn't one shape stamped 13k times.
-function tuftGeometry(planes = 2, width = 1) {
-  const positions = [], normals = [], uvs = [], indices = [];
-  let base = 0;
-  for (let q = 0; q < planes; q++) {
-    const a = (q * Math.PI) / planes;
-    const ca = Math.cos(a), sa = Math.sin(a);
-    for (const [lx, ly] of [[-0.5 * width, 0], [0.5 * width, 0], [0.5 * width, 1], [-0.5 * width, 1]]) {
-      positions.push(lx * ca, ly, lx * sa);
-      normals.push(0, 1, 0); // grass trick: light like the ground plane
-      uvs.push(lx / width + 0.5, ly);
+const BLADES = 28;      // blades in a patch
+const SEGMENTS = 2;     // segments up a blade below its tip (5 triangles a blade, 140 a patch)
+const NEAR = 22;        // m: an even sward out to here, where people stand round a plant
+const REACH = 45;       // m: thinning to nothing by here: past it a blade is under a pixel, and the terrain's own
+                        // grass carries the ground
+
+// One patch: BLADES blades rooted in a disc of radius 1 (the patch's height), each a tapering strip of SEGMENTS
+// quads and a tip, leaning off the vertical and curving further over toward its tip.
+function bladePatch(rng) {
+  const pos = [], nrm = [], uvs = [], blade = [], idx = [];
+  for (let b = 0; b < BLADES; b++) {
+    const a = rng.range(0, Math.PI * 2), rr = Math.sqrt(rng.next()) * 0.9;
+    const x0 = Math.cos(a) * rr, z0 = Math.sin(a) * rr;
+    const h = rng.range(0.5, 1.0);                       // its height, of the patch's
+    const yaw = rng.range(0, Math.PI * 2);
+    const lean = rng.range(0.08, 0.45), curve = rng.range(0.1, 0.55);
+    const dx = Math.cos(yaw), dz = Math.sin(yaw);       // the way it leans
+    const wx = -dz, wz = dx;                            // across it
+    const w0 = rng.range(0.018, 0.03);                  // half its width at the root, of the patch's height
+    const id = rng.next();
+    const base = pos.length / 3;
+    for (let s = 0; s <= SEGMENTS; s++) {
+      const t = s / (SEGMENTS + 1);
+      const off = h * (lean * t + curve * t * t);
+      const cx = x0 + dx * off, cy = h * t * (1 - 0.25 * curve * t), cz = z0 + dz * off;
+      const w = w0 * (1 - Math.pow(t, 1.4));
+      // the blade's face: across it (wx, 0, wz) x along it (tx, ty, tz)
+      const ty = h * (1 - 0.5 * curve * t), tx = dx * h * (lean + 2 * curve * t), tz = dz * h * (lean + 2 * curve * t);
+      const nx = -wz * ty, ny = wz * tx - wx * tz, nz = wx * ty;
+      const nl = Math.hypot(nx, ny, nz) || 1;
+      for (const side of [-1, 1]) {
+        pos.push(cx + wx * w * side, cy, cz + wz * w * side);
+        nrm.push(nx / nl, ny / nl, nz / nl);
+        uvs.push(side < 0 ? 0 : 1, t);
+        blade.push(id);
+      }
     }
-    indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
-    base += 4;
+    const tipOff = h * (lean + curve);
+    pos.push(x0 + dx * tipOff, h * (1 - 0.25 * curve), z0 + dz * tipOff);
+    nrm.push(nrm[nrm.length - 3], nrm[nrm.length - 2], nrm[nrm.length - 1]);
+    uvs.push(0.5, 1);
+    blade.push(id);
+    for (let s = 0; s < SEGMENTS; s++) {
+      const i = base + s * 2;
+      idx.push(i, i + 1, i + 3, i, i + 3, i + 2);
+    }
+    const last = base + SEGMENTS * 2;
+    idx.push(last, last + 1, last + 2);
   }
   const g = new BufferGeometry();
-  g.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3));
-  g.setAttribute('normal', new BufferAttribute(new Float32Array(normals), 3));
+  g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
+  g.setAttribute('normal', new BufferAttribute(new Float32Array(nrm), 3));
   g.setAttribute('uv', new BufferAttribute(new Float32Array(uvs), 2));
-  g.setIndex(indices);
+  g.setAttribute('aBlade', new BufferAttribute(new Float32Array(blade), 1));
+  g.setIndex(idx);
   return g;
 }
 
+function bladeMaterial() {
+  const mat = new MeshSSSNodeMaterial({ side: DoubleSide, roughness: 0.7, metalness: 0 });
+  const v = uv().y;
+  const id = attribute('aBlade', 'float');
+  const tint = attribute('aTint', 'vec3');
+  // root to tip: deep green in the sward, a fresher green up the blade, the tip paler and yellower
+  const root = vec3(0.018, 0.04, 0.008), mid = vec3(0.055, 0.12, 0.022), tip = vec3(0.13, 0.17, 0.04);
+  let col = mix(mix(root, mid, smoothstep(0, 0.45, v)), tip, smoothstep(0.45, 1, v));
+  // a few dry straw blades, and each blade a little lighter or darker than its neighbours
+  const dry = step(0.93, id);
+  col = mix(col, vec3(0.24, 0.19, 0.08).mul(mix(float(0.7), float(1.05), v)), dry);
+  col = col.mul(fract(id.mul(7.31)).mul(0.3).add(0.85)).mul(tint);
+  // the sward shades its own roots
+  col = col.mul(mix(float(0.4), float(1), smoothstep(0, 0.55, v)));
+  mat.colorNode = vec4(col, 1);
+  mat.roughnessNode = mix(float(0.62), float(0.8), v);
+  // light through the thin upper blade, low sun behind the lawn glowing
+  const transmit = uniform(new Color().setRGB(0.42, 0.62, 0.18));
+  mat.thicknessColorNode = transmit.mul(tint.y).mul(smoothstep(0.2, 1, v)).mul(float(1).sub(dry.mul(0.6)));
+  mat.thicknessDistortionNode = uniform(0.35);
+  mat.thicknessAmbientNode = uniform(0.05);
+  mat.thicknessAttenuationNode = uniform(1.0);
+  mat.thicknessPowerNode = uniform(4.0);
+  mat.thicknessScaleNode = uniform(2.2);
+  // normals pulled toward the sky: the lawn lights like the ground, the blades keep a little of their own face
+  const upView = cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz;
+  mat.normalNode = normalize(upView.mul(0.7).add(normalView.mul(0.3)));
+  mat.positionNode = grassWindPosition(1);
+  return mat;
+}
+
 /**
- * @param {object} opts { tuftTexture, seed, flatRadius, count }
- * @returns {InstancedMesh|null}
+ * @param {object} opts { sampler: { heightAt, rocknessAt, R }, seed, flatRadius, count (patches) }
+ * @returns {Group}
  */
 export function buildGrass(opts = {}) {
-  if (!opts.tuftTexture) return null; // texture still generating → skip gracefully
   const rng = new Rng(`grass:${opts.seed ?? 1}`);
-  const flatR = opts.flatRadius ?? 15;
-  const count = opts.count ?? 13000;
+  const count = opts.count ?? 16000;
   const heightAt = opts.sampler?.heightAt ?? (() => 0);
   const rocknessAt = opts.sampler?.rocknessAt ?? (() => 0);
-  // Reach out to the distant meadow pockets — the rockness check below rejects
-  // the rocky ground between them, so far tufts land only inside the painted
-  // grass patches (which is exactly where the terrain shows grass texture).
-  const maxR = Math.min((opts.sampler?.R ?? 75) * 0.8, 210);
-
-  const mat = new MeshSSSNodeMaterial({
-    map: opts.tuftTexture,
-    alphaTest: 0.42,
-    side: DoubleSide,
-    roughness: 0.95,
-    metalness: 0,
-  });
-  // Coverage-preserving mips at this cutoff: the far meadow keeps its blades
-  // instead of thickening into a felt (coverage-mips.js).
-  applyCoverageMipSet(opts.tuftTexture, [opts.tuftNormal, opts.tuftRoughness], { cutoff: mat.alphaTest });
-  // Backlit translucency, same family as the leaves — low sun through the
-  // meadow glows. Per-tuft variance rides the tint's green channel.
-  const transmit = uniform(new Color().setRGB(0.45, 0.65, 0.22));
-  mat.thicknessColorNode = attribute('aTint', 'vec3').y.mul(transmit);
-  mat.thicknessDistortionNode = uniform(0.4);
-  mat.thicknessAmbientNode = uniform(0.06); // low floor — keeps per-tuft tints readable
-  mat.thicknessAttenuationNode = uniform(1.0);
-  mat.thicknessPowerNode = uniform(5.0);
-  mat.thicknessScaleNode = uniform(2.6);
-  // Per-instance TINT × the map (ez-tree trick: wide green-channel variance) —
-  // kills the "carpet of identical tufts" look far better than brightness alone.
-  mat.colorNode = texture(opts.tuftTexture).mul(vec4(attribute('aTint', 'vec3'), 1));
-  if (opts.tuftRoughness) { mat.roughnessMap = opts.tuftRoughness; mat.roughness = 1.0; }
-  mat.positionNode = grassWindPosition(1);
-  // Explicit world-up normal via cameraViewMatrix: DoubleSide otherwise FLIPS
-  // the vertex normal on back-facing quads → half the crossed blades shade
-  // as if lit from below (the "weird grass shading"). The normal MAP rides on
-  // top as a DELTA from the flat card normal (same trick as the leaf cards):
-  // blade-strand relief survives, card orientation contributes nothing.
-  const upView = cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz;
-  const relief = opts.tuftNormal ? normalMap(texture(opts.tuftNormal)).sub(normalView) : null;
-  mat.normalNode = relief ? normalize(upView.add(relief.mul(0.6))) : normalize(upView);
-
-  // Two tuft silhouettes: wide meadow fans + narrow tall clumps.
-  const variants = [
-    { geo: tuftGeometry(2, 1.0), share: 0.62, tall: 1.0 },
-    { geo: tuftGeometry(3, 0.6), share: 0.38, tall: 1.4 },
-  ].map((v) => {
-    const cap = Math.ceil(count * v.share);
-    const mesh = new InstancedMesh(v.geo, mat, cap);
+  const maxR = Math.min((opts.sampler?.R ?? 75) * 0.8, REACH);
+  const mat = bladeMaterial();
+  const variants = [0, 1, 2].map(() => {
+    const geo = bladePatch(rng);
+    const cap = Math.ceil(count / 3) + 1;
+    const mesh = new InstancedMesh(geo, mat, cap);
     mesh.receiveShadow = true;
-    mesh.castShadow = true;
-    return { ...v, cap, mesh, tint: new Float32Array(cap * 3), placed: 0 };
+    mesh.castShadow = false;
+    return { geo, cap, mesh, tint: new Float32Array(cap * 3), placed: 0 };
   });
-
-  const m = new Matrix4();
-  const q = new Quaternion();
-  const pos = new Vector3();
-  const scl = new Vector3();
+  const m = new Matrix4(), q = new Quaternion(), pos = new Vector3(), scl = new Vector3();
   const Y = new Vector3(0, 1, 0);
-  let placed = 0;
-  let guard = count * 4;
+  let placed = 0, guard = count * 6;
   while (placed < count && guard-- > 0) {
-    const variant = variants[rng.next() < variants[0].share ? 0 : 1];
+    const variant = variants[Math.floor(rng.next() * 3) % 3];
     if (variant.placed >= variant.cap) continue;
-    // Scatter over the WHOLE terrain, LINEAR in radius (ez-tree calibration:
-    // lush near the hero tree, thinning outward), with a root clearing at the
-    // trunk and bare patches wherever the ground turns rocky.
+    // even out to NEAR (three in four patches), then a fringe thinning out to the reach; bare where the ground turns
+    // to scree, and thinner in the shade right round the plant
     const a = rng.range(0, Math.PI * 2);
-    const r = 1.2 + (maxR - 1.6) * rng.next();
+    const near = rng.next() < 0.75;
+    const r = near ? Math.sqrt(1.2 ** 2 + (NEAR ** 2 - 1.2 ** 2) * rng.next()) : NEAR + (maxR - NEAR) * rng.next() ** 1.5;
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
     const rocky = rocknessAt(x, z);
-    if (rocky > rng.range(0.6, 0.95)) continue; // only the harshest scree stays bare
-    // Sparse ring under the canopy: real trees shade out their own understory.
-    if (r < 9 && rng.next() > 0.18 + 0.82 * ((r - 1.2) / 7.8)) continue;
+    if (rocky > rng.range(0.55, 0.9)) continue;
+    if (r < 6 && rng.next() > 0.5 + 0.5 * ((r - 1.2) / 4.8)) continue;
     q.setFromAxisAngle(Y, rng.range(0, Math.PI * 2));
-    // ez-tree scale lesson: clumps read as GRASS only when they're substantial
-    // (theirs are ⅓–½ tree height; tiny tufts read as carpet fuzz).
-    const h = rng.range(0.55, 1.15) * (r > flatR ? 1.3 : 1) * variant.tall;
-    pos.set(x, heightAt(x, z) - 0.02, z);
-    scl.set(h * rng.range(1.4, 2.1) / variant.tall, h, h * rng.range(1.4, 2.1) / variant.tall);
+    // a short sward, 12-32 cm, lower on rocky ground
+    const h = rng.range(0.12, 0.32) * (1 - 0.4 * Math.min(1, rocky));
+    pos.set(x, heightAt(x, z) - 0.01, z);
+    scl.set(h * rng.range(0.9, 1.3), h, h * rng.range(0.9, 1.3));
     m.compose(pos, q, scl);
     variant.mesh.setMatrixAt(variant.placed, m);
-    // Green meadow → dry straw-ORANGE as the ground turns rocky (shared noise
-    // again: the color gradient lands exactly where the scree appears), with
-    // wide per-tuft variance and occasional dry clumps even in the meadow.
-    const dry = Math.min(1, Math.max(0, (rocky - 0.15) * 1.6)) + (rng.next() < 0.1 ? 0.3 : 0);
-    variant.tint[variant.placed * 3] = rng.range(0.55, 1.0) + dry * 0.45;           // R up
-    variant.tint[variant.placed * 3 + 1] = rng.range(0.55, 1.25) * (1 - dry * 0.35); // G down
-    variant.tint[variant.placed * 3 + 2] = rng.range(0.45, 0.8) * (1 - dry * 0.55);  // B way down
+    // per patch: fresh green in the meadow, drier and warmer as the ground turns rocky
+    const dryness = Math.min(1, Math.max(0, (rocky - 0.15) * 1.6)) + (rng.next() < 0.08 ? 0.25 : 0);
+    variant.tint[variant.placed * 3] = rng.range(0.85, 1.1) + dryness * 0.5;
+    variant.tint[variant.placed * 3 + 1] = rng.range(0.85, 1.15) * (1 - dryness * 0.25);
+    variant.tint[variant.placed * 3 + 2] = rng.range(0.8, 1.05) * (1 - dryness * 0.5);
     variant.placed++;
     placed++;
   }
