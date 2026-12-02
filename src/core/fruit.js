@@ -6,7 +6,7 @@
 // foliage sway path (aWindVec/aAnchorPos, no flutter — fruit is heavy).
 
 import {
-  InstancedMesh, InstancedBufferAttribute, Matrix4, Quaternion, Vector3,
+  InstancedMesh, InstancedBufferAttribute, Matrix4, Quaternion, Vector2, Vector3,
   MeshStandardNodeMaterial, Box3, DoubleSide, BufferGeometry, Float32BufferAttribute,
 } from 'three/webgpu';
 import { foliageWindPosition, WIND_DIR } from './wind.js';
@@ -66,9 +66,14 @@ export function hangFruit(geometry, material, hangs) {
 // Node-material twin of the GLB's baked PBR material with the foliage base
 // sway (no flutter). Built explicitly — NodeMaterial.clone() drops maps.
 export function makeFruitMaterial(srcMat) {
+  const normalMap = srcMat?.normalMap ?? null;
   const mat = new MeshStandardNodeMaterial({
     map: srcMat?.map ?? null,
-    normalMap: srcMat?.normalMap ?? null,
+    normalMap,
+    // A glTF normal map (flipY false) on a mesh without tangents reads its green channel downward: GLTFLoader sets
+    // normalScale.y = -1 on the material it builds, and the off-thread bake's copy rebuilds it from the bare texture.
+    // Without it every bump was lit from the wrong side (a date bunch's packed dates went dark).
+    normalScale: srcMat?.normalScale?.clone?.() ?? new Vector2(1, normalMap && normalMap.flipY === false ? -1 : 1),
     roughnessMap: srcMat?.roughnessMap ?? null,
     metalnessMap: srcMat?.metalnessMap ?? null,
     color: srcMat?.color?.clone?.() ?? 0xffffff,
