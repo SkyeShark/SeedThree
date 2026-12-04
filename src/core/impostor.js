@@ -37,9 +37,10 @@
 // is what a DataTexture uploads and GLTFExporter writes.
 
 import {
-  Scene, OrthographicCamera, PerspectiveCamera, RenderTarget, HemisphereLight, Box3, Vector2, Vector3, Color, Matrix4, Sphere, Quaternion,
+  Scene, OrthographicCamera, PerspectiveCamera, RenderTarget, HemisphereLight, DirectionalLight, Box3, Vector2, Vector3, Color, Matrix4, Sphere, Quaternion,
   MeshBasicMaterial, MeshBasicNodeMaterial, MeshStandardMaterial, PlaneGeometry, Mesh, InstancedMesh, Group,
   DoubleSide, HalfFloatType, BufferGeometry, BufferAttribute, InstancedBufferAttribute, DataTexture,
+  BasicShadowMap, PCFShadowMap, PCFSoftShadowMap, VSMShadowMap,
   RGBAFormat, UnsignedByteType, SRGBColorSpace, NoColorSpace, LinearFilter, NearestFilter, ClampToEdgeWrapping, DynamicDrawUsage,
 } from 'three/webgpu';
 import { texture, float, vec2, vec3, vec4, normalWorld, normalView, positionView, luminance, abs, max, materialNormal } from 'three/tsl';
@@ -182,6 +183,85 @@ function captureMaterial(srcMesh, channel) {
   return m;
 }
 
+// ---- Light rig for a colour bake -------------------------------------------------
+// The flat white HemisphereLight below makes the colour channel an albedo map, which is
+// right for our impostors (the live scene lights them again) and wrong for a bake that is
+// shown as the plant: a broadleaf crown of single-leaf cards comes out one flat green.
+// opts.lightRig renders the colour pass under a rig instead: a sky/ground HemisphereLight
+// (vertical gradient), one sun with a shadow map fitted to the plant — the only light here
+// that varies with depth, so stacked leaves shade each other — and a weak fill from the
+// sun's antipode. Opt-in; colour only, alpha and the other channels are untouched.
+export const BAKE_LIGHT_PRESET = {
+  sky: 0x9fbcd6, ground: 0x4a4238, hemi: 1.2, // cool sky, warm dark earth
+  sun: 0xffefcf, sunAz: 25, sunEl: 55, sunInt: 1.7, // mostly frontal, high: no harsh terminator
+  fill: 0xbcd0e8, fillInt: 0.24,
+  shadowMap: 2048, shadowBias: -0.0004, shadowNormalBias: 0.02, // leaf cards are thin DoubleSide cards
+  shadowType: PCFSoftShadowMap, // BasicShadowMap / PCFShadowMap / PCFSoftShadowMap / VSMShadowMap
+  exposure: 1,
+};
+
+/** Shadow-filter name for a rig spec: 'soft' shades one leaf over the next with a
+ *  blurred edge (what the demo uses), 'basic' is hard, 'pcf' in between, 'vsm' softest. */
+export function bakeShadowType(name) {
+  return { basic: BasicShadowMap, pcf: PCFShadowMap, soft: PCFSoftShadowMap, vsm: VSMShadowMap }[name];
+}
+
+/**
+ * Build the rig described above into `scene`; `root` must already have its world
+ * matrices updated (Box3.setFromObject and the shadow fit depend on them).
+ * Returns the lights plus their scene node, for the caller to add, tune and remove.
+ */
+export function makeBakeLights(scene, root, spec = {}) {
+  const s = { ...BAKE_LIGHT_PRESET, ...spec };
+  const node = new Group();
+  const az = (s.sunAz * Math.PI) / 180;
+  const el = (s.sunEl * Math.PI) / 180;
+  const dir = new Vector3(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az));
+
+  const hemi = new HemisphereLight(s.sky, s.ground, s.hemi * s.exposure);
+  const sun = new DirectionalLight(s.sun, s.sunInt * s.exposure);
+  sun.position.copy(dir);
+  let span = 1;
+  if (s.shadowMap > 0) {
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(s.shadowMap, s.shadowMap);
+    sun.shadow.bias = s.shadowBias;
+    sun.shadow.normalBias = s.shadowNormalBias;
+    span = fitShadowTo(root, sun, dir);
+  }
+  const fill = new DirectionalLight(s.fill, s.fillInt * s.exposure);
+  fill.target.position.copy(sun.target.position);
+  // The antipode of the sun about the plant, so a directional fill really shines from
+  // the opposite side rather than sharing the sun's own direction.
+  fill.position.copy(sun.position).addScaledVector(dir, -2 * span);
+  node.add(hemi, sun, sun.target, fill, fill.target);
+  scene.add(node);
+  // The rig's light SUM, as a multiple of the flat white bake (one HemisphereLight of
+  // intensity PI ≈ 3.14). It is only a first guess at exposure: measured on a broadleaf
+  // crown, this rig rendered ~0.78 of the flat bake's mean luminance, because a canopy
+  // is mostly *thin* double-sided leaf cards rather than a solid dome, so it neither
+  // catches the sun's full irradiance nor the hemisphere's full sky. Tune with
+  // {exposure} — or by hand via sunInt / hemi — against a flat bake of the same plant.
+  const budget = (hemi.intensity + sun.intensity + fill.intensity) / Math.PI;
+  return { node, hemi, sun, fill, dir, budget };
+}
+
+// Frame the sun's orthographic shadow camera around the plant's bounding sphere, seen
+// from the sun: texels then cost (2·r)/mapSize metres, and a 2048 map over a ~15 m
+// crown gives ~7 mm — fine enough that a leaf card shades the leaf behind it.
+function fitShadowTo(root, sun, dir) {
+  const box = new Box3().setFromObject(root);
+  const center = box.getCenter(new Vector3());
+  const r = Math.max(0.01, box.getBoundingSphere(new Sphere()).radius) * 1.06;
+  const cam = sun.shadow.camera;
+  cam.left = -r; cam.right = r; cam.top = r; cam.bottom = -r;
+  cam.near = 0.01; cam.far = 2 * r + 2;
+  sun.target.position.copy(center);
+  sun.position.copy(center).addScaledVector(dir, r + 1);
+  cam.updateProjectionMatrix();
+  return r + 1; // how far the sun stands from the plant, for the fill's antipode
+}
+
 /**
  * Generic multichannel bake: renders `sourceRoot` through each view's camera in
  * albedo/normal/rough/trans channels and returns mip-chained DataTextures per
@@ -189,6 +269,12 @@ function captureMaterial(srcMesh, channel) {
  * opts.rawPixels, each channel's levels as { levels, srgb } for transfer. The
  * root is temporarily reparented into a throwaway flat-lit scene and handed back
  * after. Caller must pause its animation loop — this re-targets the renderer.
+ *
+ * opts.lightRig: a spec object (see BAKE_LIGHT_PRESET, {} for the preset defaults)
+ * replaces the flat light with a sky/ground gradient plus a shadow-casting sun, so
+ * the albedo pass is SHAPED by the canopy — stacked leaves shade each other — instead
+ * of returning bare albedo. Use it when the bake is the picture the viewer sees
+ * (billboards, sprites), not when the live engine lights it again.
  */
 export async function bakeGroupToTextures(renderer, sourceRoot, views, opts = {}) {
   const size = opts.size ?? 1024;
@@ -196,7 +282,8 @@ export async function bakeGroupToTextures(renderer, sourceRoot, views, opts = {}
 
   const scene = new Scene();
   scene.add(sourceRoot);
-  scene.add(new HemisphereLight(0xffffff, 0xffffff, 3.0)); // flat white → ~albedo bake
+  const lights = opts.lightRig ? makeBakeLights(scene, sourceRoot, opts.lightRig) : null;
+  if (!lights) scene.add(new HemisphereLight(0xffffff, 0xffffff, 3.0)); // flat white → ~albedo bake
 
   // Collect meshes and build per-channel capture materials.
   const meshes = [];
@@ -224,6 +311,12 @@ export async function bakeGroupToTextures(renderer, sourceRoot, views, opts = {}
   const prevRT = renderer.getRenderTarget();
   const prevColor = renderer.getClearColor(new Color());
   const prevAlpha = renderer.getClearAlpha();
+  const prevShadow = renderer.shadowMap.enabled;
+  const prevShadowType = renderer.shadowMap.type;
+  if (lights) {
+    renderer.shadowMap.enabled = true; // the rig is useless without the sun's shadow map
+    if (typeof opts.lightRig.shadowType === 'number') renderer.shadowMap.type = opts.lightRig.shadowType;
+  }
   renderer.setClearColor(0x000000, 0);
   const prevWind = windStrength.value;
   windStrength.value = 0; // bake a still tree — swaying mid-bake smears the cards
@@ -255,6 +348,9 @@ export async function bakeGroupToTextures(renderer, sourceRoot, views, opts = {}
     for (const ch of Object.values(captures)) for (const m of ch.values()) m.dispose();
     renderer.setRenderTarget(prevRT);
     renderer.setClearColor(prevColor, prevAlpha);
+    renderer.shadowMap.enabled = prevShadow;
+    renderer.shadowMap.type = prevShadowType;
+    if (lights) { scene.remove(lights.node); lights.sun.shadow.dispose(); }
     windStrength.value = prevWind;
     rt.dispose();
     scene.remove(sourceRoot);
