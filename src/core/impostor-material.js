@@ -197,6 +197,7 @@ export function groveTint(xz) {
  * @param {number} p.height  plant height (m) above its base
  * @param {number[]} [p.canopy]  canopy-dome origin, tree frame (the cards' centre: far analytic term)
  * @param {number[]} [p.transmit]  species transmit colour (linear RGB)
+ * @param {object} [p.light]  { ambient, distortion, power, scale } of the light through leaves unlike a broad leaf (leaf-light.js)
  * @param {number} [p.selfShadowFloor]  a see-through crown's shadow floor (foliage.selfShadowFloor, leaf-cards.js)
  * @param {number} [p.roughness=0.85]
  * @param {number} [p.windWeight=0.9]  foliage sway weight (LOD0's twig weights)
@@ -447,7 +448,9 @@ export function makeImpostorMaterial(tex, p) {
     const clumpCut = hash(clump.x.toUint().add(clump.y.toUint().mul(uint(1024))).add(uint(0x9e3779b9)));
     return { alb, nd, nW, pS, cut, clumpCut, cell, uv: uv2, rise: vec2(rw.y, uw.y).div(Rs.mul(2)) };
   };
-  // ONE view per pixel, picked with probability = its barycentric weight. Blending the three
+  // ONE view per pixel, picked with a chance in proportion to the cube of its barycentric weight: the
+  // nearest view has most of the pixels, the next takes over as smoothly as the weights change (at the
+  // plain weights three slightly different pictures were always mixed, a grain on trunks above all). Blending the three
   // (as before) averaged three different pictures wherever they disagree: needle speckle that
   // doesn't line up between views came out as a third of its coverage three times over (a pale,
   // see-through haze), and three different needles' normals averaged into a smoother, up-facing
@@ -460,14 +463,15 @@ export function makeImpostorMaterial(tex, p) {
   const idx = (c) => floor(c.y.add(0.5)).mul(uGrid).add(floor(c.x.add(0.5)));
   const iA = idx(vCells.xy), iB = idx(vCells.zw), iC = idx(vCellW.xy);
   const before = (i, j, w) => select(j.lessThan(i), w, float(0));
-  const startA = before(iA, iB, wB).add(before(iA, iC, wC));
-  const startB = before(iB, iA, wA).add(before(iB, iC, wC));
+  const cubes = [wA, wB, wC].map((w) => w.max(0).pow(3)), all3 = cubes[0].add(cubes[1]).add(cubes[2]), [cA, cB, cC] = cubes.map((w) => w.div(all3));
+  const startA = before(iA, iB, cB).add(before(iA, iC, cC));
+  const startB = before(iB, iA, cA).add(before(iB, iC, cC));
   // The pick's noise, per screen pixel. (Per texel-sized cell of the tree's own quad was tried:
   // magnified, the texel grid showed as square blocks, nearer the old blobs than this fine stipple.)
   // Integer seeds: a float pixel id past 2^24 would repeat across neighbouring pixels.
   const u = hash(screenCoordinate.x.toUint().add(screenCoordinate.y.toUint().mul(uint(8192))));
-  const pickA = u.greaterThanEqual(startA).and(u.lessThan(startA.add(wA)));
-  const pickB = u.greaterThanEqual(startB).and(u.lessThan(startB.add(wB)));
+  const pickA = u.greaterThanEqual(startA).and(u.lessThan(startA.add(cA)));
+  const pickB = u.greaterThanEqual(startB).and(u.lessThan(startB.add(cB)));
   // Clear limbs (p.limbs) stand in the same place in all three views once the ray has been followed to them, so there the
   // views vote: a pixel is the plant's as far as they agree. The nearest view has by far the most votes, so its own leaves
   // show, and the next one takes over smoothly. A picked view would fray every arm's edge where they differ by a texel.
@@ -488,20 +492,23 @@ export function makeImpostorMaterial(tex, p) {
   const coverRaw = (p.limbs ? P.alb.w : sharpen(P.alb.w)).toVar('impCoverRaw');
   // the switch's gain: under 1 a clump keeps its texels where the gain beats its threshold; over 1
   // (an impostor thinner than the rung it replaces) it thickens the partly covered texels
-  const thin = select(P.clumpCut.lessThan(vGain), float(1), float(0));
+  // (Bark, which no light passes, is neither thinned nor diced: a trunk one or two texels wide came apart into dots.)
+  const thick = P.nd.w.toVar('impThick'), leafy = smoothstep(0.004, 0.03, thick).toVar('impLeafy');
+  const thin = select(P.clumpCut.lessThan(vGain), float(1), leafy.oneMinus());
   const cover = coverRaw.mul(select(vGain.lessThan(1), thin, vGain)).toVar('impCover');
   const albedo = P.alb.xyz.toVar('impAlbedo');
   const nWorld = normalize(P.nW).toVar('impNormal');
   const surf = P.pS.toVar('impSurface');
-  const thick = P.nd.w.toVar('impThick');
-  const leafy = smoothstep(0.004, 0.03, thick);
   // Drawn as LOD0's leaves are, with an alpha test: a pixel keeps its texel where the coverage
   // beats that texel's threshold, so a far crown is a speckle of whole pixels of the right
   // density (alpha to coverage on the share itself drew every pixel part-covered, a pale haze
   // over the sky); a band 1/8 wide about the threshold rides alpha to coverage, so edges that
   // cross it stay antialiased.
-  // (Clear limbs are covered whole, so there the share itself can be the alpha, and only the leaves' fringe lets the ground through.)
-  const keep = (a) => (p.limbs ? clamp(a.sub(0.12).mul(1.3), 0, 1) : clamp(a.sub(P.cut).mul(8).add(0.5), 0, 1));
+  // (Clear limbs, and bark, are covered whole, so there the share itself can be the alpha, and only the leaves' fringe lets the
+  // ground through.)
+  const whole = (a) => clamp(a.sub(0.12).mul(1.3), 0, 1);
+  const keep = (a) => (p.limbs ? whole(a) : mix(whole(a), clamp(a.sub(P.cut).mul(8).add(0.5), 0, 1), leafy));
+  const shadowCut = p.limbs ? P.cut : mix(P.cut.mul(0.3).add(0.35), P.cut, leafy);
 
   // grove tint (foliage only) and, past the shadow frustum, the sun through the crown (farSunShare)
   const tint = mix(vec3(1), groveTint(vBase.xz), leafy.mul(vRot.z));
@@ -545,7 +552,7 @@ export function makeImpostorMaterial(tex, p) {
     const share = grown.mul(vBand.x).toVar('impShare');
     const alpha = keep(share).toVar('impAlpha');
     alphaOut = alpha;
-    mat.maskShadowNode = hit.and(share.greaterThan(P.cut));
+    mat.maskShadowNode = hit.and(share.greaterThan(shadowCut));
     mat.colorNode = Fn(() => {
       alpha.lessThanEqual(0).discard();
       return vec4(mix(lit, dbg.mul(luminance(lit).mul(1.6).add(0.08)), BD.uDebug), alpha);
@@ -554,7 +561,7 @@ export function makeImpostorMaterial(tex, p) {
     const alpha = keep(cover).toVar('impAlpha');
     alphaOut = alpha;
     mat.maskNode = alpha.greaterThan(0);
-    mat.maskShadowNode = cover.greaterThan(P.cut);
+    mat.maskShadowNode = cover.greaterThan(shadowCut);
     mat.colorNode = vec4(lit, alpha);
   }
   mat.normalNode = normalize(cameraViewMatrix.mul(vec4(nWorld, 0)).xyz);
@@ -565,7 +572,7 @@ export function makeImpostorMaterial(tex, p) {
   mat.roughnessNode = sqrt(leafR2.add(uRoughness.mul(uRoughness).sub(leafR2).mul(clamp(lod.div(3), 0, 1))));
   mat.metalnessNode = float(0);
   mat.thicknessColorNode = uTransmitHue.mul(thick).mul(tone);
-  shineThrough(mat);
+  shineThrough(mat, p.light); // (leaves unlike a broad leaf bring numbers of their own, as on the near rungs)
   // the receiver moves toward the sun by the depth steps its footprint spans: a texel
   // of mip level `lod` averages 2^lod x 2^lod texels' depths, deeper into the crown
   // than its front leaves (at a constant bias the far crown self-shadowed more with

@@ -69,7 +69,7 @@ export function impostorFields(h, distances) {
     coverGain: round(u.uCoverGain.value),
     roughness: round(u.uLeafRoughness.value), farRoughness: round(u.uRoughness.value),
     transmission: [hue.r, hue.g, hue.b].map((v) => round(v)),
-    translucency: { ...LEAF_LIGHT },
+    translucency: (({ ambient, distortion, power, scale }) => ({ ambient, distortion, power, scale }))(h.options.light ?? LEAF_LIGHT),
     tone: { cosines: TONE_KNOTS, values: (h.toneCalibration?.whole ?? toneKnotsOf(u)).map((v) => round(v)) },
     ...(h.options.limbs && { limbs: h.options.limbs }),
     opacity: round(h.opacity),
@@ -154,6 +154,22 @@ class ImpostorAtlasExtension {
       albedoTexture: { index: await writePNG(this.writer, albedo, h.textures.albedo) },
       normalDepthTexture: { index: await writePNG(this.writer, normalDepth, h.textures.nd) },
     };
+    this.writer.extensionsUsed[this.name] = true;
+  }
+}
+
+// GLTFExporter plugin: SEEDTHREE_snow, on the nodes of meshes that tell a host where snow comes to rest on them (snow.js):
+//   seats   an accessor of points (VEC3, in the node's space); left out where the plant's other meshes hold all of it
+//   soft    true on leaves
+class SnowExtension {
+  constructor(writer) { this.writer = writer; this.name = 'SEEDTHREE_snow'; this.written = []; }
+  writeNode(object, nodeDef) {
+    const { snow } = object;
+    if (!snow) return;
+    const { seats, soft } = snow;
+    let own = seats.length ? this.written.find((w) => w.seats.length === seats.length && w.seats.every((v, i) => v === seats[i])) : null; // (every level of a plant has the same)
+    if (seats.length && !own) this.written.push(own = { seats, index: this.writer.processAccessor(new BufferAttribute(seats, 3)) });
+    (nodeDef.extensions ??= {})[this.name] = { ...(own && { seats: own.index }), ...(soft && { soft: true }) };
     this.writer.extensionsUsed[this.name] = true;
   }
 }
@@ -248,9 +264,11 @@ function exportMaterial(material, cache, disposables) {
   if (!material || cache.has(material)) return cache.get(material) ?? material;
   let out = material;
   // a card's plain alphaTest is its shadow cut (branch-cards.js makeCardMaterial): the exported cutoff is the drawn one
-  if (material.userData?.drawnAlphaTest != null) {
+  // (and needles, drawn by their share, are cut where the panel says)
+  const cut = material.userData?.drawnAlphaTest ?? material.userData?.coverageCut;
+  if (cut != null) {
     out = Object.create(material);
-    out.alphaTest = material.userData.drawnAlphaTest;
+    out.alphaTest = cut;
   }
   for (const key of ['roughnessMap', 'metalnessMap']) {
     const tex = material[key];
@@ -305,6 +323,17 @@ function singleSidedCopy(material) {
   return copy;
 }
 
+// Where snow rests on these meshes, if they say so (snow.js), for the one mesh they are written as (`all` false: for a
+// further layer of it, which holds none).
+function seatsOf(meshes, all = true) {
+  const told = meshes.filter((m) => m.userData.snowSeats);
+  if (!told.length) return null;
+  const lists = all ? told.map((m) => m.userData.snowSeats()) : [], seats = new Float32Array(lists.reduce((n, l) => n + l.length, 0));
+  let at = 0;
+  for (const list of lists) { seats.set(list, at); at += list.length; }
+  return { seats, soft: told.some((m) => m.userData.snowSoft) };
+}
+
 // Rebuild the LOD tree as plain groups with baked geometry: per level one
 // `_branches` mesh and one `_leaves` mesh (material groups keep card variants).
 // `far` and `plainOf`: see exportGLB.
@@ -352,8 +381,8 @@ function buildExportTree(lodRoot, far, plainOf) {
     });
 
     // what only the app's shaders can draw as one says itself how it is written: as layers of plain meshes (cactus-export.js)
-    const written = plain.flatMap((mesh) => mesh.userData.exportLayers?.() ?? [mesh]);
-    for (const [i, mesh] of written.entries()) {
+    const written = plain.flatMap((mesh) => (mesh.userData.exportLayers?.() ?? [mesh]).map((layer, k) => [layer, seatsOf([mesh], !k)]));
+    for (const [i, [mesh, snow]] of written.entries()) {
       // Opt-in attribute whitelist (palm frond leaves: a merged mesh whose wind /
       // SSS attributes are shader-only) — engines get position/normal/uv only.
       let geo = mesh.geometry;
@@ -371,6 +400,7 @@ function buildExportTree(lodRoot, far, plainOf) {
       }
       const out = new Mesh(geo, asExported(mesh, src.name));
       out.name = mesh.name || `${src.name}_branches${written.length > 2 ? `_${i}` : ''}`;
+      out.snow = snow;
       lg.add(out);
     }
 
@@ -418,6 +448,7 @@ function buildExportTree(lodRoot, far, plainOf) {
       const leaves = new Mesh(geo, grouped.map((p) => p.material));
       // fruit alone (a palm's modelled date bunches beside its merged frond mesh, already `_leaves`) exports as `_fruit`
       leaves.name = `${src.name}_${instanced.every((im) => im.name === 'fruit') ? 'fruit' : 'leaves'}`;
+      leaves.snow = seatsOf(instanced);
       lg.add(leaves);
     }
 
@@ -449,6 +480,7 @@ export async function exportGLB(object3d, { far = null, plainOf = null } = {}) {
   exporter.register((writer) => new DiffuseTransmissionExtension(writer));
   exporter.register((writer) => new PicturesExtension(writer));
   exporter.register((writer) => new ImpostorAtlasExtension(writer, object3d));
+  exporter.register((writer) => new SnowExtension(writer));
   exporter.register((writer) => new MSFTLodExtension(writer, object3d));
   if (baked) {
     try {

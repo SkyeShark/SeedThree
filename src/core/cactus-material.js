@@ -4,7 +4,8 @@
 // here knows whether it stands on sand, on grass or in snow.
 
 import { MeshStandardNodeMaterial, MeshSSSNodeMaterial, DoubleSide, Vector3, Color } from 'three/webgpu';
-import { Fn, attribute, texture, uniform, varying, uv, vec2, vec3, float, mix, smoothstep, clamp, fract, floor, sin, cos, hash, dFdx, dFdy, normalMap, normalViewGeometry, positionView, positionGeometry, shadow, screenCoordinate, textureSize, fwidth, positionWorld, normalWorldGeometry } from 'three/tsl';
+import { attribute, texture, uniform, varying, uv, vec2, vec3, float, mix, smoothstep, clamp, fract, floor, sin, cos, hash, dFdx, dFdy, normalMap, normalViewGeometry, positionView, positionGeometry, shadow, screenCoordinate, textureSize, fwidth, positionWorld, normalWorldGeometry } from 'three/tsl';
+import { sampled } from './by-share.js';
 import { barkWindPosition, instancedBarkWindPosition } from './wind.js';
 import { noises } from './noise-volume.js';
 
@@ -86,8 +87,8 @@ export function makeAreoleMaterial(assets = {}, sunLight = null, { instanced = f
     mat.alphaToCoverage = true;
     const texels = vec2(textureSize(texture(map), 0)), step = dFdx(young).mul(texels).length().max(dFdy(young).mul(texels).length()); // (the picture's texels in one pixel)
     const share = mix(float(CUT), fract(fract(screenCoordinate.x.floor().mul(0.06711056).add(screenCoordinate.y.floor().mul(0.00583715))).mul(52.9829189)).mul(0.94).add(0.03), smoothstep(8, 24, step));
-    mat.opacityNode = Fn(([a], builder) => (builder.renderer.currentSamples > 1 ? a : a.sub(share).mul(8).add(0.5).clamp(0, 1)))(cover);
-    mat.maskNode = Fn(([a], builder) => a.greaterThan(builder.renderer.currentSamples > 1 ? float(0.03) : share))(cover);
+    mat.opacityNode = mix(cover.sub(share).mul(8).add(0.5).clamp(0, 1), cover, sampled);
+    mat.maskNode = cover.greaterThan(mix(share, float(0.03), sampled));
     mat.userData.coverageCut = CUT;
     if (assets.leafNormal) {
       // the picture's relief about the ribbon's own normal, on the picture's axes as they lie on the screen
@@ -101,9 +102,9 @@ export function makeAreoleMaterial(assets = {}, sunLight = null, { instanced = f
   }
   mat.normalNode = relief ?? normalViewGeometry;           // a ribbon is lit as the tuft it stands for, the same from both sides
   mat.thicknessColorNode = sunLight?.shadow ? through.mul(shadow(sunLight, sunLight.shadow)) : through;
-  mat.userData.bakeThicknessNode = through.mul(0.4);       // the far picture is lit without the shadow map
+  mat.userData.bakeThicknessNode = through;                // the far picture is lit without the shadow map
   mat.thicknessDistortionNode = uniform(0.35); mat.thicknessAmbientNode = uniform(0.03); mat.thicknessAttenuationNode = uniform(1); mat.thicknessPowerNode = uniform(5); mat.thicknessScaleNode = uniform(2.5);
-  mat.userData.gltfDiffuseTransmission = { factor: 0.6, color: GLOW, map: assets.leafTranslucency ?? null };
+  mat.userData.gltfDiffuseTransmission = { factor: 0.6, color: GLOW, map: assets.leafTranslucency ?? null, light: { color: GLOW, ambient: 0.03, distortion: 0.35, power: 5, scale: 2.5 } };
   mat.positionNode = instanced ? instancedBarkWindPosition() : barkWindPosition();
   if (!instanced) mat.userData.groveTwin = () => makeAreoleMaterial(assets, null, { instanced: true, tint: mat.color });
   return mat;

@@ -12,7 +12,8 @@ import {
   BufferGeometry, BufferAttribute, InstancedBufferAttribute, InstancedMesh, MeshSSSNodeMaterial,
   Matrix4, Quaternion, Vector3, Color, DoubleSide,
 } from 'three/webgpu';
-import { positionWorld, normalView, mix, normalize, uniform, texture, attribute, float, normalMap, cameraViewMatrix, vec3, vec4, luminance, color, Fn, uv, fwidth, log2, max, interleavedGradientNoise, screenCoordinate, materialAlphaTest } from 'three/tsl';
+import { positionWorld, normalView, mix, normalize, uniform, texture, attribute, float, normalMap, cameraViewMatrix, vec3, vec4, luminance, color, Fn, uv, fwidth, log2, max, interleavedGradientNoise, screenCoordinate, materialAlphaTest, smoothstep } from 'three/tsl';
+import { drawByShare, texelsInPixel } from './by-share.js';
 import { foliageWindPosition, WIND_DIR } from './wind.js';
 import { shineThrough, TRANSMIT } from './leaf-light.js';
 import { buildWillowCurtains } from './willow-curtains.js';
@@ -91,6 +92,10 @@ const DEFAULTS = {
   tint: 0x88a24a,
   flutterScale: 1,
   alphaTest: 0.4,
+  fine: false,          // needles: drawn by the share of a pixel they cover (by-share.js), so that a spray stays a spray
+                        // where its needles are finer than a pixel. Cut at alphaTest it closed to a lobed leaf. A number:
+                        // how many needles stand one behind the other. A picture shows a shoot's flat, but they stand all
+                        // round it, and far away what shows is how much of the light they stop
   trunkClearRadius: 0, // >0: cull leaves whose anchor sits within this radius of the
                        // trunk axis — removes the occluded on-trunk leaves that pile
                        // into a "bundle" hugging the lower trunk (per-species opt-in)
@@ -272,6 +277,13 @@ export function makeFoliageMaterial(assets, cfg) {
   //    alphaDitherRange [lo, hi] = the dithered threshold's span (a lower hi
   //    keeps a far crown fuller: coverage ≈ min(1, alpha / hi)).
   //    Render-only: `alphaTest` stays the exported glTF MASK cutoff.
+  // Needles (fine): by the share of a pixel they cover, once two of their picture's texels fall into one. The picture's
+  // smaller levels hold plain means for them (coverage-mips.js).
+  if (c.fine && tex) {
+    const cutAt = uniform(c.alphaTest), fine = smoothstep(1.5, 4, texelsInPixel(tex)), a = texture(tex).a, deep = c.fine === true ? 1 : c.fine;
+    drawByShare(mat, { share: deep > 1 ? mix(a, a.oneMinus().pow(deep).oneMinus(), fine) : a, card: attribute('aThickness', 'float'), cut: cutAt, fine });
+    Object.assign(mat.userData, { coverageCut: c.alphaTest, coverageCutNode: cutAt, needleDepth: deep }); // (an export's cut, and the slider's)
+  }
   if (c.alphaDitherMip != null && tex) {
     const texels = uv().mul(float(tex.image?.width ?? 2048));
     const fw = fwidth(texels);
@@ -346,6 +358,7 @@ export function buildFoliage(terminalStems, cfg, rng, material, centerUniform) {
   const qInv = new Quaternion();
   const wv = new Vector3();
   const mesh = new InstancedMesh(geo, material, count);
+  if (material?.userData?.byShare) mesh.userData.snowSoft = true; // (for a host's snow, snow.js: no alpha cut tells it that these are leaves)
   mesh.name = 'foliage';
 
   const m = new Matrix4();

@@ -21,7 +21,8 @@ export const loblolly = {
   crossedLod2Cards: false,
   foliage: {
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.2, clusterSizeVar: 0.3, clusterQuads: 2,
-    tint: 0x9aab7a,
+    fine: 1.8, transmit: [0.24, 0.37, 0.06], // needles: thinner than a pixel from a few steps away, thick for the light
+    tint: 0xffffff,
     // Needles 15-23 cm, splayed all round the shoot: each branchlet is a bottle-brush tuft of needles from near
     // its base to past its tip. Crossed sprays, as wide as the needles splay, lying nearly along the shoot and
     // overlapping so they read as one brush (sprays fanned out wide read as a palmate leaf)

@@ -36,7 +36,7 @@ A fully procedural tree and plant generator: pick a species, tune its parameters
 - **Ambient audio.** Per-biome wind bed (seamless loop) + randomly interspersed bird calls, with a mute toggle.
 - **Snow from a host.** Plants tell a host's weather where snow comes to rest on them, and impostors, grove and forest whiten with it — see [`docs/snow.md`](docs/snow.md).
 - **glTF export.** One click writes a `.glb` with merged per-LOD meshes and standard `KHR_materials_*` extensions (incl. leaf transmission). The far LOD exports as two crossed cards cut from the impostor's own views (colour, normal map, transmission), with the whole impostor atlas in a `SEEDTHREE_impostor` material extension for engines that run an impostor shader. Species can opt into one leaves primitive per LOD and single-sided dome-normal leaf cards for engines that flip back-face normals (`foliage.mergeExportPiles` / `foliage.singleSidedExport`, see [`docs/foliage-materials.md`](docs/foliage-materials.md)).
-- **Engine pack.** A second button saves the plant for other engines, far impostor included: the `.glb` with plain glTF materials, the impostor's atlases and every number to draw it with, and a folder per engine; for three.js a one-file loader that shows it by itself and plants forests of it in one draw call — see [`docs/engine-export.md`](docs/engine-export.md).
+- **Engine pack.** A second button saves the plant for other engines, far impostor included: the `.glb` with plain glTF materials, the impostor's atlases and every number to draw it with, and a folder per engine: for three.js a one-file loader that shows it by itself and plants forests of it in one draw call, for Unity shaders and a menu entry that makes a prefab with a LOD Group (not opened in a Unity editor yet) — see [`docs/engine-export.md`](docs/engine-export.md).
 
 ## Requirements
 
@@ -218,6 +218,7 @@ scripts/
   bake_*_fruit.py, fruit_bake_lib.py   hand-built fruit: high → authored low → baked GLB (Blender)
   reference/   reference tooling; snapshot-stats.mjs dumps per-species generate() stats (seeds 1–3) for regression diffs
   audio/       Stable Audio generation + seamless-loop tooling
+engines/       what the engine pack carries for each engine; shared/ = the impostor as HLSL functions
 assets/        committed textures & audio
 docs/          spec notes + media
 ```

@@ -1847,7 +1847,7 @@ def main():
     photo = pathlib.Path(option('--photo', str(ROOT / 'assets' / 'leaves' / 'sources' / PHOTO['file'])))
     if not photo.exists():
         photo.parent.mkdir(parents=True, exist_ok=True)
-        with urllib.request.urlopen(urllib.request.Request(PHOTO['url'], headers={'User-Agent': 'SeedThree-texture/1.0'}), timeout=120) as r:
+        with urllib.request.urlopen(urllib.request.Request(PHOTO['url'], headers={'User-Agent': 'texture-photo-fetch/1.0'}), timeout=120) as r:
             photo.write_bytes(r.read())
     setup()
     bpy.context.scene.cycles.use_denoising = False

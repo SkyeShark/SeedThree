@@ -13,6 +13,7 @@ export const saguaro = {
   leaf: 'saguaro_areoles_albedo.png', // rows of areoles, from outside and in profile, young and old (scripts/bake_saguaro_areoles.py)
   bloomMesh: 'saguaro_blooms.glb', // buds, flowers, fruit, woodpecker holes (scripts/bake_saguaro_blooms.py)
   biome: 'desert',
+  impostorLight: { color: [0.80, 0.62, 0.30], ambient: 0.03, distortion: 0.35, power: 5, scale: 2.5 }, // light through its spines in the far picture, as near by (cactus-material.js)
   impostorLimbs: 'bare', // few clear limbs without leaves: the far impostor follows each ray to them through its depth (impostor-material.js)
   impostorSupersample: 2, // ribs and rows of spines are finer than a bake texel: at 2x they land with their share
   impostorMinGain: 1,   // a solid body: the far impostor's density match may thicken it, never punch holes in it

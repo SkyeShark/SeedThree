@@ -2,7 +2,7 @@
 // spines as plain meshes with plain glTF materials.
 
 import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, MeshStandardMaterial, SRGBColorSpace, Texture } from 'three/webgpu';
-import { cactusLayers } from './cactus-body.js';
+import { cactusLayers, foldShade, FAR_RIBS } from './cactus-body.js';
 import { readTexturePixels } from './coverage-mips.js';
 
 const OLD = 0.58;                                          // from this age on a row wears the old areoles' picture (cactus-material.js blends about it)
@@ -45,6 +45,29 @@ function plainRows({ attributes: { position, normal, uv, aRow }, index: { array 
   return g;
 }
 
+// The skin for a mesh without ribs: FAR_RIBS of them drawn into the picture, colour and relief, each with a part of the skin's
+// own picture, the row of areoles along its crest (what cactus-material.js does with aSkin.w).
+function ribbedSkin({ barkTexture, barkNormal }) {
+  const from = { colour: readTexturePixels(barkTexture), relief: readTexturePixels(barkNormal) }, W = 512, H = 512, cell = W / FAR_RIBS;
+  if (!from.colour || !from.relief) return { map: barkTexture, normalMap: barkNormal };
+  const colour = new Uint8ClampedArray(W * H * 4), relief = new Uint8ClampedArray(W * H * 4), row = [150, 134, 116]; // (areoles neither young nor old, sRGB)
+  const look = ({ data, width, height }, u, v, k) => data[((Math.floor(v * height) % height) * width + (Math.floor(u * width) % width)) * 4 + k];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const rib = Math.floor(x / cell), u = (x + 0.5) / cell - rib, crest = Math.sin(Math.PI * u), across = Math.cos(Math.PI * u), at = (y * W + x) * 4;
+    const su = (rib * 0.618034 + u * 0.2) % 1, sv = ((y + 0.5) / H + rib * 0.381966) % 1, shade = foldShade(u) ** (1 / 2.2), k = Math.min(1, Math.max(0, (crest - 0.93) / 0.065)), line = 0.75 * k * k * (3 - 2 * k); // (a rib is a fifth of the picture's 0.6 m)
+    for (let c = 0; c < 3; c++) colour[at + c] = (look(from.colour, su, sv, c) * (1 - line) + row[c] * line) * shade;
+    const slope = across * Math.max(0.08, crest) ** -0.38 * 1.1, n = [look(from.relief, su, sv, 0) / 127.5 - 1 - slope, look(from.relief, su, sv, 1) / 127.5 - 1, 1], l = Math.hypot(...n);
+    for (let c = 0; c < 3; c++) relief[at + c] = 127.5 + 127.5 * n[c] / l;
+    colour[at + 3] = relief[at + 3] = 255;
+  }
+  const texture = (data, like) => {
+    const canvas = new OffscreenCanvas(W, H); canvas.getContext('2d').putImageData(new ImageData(data, W, H), 0, 0);
+    const out = new Texture(canvas); for (const key of ['flipY', 'wrapS', 'wrapT', 'magFilter', 'minFilter', 'colorSpace']) out[key] = like[key];
+    return out;
+  };
+  return { map: texture(colour, barkTexture), normalMap: texture(relief, barkNormal) };
+}
+
 /**
  * What an export writes for a level's meshes: { body(mesh), rows(mesh) }, each a list of plain meshes. The materials are made
  * once, when first asked for. export-glb.js calls them through a mesh's userData.exportLayers.
@@ -53,14 +76,15 @@ export function cactusExports(assets, plant) {
   let made = null;
   const materials = () => (made ??= {
     skin: new MeshStandardMaterial({ name: `${plant}_skin`, map: assets.barkTexture, normalMap: assets.barkNormal, roughnessMap: assets.barkRoughness, metalness: 0, vertexColors: true }),
+    far: new MeshStandardMaterial({ name: `${plant}_skin_far`, ...ribbedSkin(assets), roughnessMap: assets.barkRoughness, metalness: 0, vertexColors: true }),
     cork: assets.corkTexture ? new MeshStandardMaterial({ name: `${plant}_cork`, map: corkPicture(assets), normalMap: assets.corkNormal, roughnessMap: assets.corkRoughness, metalness: 0, vertexColors: true, alphaTest: 0.5 }) : null,
-    spines: Object.assign(new MeshStandardMaterial({ name: `${plant}_spines`, map: assets.leafTexture, normalMap: assets.leafNormal, roughnessMap: assets.leafRoughness, metalness: 0, alphaTest: 0.4, side: DoubleSide }), { userData: { ...assets.spineMat?.userData.gltfDiffuseTransmission && { gltfDiffuseTransmission: assets.spineMat.userData.gltfDiffuseTransmission } } }),
+    spines: Object.assign(new MeshStandardMaterial({ name: `${plant}_spines`, map: assets.leafTexture, normalMap: assets.leafNormal, roughnessMap: assets.leafRoughness, metalness: 0, alphaTest: 0.4, side: DoubleSide }), { userData: { ...assets.spineMat?.userData.gltfDiffuseTransmission && { gltfDiffuseTransmission: assets.spineMat.userData.gltfDiffuseTransmission }, byShare: 1.07 } }),
   });
   const named = (geometry, material, mesh, end) => Object.assign(new Mesh(geometry, material), { name: mesh.name.replace(/_[a-z]+$/, `_${end}`) });
   return {
     body(mesh) {
       const { skin, cork } = cactusLayers(mesh.geometry), m = materials();
-      return [named(skin, m.skin, mesh, 'branches'), ...(cork && m.cork ? [named(cork, m.cork, mesh, 'cork')] : [])];
+      return [named(skin, mesh.geometry.attributes.aSkin.getW(0) ? m.far : m.skin, mesh, 'branches'), ...(cork && m.cork ? [named(cork, m.cork, mesh, 'cork')] : [])];
     },
     rows: (mesh) => [named(plainRows(mesh.geometry), materials().spines, mesh, 'spines')],
   };

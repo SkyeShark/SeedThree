@@ -6,8 +6,9 @@
 //   <name>_impostor_albedo.png         the impostor's two atlases once more, for engines that take
 //   <name>_impostor_normal_depth.png   them as textures of their own (export-glb.js atlasPNGs)
 //   <name>_impostor.json               its layout and every number a shader needs (packJSON)
-//   three/ and the other engines       what each needs beside them: the repository's engines/ folder, and
-//                                      for three.js the loader (api/impostor-loader.js)
+//   three/  unity/                     what each engine needs beside them: the repository's engines/ folder,
+//                                      for three.js the loader (api/impostor-loader.js), and what several
+//                                      engines' shaders include (engines/shared/) in each of their folders
 //
 // The pack bakes an impostor of its own from LOD0. Engines build their mipmaps by halving, so its
 // atlas is a power of two wide: 16 x 16 views of 128 texels (2048), or of 256 (4096). The tree's own
@@ -106,15 +107,23 @@ export function zipPack(name, files) {
   return zipSync(Object.fromEntries(Object.entries(files).map(([path, data]) => [`${name}/${path}`, [data, { level: /\.png$/.test(path) ? 0 : 6 }]])));
 }
 
+/** The folders of the pack that get a copy of engines/shared/: where an engine's shaders include it from. */
+const SHARED_IN = ['unity/Shaders'];
+
 /**
  * The repository's engines/ folder as [path in the pack, text]: in an app Vite built it travels along, anywhere else it is
  * read from where this file lies. `<name>` in a text stands for the pack's name.
  */
 export async function engineFiles() {
-  const inPack = (path) => (path.endsWith('/api/impostor-loader.js') ? 'three/impostor-loader.js' : path.slice(path.lastIndexOf('/engines/') + 9));
+  const inPack = (path) => {
+    if (path.endsWith('/api/impostor-loader.js')) return ['three/impostor-loader.js'];
+    const file = path.slice(path.lastIndexOf('/engines/') + 9);
+    return file.startsWith('shared/') ? SHARED_IN.map((folder) => folder + file.slice(6)) : [file];
+  };
   const found = import.meta.env
     ? import.meta.glob(['../../engines/**/*', '../api/impostor-loader.js'], { query: '?raw', import: 'default' }) : await onDisk();
-  return Promise.all(Object.entries(found).map(async ([path, read]) => [inPack(path), await read()]));
+  const texts = await Promise.all(Object.entries(found).map(async ([path, read]) => [inPack(path), await read()]));
+  return texts.flatMap(([paths, text]) => paths.map((path) => [path, text]));
 }
 async function onDisk() {
   const node = 'node:fs/promises', { readdir, readFile } = await import(/* @vite-ignore */ node);

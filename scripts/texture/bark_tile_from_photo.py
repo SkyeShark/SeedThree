@@ -51,7 +51,7 @@ def fetch(src):
     os.makedirs(d, exist_ok=True)
     path = os.path.join(d, src['file'])
     if not os.path.exists(path):
-        req = urllib.request.Request(src['url'], headers={'User-Agent': 'SeedThree-texture/1.0'})
+        req = urllib.request.Request(src['url'], headers={'User-Agent': 'texture-photo-fetch/1.0'})
         with urllib.request.urlopen(req, timeout=120) as r, open(path, 'wb') as f:
             f.write(r.read())
     return path

@@ -1,0 +1,8 @@
+{
+  "name": "com.seedthree.plants",
+  "version": "0.1.0",
+  "displayName": "SeedThree Plants",
+  "description": "Plants exported from SeedThree, far ones drawn as the octahedral impostor they bring along: shaders for the Universal and the built-in render pipeline, and a menu entry that makes a prefab with a LOD Group.",
+  "unity": "2022.3",
+  "license": "MIT"
+}

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
-import { DataTexture, DoubleSide, Matrix4, MeshStandardMaterial, Vector2, Vector3, Vector4 } from 'three/webgpu';
+import { BoxGeometry, DataTexture, DoubleSide, Matrix4, MeshStandardMaterial, Vector2, Vector3, Vector4 } from 'three/webgpu';
 import { float, uniform } from 'three/tsl';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { strFromU8, unzipSync } from 'three/addons/libs/fflate.module.js';
@@ -12,10 +12,12 @@ import { impostorForest, impostorPlugin, picturesToward } from '../src/api/impos
 import { buildCoverageMips } from '../src/core/coverage-mips.js';
 import { engineMaterials } from '../src/core/engine-materials.js';
 import { engineFiles, packFiles, packJSON, zipPack } from '../src/core/engine-pack.js';
-import { switchDistances } from '../src/core/export-glb.js';
+import { exportGLB, switchDistances } from '../src/core/export-glb.js';
 import { createImpostor, impostorOf, setToneKnots, TONE_KNOTS } from '../src/core/impostor.js';
 import { blendFrames, frameDirection } from '../src/core/impostor-layout.js';
 import { encodePNG } from '../src/core/png.js';
+import { buildTree } from '../src/core/tree.js';
+import { SPECIES } from '../src/species/index.js';
 
 // ---- what a browser has and Node lacks, as far as three's exporter and loader ask for it ----
 globalThis.self ??= globalThis;
@@ -262,12 +264,16 @@ test('the pack: the .glb, the two atlases, the numbers, and a folder for each en
   for (const key of ['model', 'albedo', 'normalDepth']) assert.ok(files[json[key]], key);
   // every engine's folder is complete, and speaks of this plant's files
   const engines = new URL('../engines/', import.meta.url);
-  for (const engine of readdirSync(engines)) assert.ok(files[`${engine}/README.md`], `engines/${engine}/README.md`);
+  for (const engine of readdirSync(engines).filter((e) => e !== 'shared')) assert.ok(files[`${engine}/README.md`], `engines/${engine}/README.md`);
   for (const [path, data] of Object.entries(files)) if (/\.(md|html|js|json|cs|shader|hlsl|usf|ush|py|txt)$/.test(path)) assert.ok(!strFromU8(data).includes('<name>'), path);
   assert.ok(strFromU8(files['three/index.html']).includes('../Test_Oak.glb'));
   // the loader is the repository's own, unchanged
   assert.equal(strFromU8(files['three/impostor-loader.js']), readFileSync(new URL('../src/api/impostor-loader.js', import.meta.url), 'utf8'));
-  assert.ok((await engineFiles()).every(([path]) => !path.includes('\\') && existsSync(new URL(path.replace('three/impostor-loader.js', '../src/api/impostor-loader.js'), engines))));
+  const home = (path) => path.replace('three/impostor-loader.js', '../src/api/impostor-loader.js').replace('unity/Shaders/seedthree', 'shared/seedthree');
+  assert.ok((await engineFiles()).every(([path]) => !path.includes('\\') && existsSync(new URL(home(path), engines))));
+  // what several engines' shaders include is written once, and lies where each of them looks for it
+  assert.equal(strFromU8(files['unity/Shaders/seedthree_impostor.hlsl']), readFileSync(new URL('shared/seedthree_impostor.hlsl', engines), 'utf8'));
+  assert.ok(!Object.keys(files).some((path) => path.startsWith('shared/')));
 });
 
 test('the atlases: upright, view (i, j) in column i and row j from the bottom, every byte of the bake', async () => {
@@ -295,6 +301,36 @@ test('the .glb: plain materials with names, nothing of the app in its extras, th
   for (const name of ['White_Oak_bark', 'White_Oak_leaves']) assert.ok(json.materials.some((m) => m.name === name), name);
   assert.deepEqual(json.nodes.filter((n) => /_LOD\d$/.test(n.name)).map((n) => n.name), nodes);
   for (const m of json.meshes) for (const p of m.primitives) assert.deepEqual(Object.keys(p.attributes).filter((a) => !/^(POSITION|NORMAL|TEXCOORD_0|COLOR_0)$/.test(a)), []);
+});
+
+test('Unity\'s script finds in the JSON and in the .glb what it reads from them', async () => {
+  const { files } = await pack(), script = strFromU8(files['unity/Editor/PlantPrefab.cs']);
+  const json = JSON.parse(strFromU8(files['Test_Oak_impostor.json'])), { json: gltf } = openGLB(files['Test_Oak.glb']);
+  const is = {
+    string: (v) => typeof v === 'string', int: Number.isInteger, float: Number.isFinite,
+    'string[]': (v) => v.every(is.string), 'float[]': (v) => v.every(is.float),
+  };
+  // the fields of one of its classes as [type, name], and that a value has each of them
+  const fields = (name) => [...new RegExp(`class ${name}\\b[^{]*\\{([^}]*)\\}`).exec(script)[1].matchAll(/public ([\w[\]]+) ([^;]+);/g)]
+    .flatMap(([, type, names]) => names.split(', ').map((n) => [type, n.split(' ')[0]]));
+  const check = (name, value, optional = []) => {
+    for (const [type, key] of fields(name)) {
+      if (optional.includes(key) && value[key] === undefined) continue;
+      if (is[type]) assert.ok(is[type](value[key]), `${name} ${key}`);
+      else check(type, value[key], optional);
+    }
+  };
+  check('Plant', json, ['shadowFloor']);
+  assert.equal(json.tone.cosines.length, 6);
+  const leaves = gltf.materials.filter((m) => m.extensions?.KHR_materials_diffuse_transmission);
+  assert.ok(leaves.length > 1);
+  for (const m of leaves) {
+    check('GltfMaterial', m, ['alphaMode', 'alphaCutoff', 'baseColorFactor', 'extras', 'alphaShadow', 'shadowFloor', 'alphaHaze', 'tone', 'byShare', 'lightThrough']);
+    assert.ok((m.extras?.alphaCutoffs?.length ?? 0) <= 12); // (the shader has room for so many)
+  }
+  for (const [name, list] of [['GltfTexture', gltf.textures], ['GltfImage', gltf.images], ['BufferView', gltf.bufferViews]]) {
+    for (const v of list) check(name, v, ['byteOffset']);
+  }
 });
 
 test('the loader: one level at a time at the file\'s distances, the impostor for the cards, a forest of it', async () => {
@@ -349,4 +385,29 @@ test('a file of the first kind still loads: distances from its screen shares, th
   assert.equal(lod.levels.length, 4);
   lod.levels.forEach((l, i) => assert.ok(Math.abs(l.distance - [0, 35, 70, 120][i]) < 0.2 * [0, 35, 70, 120][i] + 1e-6, `level ${i} at ${l.distance}`));
   assert.equal(lod.levels[3].object.children[0].name, 'impostor');
+});
+
+test('flowers and snow: the .glb holds the flowers that are drawn, none once they are switched off, and where snow rests', async () => {
+  const plain = () => new MeshStandardMaterial({ side: DoubleSide }), piece = new BoxGeometry(0.2, 0.4, 0.2).translate(0, 0.2, 0);
+  const blooms = Object.fromEntries(['flowers_a', 'flowers_b', 'fruit_a', 'fruit_b', 'both_a', 'dry_a', 'dry_b'].map((name) => [name, { lods: [piece, piece, piece], height: 0.4, radius: 0.1, top: [0, 0] }]));
+  const assets = { rosetteMat: plain(), barkMat: plain(), bloomMat: plain(), blooms }, joshua = SPECIES.joshuaTree;
+  const inFile = async (group) => { const { json } = openGLB(await exportGLB(group)); return json.nodes.filter((n) => 'mesh' in n).map((n) => n.name); };
+  const { group } = buildTree(joshua, 2, assets), names = await inFile(group);
+  assert.deepEqual(names.filter((n) => /blooms/.test(n)), [0, 1, 2].map((n) => `Joshua_Tree_LOD${n}_blooms`));
+
+  const loader = new GLTFLoader(); loader.register(impostorPlugin);
+  const { scene } = await loader.parseAsync(await exportGLB(group), ''), loaded = {}, live = {};
+  scene.traverse((o) => { if (o.isMesh) loaded[o.name] = o; });
+  group.traverse((o) => { if (o.isMesh) live[o.name] = o; });
+  for (const part of ['leaves', 'blooms']) {
+    const name = `Joshua_Tree_LOD1_${part}`, seats = loaded[name].userData.snowSeats();
+    assert.ok(seats.length > 30 && loaded[name].userData.snowSoft, name);
+    assert.deepEqual(seats, live[name].userData.snowSeats());
+  }
+
+  const bare = { ...joshua, foliage: { ...joshua.foliage, blooms: 'none' } }; // the same meshes, edited
+  buildTree(bare, 2, assets, {}, group);
+  assert.deepEqual((await inFile(group)).filter((n) => /blooms/.test(n)), []);
+  buildTree(joshua, 2, assets, {}, group);
+  assert.deepEqual((await inFile(group)).sort(), names.sort());
 });

@@ -18,7 +18,8 @@ export const douglasFir = {
   controls: broadleafControls,
   foliage: {
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.1, clusterSizeVar: 0.3, clusterQuads: 2,
-    tint: 0x90a474, leavesPerBranch: 13, size: 0.62, taper: 0.2, bend: 0, startFrac: 0.05,
+    fine: 2, transmit: [0.17, 0.28, 0.05], // needles: thinner than a pixel from a few steps away, thick for the light
+    tint: 0xffffff, leavesPerBranch: 13, size: 0.62, taper: 0.2, bend: 0, startFrac: 0.05,
     widthRatio: 1,     // the spray card is square: drawn narrower, a broad fir spray turns into a lobed oak-like leaf
     // each card is one needle-clad branchlet: it leaves the lateral forward and sags, so the laterals hang as
     // overlapping curtains along the whole limb instead of single sprays standing apart

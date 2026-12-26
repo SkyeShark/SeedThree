@@ -223,6 +223,13 @@ const put = (mesh, material, arrays, index, name) => {
   return out;
 };
 
+/** How a fold darkens the skin of an exported body, u across the rib: as in cactus-material.js, but of the occlusion, which dims the
+ *  light of the sky alone, only as much as is left where the sun shines too. */
+export function foldShade(u) {
+  const crest = Math.max(0, Math.sin(u * Math.PI));
+  return mix(0.6, 1, smooth(crest / 0.6)) * mix(0.45, 1, smooth(crest / 0.65)) ** 0.3;
+}
+
 /**
  * The skin of a rung as one mesh. aSkin: the place about the axis counted in ribs, its age, how much of it is cork, and
  * whether the shader has to shade the ribs the mesh leaves out.
@@ -248,7 +255,7 @@ export function buildCactusBody(plan, rungNumber, material, reuse = null) {
         if (axis.holes.length) cork = Math.max(cork, 0.72 * (1 - smooth((holeNear(axis, s, a) - 0.06 - 0.018 * Math.sin(a * axis.ribs * 1.7 + s * 41)) / 0.075))); // (a hole has healed with cork)
         skin.push(rib, age, cork, across && across.length > 2 ? 0 : 1);
         // for hosts without the shader (an exported GLB): the shade in the folds, straw towards the tip, cork
-        const shade = across ? mix(0.55, 1, ribProfile(u) ** 0.8) : 0.85; tint.push(shade * mix(mix(1, 0.94, age), 0.62, cork), shade * mix(1, 0.5, cork), shade * mix(mix(0.86, 1, age), 0.42, cork));
+        const shade = across && across.length > 2 ? foldShade(u) : 1, old = smooth(age / 0.45); tint.push(shade * mix(1, 0.62, cork), shade * mix(mix(0.97, 1, old), 0.5, cork), shade * mix(mix(0.6, 1, old), 0.42, cork));
       }
     }
     // the skin is open behind a hole's rim: where its mouth is (3.5 cm to either side) and no farther than the rim hides (6.5 cm)
@@ -266,11 +273,13 @@ export function buildCactusBody(plan, rungNumber, material, reuse = null) {
 
 /**
  * The body of a rung for programs that cannot run its material (an exported .glb), in two layers of plain pictures:
- *   skin  what is not all cork, tinted by vertex (young and old, the shade in the folds)
+ *   skin  what is not all cork, tinted by vertex (young and old, the shade in the folds); a rung whose mesh leaves the ribs
+ *         out (aSkin.w) looks into a picture that has them, FAR_RIBS wide (cactus-export.js)
  *   cork  over the places it has reached, 3 mm thick, or null where there is none. Its picture carries 0.5 + height / 2 as
  *         alpha and its vertices how far it has come; cut at 0.5, it begins with its highest plates and ends in all of them,
  *         as makeCactusSkinMaterial draws it.
  */
+export const FAR_RIBS = 8;
 export function cactusLayers(geometry) {
   const { position, normal, uv, color, aSkin } = geometry.attributes, index = geometry.index.array, end = Math.min(index.length, geometry.drawRange.count);
   // the lowest plates that are cork yet, 0 to 1: at 0 all of it is, over 1 none
@@ -285,10 +294,10 @@ export function cactusLayers(geometry) {
     g.setIndex(out); return g;
   };
   const skin = layer((f) => f.some((v) => v > 0), (v, pos, nrm, uvs, col) => {
-    pos.push(position.getX(v), position.getY(v), position.getZ(v)); nrm.push(normal.getX(v), normal.getY(v), normal.getZ(v)); uvs.push(uv.getX(v), uv.getY(v)); col.push(color.getX(v), color.getY(v), color.getZ(v));
+    pos.push(position.getX(v), position.getY(v), position.getZ(v)); nrm.push(normal.getX(v), normal.getY(v), normal.getZ(v)); uvs.push(aSkin.getW(v) ? aSkin.getX(v) / FAR_RIBS : uv.getX(v), uv.getY(v)); col.push(color.getX(v), color.getY(v), color.getZ(v));
   });
   const cork = layer((f) => f.some((v) => v < 1), (v, pos, nrm, uvs, col) => {
-    const n = [normal.getX(v), normal.getY(v), normal.getZ(v)], shade = 0.45 + 0.55 * ribProfile(aSkin.getX(v) - Math.floor(aSkin.getX(v)));
+    const n = [normal.getX(v), normal.getY(v), normal.getZ(v)], shade = aSkin.getW(v) ? 0.9 : foldShade(aSkin.getX(v) - Math.floor(aSkin.getX(v)));
     pos.push(position.getX(v) + n[0] * 0.003, position.getY(v) + n[1] * 0.003, position.getZ(v) + n[2] * 0.003); nrm.push(...n); uvs.push(uv.getX(v) * 1.5, uv.getY(v) * 1.5); col.push(shade, shade, shade, 1 / (1 + Math.max(0, Math.min(1.2, from(v)))));
   });
   return { skin, cork };

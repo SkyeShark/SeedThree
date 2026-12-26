@@ -25,7 +25,7 @@ import { applyCoverageMipSet, applyCoverageMips } from './coverage-mips.js';
 function prepareBakeTextures(assets, cfg) {
   const cutoff = cfg?.alphaTest ?? 0.4;
   if (assets.leafTexture) {
-    applyCoverageMipSet(assets.leafTexture, [assets.leafNormal, assets.leafRoughness, assets.leafTranslucency], { cutoff });
+    applyCoverageMipSet(assets.leafTexture, [assets.leafNormal, assets.leafRoughness, assets.leafTranslucency], { cutoff, ...(cfg?.fine && { preserveCoverage: false }) });
   }
   for (const k of ['leafDryTexture', 'leafDryestTexture']) if (assets[k]) applyCoverageMips(assets[k], { cutoff });
   for (const t of Object.values(assets)) {

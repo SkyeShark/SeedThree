@@ -23,6 +23,7 @@ import {
   uv, fwidth, log2, max, interleavedGradientNoise, screenCoordinate,
   dFdx, dFdy, step, cameraPosition, cameraWorldMatrix, cameraProjectionMatrix, dot, normalize, select,
 } from 'three/tsl';
+import { drawByShare } from './by-share.js';
 import { Rng } from './rng.js';
 import { generateSkeleton } from './weber-penn.js';
 import { buildBranchGeometry } from './branch-mesh.js';
@@ -322,7 +323,7 @@ async function bakeLeafThickness(renderer, group, views, size) {
     if (!o.isMesh) return;
     const src = o.material;
     const m = new MeshBasicNodeMaterial({ side: DoubleSide });
-    m.alphaTest = src.alphaTest ?? 0;
+    m.alphaTest = src.alphaTest || src.userData?.coverageCut || 0;
     const thick = o.geometry.getAttribute('aThickness') ? attribute('aThickness', 'float') : float(0);
     m.colorNode = vec4(vec3(thick), src.map ? texture(src.map).a : float(1));
     swapped.push([o, src]);
@@ -425,11 +426,16 @@ export function makeCardMaterial(t, centerUniform, opts = {}) {
     cut = (cut ?? baseCut).add(edgeFadeTerm);
   }
   mat.alphaTestNode = cut ?? baseCut; // the drawn cut, always through the node (the number is the shadow's)
+  // Needles: their picture holds how much of each texel they fill (pictureTwigs), and that share is drawn (by-share.js)
+  if (opts.fine) {
+    const there = texture(t.albedo).a, edge = mat.userData.edgeFadeTerm;
+    drawByShare(mat, { share: cover ? there.mul(cover).min(1) : there, card: attribute('aThickness', 'float'), gone: edge ? edge.greaterThan(1) : null });
+  }
   // the set's calibrated tone against LOD0's leaves (calibrateCardTone), on the colour and the backlight alike
   const tone = opts.tone ? cardToneNode(opts.tone, centerUniform) : null;
   if (tone || opts.tint) {
     const pictured = texture(t.albedo), colour = opts.tint ? recoloured(pictured.rgb, opts.tint.toward, opts.tint.amount) : pictured.rgb;
-    mat.colorNode = vec4(tone ? colour.mul(tone) : colour, pictured.a);
+    mat.colorNode = vec4(tone ? colour.mul(tone) : colour, opts.fine ? 1 : pictured.a);
     if (opts.tint) drawn.tint = { base: new Color(1, 1, 1), ...opts.tint }; // (for the engine pack)
   }
   if (tone) mat.userData.cardTone = opts.tone;
@@ -507,7 +513,7 @@ async function pictureTwigs(renderer, species, assets, opts) {
     // and one coverage gain (the drawn cut falls by it), calibrated against LOD0's coverage at the card switch
     // (impostor.js calibrateCardCoverage); a species' lod2CoverGain is where it starts, and what stays uncalibrated
     cover: uniform(species.lod2CoverGain ?? 1),
-    ...(f.transmit ? { transmit: f.transmit } : {}),
+    ...(f.fine && { fine: true }), ...(f.transmit ? { transmit: f.transmit } : {}),
     ...(assets.leafTintNode && { tint: { toward: assets.leafTintNode, amount: assets.leafTintAmount } }),
     ...(f.alphaDitherMip != null ? { alphaDitherMip: f.alphaDitherMip, alphaDitherRange: f.alphaDitherRange } : {}),
     ...(f.selfShadowFloor != null ? {
@@ -740,7 +746,7 @@ async function pictureTwigs(renderer, species, assets, opts) {
       cam.lookAt(center);
       views.push({ name, camera: cam });
     }
-    const bakedAll = await bakeGroupToTextures(renderer, group, views, { size });
+    const bakedAll = await bakeGroupToTextures(renderer, group, views, { size, ...(f.fine && { supersample: 3, shares: true }) });
     // an ordinary leaf set keeps each leaf's own thickness too (bakeLeafThickness)
     if (leafSet && leaves) {
       const thick = await bakeLeafThickness(renderer, group, views, Math.max(64, size >> 1));
@@ -976,6 +982,7 @@ export function buildCardFoliage(terminalStems, cards, rng, opts = {}) {
     const perMesh = paired ? placed.length : placed.length * copies;
     const meshes = parts.map((p, pi) => {
       const im = new InstancedMesh(p.geo, p.mat, perMesh);
+      if (p.mat?.userData?.byShare) im.userData.snowSoft = true; // (as on its leaves)
       im.name = `cards${vi}${paired ? (pi ? '_side' : '_front') : ''}`;
       return im;
     });
@@ -1118,6 +1125,7 @@ export function forestCardMaterial(srcMat) {
   if (srcMat.alphaTestNode) mat.alphaTestNode = srcMat.alphaTestNode;
   if (srcMat.maskShadowNode) mat.maskShadowNode = srcMat.maskShadowNode;
   if (srcMat.receivedShadowNode) mat.receivedShadowNode = srcMat.receivedShadowNode;
+  if (srcMat.userData.byShare) drawByShare(mat, srcMat.userData.byShare);
   // Trees INSIDE the shadow frustum (world r < ~74) self-shadow with the real map; beyond it
   // the sun reaches each crown through the crown itself, as the grove's impostors take it
   // (impostor-material.js farSunShare, on the impostor's own crown sphere: main.js sets it with
@@ -1138,7 +1146,7 @@ export function forestCardMaterial(srcMat) {
   const tone = srcMat.userData.cardTone
     ? mix(cardToneNode(srcMat.userData.cardTone, anchor.add(vec3(0, uFarCrown.y.mul(treeScale), 0))), float(1), farW) : float(1);
   const leafTexel = texture(srcMat.map);
-  mat.colorNode = vec4(snowed(leafTexel.rgb.mul(tint.mul(tone)), nWorld.y, 0.55), leafTexel.a);
+  mat.colorNode = vec4(snowed(leafTexel.rgb.mul(tint.mul(tone)), nWorld.y, 0.55), srcMat.userData.byShare ? 1 : leafTexel.a);
   const transmit = uniform(new Color().setRGB(...TRANSMIT));
   const dtMap = srcMat.userData.gltfDiffuseTransmission?.map;
   const leafThick = srcMat.userData.leafThickness; // each leaf's own, where the bake carries it (bakeLeafThickness)

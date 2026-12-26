@@ -17,6 +17,7 @@ White_Oak_seed1/
   White_Oak_seed1_impostor_normal_depth.png
   White_Oak_seed1_impostor.json               its layout and numbers
   three/   README.md  index.html  impostor-loader.js
+  unity/   README.md  package.json  Shaders/  Editor/
 ```
 
 ## The .glb
@@ -28,7 +29,8 @@ and numbers in the extension `SEEDTHREE_impostor` on the material of the first c
 
 Materials in the pack are named `White_Oak_bark`, `_leaves`, `_twigs` (cards that picture a whole twig, numbered), `_spines`
 and `_fruit`. A saguaro has `_skin` and `_cork`: the cork is a thin layer of its own over foot, necks and joints, cut by the
-height of its plates and by how far it has come (the alpha of its vertex colours).
+height of its plates and by how far it has come (the alpha of its vertex colours). Its third level, whose mesh leaves the ribs
+out, wears `_skin_far`, a picture that has them.
 
 - **Leaf normals are the crown's.** The leaves shade by the direction from the crown's foot outward, not by their own faces:
   keep the normals of the file (do not let the importer recompute them), and use them unturned on **both** sides of a leaf. An
@@ -46,7 +48,18 @@ height of its plates and by how far it has come (the alpha of its vertex colours
   other less than the leaves they stand for. The mean of that is in the base colour factor; this is what it changes with the
   sun, in the form of the impostor's `tone` below, a factor on base colour and light through the leaf. `shadowFloor`: a
   received shadow never darkens these leaves below that share of the light.
+  `lightThrough`, on leaves unlike a broad leaf (a cactus's spines, a Joshua tree's blades): `color`, `ambient`, `distortion`,
+  `power` and `scale` of the light that comes through them, in the terms of the impostor's `translucency` below, `color` in the
+  place of its `transmission`, times the picture of `KHR_materials_diffuse_transmission` and the vertex colour.
+  `byShare`, on needles and spines, which are thinner than a pixel from a few steps away: from where two texels of their picture
+  fall into a pixel, do not cut them. Draw them by the share of the pixel they cover, the alpha of a plainly averaged mipmap times
+  this number: alpha to coverage, or a dither. A cut makes solid lobes of a fir's sprays and drops a cactus's spines. (Each card
+  should lay a dither of its own, or the gaps of one lie over the gaps of the next, and a crown never closes.)
 - **Pictures** have the leaf's colour under its transparent rim, for the mipmaps, and a `metallicRoughness` without metal.
+- **Snow**, for a scene that has some: the extension `SEEDTHREE_snow` on a mesh's node says where it comes to rest: `seats`, an
+  accessor of points (x y z, in the node's space), and `soft`, true on leaves. A mesh with the extension but without `seats` holds
+  none of its own: its neighbours' points tell all of it. Meshes without the extension say nothing (leaf cards are told by their
+  alpha cut).
 - What stays behind: the wind, and the layers that break up a bark's tile in the app (drift of tone, grime at the foot, moss).
 
 The file of the first button is written the way three's exporter does it, with the app's own material settings in the
@@ -119,8 +132,11 @@ the first texel with a coverage over 0.25 whose own height `h / 2` lies within h
 Then let the three views vote: with `w` their weights to the 6th power, coverage, colour and normal are the means by
 `w * coverage`, depth and place those of the view with the most. The coverage itself is then the opacity.
 
-Everywhere else, blend the three by their weights, or, as the app does, show one of them per pixel, picked by a noise with a chance equal to
-its weight. Blending is smoother up close; the pick keeps a thin crown's needles from averaging into a haze.
+Everywhere else, blend the three by their weights, or, as the app does, show one of them per pixel, picked by a noise with a chance in
+proportion to the cube of its weight. Blending is smoother up close; the pick keeps a thin crown's needles from averaging into a haze.
+
+**Bark** (a translucency under 0.02) is drawn by its coverage itself, `saturate((coverage - 0.12) * 1.3)`, not by the threshold that
+follows: a trunk one or two texels wide would come apart into dots.
 
 Coverage is a share, not an opacity. The app keeps a texel where its coverage beats a threshold hashed from the texel's place in
 the atlas (between 1/16 and 15/16), so a far crown stays a speckle of the right density at every distance. A fixed cut works near
@@ -139,11 +155,11 @@ JSON alike):
 | `coverGain` | what its coverage is multiplied by at its switch, so that it is as dense there as the level it takes over from; eases to 1 by 1.25 x that distance. In the pack 1 or more: the partly covered texels thicken. In the app's own .glb also less, and then whole clumps of 4 x 4 texels drop out |
 | `roughness`, `farRoughness` | at mip level 0, and from level 3 on, where a texel averages the normals of many leaves; in between linear in their squares |
 | `transmission` | linear RGB; x the atlas' A it is the colour of the light through a leaf |
-| `translucency` | `ambient`, `distortion`, `power`, `scale`: that light is `(pow(saturate(dot(V, -normalize(L + N * distortion))), power) * scale + ambient) * transmission * A * sun` |
+| `translucency` | `ambient`, `distortion`, `power`, `scale`: that light is `(pow(saturate(dot(V, -normalize(L + N * distortion))), power) * scale + ambient) * transmission * A * sun`, where a white surface that faces the same sun sends back `sun / pi`. (An engine whose lights leave that pi out, as Unity's do, multiplies this by it) |
 | `tone` | `cosines`, `values`: a factor on all of its light (base colour, translucency and specular) by the cosine between the camera and the sun, seen from the plant, linear between the values. One surface a pixel shades itself less than layers of leaves do; measured against the real leaves under a sun with its shadow |
 | `limbs` | only on plants of few, clear limbs: `true`, or `"bare"` where they carry no leaves (see above) |
-| `opacity` | how opaque the crown is, 0 to 1. Where no shadow map reaches, the three.js loader lets the crown's own ball shade its far side by it |
-| `shadowFloor` | only on see-through crowns: a received shadow never darkens below this |
+| `opacity` | how opaque the crown is, 0 to 1. Where no shadow map reaches, the three.js loader (in a forest) and the Unity shaders let the crown's own ball shade its far side by it |
+| `shadowFloor` | only on see-through crowns: a received shadow never darkens below this, nor should the shade that stands in for one |
 
 The JSON adds `format`, `name`s of the files beside it (`model`, `albedo`, `normalDepth`), `nodes` (the level nodes `distances`
 counts) and `views`; the extension adds `albedoTexture` and `normalDepthTexture`.
@@ -151,6 +167,20 @@ counts) and `views`; the extension adds `albedoTexture` and `normalDepthTexture`
 Files saved before `version` existed hold the atlases upside down (row `j` from the top, each view standing on its head), and
 their normals and heights are rounded away wherever little light passes the leaf, on all bark and most of a Joshua tree. The
 three.js loader reads them too and guesses what is lost; saving the plant again brings it back.
+
+**As HLSL.** [`engines/shared/seedthree_impostor.hlsl`](../engines/shared/seedthree_impostor.hlsl) is all of this chapter in plain
+functions, for every engine whose shaders are written in that language; there is nothing of an engine in it, and textures come in
+as arguments. It works in the plant's own frame, in radii from the centre of the sphere, so an engine's shader does four things
+around it:
+
+1. bring the camera into that frame, `eye`: its place with `w = 1`, or for a parallel view, and for the sun that draws its shadow
+   map, the direction toward it with `w = 0`;
+2. put the corners of the quad where `SeedThreeQuad` says;
+3. ask `SeedThreeSurfaceAt` at each pixel what is seen there: colour, opacity, normal, light through the leaf, position;
+4. bring position and normal back into the world, for the depth, the shadow map and the light.
+
+It works out the ray of every pixel; between rays worked out at the quad's corners alone, the picture is up to a texel off. A copy
+goes into each folder of the pack that `SHARED_IN` names ([`src/core/engine-pack.js`](../src/core/engine-pack.js)).
 
 ## three.js
 
@@ -170,7 +200,42 @@ nearer levels' leaves their light and their unturned normals. The impostor is li
 shadows at its real surface and writes its real depth, also with a logarithmic or reversed depth buffer. A forest is one draw
 call; each plant has its own place, turn (any rotation) and size.
 
+## Unity
+
+[`engines/unity/`](../engines/unity/README.md) is a folder for a project's `Assets`, or a local package: two shaders, and a menu
+entry that makes the pack's files into a prefab. It is written for Unity 2022.3 and newer, for the Universal Render Pipeline and
+the built-in one; the High Definition Render Pipeline is not covered. The .glb comes in through a glTF importer, Unity's package
+glTFast (`com.unity.cloud.gltfast`).
+
+**It has not been opened in a Unity editor yet.** What it was checked against:
+
+- Every pass of both shaders compiles, with Microsoft's `dxc` and `fxc`, against the shader libraries of URP 14.0, 17.0, 17.3 and
+  17.7 (Unity 2022.3, 6000.0, 6000.3 and 6000.7) and of the built-in pipeline of Unity 2022.3 and 6000.3.
+- Compiled like that, with those libraries and the constants an engine would set, they were drawn on a graphics card beside
+  three.js: the impostor and the nearer levels stand in the same place, turned the same way, and are 0.91 to 1.00 times as bright.
+- The editor script compiles and runs against stand-ins for the editor's classes, whose signatures were compared with Unity's C#
+  reference source for 2022.3 and 6000.3.
+
+`Editor/PlantPrefab.cs` reads the pack's JSON and the .glb, sets how the pictures are imported, and builds the prefab: a LOD Group
+of the levels, the distances turned into heights on the screen, with the impostor on a quad in the place of the crossed cards.
+It gives the leaves materials of their own, because the importer's own turn the normals round on the back of a leaf and know no
+light through it.
+
+The shaders, `SeedThree/Impostor` and `SeedThree/Leaves`, are lit alike, so that one takes over from the other without a step:
+
+| file in `Shaders/` | |
+|---|---|
+| `Impostor.shader`, `Leaves.shader` | properties and passes: forward, shadow caster, depth, depth and normals for URP; forward, added lights, shadow caster for the built-in pipeline |
+| `ImpostorSurface.hlsl`, `LeavesSurface.hlsl` | what is drawn, the same in both pipelines |
+| `UniversalPasses.hlsl`, `BuiltInPasses.hlsl` | the light of each pipeline: the sun and its shadow, added lights, sky and probes, fog, and the light through the leaves |
+| `Plant.hlsl` | what these have in common |
+| `seedthree_impostor.hlsl` | the shared core |
+
+glTF importers for Unity mirror x, to turn the file's right-handed space into Unity's. The impostor's numbers stay in the file's;
+`Mirrored` in `Plant.hlsl` is the one place where the two meet.
+
 ## Adding to an engine's folder
 
 `engines/<engine>/` is copied into the pack as it is, text files only; `<name>` in them becomes the pack's name. The app's build
 carries the folder along (`engineFiles` in [`src/core/engine-pack.js`](../src/core/engine-pack.js)); each needs a `README.md`.
+What several engines' shaders include lies in `engines/shared/`.

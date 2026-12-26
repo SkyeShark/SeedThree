@@ -21,6 +21,7 @@ export const joshuaTree = {
   // The picture takes over where a pixel covers one of its texels: nearer, its heads lack the single leaves, and the last
   // mesh costs next to nothing.
   lodDistanceMultipliers: { lod1: 1.5, lod2: 3.0, billboard: 10 },
+  impostorLight: { ambient: 0.03, distortion: 0.25, power: 5, scale: 1.6 }, // light through its leaves in the far picture, as near by (yucca-leaves.js)
   impostorLimbs: true,      // few clear arms: the far impostor follows each ray to them through its depth (impostor-material.js)
   impostorMinGain: 1,       // ...and is never thinned by holes
   impostorSupersample: 2,   // slender leaves: the far impostor bakes at 2x so they land as coverage, not as gaps

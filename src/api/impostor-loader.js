@@ -20,7 +20,7 @@
 // field is described in SeedThree's docs/engine-export.md). GLTFLoader alone would show all levels at once, and the cards.
 //
 // How the impostor is drawn: one quad (two triangles) that faces the camera. Of the three pictures taken nearest to the
-// camera's direction each pixel shows one, picked with a chance equal to its weight, so that no picture ever swaps for
+// camera's direction each pixel shows one, picked with a chance that grows with its weight, so that no picture ever swaps for
 // another while the camera moves. The height stored with each texel moves the picture along the view ray onto the plant's
 // surface (parallax) and gives the pixel its depth and its place in the shadow map. The normals are the plant's own, so the
 // scene's lights light it, and light shines through its leaves. Coverage decides texel by texel what is drawn, so a thin
@@ -39,10 +39,10 @@ import {
   clamp, cross, dFdx, dFdy, dot, exp2, float, floor, hash, interleavedGradientNoise, length, lightPosition, lightShadowMatrix,
   lightTargetPosition, log2, max, min, mix, modelWorldMatrix, modelWorldMatrixInverse, normalMap, normalView,
   normalViewGeometry, normalize, positionPrevious, screenCoordinate, select, smoothstep, sqrt, step, texture, uint, uniform, uv,
-  varyingProperty, vec2, vec3, vec4, viewZToLogarithmicDepth,
+  varying, varyingProperty, vec2, vec3, vec4, vertexColor, vertexIndex, viewZToLogarithmicDepth,
 } from 'three/tsl';
 
-const EXTENSION = 'SEEDTHREE_impostor';
+const EXTENSION = 'SEEDTHREE_impostor', SNOW = 'SEEDTHREE_snow';
 
 /** Snow on every loaded impostor, 0 to 1 (as white as after a heavy fall), for a scene whose weather has some. */
 export const impostorSnow = /*@__PURE__*/ uniform(0);
@@ -54,10 +54,13 @@ export const impostorPlugin = (parser) => ({
   async afterRoot({ scenes }) {
     const { json, associations } = parser, picture = (t) => t && parser.getDependency('texture', t.index);
     const cards = [], leaves = [], parents = new Map(); // meshes and what their materials say; the levels under one parent, by plant
+    const snowy = []; // nodes, and where snow comes to rest on them
     for (const scene of scenes) scene.traverse((o) => {
       const extensions = o.isMesh && json.materials?.[associations.get(o.material)?.materials]?.extensions;
       if (extensions?.[EXTENSION]) cards.push([o, extensions[EXTENSION]]);
       else if (extensions?.KHR_materials_diffuse_transmission) leaves.push([o, extensions.KHR_materials_diffuse_transmission]);
+      const snow = json.nodes?.[associations.get(o)?.nodes]?.extensions?.[SNOW];
+      if (snow) snowy.push([o, snow]);
       const [, plant, rank] = /^(.*)_LOD(\d+)$/.exec(o.userData.name ?? o.name) ?? [];
       if (!plant) return;
       const levels = parents.get(o.parent) ?? parents.set(o.parent, {}).get(o.parent);
@@ -71,9 +74,22 @@ export const impostorPlugin = (parser) => ({
       level.add(impostorMesh(impostorMaterial(albedo, normalDepth, data), data));
       distances.set(level, data.distances);
     }
+    // For a scene with snow of its own: mesh.userData.snowSeats(), the points (x y z, in the mesh's space) where it comes to rest,
+    // none on a mesh whose neighbours hold it all; userData.snowSoft on leaves. (Object3D.clone() leaves functions behind.)
+    for (const [node, { seats, soft }] of snowy) {
+      let points = seats === undefined ? new Float32Array(0) : (await parser.getDependency('accessor', seats)).array;
+      node.traverse((mesh) => {
+        if (!mesh.isMesh) return;
+        const own = points; points = new Float32Array(0); // (a node of several materials: the first of them tells for all)
+        mesh.userData.snowSeats = () => own;
+        if (soft) mesh.userData.snowSoft = true;
+      });
+    }
+
     const made = new Map();
     for (const [mesh, light] of leaves) {
       if (!mesh.parent) continue; // (the second of the crossed cards)
+      if (mesh.material.userData.byShare) mesh.userData.snowSoft = true; // (no cut tells a scene's snow that these are leaves)
       if (!made.has(mesh.material)) made.set(mesh.material, leafMaterial(mesh.material, light, await picture(light.diffuseTransmissionColorTexture), cards[0]?.[1]));
       mesh.material = made.get(mesh.material);
     }
@@ -139,14 +155,17 @@ function shineThrough(mat, color, { ambient = 0.16, distortion = 0.3, power = 6,
 function leafMaterial(from, light, picture, { translucency, center = [0, 0, 0] } = {}) {
   const { map, color, normalMap: relief, normalScale, roughnessMap, roughness, metalness, vertexColors, alphaTest, side, name } = from;
   const mat = new MeshSSSNodeMaterial({ map, color, normalMap: relief, normalScale, roughnessMap, roughness, metalness, vertexColors, alphaTest, side, name });
-  const { alphaCutoffs: cuts, alphaShadow = 1, alphaHaze: haze, tone: curve, shadowFloor } = from.userData;
+  const { alphaCutoffs: cuts, alphaShadow = 1, alphaHaze: haze, tone: curve, shadowFloor, lightThrough: own, byShare: share } = from.userData;
   // cards that picture whole twigs shade each other less than the leaves they stand for: a tone, as the impostor has one
   const tone = curve ? Fn((_, builder) => toneFrom(normalize(cameraPosition.sub(modelWorldMatrix.mul(vec4(...center, 1)).xyz)), curve, builder))() : float(1);
-  const { diffuseTransmissionFactor: share = 0, diffuseTransmissionColorFactor: tint = [1, 1, 1] } = light;
-  const through = uniform(new Color(...tint).multiplyScalar(share * 0.7)).mul(tone); // 0.7: the leaves' mean thickness
-  shineThrough(mat, picture ? texture(picture).rgb.mul(through) : through, translucency);
+  const { diffuseTransmissionFactor: part = 0, diffuseTransmissionColorFactor: tint = [1, 1, 1] } = light;
+  // (0.7: the leaves' mean thickness. Leaves unlike a broad leaf bring numbers of their own, dimmed where they stand in the dark.)
+  let through = uniform(own ? new Color(...own.color) : new Color(...tint).multiplyScalar(part * 0.7)).mul(tone);
+  if (own && vertexColors) through = through.mul(vertexColor().g);
+  shineThrough(mat, picture ? texture(picture).rgb.mul(through) : through, own ?? translucency);
   if (shadowFloor != null) floorShadow(mat, shadowFloor);
   if (alphaTest > 0) mat.normalNode = normalize(relief ? normalViewGeometry.add(normalMap(texture(relief)).sub(normalView).mul(0.9)) : normalViewGeometry);
+  if (share && map) return drawnByShare(mat, map, share, alphaTest || 0.4, tone);
   if (!cuts) return mat;
   // Far away a texel of the mipmaps is a share of leaf and gap. Each level has a cut of its own, which leaves as much leaf as
   // there is up close: one for all would close dense cards up and empty sparse ones.
@@ -159,6 +178,27 @@ function leafMaterial(from, light, picture, { translucency, center = [0, 0, 0] }
   mat.opacityNode = texel.a;
   mat.alphaTestNode = cut;
   mat.alphaTest = 0.01; // (the shadow pass reads this number besides; above 0, so that it still says: a cut-out)
+  return mat;
+}
+
+// 1 while a pass with several samples a pixel is drawn. (Asked at every render: three keeps one shader for a material, whatever
+// passes draw it.)
+const sampled = /*@__PURE__*/ uniform(0).onRenderUpdate(({ renderer }) => (renderer.currentSamples > 1 ? 1 : 0));
+
+// Needles and spines are thinner than a pixel from a few steps away, and a cut would make solid lobes of them or drop them. So
+// from where their picture's texels run together they are drawn by the share of a pixel they cover: over its samples, or, where
+// it has one (a shadow map), by a pattern. Each card has a pattern of its own, or the gaps of one would lie over the next one's.
+function drawnByShare(mat, map, times, cutAt, tone) {
+  const at = uv().mul(vec2(map.image.width, map.image.height)), fine = smoothstep(1.5, 4, max(length(dFdx(at)), length(dFdy(at))));
+  const card = varying(float(vertexIndex.div(uint(4)).mod(uint(61)))).setInterpolation('flat'), pattern = interleavedGradientNoise(screenCoordinate.xy.add(card.mul(5.588238)));
+  const texel = texture(map), share = min(texel.a.mul(times), 1), cut = mix(float(cutAt), pattern.mul(0.94).add(0.03), fine);
+  mat.colorNode = vec4(texel.rgb.mul(uniform(mat.color)).mul(tone), 1);
+  if (mat.vertexColors) mat.colorNode = mat.colorNode.mul(vec4(vertexColor().rgb, 1));
+  mat.alphaTest = 0;
+  mat.alphaToCoverage = true;
+  mat.opacityNode = mix(step(cut, share), share.add(pattern.sub(0.5).mul(2).mul(min(share, share.oneMinus())).mul(fine)), sampled);
+  mat.maskNode = share.greaterThan(mix(cut, float(0.03), sampled));
+  mat.maskShadowNode = share.greaterThan(cut);
   return mat;
 }
 
@@ -361,9 +401,12 @@ function impostorMaterial(albedo, normalDepth, data, forest = false) {
   const order = (cell) => floor(cell.y.add(0.5)).mul(grid).add(floor(cell.x.add(0.5)));
   const oa = order(vCellsAB.xy), ob = order(vCellsAB.zw), oc = order(vCellC.xy);
   const before = (other, own, w) => select(other.lessThan(own), w, float(0));
-  const fromA = before(ob, oa, wb).add(before(oc, oa, wc)), fromB = before(oa, ob, wa).add(before(oc, ob, wc));
+  // (Its chance is the cube of its weight: the nearest picture has most of the pixels, or three slightly different ones would
+  // always be mixed, a grain on trunks above all.)
+  const cubes = [wa, wb, wc].map((w) => w.max(0).pow(3)), whole3 = cubes[0].add(cubes[1]).add(cubes[2]), [ca, cb, cc] = cubes.map((w) => w.div(whole3));
+  const fromA = before(ob, oa, cb).add(before(oc, oa, cc)), fromB = before(oa, ob, ca).add(before(oc, ob, cc));
   const dice = hash(screenCoordinate.x.toUint().add(screenCoordinate.y.toUint().mul(uint(8192))));
-  const isA = dice.greaterThanEqual(fromA).and(dice.lessThan(fromA.add(wa))), isB = dice.greaterThanEqual(fromB).and(dice.lessThan(fromB.add(wb)));
+  const isA = dice.greaterThanEqual(fromA).and(dice.lessThan(fromA.add(ca))), isB = dice.greaterThanEqual(fromB).and(dice.lessThan(fromB.add(cb)));
   // above the picture's plane, over [-1, 1] radius; what a first file lost is guessed, a shallow bulge that faces the viewer
   const kept = (t) => smoothstep(0.02, 0.1, t.w);
   const heightOf = (t) => { const h = t.z.mul(2).sub(1); return version > 1 ? h : mix(float(0.15), h, kept(t)); };
@@ -424,11 +467,14 @@ function impostorMaterial(albedo, normalDepth, data, forest = false) {
 
   // Coverage: the share of a texel the plant fills. Each texel is drawn where its share beats a threshold of its own, so a
   // crown is a speckle that belongs to the plant and moves with it. Magnified, the share is sharpened to keep edges crisp.
-  // A gain under 1 takes away whole clumps of 4 x 4 texels, the way a thinner level has gaps between its clusters.
+  // A gain under 1 takes away whole clumps of 4 x 4 texels, the way a thinner level has gaps between its clusters. Bark is
+  // neither diced nor thinned: a trunk one or two texels wide would come apart into dots.
   const share = limbs ? color.w : crisp(color.w);
-  const cover = share.mul(select(vOwn.x.lessThan(1), select(clumpThreshold.lessThan(vOwn.x), float(1), float(0)), vOwn.x)).toVar();
-  // (Clear limbs are covered whole: there the share itself is the alpha, and only the leaves' fringe lets the ground through.)
-  const alpha = (limbs ? clamp(cover.sub(0.12).mul(1.3), 0, 1) : clamp(cover.sub(threshold).mul(8).add(0.5), 0, 1)).toVar();
+  const cover = share.mul(select(vOwn.x.lessThan(1), select(clumpThreshold.lessThan(vOwn.x), float(1), leaf.oneMinus()), vOwn.x)).toVar();
+  // (Clear limbs, and bark, are covered whole: there the share itself is the alpha, and only the leaves' fringe lets the ground
+  // through.)
+  const whole = clamp(cover.sub(0.12).mul(1.3), 0, 1), ofLimbs = threshold.mul(0.3).add(0.35);
+  const alpha = (limbs ? whole : mix(whole, clamp(cover.sub(threshold).mul(8).add(0.5), 0, 1), leaf)).toVar();
 
   // Snow lies where nothing stands above: a hand's breadth higher this picture shows sky, or some part far behind.
   const painted = Fn(() => {
@@ -447,7 +493,7 @@ function impostorMaterial(albedo, normalDepth, data, forest = false) {
   mat.colorNode = vec4(painted.mul(vOwn.z), alpha);
   mat.sheen = vOwn.z;
   mat.maskNode = alpha.greaterThan(0);
-  mat.maskShadowNode = cover.greaterThan(limbs ? threshold.mul(0.3).add(0.35) : threshold);
+  mat.maskShadowNode = cover.greaterThan(limbs ? ofLimbs : mix(ofLimbs, threshold, leaf));
   mat.alphaToCoverage = true;
   mat.normalNode = normalize(cameraViewMatrix.mul(vec4(normal, 0)).xyz);
   mat.metalnessNode = float(0);

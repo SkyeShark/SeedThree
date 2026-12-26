@@ -665,6 +665,15 @@ tamarisk are built this way:
   `dilate-alpha --fill --fill-rect <plume>` → `derive-pbr` →
   `derive-translucency` with the flower rect at `--gain 0.8` (pale petals do
   transmit; zeroing them rendered the spikes dark brown).
+- **Needles (`foliage.fine`)**: a fir's needle is 2 mm wide, thinner than a pixel from a few steps
+  away. Cut at a fixed alpha, a spray closed into a lobed leaf (the Douglas fir looked like an oak, the
+  loblolly like a maple). With `fine` the picture's mipmaps hold plain means and each card is drawn by
+  the share of a pixel it covers (`src/core/by-share.js`): alpha to coverage, and in a pass with one
+  sample a pixel (bakes, shadow map) a dither. Every card shifts that share by a pattern of its own, so
+  that cards one behind the other add up; with one pattern for all they covered the same samples, and a
+  crown stayed see-through however deep. `fine: 2` says that two needles stand one behind the other where
+  the picture shows one: a shoot carries them all round. The twig cards are pictured three times as
+  large and hold the share too; the exported files say `byShare` (`docs/engine-export.md`).
 - **Brightness** — an atlas species keeps `tint: 0xffffff` (a tint would grey its
   fruit and flowers too), so its leaf rect is graded into the library's range
   instead: the other broadleaves' effective leaf albedo (texture × tint, linear,

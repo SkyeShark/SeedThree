@@ -417,9 +417,10 @@ export function buildYuccaLeaves(plan, material, { detail = 0, density = 1 } = {
     for (let k = 0; k < 3; k++) centre[v * 3 + k] = lerp(D[o + AT.base + k], D[o + AT.end + k], along);
     leaf[v * 4] = D[o + AT.next] - D[o + AT.column] + 16 + 64 * (D[o + AT.last] - D[o + AT.column] + 16); leaf[v * 4 + 1] = D[o + AT.shade] * (dead ? lerp(0.34, 1, smooth(0.18, 0.85, t)) : lerp(0.34, 1, smooth(0, 0.5, t)));
     leaf[v * 4 + 2] = D[o + AT.rnd]; leaf[v * 4 + 3] = D[o + AT.column] >= GREY[0] ? 1 : D[o + AT.column] >= STRAW[0] ? 0.5 : 0;
-    // what this app's shader does with aLeaf, as plain vertex colours for a GLB
-    const own = (1 + 0.34 * (D[o + AT.rnd] - 0.5)) * (0.4 + 0.6 * leaf[v * 4 + 1]) / 1.17, warm = (D[o + AT.rnd] * 7.31) % 1;
-    tint[v * 4] = 255 * own * lerp(1.05, 0.95, warm) / 1.05; tint[v * 4 + 1] = 255 * own / 1.05; tint[v * 4 + 2] = 255 * own * lerp(0.93, 1.05, warm) / 1.05;
+    // what this app's shader does with aLeaf, as plain vertex colours for a GLB. The occlusion in the heart of a head dims the
+    // light of the sky alone, a vertex colour the sun's too: so only as much of it as is left where both shine.
+    const dark = leaf[v * 4 + 1], own = (1 + 0.34 * (D[o + AT.rnd] - 0.5)) * (0.78 + 0.22 * dark) * (0.4 + 0.6 * dark) ** 0.3, warm = (D[o + AT.rnd] * 7.31) % 1;
+    tint[v * 4] = Math.min(255, 255 * own * lerp(1.05, 0.95, warm)); tint[v * 4 + 1] = Math.min(255, 255 * own); tint[v * 4 + 2] = Math.min(255, 255 * own * lerp(0.93, 1.05, warm));
     return v++;
   };
   const tri = (a, b, e) => { index[q++] = a; index[q++] = e; index[q++] = b; }; // (wound so that its front is the side its normals look to)
@@ -479,11 +480,11 @@ export function makeYuccaMaterial(assets, { instanced = false, tints = null } = 
   // Light through a leaf: thick and tough, only its thin pale margins glow. (Straw lets more through than green.)
   const through = assets.leafTranslucency ? texture(assets.leafTranslucency).r : float(0.3), glow = mix(vec3(0.32, 0.36, 0.1), vec3(0.62, 0.46, 0.27), step(0.25, stage)); // green in the living, straw in the dead
   mat.thicknessColorNode = glow.mul(through).mul(shade);
-  mat.userData.bakeThicknessNode = mat.thicknessColorNode.mul(0.3); // the impostor lights all foliage with a stronger, partly constant glow: as much less goes into its picture
   mat.thicknessDistortionNode = float(0.25); mat.thicknessAmbientNode = float(0.03); mat.thicknessAttenuationNode = float(1);
   mat.thicknessPowerNode = float(5); mat.thicknessScaleNode = float(1.6);
   mat.positionNode = instanced ? instancedBarkWindPosition() : barkWindPosition();
   if (!instanced) mat.userData.groveTwin = () => makeYuccaMaterial(assets, { instanced: true, tints: { greenTint, dryTint, dryestTint, dryness } }).material;
-  if (assets.leafTranslucency) mat.userData.gltfDiffuseTransmission = { factor: 0.25, color: [0.85, 0.9, 0.55], map: assets.leafTranslucency };
+  // (for a file: what a plain reader makes of it, and this very light for one that knows it, engine-materials.js)
+  if (assets.leafTranslucency) mat.userData.gltfDiffuseTransmission = { factor: 0.25, color: [0.85, 0.9, 0.55], map: assets.leafTranslucency, light: { color: [0.62, 0.46, 0.27], ambient: 0.03, distortion: 0.25, power: 5, scale: 1.6 }, across: (u) => (u * COLUMNS < STRAW[0] ? [0.52, 0.78, 0.37] : null) };
   return { material: mat, greenTint, dryTint, dryestTint, dryness };
 }

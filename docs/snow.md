@@ -19,7 +19,8 @@ setSnow({ cover: Math.min(1, sky.weather.snow.depth / 0.15) }); // the far thing
 
 - **`mesh.userData.snowSoft = true`** marks leaves: they hold snow, and the ground
   under them is not their floor. Leaf cards are known by their alpha cut; the
-  Joshua tree's leaves are opaque geometry and say it themselves.
+  Joshua tree's leaves, which are opaque geometry, and needles, which are drawn
+  by the share of a pixel they cover, have none and say it themselves.
 - **`mesh.userData.snowSeats`**, a function returning a `Float32Array` of points
   (x y z, in the mesh's space): the surfaces on which snow comes to rest. A head
   of spikes would tell that badly leaf by leaf: the Joshua tree gives a cushion in
@@ -27,6 +28,9 @@ setSnow({ cover: Math.min(1, sky.weather.snow.depth / 0.15) }); // the far thing
   leaves for its snow should take these points instead where they are given. An
   empty list says that nothing rests on this mesh itself (a cactus's skin: its
   rows of spines name the domes of its tips).
+
+  An exported `.glb` carries both (`SEEDTHREE_snow`, `docs/engine-export.md`), and
+  the three.js loader sets them on its meshes again.
 - **`setSnow({ cover })`**, 0 to 1, whitens what no host can dress: the impostors,
   the instanced grove and the horizon forest with its canopy shell. It is one
   uniform for all of them; nothing is compiled anew, and at 0 they look as ever.

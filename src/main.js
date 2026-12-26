@@ -835,7 +835,7 @@ async function main() {
     // color + an amount that interpolates the leaf texture toward it.
     if (c.leafColorize !== undefined) { a.leafTintNode?.value.set(c.leafColorize); a.clusterTintNode?.value.set(c.leafColorize); }
     if (c.leafTintAmount !== undefined) { if (a.leafTintAmount) a.leafTintAmount.value = c.leafTintAmount; if (a.clusterTintAmount) a.clusterTintAmount.value = c.leafTintAmount; }
-    if (c.leafAlpha !== undefined) for (const m of [a.leafMat, a.clusterMat]) if (m && m.alphaTest !== c.leafAlpha) { m.alphaTest = c.leafAlpha; m.needsUpdate = true; }
+    if (c.leafAlpha !== undefined) for (const m of [a.leafMat, a.clusterMat]) if (m?.userData.coverageCutNode) m.userData.coverageCutNode.value = m.userData.coverageCut = c.leafAlpha; else if (m && m.alphaTest !== c.leafAlpha) { m.alphaTest = c.leafAlpha; m.needsUpdate = true; }
     // The leaf atlas's coverage mips follow the live cutoff (re-solved in place;
     // its companion maps are cutoff-independent).
     const leafMips = a.leafTexture?.userData.coverageMips;
@@ -1024,8 +1024,8 @@ async function main() {
         supersample: species.impostorSupersample, // fine-leaved species: foliage finer than a bake texel kept as coverage
         // The far LOD's translucency is re-tinted with the SPECIES transmit — the
         // broadleaf-green default re-tinted grey desert shrubs at range.
-        transmit: species.foliage?.transmit,
-        limbs: species.impostorLimbs, // few clear limbs: the far impostor follows them through its depth
+        transmit: species.impostorLight?.color ?? species.foliage?.transmit,
+        light: species.impostorLight, limbs: species.impostorLimbs, // few clear limbs: the far impostor follows them through its depth
         selfShadowFloor: species.foliage?.selfShadowFloor, // a see-through crown's shadow floor, as its leaves take it
         roughness: meanFoliageRoughness(assets),
         windWeight: tree.userData.foliageWind,

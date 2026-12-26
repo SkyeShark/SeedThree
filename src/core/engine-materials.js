@@ -34,7 +34,7 @@ const filledPixels = (map, chain) => (texture) => {
 
 /** Base colour, the leaves' tint in it (leaf-cards.js). */
 function colorPicture(m, { data, width, height }) {
-  const cut = m.alphaTest > 0, tint = m.userData.drawn?.tint;
+  const cut = (m.alphaTest || m.userData.coverageCut) > 0, tint = m.userData.drawn?.tint;
   if (tint) {
     const { base: k, toward: { value: t }, amount: { value: a } } = tint, light = Math.max(0.08, luminance(t.r, t.g, t.b));
     for (let i = 0; i < data.length; i += 4) {
@@ -74,7 +74,11 @@ function normalPicture(m, { data, width, height }) {
  *   alphaHaze     only on crowns of thread-thin twigs: from this mip `level` on (all of it one level later) each pixel cuts
  *                 at its own random share, `low` to `high`, of that cut, and the card is as thin as its mean alpha
  * Beside them `tone` on twig cards (cardTone), and `shadowFloor` where leaves let light pass: a received shadow never
- * darkens them below it.
+ * darkens them below it. And on leaves of every kind
+ *   lightThrough  { color, ambient, distortion, power, scale } of the light through leaves unlike a broad leaf's (spines, a
+ *                 Joshua tree's blades), in the impostor's terms (export-glb.js impostorFields, translucency), x its picture
+ *   byShare       on needles and spines: from where two texels fall into a pixel they are drawn by the share of it they cover,
+ *                 the picture's alpha x this number, instead of a cut (by-share.js)
  */
 function farCut({ scales, coverage, cutoff }, { haze, shadowCut }, cover) {
   const share = (v) => round(v / cutoff);
@@ -83,6 +87,14 @@ function farCut({ scales, coverage, cutoff }, { haze, shadowCut }, cover) {
     ...(shadowCut && { alphaShadow: share(shadowCut * cover) }),
     ...(haze && { alphaHaze: { level: haze.level, low: share(haze.range[0]), high: share(haze.range[1]) } }),
   };
+}
+
+/** A picture whose columns differ in colour (an atlas of living and dead leaves): `of` gives the factors at u, null for none. */
+function across(picture, of) {
+  if (!of) return picture;
+  const { data, width } = picture;
+  for (let x = 0; x < width; x++) { const k = of((x + 0.5) / width); if (k) for (let i = x * 4; i < data.length; i += width * 4) for (let c = 0; c < 3; c++) data[i + c] = Math.round(data[i + c] * k[c]); }
+  return picture;
 }
 
 // The tone of a card that pictures a whole twig (branch-cards.js cardToneNode), measured against the leaves it stands for: its
@@ -117,7 +129,7 @@ export function engineMaterials() {
     if (Array.isArray(m)) return m.map((one) => plain(one, plant, mesh));
     if (made.has(m)) return made.get(m);
     const light = m.userData.gltfDiffuseTransmission, drawn = m.userData.drawn ?? {};
-    const cut = m.userData.drawnAlphaTest ?? m.alphaTest, cover = m.userData.cardCover?.value ?? 1; // (a card's own alphaTest is its shadow's)
+    const cut = m.userData.drawnAlphaTest ?? m.userData.coverageCut ?? m.alphaTest, cover = m.userData.cardCover?.value ?? 1; // (a card's own alphaTest is its shadow's)
     const { mean, tone } = m.userData.cardTone ? cardTone(m.userData.cardTone) : { mean: 1 };
     const kind = m.userData.drawnAlphaTest != null ? 'twigs' : /spine/.test(mesh) ? 'spines' : light ? 'leaves' : /fruit|bloom|bunch/.test(mesh) ? 'fruit' : 'bark';
     const count = (named[kind] = (named[kind] ?? 0) + 1);
@@ -138,12 +150,15 @@ export function engineMaterials() {
         baseColor: picture(map, () => colorPicture(m, pixels(map))),
         normal: picture(m.normalMap, () => normalPicture(m, pixels(m.normalMap)), 'normal'),
         roughness: picture(rough, () => plainPicture(rough)),
-        through: picture(light?.map, () => plainPicture(light.map)),
+        through: picture(light?.map, () => across(plainPicture(light.map), light.across)),
       });
       if (chain) Object.assign(out.userData, farCut(chain, drawn, cover));
       if (tone) out.userData.tone = tone;
       if (drawn.shadowFloor != null) out.userData.shadowFloor = drawn.shadowFloor;
     }
+    if (light?.light) out.userData.lightThrough = light.light;
+    const share = m.userData.byShare; // (by-share.js; the number: what the picture's share is multiplied by)
+    if (share) out.userData.byShare = round(typeof share === 'number' ? share : cover * (1 + 0.6 * ((m.userData.needleDepth ?? 1) - 1)));
     if (light) hide(out.userData, 'through', { factor: light.factor ?? 1, color: (light.color ?? [1, 1, 1]).map((v) => round(v * mean)) });
     if (m.userData.seedthreeImpostor) hide(out.userData, 'seedthreeImpostor', m.userData.seedthreeImpostor);
     made.set(m, out);

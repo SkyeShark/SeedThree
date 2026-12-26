@@ -405,9 +405,11 @@ export function applyCoverageMipSet(albedo, companions = [], opts = {}) {
  */
 export function applyFoliageAssetMips(assets) {
   const mat = assets?.leafMat ?? assets?.rosetteMat ?? assets?.spineMat;
-  if (!assets?.leafTexture || !mat?.alphaTest) return null;
+  // needles (foliage.fine) are drawn by their share: plain means, nothing kept up to a cut
+  const fine = !!mat?.userData?.coverageCutNode, cutoff = mat?.alphaTest || mat?.userData?.coverageCut;
+  if (!assets?.leafTexture || !cutoff) return null;
   const set = applyCoverageMipSet(assets.leafTexture,
-    [assets.leafNormal, assets.leafRoughness, assets.leafTranslucency], { cutoff: mat.alphaTest });
+    [assets.leafNormal, assets.leafRoughness, assets.leafTranslucency], { cutoff, ...(fine && { preserveCoverage: false }) });
   let ms = set.ms;
   const rosetteCut = (assets.rosetteMat ?? mat).alphaTest;
   for (const tex of [assets.leafDryTexture, assets.leafDryestTexture]) {

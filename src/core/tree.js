@@ -122,9 +122,15 @@ function twigCardRung(foliage, stems, counts, keep, shell = 0.7) {
   return { carded };
 }
 
+// A mesh kept for the next edit stands in its level only while it has something to show: flowers switched off stayed there,
+// hidden, with the last plant's in them, and an export wrote them, the far picture's calibration counted them.
+function stand(level, mesh) {
+  if (mesh.visible) { if (mesh.parent !== level) level.add(mesh); } else if (mesh.parent) { mesh.removeFromParent(); mesh.geometry.dispose(); }
+}
+
 // One rung of a ribbed cactus: skin, spines, and what stands on it. An edit rewrites the meshes in place.
 function drawCactusLevel(level, plan, rung, key, assets) {
-  const kept = level.userData, add = (slot, mesh, name) => { if (mesh && !kept[slot]) { mesh.name = `${level.name}_${name}`; level.add(mesh); kept[slot] = mesh; } return mesh; };
+  const kept = level.userData, add = (slot, mesh, name) => { if (!mesh) return mesh; if (!kept[slot]) { mesh.name = `${level.name}_${name}`; kept[slot] = mesh; } stand(level, mesh); return mesh; };
   const plain = (assets.cactusExports ??= cactusExports(assets, level.name.replace(/_LOD\d+$/, ''))), body = add('barkMesh', buildCactusBody(plan, rung, assets.barkMat ?? makeCactusSkinMaterial(assets), kept.barkMesh), 'branches');
   Object.assign(body.userData, { exportLayers: () => plain.body(body), snowSeats: () => new Float32Array(0) }); // (for a .glb: export-glb.js; for a host's snow: all of it rests where the rows say)
   if (assets.spineMat) {
@@ -373,7 +379,8 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
       if (assets.blooms) {
         const reuseBlooms = level.userData.bloomMesh ?? null;
         const blooms = buildBlooms(bloomPlan, assets.blooms, assets.bloomMat, Math.min(2, lv.leafDetail ?? 0), reuseBlooms);
-        if (blooms && !reuseBlooms) { blooms.name = `${level.name}_blooms`; level.add(blooms); level.userData.bloomMesh = blooms; }
+        if (blooms && !reuseBlooms) { blooms.name = `${level.name}_blooms`; level.userData.bloomMesh = blooms; }
+        if (blooms) stand(level, blooms);
       }
     } else {
       // Density zero (or foliage/material disabled) must reconcile both paths;

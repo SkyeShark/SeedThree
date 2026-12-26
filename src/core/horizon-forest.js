@@ -29,6 +29,7 @@ import {
   attribute, texture, vec2, vec3, vec4, float, uniform, positionLocal, positionWorld, cameraViewMatrix,
   sin, time, mix, select, step, smoothstep, interleavedGradientNoise, screenCoordinate,
 } from 'three/tsl';
+import { drawByShare } from './by-share.js';
 import { impostorOf, bakeImpostor, calibrateImpostorCoverage, calibrateImpostorTone, calibrateCardTone, calibrateCardCoverage, meanFoliageRoughness } from './impostor.js';
 import { shineThrough, TRANSMIT } from './leaf-light.js';
 import { forestBarkMaterial, buildTree, MESHQ_DEFAULT } from './tree.js';
@@ -168,18 +169,19 @@ function mergedCardMaterial(srcMat, viewPos = null) {
   // sun share, matched to LOD0 on its own, takes over (as for the impostors' far variant)
   const tone = ud.cardTone ? mix(cardToneNode(ud.cardTone, slotB.xyz), float(1), farW) : float(1);
   const albedo = texture(srcMat.map);
-  mat.colorNode = vec4(mix(snowed(albedo.rgb.mul(tint).mul(tone), nWorld.y, 0.55), vec3(1, 0.15, 0.1).mul(albedo.g.mul(1.6).add(0.1)), nearDebug), albedo.a);
+  mat.colorNode = vec4(mix(snowed(albedo.rgb.mul(tint).mul(tone), nWorld.y, 0.55), vec3(1, 0.15, 0.1).mul(albedo.g.mul(1.6).add(0.1)), nearDebug), ud.byShare ? 1 : albedo.a);
   // the hero card's alpha cut, as the grove's twin takes it (branch-cards.js forestCardMaterial): a crossed view leaves
   // where it turns edge-on, a see-through crown keeps its haze and its sparse shadow
   if (paired) {
     // over PAIR_NEAR..PAIR_FAR, dithered: the second view leaves; the first stops leaving where it turns edge-on
     const pairKeep = float(1).sub(smoothstep(float(PAIR_NEAR), float(PAIR_FAR), treeDist));
     const keep = step(interleavedGradientNoise(screenCoordinate.xy.add(vec2(37, 11))), pairKeep);
-    mat.alphaTestNode = ud.sideView
-      ? ud.cutBase.add(ud.edgeFadeTerm).add(float(1).sub(keep).mul(2))
-      : ud.cutBase.add(ud.edgeFadeTerm.mul(keep));
-  } else if (srcMat.alphaTestNode) mat.alphaTestNode = srcMat.alphaTestNode;
-  if (srcMat.maskShadowNode) mat.maskShadowNode = srcMat.maskShadowNode;
+    const off = ud.sideView ? ud.edgeFadeTerm.add(float(1).sub(keep).mul(2)) : ud.edgeFadeTerm.mul(keep);
+    if (ud.byShare) drawByShare(mat, { ...ud.byShare, card: card.x, gone: off.greaterThan(1) });
+    else mat.alphaTestNode = ud.cutBase.add(off);
+  } else if (ud.byShare) drawByShare(mat, { ...ud.byShare, card: card.x });
+  else if (srcMat.alphaTestNode) mat.alphaTestNode = srcMat.alphaTestNode;
+  if (srcMat.maskShadowNode && !ud.byShare) mat.maskShadowNode = srcMat.maskShadowNode;
   const dtMap = srcMat.userData.gltfDiffuseTransmission?.map;
   const leafThick = srcMat.userData.leafThickness; // each leaf's own thickness, where the bake carries it
   mat.thicknessColorNode = (dtMap ? texture(dtMap).r : float(1))
@@ -574,8 +576,8 @@ export async function growForestSpecies(renderer, o) {
   const center = (cards?.centerUniform?.value ?? new Vector3(0, 6, 0)).clone();
   const opts = {
     name: sp.name, lodName: 'LOD3', grid: o.grid, frameSize: o.frameSize, supersample: sp.impostorSupersample,
-    transmit: sp.foliage?.transmit, roughness: meanFoliageRoughness(assets), windWeight: tree.userData.foliageWind,
-    limbs: sp.impostorLimbs, selfShadowFloor: sp.foliage?.selfShadowFloor,
+    transmit: sp.impostorLight?.color ?? sp.foliage?.transmit, roughness: meanFoliageRoughness(assets), windWeight: tree.userData.foliageWind,
+    light: sp.impostorLight, limbs: sp.impostorLimbs, selfShadowFloor: sp.foliage?.selfShadowFloor,
     canopy: center.toArray(),
   };
   const bb = o.bakeImpostorFn ? await o.bakeImpostorFn(source, center, opts) : await bakeImpostor(renderer, source, opts);

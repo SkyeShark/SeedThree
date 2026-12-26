@@ -146,8 +146,10 @@ function flipRows(data, w, h) {
 // albedo's alpha is ever alpha-tested (the card materials cut on map.a), so only
 // the albedo solves its coverage; the data channels share its texels and need
 // just the weighted average and the fill. Returns the levels, level 0 first.
-export function processPixels(pixels, size, srgb, flip, cutoff = BAKE_ALPHA_TEST) {
-  const data = new Uint8Array(pixels); // copy out of the GPU readback buffer
+// `ss`: the picture was drawn that many times larger and comes down to the mean, each texel's alpha the share of it that is
+// there. `shares`: the levels below hold plain means too, for what is drawn by its share (by-share.js), not cut.
+export function processPixels(pixels, size, srgb, flip, cutoff = BAKE_ALPHA_TEST, { ss = 1, shares = false } = {}) {
+  const data = ss > 1 ? boxDown(pixels, size, ss) : new Uint8Array(pixels); // copy out of the GPU readback buffer
   if (srgb) {
     for (let i = 0; i < data.length; i += 4) {
       data[i] = linToSrgb(data[i]);
@@ -156,11 +158,30 @@ export function processPixels(pixels, size, srgb, flip, cutoff = BAKE_ALPHA_TEST
     }
   }
   if (!flip) flipRows(data, size, size); // the readback came top-first
-  return buildCoverageMips({ data, width: size, height: size }, { cutoff, srgb, preserveCoverage: srgb }).levels;
+  return buildCoverageMips({ data, width: size, height: size }, { cutoff, srgb, preserveCoverage: srgb && !shares }).levels;
 }
 
-function pixelsToTexture(pixels, size, srgb, flip) {
-  return mipChainTexture(processPixels(pixels, size, srgb, flip), { srgb });
+function pixelsToTexture(pixels, size, srgb, flip, how) {
+  return mipChainTexture(processPixels(pixels, size, srgb, flip, undefined, how), { srgb });
+}
+
+/** A linear picture `ss` times smaller each way, its colour the mean of what is there. */
+function boxDown(px, size, ss) {
+  const out = new Uint8Array(size * size * 4), row = size * ss * 4, most = ss * ss;
+  for (let y = 0, o = 0; y < size; y++) {
+    for (let x = 0; x < size; x++, o += 4) {
+      let r = 0, g = 0, b = 0, a = 0;
+      for (let j = 0; j < ss; j++) {
+        for (let i = 0, s = (y * ss + j) * row + x * ss * 4; i < ss; i++, s += 4) {
+          const w = px[s + 3]; if (!w) continue;
+          r += px[s] * w; g += px[s + 1] * w; b += px[s + 2] * w; a += w;
+        }
+      }
+      if (!a) continue;
+      out[o] = Math.round(r / a); out[o + 1] = Math.round(g / a); out[o + 2] = Math.round(b / a); out[o + 3] = Math.round(a / most);
+    }
+  }
+  return out;
 }
 
 // Unlit capture material for a data channel, preserving the source's alpha cutout.
@@ -168,7 +189,7 @@ function captureMaterial(srcMesh, channel) {
   const src = srcMesh.material;
   const m = new MeshBasicNodeMaterial();
   m.side = DoubleSide;
-  if (src.alphaTest) m.alphaTest = src.alphaTest;
+  if (src.alphaTest || src.userData?.coverageCut) m.alphaTest = src.alphaTest || src.userData.coverageCut;
   const alpha = src.map ? texture(src.map).a : float(1);
   if (channel === 'normal') {
     // Raw world-space geometric normals (no face flip) — detail layer.
@@ -229,7 +250,8 @@ export async function bakeGroupToTextures(renderer, sourceRoot, views, opts = {}
   const prevWind = windStrength.value;
   windStrength.value = 0; // bake a still tree — swaying mid-bake smears the cards
 
-  const rt = new RenderTarget(size, size);
+  const how = { ss: opts.supersample ?? 1, shares: !!opts.shares }, drawn = size * how.ss;
+  const rt = new RenderTarget(drawn, drawn);
   const out = {};
   let step = 0; const total = views.length * 4;
   try {
@@ -239,10 +261,10 @@ export async function bakeGroupToTextures(renderer, sourceRoot, views, opts = {}
         setChannel(ch);
         renderer.setRenderTarget(rt);
         await renderer.renderAsync(scene, view.camera);
-        const pixels = await renderer.readRenderTargetPixelsAsync(rt, 0, 0, size, size);
+        const pixels = await renderer.readRenderTargetPixelsAsync(rt, 0, 0, drawn, drawn);
         channels[ch] = opts.rawPixels
-          ? { levels: processPixels(pixels, size, ch === 'albedo', flip), srgb: ch === 'albedo' }
-          : pixelsToTexture(pixels, size, ch === 'albedo', flip);
+          ? { levels: processPixels(pixels, size, ch === 'albedo', flip, undefined, how), srgb: ch === 'albedo' }
+          : pixelsToTexture(pixels, size, ch === 'albedo', flip, how);
         opts.onProgress?.(++step, total);
         // Hand a frame back to the main loop between bakes so the engine never
         // freezes and the progress readout can repaint (the main loop re-targets
@@ -296,6 +318,11 @@ function cutoutMaterial(src, outputNode, m = new MeshBasicNodeMaterial()) {
 // its edge-on fade, a haze's dither): measured at the plain cut, the rung read thinner than it draws and the impostor matched
 // the thinner one. What is drawn by its share of a pixel (a cactus's spines) counts where that is most of it.
 function whiteCutout(src) {
+  if (src.userData.byShare) { // needles: white by the same share
+    const white = cutoutMaterial(src, vec4(1, 1, 1, src.opacityNode));
+    white.alphaToCoverage = true;
+    return white;
+  }
   const cut = cutoutMaterial(src, vec4(1, 1, 1, 1));
   if (src.alphaTestNode) cut.alphaTestNode = src.alphaTestNode;
   if (src.userData.coverageCut) cut.maskNode = src.opacityNode.greaterThan(src.userData.coverageCut);
@@ -661,7 +688,7 @@ export function createImpostor(bake, opts = {}) {
   const roughness = opts.roughness ?? 0.85;
   const params = {
     grid, frameSize, center, radius, height, canopy: opts.canopy, transmit, roughness, windWeight: opts.windWeight,
-    selfShadowFloor: opts.selfShadowFloor, limbs: opts.limbs,
+    selfShadowFloor: opts.selfShadowFloor, limbs: opts.limbs, light: opts.light,
     opacity: bake.opacity ?? 0.5,
   };
   const { material, uniforms, nodes } = makeImpostorMaterial({ albedo, nd }, params);
@@ -869,6 +896,7 @@ async function measureImpostorCoverage(renderer, group, o) {
   const prev = { rt: renderer.getRenderTarget(), color: renderer.getClearColor(new Color()), alpha: renderer.getClearAlpha() };
   let impostorPx = 0;
   let rungPx = 0;
+  const byShare = [...cuts.keys()].some((m) => m.userData.byShare); // (needles: a pixel counts by what they cover of it)
   try {
     renderer.setClearColor(0x000000, 0);
     // four cameras round the horizon, two raised ones
@@ -880,7 +908,7 @@ async function measureImpostorCoverage(renderer, group, o) {
       renderer.setRenderTarget(rt);
       await renderer.renderAsync(probeRung, cam);
       const a1 = await renderer.readRenderTargetPixelsAsync(rt, 0, 0, size, size);
-      for (let i = 3; i < size * size * 4; i += 4) if (a1[i] >= 112) rungPx++; // >= 2 of 4 samples
+      for (let i = 0; i < size * size * 4; i += 4) if (byShare) rungPx += a1[i] / 255; else if (a1[i] >= 112) rungPx++; // >= 2 of 4 samples
       mesh.material = probe;
       renderer.setRenderTarget(rt);
       await renderer.renderAsync(group, cam);
@@ -912,6 +940,14 @@ async function measureImpostorCoverage(renderer, group, o) {
   h.uniforms.uNearDist.value = distance;
   h.calibration = { gain, rungPx, impostorPx: Math.round(impostorPx), size, distance };
   return h.calibration;
+}
+
+// A frame of its own for a shot. three draws a light's shadow map once a frame, whoever asks, and only its animation loop
+// counts the frames: of two plants measured within one frame, or with the loop paused for an export, the second stood in the
+// first one's shadow, and the first in none or in an old one (the tone read 0.2 instead of 1 from the first cameras).
+async function nextFrame(renderer) {
+  const frame = renderer._nodes?.nodeFrame;
+  if (frame) frame.frameId++; else await new Promise((done) => requestAnimationFrame(done));
 }
 
 // The tone calibration's lights: one standing copy of each of the scene's lights. three keys a material's lighting
@@ -1203,6 +1239,7 @@ async function measureTone(renderer, o) {
   const sums = { refLit: [], refWhite: [], subLit: [], subWhite: [], subZero: [] }; // per camera
   const shot = async (sc, obj, key, di) => {
     const isHalf = sc === lit, target = isHalf ? rt : rtWhite;
+    await nextFrame(renderer);
     sc.add(obj);
     renderer.setRenderTarget(target);
     if (key === 'subZero') {
