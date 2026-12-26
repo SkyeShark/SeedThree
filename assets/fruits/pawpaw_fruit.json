@@ -1,0 +1,21 @@
+{
+  "asset": "pawpaw_fruit",
+  "source": "scripts/bake_tree_fruit.py: procedural high, authored low (no decimation), Cycles bake",
+  "triangles": 639,
+  "dimensionsMeters": [
+    0.19765,
+    0.15547,
+    0.25089
+  ],
+  "maps": [
+    "base_color",
+    "normal",
+    "roughness"
+  ],
+  "mapSize": 512,
+  "bakeCoverage": {
+    "base_color": 0.854,
+    "normal": 0.854,
+    "roughness": 0.854
+  }
+}

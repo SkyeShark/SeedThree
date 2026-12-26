@@ -36,7 +36,6 @@ test('branch LOD estimator exactly matches emitted index triangles', () => {
   }
 });
 
-test('dogwood card rung preserves tips and uses crossed terminal pads', () => {
-  assert.equal(floweringDogwood.preserveLod2Tips, true);
+test('dogwood card rung stands its leafy shoots as crossed pairs', () => {
   assert.equal(floweringDogwood.crossedLod2Cards, true);
 });

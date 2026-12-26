@@ -1,0 +1,66 @@
+{
+  "name": "sources/eastern_redbud_leaf",
+  "species": "Cercis canadensis",
+  "source": {
+    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/38436891/original.jpg",
+    "file": "eastern_redbud_leaf_inat38436891.jpg",
+    "page": "https://www.inaturalist.org/observations/24851215",
+    "license": "CC0",
+    "note": "a whole May leaf seen flat from the front in soft light, its ground far out of focus: heart-shaped, wider than long, drawn into a short point, entire, seven veins fanning from the head of the stalk. The hull is traced along its margin, so the cut is the hull itself (cut: colour, the colour test left open); a brown wound beside the midrib and a few specks are painted over with the leaf's own texture (clone). The picture carries the leaf's full colour, a little bluish: after the cut, grade_leaf.py brings it to 0.052 red, 0.105 green, 0.054 blue (linear), and the species' leaf tint stays white, for it shares its texture with the pink flowers. A piece of the leaf atlas (compose-leaf-atlas.mjs, see src/species/eastern-redbud.js)"
+  },
+  "cut": "colour",
+  "green": {
+    "h": [0, 360],
+    "s_min": 0.0,
+    "v_min": 0.02
+  },
+  "min_area": 400,
+  "hull": [
+    [2, 776], [0, 795], [0, 961], [2, 984], [8, 1008], [21, 1040], [36, 1096], [51, 1130], [67, 1157], [98, 1192],
+    [136, 1224], [276, 1333], [380, 1408], [436, 1454], [499, 1499], [542, 1535], [630, 1619], [648, 1640],
+    [713, 1733], [729, 1751], [743, 1761], [748, 1760], [750, 1762], [751, 1758], [768, 1739], [806, 1710],
+    [850, 1687], [927, 1661], [981, 1653], [1025, 1642], [1094, 1615], [1130, 1598], [1160, 1580], [1196, 1554],
+    [1245, 1509], [1274, 1487], [1332, 1422], [1348, 1400], [1382, 1342], [1399, 1306], [1426, 1236], [1452, 1156],
+    [1464, 1111], [1469, 1074], [1467, 956], [1463, 924], [1439, 814], [1415, 740], [1392, 687], [1365, 639],
+    [1333, 589], [1311, 561], [1283, 533], [1234, 499], [1202, 483], [1140, 461], [1107, 455], [1044, 450],
+    [1015, 453], [990, 462], [852, 539], [822, 562], [774, 609], [743, 627], [737, 637], [730, 643], [718, 645],
+    [699, 639], [689, 627], [655, 607], [592, 547], [548, 513], [494, 476], [452, 453], [419, 442], [390, 438],
+    [285, 442], [256, 448], [222, 464], [169, 499], [146, 518], [121, 546], [82, 602], [55, 648], [40, 681],
+    [12, 758]
+  ],
+  "smooth": 3,
+  "clone": [
+    [672, 752, 62, -64, 104], [706, 690, 48, -80, 128], [835, 704, 16, 40, 30], [118, 914, 10, 30, 30],
+    [936, 1540, 22, 60, -40], [1184, 1566, 18, -50, -30], [720, 1566, 16, -40, 40], [722, 1624, 14, -40, 30]
+  ],
+  "base": [722, 634],
+  "tip": [748, 1760],
+  "petiole": {
+    "sample": [
+      [707, 520], [710, 550], [712, 582]
+    ],
+    "width": [0.0118, 0.0105],
+    "curve": 0.012,
+    "gain": 0.95
+  },
+  "tint": "ffffff",
+  "grade": {
+    "lum": 0.09,
+    "hue": 108,
+    "hue_pull": 0.6,
+    "sat": 0.8
+  },
+  "light": {
+    "sigma": 0.16,
+    "strength": 0.7,
+    "chroma": 0.2
+  },
+  "card": {
+    "size": 1024,
+    "top": 0.015,
+    "side": 0.03,
+    "blade_bottom": 0.716,
+    "petiole_end": 0.985
+  },
+  "rim": 2
+}

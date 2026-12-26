@@ -1,0 +1,55 @@
+{
+  "name": "pawpaw_single",
+  "species": "Asimina triloba",
+  "source": {
+    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/270579724/original.jpg",
+    "file": "pawpaw_leaf_inat270579724.jpg",
+    "page": "https://www.inaturalist.org/observations/156476252",
+    "license": "CC0",
+    "note": "a whole leaf laid flat on white paper, upper side up, the left one of two (the right one is another species, laid beside it to compare): widest beyond its middle, entire, narrowed to a short stalk and drawn out to a point, a dozen pairs of straight side veins that bend up before the margin, the blade quilted between them. The green stands apart from the paper by colour alone (cut: colour); a nick in the right margin is filled back, the yellowed strip beside it and the lamp's glints along the midrib are painted over from the leaf's own texture (clone), and the outermost pixels, tinged by the paper, take the leaf's colour (rim). The lamp's yellow cast is pulled to the leaf's green. The picture carries the leaf's full colour (0.06 red, 0.11 green, 0.03 blue, linear), so the species' leaf tint stays white. The leaf fills the middle 0.44 of the card; the species maps its cards onto that part (foliage.leafUV). Derive its relief at --strength 2.5 and its roughness at --gloss 0.68"
+  },
+  "cut": "colour",
+  "green": {
+    "h": [50, 140],
+    "s_min": 0.3,
+    "v_min": 0.08,
+    "close": 5
+  },
+  "min_area": 4000,
+  "hull": [[300, 300], [345, 322], [362, 322], [400, 300], [470, 420], [600, 600], [770, 1100], [770, 1450], [560, 1800], [420, 2020], [350, 2020], [150, 1760], [2, 1500], [2, 1100], [120, 700]],
+  "fill": [[[534, 620], [560, 662], [572, 690], [548, 690], [520, 640]]],
+  "smooth": 5,
+  "base": [363, 332],
+  "tip": [388, 1996],
+  "inpaint": [[548, 655, 9]],
+  "clone": [[556, 672, 26, -40, 10], [600, 750, 26, -44, 0], [616, 800, 30, -48, 6], [366, 640, 16, -26, 10], [364, 700, 18, -34, 20], [364, 770, 20, -40, 24], [366, 840, 20, -44, 26], [366, 890, 18, -44, 20]],
+  "clean": {
+    "specks": 1.2,
+    "max_area": 700
+  },
+  "rim": 5,
+  "petiole": {
+    "sample": [[364, 370], [367, 430], [370, 520]],
+    "width": [0.017, 0.014],
+    "curve": 0.0
+  },
+  "tint": "ffffff",
+  "grade": {
+    "lum": 0.096,
+    "hue": 101,
+    "hue_pull": 0.75,
+    "sat": 0.62
+  },
+  "light": {
+    "sigma": 0.1,
+    "strength": 0.8,
+    "chroma": 0.5
+  },
+  "card": {
+    "size": 1024,
+    "top": 0.015,
+    "side": 0.03,
+    "blade_bottom": 0.962,
+    "petiole_end": 0.992
+  }
+}

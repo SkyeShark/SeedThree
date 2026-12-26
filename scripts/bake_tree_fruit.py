@@ -27,6 +27,11 @@ Kinds:
   wine-violet, one ripe purple-black.
 - date_bunch (Phoenix dactylifera): the bunch the date palm's LOD0 hangs from each fruit stalk: a short rachis, some
   thirty hanging strands splayed into a broom and about two hundred dates on them, smooth golden among wrinkled brown.
+- pawpaw (Asimina triloba): a bunch of four oblong, blunt, pale green berries of 8-11 cm under a grey bloom, spread from
+  the woody knob at the end of a thin hanging twig.
+
+- eastern_redbud (Cercis canadensis): a bunch of eight flat, papery pods of 6-8 cm hanging from one spur, pale green
+  flushed with pinkish tan, their two seams reddish-brown, a row of seeds showing through.
 
 A cluster is built as bake units (one key, one acorn, a stalk...), each high and low baked in its own slot along X so
 no ray reaches a neighbour; copies of the baked units are then placed into the cluster, sharing their texels.
@@ -1157,6 +1162,194 @@ elif kind == 'date_bunch':
     print(f'[fruit] {NAME}: {NS} strands and {len(packed)} dates baked onto the shell; the low keeps '
           f'{sum(1 for z, _ in strands if z > z_top - RD)} strand tops and {len(picked)} dates')
     assemble = make_assemble(places)
+
+elif kind == 'pawpaw':
+    # Asimina triloba: one flower grows into a bunch of berries, spread from a small woody knob at the end of a hanging
+    # twig. Each is an oblong, blunt-ended, slightly bent capsule of 8-11 cm, uneven where its seeds lie, pale green under
+    # a grey bloom, scuffed olive, with a few dark blotches and a fine seam down its inner side.
+    NAME = 'pawpaw_fruit'
+    BIG_UV, SMALL_UV, STALK_UV, KNOB_UV = (0.0, 0.53, 0.76, 1.0), (0.0, 0.03, 0.76, 0.50), (0.79, 0.45, 1.0, 1.0), (0.79, 0.03, 1.0, 0.42)
+    BIG = dict(L=0.105, R=0.0245, bend=0.0085, full=1.10, turn=0.6)
+    SMALL = dict(L=0.083, R=0.0228, bend=0.005, full=1.22, turn=2.4)
+
+    def berry_radius(f, t):
+        """Its radius at t (0 at the knob, 1 at the blossom end): a short neck, then a capsule, fuller toward its end."""
+        u = max(0.0, (t - 0.035) / 0.965)
+        body = f['R'] * math.sin(math.pi * u ** f['full']) ** 0.5 if 0 < u < 1 else 0.0
+        return max(body, 0.0032 * (1 - t) if t < 0.2 else 0.0)
+
+    def berry_axis(f, t):
+        return Vector((f['bend'] * 4 * t * (1 - t), 0, -f['L'] * t))
+
+    def berry_lumps(f, t, a):
+        """Seeds pushing the flesh out here and there, and the seam's shallow groove (a = pi: the inner side)."""
+        s = f['turn']
+        lump = math.sin(9.5 * t + s) * math.cos(a - s) + 0.7 * math.sin(14.0 * t + 2.1 * s) * math.cos(2 * a + s)
+        seam = math.exp(-(((a - math.pi + math.pi) % (2 * math.pi) - math.pi) / 0.05) ** 2)
+        return 0.00075 * lump * math.sin(math.pi * t) - 0.00045 * seam * math.sin(math.pi * t) ** 0.5
+
+    def berry(f, high, uv_rect, seed):
+        seg = 96 if high else 10
+        ts = [k / 110 for k in range(111)] if high else [0.0, 0.05, 0.15, 0.35, 0.60, 0.80, 0.925, 0.985, 1.0]
+        o = lathe('berry', [(berry_radius(f, t) if 0 < t < 1 else 0.0, -f['L'] * t) for t in reversed(ts)], seg, uv_rect)
+        for v in o.data.vertices:
+            t = min(1.0, max(0.0, -v.co.z / f['L']))
+            r, a = math.hypot(v.co.x, v.co.y), math.atan2(v.co.y, v.co.x)
+            if r > 1e-6:
+                k = (r + berry_lumps(f, t, a)) / r
+                v.co.x *= k; v.co.y *= k
+            v.co.x += berry_axis(f, t).x
+        o.data.update()
+        if high:
+            rnd = random.Random(seed)
+            # blotches: where, how large, and the wobble of each one's own edge
+            spots = [(rnd.uniform(0.2, 0.92), rnd.uniform(0, 2 * math.pi), size, [(k, rnd.uniform(0.05, 0.5 / k), rnd.uniform(0, 7)) for k in range(1, 7)])
+                     for size in (0.0062, 0.0036, 0.0022, 0.0016, 0.0013, 0.0011)]
+            col = o.data.color_attributes.new('col', 'FLOAT_COLOR', 'POINT')
+            for v in o.data.vertices:
+                t = min(1.0, max(0.0, -v.co.z / f['L'])); ax = berry_axis(f, t)
+                a = math.atan2(v.co.y, v.co.x - ax.x)
+                dark = 0.0
+                for st, sa, sr, wobble in spots:
+                    da, dt = ((a - sa + math.pi) % (2 * math.pi) - math.pi) * f['R'], (t - st) * f['L']
+                    turn = math.atan2(da, dt)
+                    d = math.hypot(dt, da) / (sr * max(0.35, 1 + sum(w * math.sin(k * turn + ph) for k, w, ph in wobble)))
+                    dark = max(dark, 1 - min(1.0, max(0.0, (d - 0.75) / 0.4)))
+                seam = math.exp(-(((a - math.pi + math.pi) % (2 * math.pi) - math.pi) / 0.035) ** 2) * math.sin(math.pi * t) ** 0.5
+                ends = max(0.0, 1 - t / 0.07) + max(0.0, (t - 0.988) / 0.008)     # brown where it joins, and at the old style
+                col.data[v.index].color = (dark, min(1.0, 0.75 * seam), min(1.0, ends), 1.0)
+        return o
+
+    def berry_material():
+        """Skin: green, under a bloom laid on in clouds; scuffs; fine dark dots; the painted marks (col: blotches, seam, ends)."""
+        m, nt, n, l, bs = principled('pawpaw skin')
+        attr = n.new('ShaderNodeVertexColor'); attr.layer_name = 'col'
+        sep = n.new('ShaderNodeSeparateColor'); l.new(attr.outputs['Color'], sep.inputs['Color'])
+        def over(below, colour, fac):
+            x = n.new('ShaderNodeMix'); x.data_type = 'RGBA'
+            l.new(fac, x.inputs['Factor']); l.new(below, x.inputs['A']); x.inputs['B'].default_value = (*colour, 1)
+            return x.outputs['Result']
+        clouds = object_space(n, l, noise(n, 42.0, 5.0, 0.62))
+        skin = ramp(n, l, clouds.outputs['Fac'], [(0.34, (0.155, 0.245, 0.062)), (0.50, (0.215, 0.305, 0.105)), (0.66, (0.285, 0.365, 0.175))]).outputs['Color']
+        scuff = object_space(n, l, noise(n, 95.0, 6.0, 0.72))
+        skin = over(skin, (0.125, 0.135, 0.040), ramp(n, l, scuff.outputs['Fac'], [(0.60, (0, 0, 0)), (0.72, (0.75, 0.75, 0.75))]).outputs['Color'])
+        dots = object_space(n, l, n.new('ShaderNodeTexVoronoi')); dots.inputs['Scale'].default_value = 420.0
+        skin = over(skin, (0.085, 0.090, 0.035), ramp(n, l, dots.outputs['Distance'], [(0.07, (0.8, 0.8, 0.8)), (0.13, (0, 0, 0))]).outputs['Color'])
+        skin = over(skin, (0.115, 0.125, 0.045), sep.outputs['Green'])
+        skin = over(skin, (0.095, 0.070, 0.036), sep.outputs['Blue'])
+        skin = over(skin, (0.026, 0.027, 0.022), sep.outputs['Red'])
+        l.new(skin, bs.inputs['Base Color'])
+        rgh = ramp(n, l, clouds.outputs['Fac'], [(0.34, (0.48, 0.48, 0.48)), (0.66, (0.70, 0.70, 0.70))])
+        l.new(rgh.outputs['Color'], bs.inputs['Roughness'])
+        return m
+    skin_mat = berry_material()
+    wood_mat = flat_m('fruit stalk', (0.070, 0.050, 0.030), (0.185, 0.145, 0.090), 0.85, 260.0)
+
+    # the bunch: two sizes, turned and tilted out from the knob (yaw, tilt off the hanging line, size), none touching
+    PLACES = [(0, 18, 76, 1.0), (1, 112, 60, 1.0), (0, 203, 84, 0.93), (1, 292, 70, 1.05)]
+    SPECS = (BIG, SMALL)
+    def place(k, yaw, tilt, s):
+        return (Matrix.Rotation(math.radians(yaw), 4, 'Z') @ Matrix.Rotation(math.radians(tilt), 4, 'Y')
+                @ Matrix.Translation((0, 0, -0.0055)) @ Matrix.Scale(s, 4))
+    mats = [place(*p) for p in PLACES]
+    def body(i):
+        f, M, s = SPECS[PLACES[i][0]], mats[i], PLACES[i][3]
+        return [(M @ berry_axis(f, t), s * berry_radius(f, t)) for t in (0.12 + 0.04 * q for q in range(22))]
+    for i in range(4):
+        for j in range(i):
+            gap = min((p - q).length - rp - rq for p, rp in body(i) for q, rq in body(j) if min(rp, rq) > 0.012)
+            print(f'[fruit] {NAME}: berries {j} and {i} stand {gap * 1000:.1f} mm apart')
+    # the bunch hangs at the end of a thin, bare twig, low among the leaves; the twig rises from the knob, a little bent,
+    # to the middle of the bunch's own bounds, for the whole is hung from there
+    ends = [c + Vector(d) * r for i in range(4) for c, r in body(i) for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0))]
+    mid = Vector(((min(p.x for p in ends) + max(p.x for p in ends)) / 2, (min(p.y for p in ends) + max(p.y for p in ends)) / 2, 0))
+    TWIG = 0.195
+    stalk_p = [(0, 0, 0.002), tuple(mid * 0.10 + Vector((0.003, 0.001, TWIG * 0.24))), tuple(mid * 0.30 + Vector((0.0075, 0.002, TWIG * 0.52))),
+               tuple(mid * 0.68 + Vector((0.0045, 0.001, TWIG * 0.8))), (mid.x, mid.y, TWIG)]
+    def unit_stalk(high):
+        s = tube('stalk', stalk_p, [0.0040, 0.0031, 0.0028, 0.0028, 0.0030], 14 if high else 5, STALK_UV)
+        k = blob('knob', 0.0078, 0.0074, 0.0062, 48 if high else 6, 32 if high else 4, high, KNOB_UV,
+                 disp=(lambda d: 0.0005 * math.sin(7 * d.x + 1) * math.sin(9 * d.y + 2) * math.sin(8 * d.z)) if high else None)
+        if high:
+            s.data.materials.append(wood_mat); k.data.materials.append(wood_mat)
+        return [s, k]
+    def unit_berry(f, high, uv_rect, seed):
+        o = berry(f, high, uv_rect, seed)
+        if high: o.data.materials.append(skin_mat)
+        return [o]
+    def units(high):
+        return slot(unit_berry(BIG, high, BIG_UV, 4), 0) + slot(unit_berry(SMALL, high, SMALL_UV, 9), 1) + slot(unit_stalk(high), 2)
+    high, low = join(units(True), NAME + '_high'), join(units(False), NAME)
+    EXTRUDE, RAY = 0.003, 0.0065
+    assemble = make_assemble([(p[0], M) for p, M in zip(PLACES, mats)] + [(2, Matrix())])
+
+elif kind == 'eastern_redbud':
+    # Cercis canadensis: legumes hanging in bunches from the old wood where the flowers stood, green by May, flushed pinkish
+    # tan through the summer, brown and still there in winter; built as in June. Each is flat and papery, 6-8 cm by 1.4 cm,
+    # drawn out at both ends, its upper seam nearly straight with a narrow wing, the lower one bowed; eight to ten seeds
+    # stand out along it.
+    NAME = 'eastern_redbud_pods'
+    STALK, POD = 0.014, 0.078                 # the thin stalk and the pod below it (m)
+    L, HALF, T0 = STALK + POD, 0.0070, STALK / (STALK + POD)
+    # three pods, from fresh green to half flushed: (UV across, seeds, flush, seed of the flush's patches)
+    PODS = [((0.0, 0.32), 9, 0.0, 0.7), ((0.34, 0.66), 8, 0.12, 2.9), ((0.68, 1.0), 10, 0.42, 5.1)]
+
+    def pod_half(t):
+        """Half-widths on the straight and on the bowed side at t (0 at the spur, 1 at the beak)."""
+        if t <= T0:
+            return 0.0006, 0.0006
+        u = (t - T0) / (1 - T0)
+        body = max(0.0, math.sin(math.pi * u ** 0.92)) ** 0.62
+        return 0.0004 + HALF * 0.86 * body, 0.0004 + HALF * 1.14 * body
+
+    def pod_seeds(t, s, n):
+        """How much of a seed lies under (t, s): ovals in a row down the middle, none in the ends."""
+        u = (t - T0) / (1 - T0)
+        k = (u - 0.14) / 0.72 * n
+        if not 0 <= k < n:
+            return 0.0
+        return math.exp(-((k % 1 - 0.5) / 0.26) ** 2 - ((s - 0.5) / 0.2) ** 2)
+
+    def pod_relief(n):
+        def relief(t, s):
+            if t <= T0:
+                return 0.0004 * math.sin(math.pi * s)
+            seam = math.exp(-((s - 0.03) / 0.03) ** 2) + math.exp(-((s - 0.97) / 0.03) ** 2) + 0.6 * math.exp(-((s - 0.12) / 0.02) ** 2)
+            net = math.sin(260 * t + 26 * s) * math.sin(150 * t - 34 * s)
+            return 0.0008 * pod_seeds(t, s, n) + 0.00035 * seam + 0.00006 * net
+        return relief
+
+    def pod_color(n, flush, ph):
+        green, tan, seam_c = (0.250, 0.318, 0.088), (0.310, 0.215, 0.125), (0.150, 0.062, 0.036)
+        def color(t, s):
+            if t <= T0:
+                return (0.150, 0.095, 0.045)
+            patch = 0.5 + 0.5 * math.sin(17 * t + 3.1 * s + ph) * math.sin(9 * t - 5.3 * s + 2 * ph)
+            f = max(0.0, min(1.0, flush * 1.25 + (patch - 0.5) * 0.9 * min(1.0, 0.35 + flush)))
+            c = [green[i] * (1 - f) + tan[i] * f for i in range(3)]
+            shade = 1 - 0.10 * pod_seeds(t, s, n) + 0.05 * math.sin(260 * t + 26 * s) * math.sin(150 * t - 34 * s)
+            seam = min(1.0, max(0.0, (abs(s - 0.5) * 2 - 0.88) / 0.08) + 0.35 * math.exp(-((s - 0.12) / 0.02) ** 2) + max(0.0, (t - 0.95) / 0.05))
+            return tuple(c[i] * shade * (1 - seam) + seam_c[i] * seam for i in range(3))
+        return color
+    pod_mat = vcol_material('pod', 0.62, var=0.10, scale=900.0)
+
+    def unit_pod(k, high):
+        (u0, u1), n, flush, ph = PODS[k]
+        o = strap('pod', L, pod_half, high, (u0, 0.0, u1, 1.0), bend=0.006 - 0.005 * k, twist=0.35 - 0.3 * k,
+                  relief=pod_relief(n) if high else None, color=pod_color(n, flush, ph) if high else None,
+                  ts=[0, T0, T0 + (1 - T0) * 0.14, T0 + (1 - T0) * 0.40, T0 + (1 - T0) * 0.68, T0 + (1 - T0) * 0.90, 1.0], nt=170, ns=26)
+        if high: o.data.materials.append(pod_mat)
+        return [o]
+
+    def units(high):
+        return [o for k in range(len(PODS)) for o in slot(unit_pod(k, high), k)]
+    high, low = join(units(True), NAME + '_high'), join(units(False), NAME)
+    EXTRUDE, RAY = 0.0022, 0.0048
+    # the bunch: (pod, turned about its own length, leaning toward, by how much, size), the longest hanging lowest
+    HANG = [(1, 20, 10, 4, 1.04), (0, 95, 62, 17, 0.96), (2, 160, 118, 13, 1.0), (1, 250, 171, 24, 0.86), (0, 310, 214, 9, 0.92),
+            (2, 60, 259, 21, 0.95), (1, 200, 305, 15, 1.0), (0, 140, 346, 29, 0.82)]
+    assemble = make_assemble([(k, Matrix.Rotation(math.radians(yaw), 4, 'Z') @ Matrix.Rotation(math.radians(lean), 4, 'Y')
+                               @ Matrix.Rotation(math.radians(turn), 4, 'Z') @ Matrix.Scale(size, 4)) for k, turn, yaw, lean, size in HANG])
 
 else:
     raise SystemExit(f'unknown kind {kind}')

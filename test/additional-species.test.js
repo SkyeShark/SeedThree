@@ -22,6 +22,8 @@ const ADDED_SPECIES = [
   'quakingAspen',
   'americanSycamore',
   'floweringDogwood',
+  'easternRedbud',
+  'pawpaw',
   'weepingWillow',
 ];
 
@@ -511,41 +513,52 @@ test('willow delays and envelope-corrects grouped proxy rungs', () => {
   assert.equal(weepingWillow.foliage.groupedCardFeederKeepFraction, 0.8);
 });
 
-test('dogwood branches in same-node opposite, decussate pairs', () => {
+test('dogwood limbs stand in crosses of four at a node, boughs and shoots in opposite pairs', () => {
   const { stems } = generateSkeleton(floweringDogwood.params, new Rng(`${floweringDogwood.name}:1`));
-  const key = (s) => `${s.parentId}:${s.points[0].toArray().map((v) => v.toFixed(8)).join(',')}`;
   const trunks = stems.filter((stem) => stem.level === 0);
   assert.deepEqual(trunks.map((stem) => stem.role), ['sharedBole', 'trunkLeader', 'trunkLeader']);
   assert.equal(trunks.filter((stem) => stem.parentId < 0).length, 1);
 
-  for (const [level, expectedNodes] of [[1, 6], [2, 132]]) {
+  const nodes = (level) => {
     const groups = new Map();
     for (const stem of stems.filter((s) => s.level === level)) {
-      const groupKey = key(stem);
-      const group = groups.get(groupKey) ?? [];
-      group.push(stem);
-      groups.set(groupKey, group);
+      const at = `${stem.parentId}:${stem.points[0].toArray().map((v) => v.toFixed(8)).join(',')}`;
+      groups.set(at, [...(groups.get(at) ?? []), stem]);
     }
-    assert.equal(groups.size, expectedNodes);
-    for (const pair of groups.values()) {
-      assert.equal(pair.length, 2);
-      const parent = stems[pair[0].parentId];
-      const base = pair[0].points[0];
-      let tangent = null, best = Infinity;
-      for (let i = 0; i < parent.points.length - 1; i++) {
-        const segment = parent.points[i + 1].clone().sub(parent.points[i]);
-        const t = Math.max(0, Math.min(1, base.clone().sub(parent.points[i]).dot(segment) / segment.lengthSq()));
-        const distance = parent.points[i].clone().addScaledVector(segment, t).distanceToSquared(base);
-        if (distance < best) { best = distance; tangent = segment.normalize(); }
-      }
-      const a = pair[0].points[1].clone().sub(base).normalize();
-      const b = pair[1].points[1].clone().sub(base).normalize();
-      const radialA = a.clone().addScaledVector(tangent, -a.dot(tangent)).normalize();
-      const radialB = b.clone().addScaledVector(tangent, -b.dot(tangent)).normalize();
-      // Their shared forward component follows the parent, while their radial
-      // components leave opposite sides of the same node.
-      assert.ok(radialA.dot(radialB) < -0.9);
+    return [...groups.values()];
+  };
+  // Two stems of a node leave it on opposite sides: their shared forward component follows the parent, their radial
+  // components point away from each other. (Read where they leave: right after that a bough settles level.)
+  const opposite = (first, second) => {
+    const parent = stems[first.parentId];
+    const base = first.points[0];
+    let tangent = null, best = Infinity;
+    for (let i = 0; i < parent.points.length - 1; i++) {
+      const segment = parent.points[i + 1].clone().sub(parent.points[i]);
+      const t = Math.max(0, Math.min(1, base.clone().sub(parent.points[i]).dot(segment) / segment.lengthSq()));
+      const distance = parent.points[i].clone().addScaledVector(segment, t).distanceToSquared(base);
+      if (distance < best) { best = distance; tangent = segment.normalize(); }
     }
+    const radial = (stem) => {
+      const direction = new Vector3(0, 1, 0).applyQuaternion(stem.orients[0]);
+      return direction.addScaledVector(tangent, -direction.dot(tangent)).normalize();
+    };
+    return radial(first).dot(radial(second)) < -0.8; // -1 but for a node on a bend of its parent
+  };
+
+  const tiers = nodes(1);
+  assert.equal(tiers.length, 10); // five on each leader
+  for (const four of tiers) {
+    assert.equal(four.length, 4);
+    assert.ok(opposite(four[0], four[2]) && opposite(four[1], four[3]));
+  }
+  for (const level of [2, 3]) {
+    const parents = stems.filter((s) => s.level === level - 1).length;
+    const all = nodes(level), pairs = all.filter((node) => node.length === 2);
+    assert.ok(all.every((node) => node.length <= 2));
+    assert.ok(all.length - pairs.length <= parents, 'only the last node of a stem may carry a single one');
+    assert.ok(pairs.length > all.length / 2);
+    for (const [first, second] of pairs) assert.ok(opposite(first, second));
   }
 });
 
@@ -643,9 +656,8 @@ test('length-scaled foliage spaces leaves evenly along shoots of any length; off
   off.geometry.dispose();
 });
 
-test('dogwood keeps a low broad fork and hits its configured desktop LOD budgets', () => {
-  assert.equal(floweringDogwood.preserveLod2Tips, true);
-  assert.equal(floweringDogwood.foliage.clustersPerBranch % 2, 0);
+test('dogwood forks low and lays its limbs in level tiers, broader than high, in life-size leaves', () => {
+  assert.ok(floweringDogwood.foliage.size >= 0.1 && floweringDogwood.foliage.size <= 0.15); // 8-14 cm and the stalk
   for (const seed of [1, 2, 7, 13, 31]) {
     const { stems } = generateSkeleton(
       floweringDogwood.params,
@@ -654,16 +666,69 @@ test('dogwood keeps a low broad fork and hits its configured desktop LOD budgets
     const bole = stems.find((stem) => stem.role === 'sharedBole');
     const maxY = Math.max(...stems.flatMap((stem) => stem.points.map((point) => point.y)));
     const boleRatio = bole.points.at(-1).y / maxY;
-    assert.ok(boleRatio > 0.19 && boleRatio < 0.27, `low fork seed ${seed}: ${boleRatio}`);
+    assert.ok(boleRatio > 0.15 && boleRatio < 0.25, `low fork seed ${seed}: ${boleRatio}`);
+
+    // limbs set off rising and run out level, the boughs on them are level, the leafy shoots on the boughs turn up
+    const rises = (level) => stems.filter((stem) => stem.level === level).map((stem) => {
+      const outer = stem.points.at(-1).clone().sub(stem.points[(stem.points.length - 1) >> 1]);
+      return (Math.asin(outer.y / outer.length()) * 180) / Math.PI;
+    }).sort((a, b) => a - b);
+    const middle = (values) => values[values.length >> 1];
+    const limbs = rises(1);
+    assert.ok(Math.abs(middle(limbs)) < 10, `level limbs seed ${seed}: ${middle(limbs)}`);
+    assert.ok(limbs[0] > -30 && limbs.at(-1) < 30, `no steep limb seed ${seed}: ${limbs[0]} to ${limbs.at(-1)}`);
+    assert.ok(Math.abs(middle(rises(2))) < 15, `level boughs seed ${seed}`);
+    assert.ok(middle(rises(3)) > 25, `upturned shoots seed ${seed}`);
 
     const grown = generate({ species: 'floweringDogwood', seed });
-    const spreadRatio = grown.stats.summary.widthMeters / grown.stats.summary.heightMeters;
-    const lod1Ratio = grown.stats.perLod[1].triangles / grown.stats.perLod[0].triangles;
-    const lod2Ratio = grown.stats.perLod[2].triangles / grown.stats.perLod[0].triangles;
+    const { widthMeters, depthMeters, heightMeters } = grown.stats.summary;
+    const spreadRatio = Math.max(widthMeters, depthMeters) / heightMeters;
+    assert.ok(heightMeters > 5 && heightMeters < 8, `small tree seed ${seed}: ${heightMeters}`);
     assert.ok(spreadRatio > 1.05 && spreadRatio < 1.4, `broad crown seed ${seed}: ${spreadRatio}`);
-    assert.ok(lod1Ratio > 0.49 && lod1Ratio < 0.53, `LOD1 seed ${seed}: ${lod1Ratio}`);
-    assert.ok(lod2Ratio > 0.14 && lod2Ratio < 0.16, `LOD2 seed ${seed}: ${lod2Ratio}`);
+    const [lod0, lod1, lod2] = grown.stats.perLod.map((lod) => lod.triangles);
+    assert.ok(lod0 > 70000 && lod0 < 100000, `LOD0 seed ${seed}: ${lod0}`);
+    assert.ok(lod1 < lod0 * 0.6, `LOD1 seed ${seed}: ${lod1 / lod0}`);
+    assert.ok(lod2 < lod0 * 0.3, `LOD2 seed ${seed}: ${lod2 / lod0}`);
   }
+});
+
+test('dogwood blooms on request: a cross of four bracts on every shoot, clusters and young leaves below', () => {
+  const grow = (controls) => generate({ species: 'floweringDogwood', seed: 1, controls });
+  const pile = (tree, name, lod = 0) => {
+    let found = null;
+    tree.group.levels[lod].object.traverse((object) => { if (object.isInstancedMesh && object.name === name) found = object; });
+    return found;
+  };
+  assert.equal(getSchema('floweringDogwood').shape.find((control) => control.key === 'flowers').default, 0); // summer by default
+  const summer = grow({}), spring = grow({ flowers: 1 });
+  assert.equal(pile(summer, 'accent0'), null);
+  const shoots = spring.group.userData.tipCount;
+  assert.equal(shoots, summer.group.userData.tipCount); // the same tree
+  assert.ok(shoots > 1000);
+  const bracts = pile(spring, 'foliage');
+  assert.equal(bracts.count % 4, 0);
+  assert.ok(bracts.count <= shoots * 4 && bracts.count > shoots * 4 * 0.98); // all shoots but the few against a leader (trunkClearRadius)
+
+  const matrix = new Matrix4(), base = new Vector3(), scale = new Vector3(), turn = new Quaternion();
+  for (let k = 0; k < bracts.count; k += 4 * 97) {
+    const four = [0, 1, 2, 3].map((i) => {
+      bracts.getMatrixAt(k + i, matrix);
+      matrix.decompose(base, turn, scale);
+      assert.ok(scale.y > 0.035 && scale.y < 0.055, `a bloom 7-11 cm across: ${scale.y}`);
+      return { base: base.clone(), out: new Vector3(0, 1, 0).applyQuaternion(turn) };
+    });
+    assert.ok(four.every((bract) => bract.base.distanceTo(four[0].base) < 1e-5));
+    assert.ok(four[0].out.dot(four[2].out) < -0.6 && four[1].out.dot(four[3].out) < -0.6);
+    assert.ok(Math.abs(four[0].out.dot(four[1].out)) < 0.4);
+  }
+  // the clusters stay whole on the next mesh level, and the leaf dials leave a bloom's pose alone
+  assert.ok(pile(spring, 'accent0').count > shoots);
+  assert.equal(pile(spring, 'accent0', 1).count, pile(spring, 'accent0').count);
+  const dialled = grow({ flowers: 1, leafAngle: 10, leafStart: 0, leafSizeVar: 0.9, leafQuads: 2 });
+  assert.deepEqual(
+    Array.from(pile(dialled, 'foliage').instanceMatrix.array),
+    Array.from(bracts.instanceMatrix.array),
+  );
 });
 
 test('broadleaf controls and willow API defaults expose supported values', () => {

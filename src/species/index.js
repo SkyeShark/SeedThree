@@ -28,6 +28,8 @@ import { paperBirch } from './paper-birch.js';
 import { quakingAspen } from './quaking-aspen.js';
 import { americanSycamore } from './american-sycamore.js';
 import { floweringDogwood } from './flowering-dogwood.js';
+import { easternRedbud } from './eastern-redbud.js';
+import { pawpaw } from './pawpaw.js';
 import { weepingWillow } from './weeping-willow.js';
 import { creosote } from './creosote.js';
 import { blackbrush } from './blackbrush.js';
@@ -66,6 +68,8 @@ export const SPECIES = {
   quakingAspen,
   americanSycamore,
   floweringDogwood,
+  easternRedbud,
+  pawpaw,
   weepingWillow,
   joshuaTree,
   saguaro,

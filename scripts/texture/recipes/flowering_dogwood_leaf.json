@@ -1,0 +1,52 @@
+{
+  "name": "sources/flowering_dogwood_leaf",
+  "species": "Cornus florida",
+  "source": {
+    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/706696799/original.jpg",
+    "file": "flowering_dogwood_leaf_inat706696799.jpg",
+    "page": "https://www.inaturalist.org/observations/385993872",
+    "license": "CC0",
+    "note": "a whole July leaf in soft light, its ground far out of focus: oval, drawn out to a point, entire, six pairs of side veins that leave the pale midrib and curve along the margin. The hull is traced along its margin, so the cut is the hull itself (cut: colour, the colour test left open). The picture carries the leaf's full colour (0.07 red, 0.11 green, 0.04 blue, linear): the species' leaf tint stays white, for it shares its texture with the white bracts. A piece of the leaf atlas (compose-leaf-atlas.mjs, see src/species/flowering-dogwood.js)"
+  },
+  "cut": "colour",
+  "green": {
+    "h": [0, 360],
+    "s_min": 0.0,
+    "v_min": 0.02
+  },
+  "min_area": 400,
+  "hull": [
+    [1219, 1163], [1214, 1170], [1209, 1172], [1202, 1186], [1200, 1196], [1195, 1208], [1195, 1234], [1198, 1242], [1198, 1255], [1200, 1259], [1201, 1271], [1203, 1274], [1203, 1288], [1206, 1294], [1206, 1303], [1224, 1350], [1245, 1393], [1251, 1403], [1263, 1417], [1263, 1419], [1291, 1450], [1299, 1454], [1319, 1472], [1350, 1504], [1365, 1513], [1380, 1527], [1386, 1535], [1395, 1540], [1408, 1552], [1409, 1555], [1434, 1581], [1444, 1594], [1450, 1596], [1458, 1602], [1469, 1605], [1469, 1593], [1459, 1566], [1459, 1547], [1461, 1544], [1462, 1521], [1472, 1492], [1472, 1488], [1475, 1483], [1476, 1474], [1479, 1469], [1480, 1458], [1484, 1448], [1488, 1414], [1488, 1362], [1484, 1342], [1479, 1327], [1471, 1311], [1462, 1297], [1450, 1284], [1448, 1279], [1435, 1266], [1413, 1248], [1400, 1239], [1398, 1239], [1390, 1231], [1349, 1198], [1341, 1196], [1312, 1180], [1291, 1174], [1287, 1171], [1275, 1169], [1240, 1170], [1229, 1168], [1224, 1164]
+  ],
+  "smooth": 3,
+  "base": [1229, 1167],
+  "tip": [1471, 1604],
+  "petiole": {
+    "sample": [
+      [1254, 1186], [1267, 1201], [1281, 1221]
+    ],
+    "width": [0.021, 0.017],
+    "curve": 0.006,
+    "gain": 0.85
+  },
+  "tint": "ffffff",
+  "grade": {
+    "lum": 0.096,
+    "hue": 86,
+    "hue_pull": 0.8,
+    "sat": 1.16
+  },
+  "light": {
+    "sigma": 0.12,
+    "strength": 0.6,
+    "chroma": 0.35
+  },
+  "card": {
+    "size": 1024,
+    "top": 0.015,
+    "side": 0.03,
+    "blade_bottom": 0.925,
+    "petiole_end": 0.985
+  },
+  "rim": 1
+}

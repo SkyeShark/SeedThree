@@ -1,0 +1,23 @@
+{
+  "name": "eastern_redbud",
+  "species": "Cercis canadensis",
+  "source": {
+    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/272675722/original.jpg",
+    "file": "eastern_redbud_trunk_inat272675722.jpg",
+    "page": "https://www.inaturalist.org/observations/157718522",
+    "license": "CC0",
+    "note": "two sound stems of one tree, about 23 cm through, seen whole from a few steps away in soft overcast light: grey-brown scales 1 cm wide and 3-5 cm long, lifting at their lower ends, warm reddish-brown between and beneath them. The right stem; the rows leave out a pale broken scale above and the old branch wound below, some 60 cm of bark up the stem, quilted out to a metre at its true scale. A few green specks of algae are toned toward the bark. The gaps between the scales hold shadow of their own, which would turn thin limbs black: lift them before the maps are derived (grade-atlas-rect.mjs --rect 0,0,1,1 --pull 0 --sat 0.88 --gamma 0.72 --gain 0.88), and derive a low relief, the scales are thin (derive-pbr.mjs --strength 1.1)"
+  },
+  "trunk": [738, 1034],
+  "rows": [500, 1300],
+  "trunk_radius_m": 0.115,
+  "band": 0.78,
+  "overlap": 0.14,
+  "light": { "sigma": 0.25, "strength": 0.9 },
+  "algae": { "margin": 1.14, "keep": 0.2 },
+  "grow_to_m": 1.05,
+  "quilt": { "patch": 0.65, "overlap": 0.35, "seed": 9, "tol": 0.3 },
+  "white_balance": [121, 103, 92],
+  "lum": 0.14,
+  "size": 1024
+}

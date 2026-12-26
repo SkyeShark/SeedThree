@@ -63,9 +63,12 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
 ### 8. Flowering Dogwood — *Cornus florida*
 - **Form:** Understory **15–30 ft (4.6–9 m)**; crown low-branching, broadly rounded, distinctly **FLAT-TOPPED**, often wider than tall; short trunk, often multi-stem. Opposite; decurrent. Wide flat-topped tiered silhouette.
 - **Branching:** From a short trunk, branches grow **strongly horizontally in stacked tiers/layers** (stratified, shelf-like). Opposite buds → paired branching; fine terminal twigs turn up at ends. Flowers/foliage on upper surfaces of tiers → floating flat shelves. Twigs slender green-purple glaucous; clove/turban gray flower buds.
-- **Bark:** Classic **"alligator hide"** — smooth gray young → mature dark gray-brown/blackish in a tight mosaic of small square/rectangular scaly blocks. Prompt: *"mature flowering dogwood bark: dark gray-brown to charcoal-black, broken into a tight patchwork of small square and rectangular scaly blocks — 'alligator hide' texture; blocky plated fissured pattern, each block raised and slightly rounded, separated by narrow crevices."*
-- **Foliage:** **Opposite oval/ovate**, pointed, entire, 3–6 in, **arcuate venation** (6–7 vein pairs curving forward — render this). Fall brilliant red to reddish-purple. Spring: **4 large white (or pink) petal-like bracts, ~2 in, notched tips**, display 3–4 in facing up on tiers. Cards: flat leaf-sheets in horizontal planes; overlay 4-bract flowers on tier tops; red-purple in fall.
-- **Signature:** Horizontal tiered flat-top; 4-bract flowers; alligator bark; clusters of 3–5 scarlet drupes at tips; small stature.
+  Built as crosses of four limbs at each node of two leaders, about a metre apart: a limb sets off rising (some 50° from
+  its leader) and soon runs out level; boughs settle level whichever way they set out, the leafy shoots along them
+  (20–35 cm) turn up some 30° and carry the leaves in one layer, their faces to the sky (`foliage.level`).
+- **Bark:** Classic **"alligator hide"** — smooth gray young → mature gray-brown in a tight mosaic of small, rounded square blocks **1–1.5 cm** across between dark cracks; reddish where a block has fallen.
+- **Foliage:** **Opposite oval**, drawn out to a point, entire, 8–14 cm with a short stalk, **arcuate venation** (5–7 vein pairs leaving a pale midrib and curving along the margin); the pairs crowd toward the shoot ends and hang a little. Fall brilliant red to reddish-purple. Spring, before the leaves are out: **4 white (or pink) petal-like bracts, 4–5 cm, notched at the tip**, a bloom of 7–10 cm about a small green button, one on every shoot end, facing up in sheets along the tiers. Each bloom is a cross of four bract cards; flat pictures of whole clusters close the tier below them.
+- **Signature:** Horizontal tiered flat-top; 4-bract flowers; alligator bark; clusters of 3–5 scarlet drupes at tips; small stature. Leaf, blooms, young leaves (one atlas) and bark cut from photographs: `flowering_dogwood_*`.
 
 ### 25. American Beech — *Fagus grandifolia*
 - **Form:** 15–25 m (to 35 in rich woods). Open-grown a **broad, very dense, rounded crown**, often wider than tall, on
@@ -80,6 +83,43 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
   and held on the lower limbs into winter. The leaf card is a whole photographed shoot of six leaves.
 - **Signature:** smooth silver bark; level shelves of foliage; toothed leaves with ruled veins. Leaf shoot and bark:
   `american_beech_*`.
+
+### 26. Pawpaw — *Asimina triloba*
+- **Form:** understorey tree of rich, moist woods and river banks, 4–9 m, its trunk 8–15 cm through; it sprouts from the
+  root, so **many slender, straight stems** stand together in one patch. One leader to the top; crown **narrow to
+  pyramidal**, widest low down, drawn out above; dense and down to the ground where it stands free.
+- **Branching:** thin limbs, alternate, rising 20° low down and 50° near the top; boughs and shoots leave them in **two
+  flat ranks** and settle level.
+- **Bark:** thin, **smooth, grey-brown** with paler blotches, warts and short dark cross dashes; very low relief
+  (`derive-pbr.mjs --strength 0.6`).
+- **Foliage:** among the largest simple leaves of the eastern woods: **15–30 cm long, 8–13 cm wide, widest beyond the
+  middle**, entire, short-pointed, narrowed to a short stalk; alternate, left and right of the shoot, **hanging
+  obliquely, faces up, each lying over the next like shingles**. Clear yellow in autumn.
+- **Fruit:** late summer: bunches of two to five oblong, blunt, pale green berries of 7–14 cm at the end of a thin
+  hanging twig (the *Fruit* control, off by default).
+- **Signature:** rows of huge hanging leaves on level sprays, a tropical look in a temperate wood. Leaf and bark:
+  `pawpaw_*`; fruit: `scripts/bake_tree_fruit.py pawpaw`.
+
+### 27. Eastern Redbud — *Cercis canadensis*
+- **Form:** 5–9 m; wood edges, stream banks, understorey. The trunk divides a metre or less above the ground into **a few
+  leaning stems**; open-grown the crown is **broad, rounded or flat-topped, often wider than high** (1.2–1.5 times).
+  Alternate; decurrent.
+- **Branching:** limbs fan out from the stems, the low ones nearly level, the upper ones climbing; boughs and twigs settle
+  toward the level, so the foliage lies in loose shelves; twigs slender, dark, **zigzag from leaf to leaf**.
+  Built with side shoots of every length between a spur of a few centimetres and a full limb: about half the limbs reach
+  the crown's edge, the rest fill it, and on limbs and stems there are always some spurs, the old wood that flowers.
+- **Bark:** dark grey-brown, **scaly**: narrow plates 1 cm by 3–5 cm lifting at their lower ends, **warm reddish-brown
+  where they peel**; lichen common. Twigs dark, dotted with pale lenticels.
+- **Foliage:** **heart-shaped**, 7–13 cm, as wide as long or wider, entire, drawn into a short point, seven veins fanning
+  from the head of a **stalk half as long as the blade**; thin, dull, a little **bluish** green, paler beneath; alternate
+  in two ranks, hanging. Yellow in autumn.
+- **Flowers:** March to early May, **before the leaves: rosy to lilac pink, 1–1.3 cm, four to eight on red stalks, in
+  clusters straight on the old wood**, along twigs, limbs and even the trunk (the *Flowers* control).
+- **Fruit:** flat, papery pods, 5–9 cm by 1.3 cm, **in bunches from the older wood**: green in May, flushed pinkish tan
+  through the summer, brown and still hanging in winter.
+- **Signature:** pink clusters on bare dark wood; hanging heart-shaped leaves; bunches of flat pods; leaning stems under a
+  wide crown. Leaf, three flower clusters (one atlas) and bark: `eastern_redbud_*`; pods: `scripts/bake_tree_fruit.py
+  eastern_redbud`.
 
 ---
 
@@ -250,6 +290,8 @@ cut from CC0 photographs of the real trees (`scripts/texture/recipes/`), their f
 | Sycamore | 23–30 m (to 120+) | 75–100 ft | broad, open, irregular | alternate | decurrent, forks low | wide, crooked | white camo bark + single buttonball |
 | Dogwood | 4.6–9 m | 15–30 ft | flat-topped, tiered | **opposite** | decurrent, **horizontal tiers** | ~horizontal, tips up | tiers + 4-bract flowers + alligator bark |
 | American beech | 15–25 m | 50–80 ft | broad, dense, rounded | alternate, two-ranked | decurrent, forks low | low limbs ~level, upper ~40° | smooth silver bark + level leaf shelves |
+| Eastern redbud | 5–9 m | 20–35 ft | broad, rounded or flat-topped | alternate, two-ranked | decurrent, forks low into leaning stems | low limbs ~level, upper ~50° | pink flowers on bare old wood + hanging heart leaves + flat pods |
+| Pawpaw | 4–9 m | 10–15 ft | narrow to pyramidal | alternate, two-ranked | excurrent, many stems in a patch | low limbs ~20° up, upper ~50° | huge hanging leaves like shingles + oblong green fruit |
 
 ### Desert plants
 | Species | Height | Key counts | Segment / organ | Palette / signature |

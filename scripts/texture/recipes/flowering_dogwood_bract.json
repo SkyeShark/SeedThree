@@ -1,0 +1,49 @@
+{
+  "name": "sources/flowering_dogwood_bract",
+  "species": "Cornus florida",
+  "source": {
+    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/187959695/original.jpg",
+    "file": "flowering_dogwood_bloom_inat187959695.jpg",
+    "page": "https://www.inaturalist.org/observations/111351070",
+    "license": "CC0",
+    "note": "a full bloom facing the camera in soft light: its uppermost bract with the upper half of the green button of true flowers. Bract cards stand four to a bloom round the end of a shoot (foliage.whorlSize 4), so each brings a quarter turn of the bloom and the four halves of the button close to a whole. The hull follows the bract's rim and notch, then runs straight to the button along the edges of its neighbours"
+  },
+  "cut": "colour",
+  "green": {
+    "h": [0, 360],
+    "s_min": 0.0,
+    "v_min": 0.02
+  },
+  "min_area": 400,
+  "hull": [
+    [1046, 414], [1032, 409], [1025, 409], [1024, 408], [1001, 408], [1000, 409], [992, 409], [988, 411], [981, 418], [980, 422], [968, 435], [968, 457], [966, 464], [960, 470], [952, 474], [946, 471], [938, 471], [924, 465], [920, 457], [919, 452], [913, 445], [912, 442], [906, 436], [893, 429], [873, 423], [846, 423], [833, 428], [822, 436], [793, 464], [789, 469], [788, 473], [783, 479], [777, 494], [776, 505], [772, 512], [773, 546], [772, 547], [773, 566], [884, 720], [882, 765], [1014, 765], [1013, 716], [1123, 619], [1131, 581], [1131, 548], [1130, 547], [1128, 522], [1125, 510], [1121, 503], [1121, 500], [1115, 487], [1107, 476], [1106, 472], [1098, 458], [1088, 445], [1068, 427]
+  ],
+  "smooth": 1.5,
+  "base": [948, 765],
+  "tip": [950, 440],
+  "petiole": {
+    "sample": [
+      [935, 745], [960, 740]
+    ],
+    "width": [0.004, 0.004],
+    "curve": 0.0
+  },
+  "tint": "ffffff",
+  "grade": {
+    "lum": 0.52,
+    "hue": 62,
+    "hue_pull": 0.6,
+    "sat": 0.9
+  },
+  "light": {
+    "sigma": 0.2,
+    "strength": 0.3
+  },
+  "card": {
+    "size": 1024,
+    "top": 0.015,
+    "side": 0.02,
+    "blade_bottom": 0.98,
+    "petiole_end": 0.956
+  }
+}

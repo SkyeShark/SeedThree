@@ -1,0 +1,24 @@
+{
+  "name": "pawpaw",
+  "species": "Asimina triloba",
+  "source": {
+    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/234695845/original.jpeg",
+    "file": "pawpaw_trunk_inat234695845.jpg",
+    "page": "https://www.inaturalist.org/observations/137418332",
+    "license": "CC0",
+    "note": "the straight trunk of a tree about 10 cm through, seen from a step away in the soft light of a grey sky: smooth, grey-brown bark with short dark cross dashes, small warts and a few round grey spots. The rows stop above a white rosette of lichen that would show in every repeat, the band leaves out the trunk's right side, lit from the edge, and the other lichens keep a third of their brightness, so that they stay as paler blotches. The picture shows some 22 cm of bark up the trunk, quilted from large pieces out to a metre at its true scale. The bark is smooth: derive its relief at --strength 0.6"
+  },
+  "trunk": [396, 892],
+  "rows": [600, 1670],
+  "trunk_radius_m": 0.052,
+  "band": 0.7,
+  "overlap": 0.14,
+  "light": { "sigma": 0.2, "strength": 0.95 },
+  "lichen": { "ratio": 1.12, "sat_max": 130, "keep": 0.3 },
+  "algae": { "margin": 1.0, "keep": 0.3 },
+  "grow_to_m": 1.0,
+  "quilt": { "patch": 0.85, "overlap": 0.4, "seed": 11, "tol": 0.12 },
+  "white_balance": [146, 138, 128],
+  "lum": 0.25,
+  "size": 1024
+}

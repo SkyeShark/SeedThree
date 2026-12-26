@@ -1,0 +1,21 @@
+{
+  "asset": "eastern_redbud_pods",
+  "source": "scripts/bake_tree_fruit.py: procedural high, authored low (no decimation), Cycles bake",
+  "triangles": 96,
+  "dimensionsMeters": [
+    0.06765,
+    0.05387,
+    0.09566
+  ],
+  "maps": [
+    "base_color",
+    "normal",
+    "roughness"
+  ],
+  "mapSize": 512,
+  "bakeCoverage": {
+    "base_color": 0.961,
+    "normal": 0.961,
+    "roughness": 0.961
+  }
+}
