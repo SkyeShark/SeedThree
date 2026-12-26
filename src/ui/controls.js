@@ -5,6 +5,10 @@
 import GUI from 'lil-gui';
 import { mountPanelFX } from './panel-fx.js';
 
+// Resolved by the build, so a page served from a sub-path (GitHub Pages) finds them too.
+const LOGO = new URL('../../assets/ui/logo.png', import.meta.url).href;
+const WORDMARK = new URL('../../assets/ui/wordmark.png', import.meta.url).href;
+
 // Crown-shape dropdown values (Weber-Penn Shape enum) — exported so species
 // control schemas can reference it.
 export const CROWN_SHAPES = {
@@ -140,8 +144,8 @@ export function buildGUI(opts) {
   const brand = document.createElement('div');
   brand.className = 'st-brand';
   brand.innerHTML = `
-    <img class="icon" src="/assets/ui/logo.png" onerror="this.style.display='none'">
-    <img class="wordmark" src="/assets/ui/wordmark.png" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'SeedThree',style:'color:#e8eee4;font-weight:600;font-size:17px;letter-spacing:0.03em'}))">`;
+    <img class="icon" src="${LOGO}" onerror="this.style.display='none'">
+    <img class="wordmark" src="${WORDMARK}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{textContent:'SeedThree',style:'color:#e8eee4;font-weight:600;font-size:17px;letter-spacing:0.03em'}))">`;
   gui.domElement.prepend(brand);
   gui.domElement.querySelector(':scope > .lil-title')?.remove(); // brand replaces the default title bar
   mountPanelFX(gui.domElement); // living-sap-veins GPU background
