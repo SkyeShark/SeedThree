@@ -1,4 +1,4 @@
-// Dichotomous / rosette plant generator (Joshua tree, yuccas; saguaro later).
+// Dichotomous plant generator (Joshua tree and yuccas, desert shrubs, palm trunks; the saguaro's stems).
 // See docs/dichotomous-generator.md — that doc is the contract.
 //
 // Fundamentally NOT the Weber-Penn broadleaf path. Here:
@@ -11,7 +11,8 @@
 //   - arms stay nearly trunk-thick; tips are left for a rosette to hide.
 //
 // Output: { stems, terminalStems, geometry } — `stems` match the shape the
-// rosette builder (yucca-leaves.js) consumes (points/orients/radii/winds).
+// rosette builder (yucca-leaves.js) consumes (points/orients/radii/winds); a
+// ribbed cactus is clothed from the stems alone (cactus-body.js).
 
 import { Vector3, Quaternion, BufferGeometry, BufferAttribute } from 'three/webgpu';
 
@@ -47,8 +48,6 @@ const DEFAULTS = {
   tipClearance: 0,        // rosette-ball radius: arms keep this much room so CROWNS don't collide (species sets it)
   minRadius: 0.02,
   radialSegs: 10,         // tube ring resolution
-  ribCount: 0,            // >0: flute the tube cross-section into N accordion ribs
-  ribDepth: 0,            // rib amplitude as a fraction of radius (saguaro ≈ 0.12)
   segCurveRes: 4,         // rings along one (bent) segment — mesh detail, not forks
   trunks: 1,              // multi-trunk is rare
   trunkSplayDeg: 14,
@@ -429,11 +428,11 @@ export function stemFoliageView(stem, p) {
 // vertex count so stitching is i→i; rotation-minimizing frames avoid twist.
 
 const _rmfAxis = new Vector3();
-function ringVertices(center, tangent, refDir, radius, seg, uvY, uScale, out, ribCount = 0, ribDepth = 0, prevTangent = null, uPhase = 0, swapUV = false, waves = null) {
+function ringVertices(center, tangent, refDir, radius, seg, uvY, uScale, out, prevTangent = null, swapUV = false, waves = null) {
   // Rotation-minimizing frame. Naively RE-PROJECTING a fixed refDir onto each ring
   // (n = refDir − t·(refDir·t)) collapses when the tangent swings toward refDir on a
   // STRONG bend: n→0, we fall back to perp(tangent), and that basis-dependent vector
-  // JUMPS the ring's U origin + rib phase → a sheared "sliver of broken UVs". Instead
+  // JUMPS the ring's U origin → a sheared "sliver of broken UVs". Instead
   // ROTATE the carried frame by the same rotation that turns the previous tangent into
   // this one — a continuous transport that only degenerates at a 180° reversal.
   const n = new Vector3().copy(refDir);
@@ -451,17 +450,14 @@ function ringVertices(center, tangent, refDir, radius, seg, uvY, uScale, out, ri
   for (let j = 0; j <= seg; j++) {
     const a = (j / seg) * Math.PI * 2;
     const dir = new Vector3().copy(n).multiplyScalar(Math.cos(a)).addScaledVector(b, Math.sin(a));
-    // Flute the cross-section into accordion ribs: peaks (cos=+1) push OUT to form
-    // the rib crests, troughs pull IN for the grooves. Vertex normals are recomputed
-    // downstream (computeVertexNormals), so the rib shading falls out automatically.
-    const rr = ribDepth > 0 ? radius * (1 + ribDepth * Math.cos(ribCount * a)) : waves ? radius * waves(a) : radius;
+    const rr = waves ? radius * waves(a) : radius;
     out.pos.push(center.x + dir.x * rr, center.y + dir.y * rr, center.z + dir.z * rr);
     out.nrm.push(dir.x, dir.y, dir.z);
     // swapUV (barkGrainU): the bark image's grain runs along X, so put the
     // stem's LENGTH on image X (u) and the ring wrap on image Y (v) — twig-pile
     // tiles then read as fibres running along the branch, not rings around it.
-    if (swapUV) out.uv.push(uvY, (j / seg) * uScale + uPhase);
-    else out.uv.push((j / seg) * uScale + uPhase, uvY);
+    if (swapUV) out.uv.push(uvY, (j / seg) * uScale);
+    else out.uv.push((j / seg) * uScale, uvY);
     out.wind.push(0);
     out.center.push(center.x, center.y, center.z); // centerline → wind sway phase
   }
@@ -486,33 +482,11 @@ function rootWaves(p, y) {
 // WebGPU reuses the compiled pipeline instead of recompiling (~0.8s) every rebuild.
 export function buildMergedMesh(stems, params, targetGeo = null) {
   const p = { ...DEFAULTS, ...params };
-  // A zero/invalid rib-count can arrive while a cactus preset is being edited.
-  // In particular, older presets coupled `radialSegs` to `ribCount`, so setting
-  // ribs to zero also produced a zero-sided ring: j / seg then became 0 / 0 and
-  // filled every mesh attribute with NaNs. A tube always needs at least a
-  // triangle cross-section; zero ribs simply means a smooth tube.
-  p.ribCount = Math.max(0, Math.round(Number.isFinite(p.ribCount) ? p.ribCount : 0));
-  p.radialSegs = Math.max(3, Math.round(Number.isFinite(p.radialSegs) ? p.radialSegs : 3));
-  // RIB LOCK invariant: the bark texture carries `ribsPerTile` rib-crest columns,
-  // and the tube wraps it uScale = ribCount/ribsPerTile times. For the painted
-  // areole holes to keep landing on the mesh crests (and the real spines) as the
-  // user changes the rib COUNT, uScale must stay an integer → ribCount must stay a
-  // multiple of ribsPerTile. Snap it here so ANY rib-count dial value stays aligned.
-  if (p.ribCount > 0 && p.ribDepth > 0) {
-    const rpt = Math.max(1, Math.round(Number.isFinite(p.ribsPerTile) ? p.ribsPerTile : 4));
-    p.ribCount = Math.max(rpt, Math.round(p.ribCount / rpt) * rpt);
-    p.radialSegs = Math.max(p.radialSegs, p.ribCount * 2); // ≥2 verts/rib, multiple of ribCount → a vertex on every crest
-    p.radialSegs = Math.round(p.radialSegs / p.ribCount) * p.ribCount;
-  }
+  p.radialSegs = Math.max(3, Math.round(Number.isFinite(p.radialSegs) ? p.radialSegs : 3)); // (a tube needs at least a triangle)
   const seg = p.radialSegs;
   const ringLen = seg + 1;
   const out = { pos: [], nrm: [], uv: [], wind: [], center: [], idx: [], cover: [] };
-  // Rib-crest anchors (cactus): one entry per ring per rib, at the EXACT crest
-  // vertex (same frame the ring uses), so the spine builder can seat areoles dead
-  // on the ridge peaks. Only collected when the cross-section is fluted.
-  const crestAnchors = [];
   const joints = []; // softForks: [last ring of a stem, first ring of an arm]
-  const collectCrests = p.ribCount > 0 && p.ribDepth > 0;
   const P = out.pos;
   const dsq = (i, k) => { const a3 = i * 3, b3 = k * 3; const dx = P[a3] - P[b3], dy = P[a3 + 1] - P[b3 + 1], dz = P[a3 + 2] - P[b3 + 2]; return dx * dx + dy * dy + dz * dz; };
   const stitch = (a, b, sides = seg) => { // stitch two rings by base vertex index
@@ -570,32 +544,8 @@ export function buildMergedMesh(stems, params, targetGeo = null) {
     // keep a constant aspect on the trunk and the branches alike.
     const refIdx = Math.min(sv.radii.length - 1, Math.floor(sv.radii.length * 0.5));
     const circRef = 2 * Math.PI * sv.radii[refIdx];
-    // CACTUS RIB LOCK: the bark texture is painted with `ribsPerTile` rib crests
-    // (each carrying its column of areole/spine holes). To land those painted holes
-    // dead on the mesh's rib crests — and thus on the real spine cards seated there —
-    // the texture must wrap an INTEGER number of times AND that wrap count must place
-    // one painted crest per mesh rib. uScale = ribCount / ribsPerTile does exactly
-    // that (independent of stem radius → constant across every segment, which also
-    // removes the per-stem rounding jump that misaligned one terminal segment). uPhase
-    // = 0.5/ribsPerTile centres the crests inside the tile so the wrap seam falls in a
-    // groove (hidden), matching how the texture is drawn.
-    // The UV lock keys off ribCount ALONE (not ribDepth): the SMOOTH far rungs
-    // (ribDepth 0 — mobile LOD3/LOD4 columns) must tile exactly like the fluted
-    // levels, or each stem falls back to its own circumference-derived wrap
-    // count and the trunk/arms visibly re-tile against each other and against
-    // the nearer LODs. (The radialSegs forcing in the header stays gated on
-    // ribDepth > 0 — smooth columns keep their cheap radial cut.)
-    const fluted = p.ribCount > 0;
-    const ribsPerTile = p.ribsPerTile ?? 4;
-    let uScale, uPhase = 0, tileV;
-    if (fluted) {
-      uScale = Math.max(1, Math.round(p.ribCount / ribsPerTile));
-      uPhase = 0.5 / ribsPerTile;
-      // V rate is CONSTANT (not radius-derived) so no segment shows a vertical texel
-      // jump. The Bark-tiling dial repurposes cleanly here: it sets the vertical tile
-      // size (rib spacing down the column) without disturbing the locked rib columns.
-      tileV = Math.max(0.05, p.tileWorldSize);
-    } else if (p.barkAtlas) {
+    let uScale, tileV;
+    if (p.barkAtlas) {
       // BARK ATLAS (palms — compose-palm-bark-atlas.mjs): the bark image holds the
       // trunk tile in u ∈ [0, regionU] (`tilesAround` periodic copies) and colour
       // strips for the crown tubes beyond it. One revolution maps to exactly that
@@ -609,43 +559,18 @@ export function buildMergedMesh(stems, params, targetGeo = null) {
       uScale = wraps >= 0.75 ? Math.max(1, Math.round(wraps)) : wraps; // integer on stems, fractional only on thin twigs
       tileV = Math.max(0.02, circRef / uScale);
     }
-    // RIB FADE AT A FORK BASE: a diverging arm's flared, fluted base drives sharp
-    // star-peaks sideways out of the crotch (they don't align with the trunk's ribs).
-    // Fade the rib depth from 0 at the base up to full over the arm's first stretch,
-    // so the junction is a smooth round collar and the ribs emerge as the arm rises —
-    // exactly how a saguaro arm attaches. Continuation runs (same-level) keep full ribs.
-    const fadeFork = stem.baseIsFork && p.ribDepth > 0;
     let stemLen = 0; for (let i = 1; i < sv.points.length; i++) stemLen += sv.points[i].distanceTo(sv.points[i - 1]);
-    const fadeLen = Math.max(0.25, stemLen * 0.4);
     let arc = 0;
     let before = 1; // sides of the ring below, in multiples of seg
-    const foot = (p.rootFlutes ?? 0) > 0 && !(p.ribDepth > 0) && stem.level === 0 && sv.points[0].y < 0.01;
+    const foot = (p.rootFlutes ?? 0) > 0 && stem.level === 0 && sv.points[0].y < 0.01;
     for (let i = 0; i < sv.points.length; i++) {
       const base = out.pos.length / 3;
       if (i > 0) { const dl = sv.points[i].distanceTo(sv.points[i - 1]); vY += dl / tileV; arc += dl; }
-      const rd = fadeFork ? p.ribDepth * smoothstep01(arc / fadeLen) : p.ribDepth;
       const more = foot && sv.points[i].y < p.rootFluteHeight ? footSides : 1, corners = seg * more + 1;
-      ref = ringVertices(sv.points[i], tangents[i], ref, sv.radii[i] * (p.taperOf ? p.taperOf(stem, stemLen - arc) : 1), seg * more, vY, uScale, out, p.ribCount, rd, i > 0 ? tangents[i - 1] : null, uPhase, p.barkGrainU, foot ? rootWaves(p, sv.points[i].y) : null);
+      ref = ringVertices(sv.points[i], tangents[i], ref, sv.radii[i] * (p.taperOf ? p.taperOf(stem, stemLen - arc) : 1), seg * more, vY, uScale, out, i > 0 ? tangents[i - 1] : null, p.barkGrainU, foot ? rootWaves(p, sv.points[i].y) : null);
       // wind weight per ring vertex
       for (let j = 0; j < corners; j++) out.wind[out.wind.length - corners + j] = sv.winds[i];
       if (p.coverOf) { const share = p.coverOf(stem, stemLen - arc); for (let j = 0; j < corners; j++) out.cover.push(share, j / (corners - 1), stemLen - arc); }
-      // rib-crest anchors: crestDir at each rib peak uses the SAME (n,b) frame AND the
-      // faded rib depth the ring's vertices use, so an areole sits exactly on the crest.
-      // Skip near-flat rings (rd≈0 at a fork collar) — no ridge for a spine to sit on.
-      if (collectCrests && rd > 0.02) {
-        const c = sv.points[i], tn = tangents[i], rad = sv.radii[i];
-        const bvec = new Vector3().crossVectors(ref, tn).normalize();
-        const rr = rad * (1 + rd);
-        for (let k = 0; k < p.ribCount; k++) {
-          const a = (k / p.ribCount) * Math.PI * 2;
-          const cd = new Vector3().copy(ref).multiplyScalar(Math.cos(a)).addScaledVector(bvec, Math.sin(a));
-          crestAnchors.push({
-            pos: new Vector3(c.x + cd.x * rr, c.y + cd.y * rr, c.z + cd.z * rr),
-            normal: cd.clone(), tangent: tn.clone(), center: c.clone(),
-            radius: rad, wind: sv.winds[i], rib: k,
-          });
-        }
-      }
       rings.push(base);
       if (i > 0) { if (more === before) stitch(rings[i - 1], base, seg * more); else stitchFoot(rings[i - 1], base, before); }
       before = more;
@@ -662,48 +587,24 @@ export function buildMergedMesh(stems, params, targetGeo = null) {
       stitch(lastBase, childFirst.first);
       if (p.softForks) joints.push([lastBase, childFirst.first]);
     }
-    // ROUNDED STAR CAP on terminal tips: close the open tube end with a short
-    // fluted dome whose radius (and thus rib amplitude) tapers to a smooth rounded
-    // point — the domed star cap of a real saguaro arm/trunk tip (no hollow hole).
+    // ROUNDED CAP on terminal tips: close the open tube end with a short dome (no
+    // hollow hole).
     if (kids.length === 0) {
       const capR = sv.radii[sv.radii.length - 1] * (p.taperOf ? p.taperOf(stem, 0) : 1);
       const capC = sv.points[sv.points.length - 1];
       const capWind = sv.winds[sv.winds.length - 1];
       const nDome = 3;
-      // cap rings share one frame (all use lastTan) → compute n,b once for spine crests
-      const nCap = new Vector3().copy(ref).addScaledVector(lastTan, -ref.dot(lastTan));
-      if (nCap.lengthSq() < 1e-8) nCap.copy(perp(lastTan));
-      nCap.normalize();
-      const bCap = new Vector3().crossVectors(nCap, lastTan).normalize();
       let prev = lastBase, capVY = vY;
       for (let s = 1; s <= nDome; s++) {
         const ang = (s / (nDome + 1)) * (Math.PI / 2);
         const dC = capC.clone().addScaledVector(lastTan, capR * Math.sin(ang));
         const base = out.pos.length / 3;
         capVY += (capR / (nDome + 1)) / tileV;
-        ringVertices(dC, lastTan, ref, capR * Math.cos(ang), seg, capVY, uScale, out, p.ribCount, p.ribDepth, null, uPhase, p.barkGrainU);
+        ringVertices(dC, lastTan, ref, capR * Math.cos(ang), seg, capVY, uScale, out, null, p.barkGrainU);
         for (let j = 0; j < ringLen; j++) out.wind[out.wind.length - ringLen + j] = capWind;
         if (p.coverOf) { const share = p.coverOf(stem, 0); for (let j = 0; j < ringLen; j++) out.cover.push(share, j / seg, -capR * Math.sin(ang)); }
         stitch(prev, base);
         prev = base;
-        // Spine crests on the DOME: ONLY the top ring (near the apex). The dome's
-        // BOTTOM ring sits right on top of the body's last crest ring (redundant, reads
-        // as a doubled ring), so we skip it — the body already spines up to the dome base.
-        const ringR = capR * Math.cos(ang);
-        if (collectCrests && s === nDome) {
-          const rr = ringR * (1 + p.ribDepth);
-          for (let k = 0; k < p.ribCount; k++) {
-            const a = (k / p.ribCount) * Math.PI * 2;
-            const cd = new Vector3().copy(nCap).multiplyScalar(Math.cos(a)).addScaledVector(bCap, Math.sin(a));
-            const nrm = new Vector3().copy(cd).multiplyScalar(Math.cos(ang)).addScaledVector(lastTan, Math.sin(ang)).normalize();
-            crestAnchors.push({
-              pos: new Vector3(dC.x + cd.x * rr, dC.y + cd.y * rr, dC.z + cd.z * rr),
-              normal: nrm, tangent: lastTan.clone(), center: capC.clone(),
-              radius: ringR, wind: capWind, rib: k,
-              cap: true, // apex-dome areole — the bright spine cap every saguaro tip wears
-            });
-          }
-        }
       }
       // Close the dome with a DEGENERATE apex RING (every vertex at the tip point)
       // instead of a single fanned apex vertex. Each apex vertex keeps the U of the
@@ -716,8 +617,8 @@ export function buildMergedMesh(stems, params, targetGeo = null) {
       for (let j = 0; j <= seg; j++) {
         out.pos.push(aC.x, aC.y, aC.z);
         out.nrm.push(lastTan.x, lastTan.y, lastTan.z);
-        if (p.barkGrainU) out.uv.push(apexVY, (j / seg) * uScale + uPhase);
-        else out.uv.push((j / seg) * uScale + uPhase, apexVY);
+        if (p.barkGrainU) out.uv.push(apexVY, (j / seg) * uScale);
+        else out.uv.push((j / seg) * uScale, apexVY);
         out.wind.push(capWind);
         out.center.push(capC.x, capC.y, capC.z);
         if (p.coverOf) out.cover.push(p.coverOf(stem, 0), j / seg, -capR);
@@ -775,8 +676,5 @@ export function buildMergedMesh(stems, params, targetGeo = null) {
   }
   g.computeBoundingSphere();
   g.computeBoundingBox();
-  // Hand the rib-crest anchors to the spine builder (refreshed every rebuild, incl.
-  // in-place reuse). Empty for non-fluted species.
-  g.userData.ribCrests = crestAnchors;
   return g;
 }

@@ -391,6 +391,10 @@ export function makeCardMaterial(t, centerUniform, opts = {}) {
   // shadow, and past this mip of the card the alpha cut fades into a screen-space dither, so the card covers about
   // its mean alpha, as the leaves it pictures do at that range.
   if (opts.shadowAlphaCut != null) mat.maskShadowNode = texture(t.albedo).a.greaterThan(uniform(opts.shadowAlphaCut));
+  // As on the leaves, for the engine pack. (three's shadow pass multiplies the map's alpha by the colour node's, and a toned
+  // card's has the same alpha again: its shadow cut falls on the square.)
+  const drawn = { shadowCut: opts.shadowAlphaCut ?? (opts.tone ? Math.sqrt(CARD_SHADOW_CUT) : CARD_SHADOW_CUT) };
+  Object.defineProperty(mat.userData, 'drawn', { value: drawn });
   // The set's coverage gain (opts.cover, shared by its materials and the forest's copies; or a fixed opts.coverGain):
   // the cut falls by that factor, so partly covered texels (a leaf's soft edge, a mip's share of a small leaf) pass,
   // or rises, so fewer do. LOD0's sub-pixel leaves blend into every pixel they touch while a card's cut keeps fewer
@@ -408,6 +412,7 @@ export function makeCardMaterial(t, centerUniform, opts = {}) {
     // the dithered cut scales with the set's coverage gain too, as the plain one does
     const dither = interleavedGradientNoise(screenCoordinate.xy).mul(hi - lo).add(lo);
     cut = mix(baseCut, cover ? dither.div(cover) : dither, w);
+    drawn.haze = { level: opts.alphaDitherMip, range: [lo, hi] };
   }
   // A view of a crossed twig pair leaves where it turns edge-on (cardEdgeFade): past the dither its cut rises above
   // any alpha. Only the main view reads it; the shadow pass keeps the plain cut, as the leaves are still there.

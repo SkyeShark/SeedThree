@@ -1,29 +1,37 @@
-// Saguaro (Carnegiea gigantea) — the iconic Sonoran columnar cactus. Driven by
-// the dichotomous L-system (core/dichotomous.js) in ARM-ASYMMETRIC mode: a tall
-// straight fluted column whose upper trunk sprouts a few lateral arms that jut
-// out then curl up (the candelabra). The tube cross-section is FLUTED into ~16
-// accordion ribs; spines ride the rib crests (added by the spine builder); the
-// skin is a waxy green cactus-bark material. See docs/dichotomous-generator.md.
+// Saguaro (Carnegiea gigantea), the columnar cactus of the Sonoran Desert. The dichotomous L-system
+// (core/dichotomous.js) grows it in ARM-ASYMMETRIC mode: a tall straight column whose upper part sprouts a few arms
+// that jut out and turn up (the candelabra). core/cactus-body.js clothes those stems: one smooth ribbed body, a row of
+// spines on every rib, buds, flowers and fruit about the tips, a hole or two. See docs/dichotomous-generator.md.
+
+import { CROWNS } from '../core/cactus-body.js';
 
 export const saguaro = {
   name: 'Saguaro',
   latin: 'Carnegiea gigantea',
-  bark: 'saguaro_skin_albedo.png', // waxy green cactus bark (Codex $imagegen → derived PBR)
-  spine: 'saguaro_spines_albedo.png', // areole spine-cluster alpha card (Codex)
-  leaf: 'saguaro_spines_albedo.png',  // satisfies the asset loader; spines are placed by the cactus path, not as a rosette
+  bark: 'saguaro_skin_albedo.png',   // waxy skin, without ribs or spines (scripts/texture/tile_from_patches.py)
+  corkBark: 'saguaro_cork_albedo.png', // the dead bark of its oldest parts, with its height
+  leaf: 'saguaro_areoles_albedo.png', // rows of areoles, from outside and in profile, young and old (scripts/bake_saguaro_areoles.py)
   biome: 'desert',
+  impostorLimbs: 'bare', // few clear limbs without leaves: the far impostor follows each ray to them through its depth (impostor-material.js)
+  impostorSupersample: 2, // ribs and rows of spines are finer than a bake texel: at 2x they land with their share
   impostorMinGain: 1,   // a solid body: the far impostor's density match may thicken it, never punch holes in it
   // The impostor (baked from LOD0) carries the spine clusters LOD2 leaves out: it takes over far enough out that they
   // read as the body's fine texture, not as a sudden scatter of white specks.
   lodDistanceMultipliers: { lod1: 1.5, lod2: 3.0, billboard: 9 },
   groundTexture: 'desert_ground_albedo.png',
   rockTexture: 'desert_rock_albedo.png',
-  tileWorldSize: 0.9,
   plantSink: 0.1,
   foliageType: 'rosette', // uses the dichotomous path; foliage is spines, not a rosette
-  cactus: true,           // → fluted mesh + cactus-bark material + spines (not bark/rosette)
-  tileWorldSize: 0.8,     // seeds the Bark-tiling dial; on cactus it sets the VERTICAL tile (ribs are U-locked)
-  barkDamage: 0.28,      // clean↔scarred blend coverage (world-noise mask, no vertical tiling)
+  cactus: true,           // → core/cactus-body.js and cactus-material.js
+  cactusBody: {
+    ribs: 20,             // on the column; an arm carries fewer, by its girth
+    ribDepth: 0.12,       // half the height from fold to crest, as a share of the radius
+    spineLength: 1,
+    blooms: 'fruit',      // about each tip: none, buds, flowers, flowers and fruit
+    bloomShare: 0.8,      // how many tips carry them
+    holes: 2,             // pecked by woodpeckers
+  },
+  barkDamage: 0.3,        // how much of the old skin is scarred
   controls: [
     { key: 'trunkHeight', name: 'Column growth (m/seg)', min: 0.7, max: 2.2, step: 0.1, get: (s) => s.params.firstForkHeight, set: (s, v) => { s.params.firstForkHeight = v; } },
     { key: 'armLength', name: 'Arm length (m)', min: 0.6, max: 2, step: 0.1, get: (s) => s.params.armLength, set: (s, v) => { s.params.armLength = v; } },
@@ -31,12 +39,13 @@ export const saguaro = {
     { key: 'branchiness', name: 'Arm frequency', min: 0.0, max: 0.7, step: 0.05, get: (s) => s.params.branchiness, set: (s, v) => { s.params.branchiness = v; } },
     { key: 'forkSpread', name: 'Arm splay (°)', min: 40, max: 150, step: 2, get: (s) => s.params.forkSpread, set: (s, v) => { s.params.forkSpread = v; } },
     { key: 'curlUp', name: 'Arm curl-up', min: 0.2, max: 1.2, step: 0.05, get: (s) => s.params.curlUp, set: (s, v) => { s.params.curlUp = v; } },
-    // Ribs step by 4 (= ribsPerTile) so the bark texture's 4 crest-columns keep
-    // wrapping onto the mesh ribs and the areole holes stay on the spines at every count.
-    { key: 'ribCount', name: 'Ribs', min: 12, max: 24, step: 4, get: (s) => s.params.ribCount, set: (s, v) => { s.params.ribCount = Math.round(v / 4) * 4; s.params.radialSegs = Math.max(48, s.params.ribCount * 4); } },
-    { key: 'ribDepth', name: 'Rib depth', min: 0.04, max: 0.2, step: 0.01, get: (s) => s.params.ribDepth, set: (s, v) => { s.params.ribDepth = v; } },
+    { key: 'ribCount', name: 'Ribs', min: 11, max: 28, step: 1, get: (s) => s.cactusBody.ribs, set: (s, v) => { s.cactusBody.ribs = Math.round(v); } },
+    { key: 'ribDepth', name: 'Rib depth', min: 0.04, max: 0.2, step: 0.01, get: (s) => s.cactusBody.ribDepth, set: (s, v) => { s.cactusBody.ribDepth = v; } },
     { key: 'trunkThickness', name: 'Column thickness', min: 0.5, max: 2, step: 0.05, get: () => 1, set: (s, v) => { s.params.trunkRadius *= v; } },
-    { key: 'spineDensity', name: 'Spine density', min: 0.15, max: 1, step: 0.05, get: (s) => s.spines?.density ?? 1, set: (s, v) => { s.spines.density = v; } },
+    { key: 'spineLength', name: 'Spine length', min: 0.4, max: 1.6, step: 0.05, get: (s) => s.cactusBody.spineLength, set: (s, v) => { s.cactusBody.spineLength = v; } },
+    { key: 'blooms', name: 'Blooms', dropdown: CROWNS, get: (s) => s.cactusBody.blooms, set: (s, v) => { s.cactusBody.blooms = v; } },
+    { key: 'bloomShare', name: 'Tips in bloom', min: 0, max: 1, step: 0.05, get: (s) => s.cactusBody.bloomShare, set: (s, v) => { s.cactusBody.bloomShare = v; } },
+    { key: 'holes', name: 'Woodpecker holes', min: 0, max: 5, step: 1, get: (s) => s.cactusBody.holes, set: (s, v) => { s.cactusBody.holes = Math.round(v); } },
   ],
   // Advanced L-system dials — the candelabra arm system + column shaping the
   // Shape panel doesn't expose.
@@ -50,18 +59,8 @@ export const saguaro = {
     { key: 'forkRadiusKeep', name: 'Arm thickness keep', min: 0.5, max: 1, step: 0.02, get: (s) => s.params.forkRadiusKeep ?? 0.72, set: (s, v) => { s.params.forkRadiusKeep = v; } },
     { key: 'forkBaseScale', name: 'Arm base neck', min: 0.4, max: 1.2, step: 0.02, get: (s) => s.params.forkBaseScale ?? 0.58, set: (s, v) => { s.params.forkBaseScale = v; } },
     { key: 'branchRepel', name: 'Branch repel', min: 0, max: 1.5, step: 0.05, get: (s) => s.params.branchRepel ?? 0.6, set: (s, v) => { s.params.branchRepel = v; } },
-    { key: 'trunkSegRes', name: 'Column ring detail', min: 3, max: 16, step: 1, get: (s) => s.params.trunkSegRes ?? 9, set: (s, v) => { s.params.trunkSegRes = Math.round(v); } },
   ],
-  foliage: false, // spines are built separately (cactus path); no rosette
-  // Spine areoles (crossed alpha cards marching down each rib crest — cactus-spines.js).
-  spines: {
-    density: 1,      // user dial (× per-LOD density): fraction of rib-crest areoles kept
-    size: 0.12,      // spine-cluster height (m)
-    widthFrac: 0.85, // width as a fraction of height
-    embed: 0.45,     // fraction sunk into the bark
-    sizeVar: 0.28,   // per-areole size jitter
-    splay: 1.0,      // bent-normal fan (rounded-tuft shading)
-  },
+  foliage: false, // the spines belong to the body
   params: {
     firstForkHeight: 1.3,   // per-segment climb; total column ≈ firstForkHeight × forkGenerations
     // A real saguaro arm buds out level (or dipping a little), turns upright in
@@ -91,10 +90,7 @@ export const saguaro = {
     trunkFlare: 0,          // saguaros never flare at the base
     trunkPinch: 0.12,       // they slightly pinch inward right at the ground contact
     trunkSegRes: 6,
-    ribCount: 20,           // adult trunks carry ~22–26 ribs, arms ~16–20; one count serves both (kept a multiple of ribsPerTile)
-    ribsPerTile: 4,         // bark texture is painted with 4 rib-crest/areole columns → uScale = ribCount/4 (rib lock; see buildMergedMesh)
-    ribDepth: 0.12,         // rib crest amplitude (fraction of radius)
-    radialSegs: 80,         // 4 verts per rib so crests/grooves resolve smoothly
+    windWeightScale: 0.12,  // a water-filled column hardly moves
     trunks: 1,
     branchRepel: 0.35,      // steers an arm round one budded above it without leaning every arm out off the column
   },

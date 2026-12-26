@@ -8,7 +8,8 @@
 import { Box3, Vector3, Group, Mesh, Matrix4, Texture, BufferAttribute, FrontSide } from 'three/webgpu';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { impostorOf } from './impostor.js';
+import { impostorOf, toneKnotsOf, TONE_KNOTS } from './impostor.js';
+import { encodePNG } from './png.js';
 
 // GLTFExporter plugin: writes KHR_materials_diffuse_transmission (the glTF leaf/
 // paper translucency extension) from material.userData.gltfDiffuseTransmission,
@@ -27,26 +28,130 @@ class DiffuseTransmissionExtension {
   }
 }
 
-// GLTFExporter plugin: SEEDTHREE_impostor — the far LOD's whole multi-view atlas
-// on the material of its front fallback card, for engines that run an octahedral
-// impostor shader (the cards themselves are plain glTF for every other engine):
-//   layout 'hemi-octahedral', grid (views per side), frameSize (texels per view),
-//   center / radius (the bounding sphere every view frames, node space),
-//   albedoTexture (RGB base colour, A coverage, sRGB) and normalDepthTexture
-//   (RG hemi-oct shading normal in the view's space, B height above the view's
-//   plane over [-radius, radius], A translucency luminance), both level 0, view
-//   (i, j) at texels [i, j] * frameSize from the image's first row. impostor-layout.js
-//   is the reference for the view directions and bases.
-class ImpostorAtlasExtension {
-  constructor(writer) { this.writer = writer; this.name = 'SEEDTHREE_impostor'; }
+/**
+ * What an engine draws an impostor with, besides its two atlases: the fields of the SEEDTHREE_impostor extension and of
+ * the engine pack's <name>_impostor.json (engine-pack.js). docs/engine-export.md says how each enters the picture;
+ * api/impostor-loader.js reads them for three.js.
+ *
+ *   version        2. Files without it (1) hold the atlases upside down (view (i, j) in row j from the TOP, its picture
+ *                  standing on its head), and their normals and heights are rounded away wherever the translucency is
+ *                  low: they went through a 2D canvas (png.js).
+ *   layout, grid, frameSize   'hemi-octahedral': grid x grid views of frameSize x frameSize texels, view (i, j) in
+ *                  column i from the left and row j from the bottom of the atlas, upright; impostor-layout.js is the
+ *                  reference for the direction each was taken from and its right and up.
+ *   maxMip         the deepest mip level to read (two texels a view); deeper ones would mix views
+ *   center, radius the sphere every view frames, in the node's space (metres, y up): a view spans 2 x radius each way
+ *   distances      metres from the viewer from which each _LODn node shows, n = 0, 1 ...; the last is the impostor's. A
+ *                  level with the next one's distance is never drawn (the app keeps it as geometry only).
+ *   coverGain      a factor on the coverage at the switch, so that the impostor is as dense as the level it takes over from:
+ *                  over 1 the part-covered texels thicken, under 1 clumps of texels drop out; it eases to 1, LOD0's density,
+ *                  by 1.25 x that distance
+ *   roughness, farRoughness   at mip level 0 (a texel holds about one leaf) and from level 3 on (a texel averages many
+ *                  leaves' normals, and the lobe takes back the spread the filter took out), linear in their squares
+ *   transmission   linear RGB: the light through a leaf is this x the atlas' translucency (normal/depth A)
+ *   translucency   { ambient, distortion, power, scale } of the light through the leaves: (pow(saturate(dot(V, -normalize(L +
+ *                  N * distortion))), power) * scale + ambient) * light, V to the viewer, L to the light
+ *   tone           { cosines, values }: a piecewise-linear factor on all of its light (albedo, translucency and specular)
+ *                  over dot(V, L), both from the plant's centre. One surface a pixel shades itself less than layers of leaves
+ *                  do; measured against the level before it. (The app's own tone leaves the specular out and is lower for it.)
+ *   limbs          only on plants of few, clear limbs: true, or 'bare' where they carry no leaves. One step along a ray walks past a limb a few texels wide, so there
+ *                  the ray is followed through the heights to the limb it meets, and the three views vote
+ *   opacity        how opaque the crown is from the side, 0 to 1: past the shadow map its own ball shades its far side
+ *   shadowFloor    only on see-through crowns: a received shadow never darkens below this
+ */
+export function impostorFields(h, distances) {
+  const u = h.uniforms, round = (v, n = 5) => +v.toFixed(n), hue = u.uTransmitHue.value;
+  return {
+    version: 2,
+    layout: 'hemi-octahedral', grid: h.grid, frameSize: h.frameSize, maxMip: Math.log2(h.frameSize) - 1,
+    center: h.center.map((v) => round(v)), radius: round(h.radius), distances,
+    coverGain: round(u.uCoverGain.value),
+    roughness: round(u.uLeafRoughness.value), farRoughness: round(u.uRoughness.value),
+    transmission: [hue.r, hue.g, hue.b].map((v) => round(v)),
+    translucency: { ambient: 0.16, distortion: 0.3, power: 6, scale: 3 }, // impostor-material.js
+    tone: { cosines: TONE_KNOTS, values: (h.toneCalibration?.whole ?? toneKnotsOf(u)).map((v) => round(v)) },
+    ...(h.options.limbs && { limbs: h.options.limbs }),
+    opacity: round(h.opacity),
+    ...(h.options.selfShadowFloor != null && { shadowFloor: h.options.selfShadowFloor }),
+  };
+}
+
+const ATLASES = new WeakMap();
+/**
+ * An impostor's two atlases as PNG files, level 0, the right way up; written once, however many files carry them.
+ *   albedo       RGB base colour (sRGB), A coverage: the share of the texel the plant fills. The empty texels hold the
+ *                colour of the leaves around them, for the mipmaps.
+ *   normalDepth  RG the shading normal in the plant's own frame, a hemi-octahedral pair about +y (impostor-layout.js
+ *                hemiOctEncode, 0..1); B the surface's height above the view's plane through the sphere's centre, over
+ *                [-radius, radius]; A how much light the leaf lets through (1 of 255 on bark, never 0: some importers
+ *                repaint the colour under an alpha of 0).
+ * @returns {Promise<{albedo: Uint8Array, normalDepth: Uint8Array}>}
+ */
+export function atlasPNGs(h) {
+  if (!ATLASES.has(h)) {
+    const { image: a } = h.textures.albedo, { image: n } = h.textures.nd, data = n.data.slice();
+    for (let i = 3; i < data.length; i += 4) data[i] = Math.max(1, data[i]);
+    ATLASES.set(h, Promise.all([encodePNG(a, { flipY: true }), encodePNG({ ...n, data }, { flipY: true })])
+      .then(([albedo, normalDepth]) => ({ albedo, normalDepth })));
+  }
+  return ATLASES.get(h);
+}
+
+/** The metres from which each exported level shows, in _LODn order (impostorFields, distances). */
+export function switchDistances(lod) {
+  const levels = lod.levels.filter((l) => !l.object.userData?.appOnly)
+    .map((l) => ({ n: +/_LOD(\d+)$/.exec(l.object.name)?.[1], at: l.distance, parked: !!l.object.userData?.hiddenInApp }))
+    .sort((a, b) => a.n - b.n);
+  for (let i = levels.length - 2; i >= 0; i--) if (levels[i].parked) levels[i].at = levels[i + 1].at;
+  return levels.map((l) => l.at);
+}
+
+// A PNG file into the .glb as it is (the exporter's own textures pass through a 2D canvas: png.js); `texture` gives the
+// sampler. Returns the texture's index.
+async function writePNG(writer, png, texture) {
+  const { json } = writer;
+  const bufferView = await writer.processBufferViewImage(new Blob([png], { type: 'image/png' }));
+  const source = (json.images ??= []).push({ mimeType: 'image/png', bufferView }) - 1;
+  return (json.textures ??= []).push({ source, sampler: writer.processSampler(texture) }) - 1;
+}
+
+// GLTFExporter plugin: the pictures of the engine pack's materials (engine-materials.js), each once.
+class PicturesExtension {
+  constructor(writer) { this.writer = writer; this.name = 'pictures'; this.written = new Map(); }
   async writeMaterialAsync(material, materialDef) {
-    const imp = material.userData && material.userData.seedthreeImpostor;
-    if (!imp) return;
+    const { pictures, through } = material.userData ?? {};
+    if (!pictures) return;
+    const { baseColor, normal, roughness, through: shine } = pictures, pbr = materialDef.pbrMetallicRoughness;
+    const put = (p) => {
+      if (!this.written.has(p)) this.written.set(p, encodePNG(p.pixels(), { flipY: p.texture.flipY }).then((png) => writePNG(this.writer, png, p.texture)));
+      return this.written.get(p).then((index) => ({ index }));
+    };
+    if (baseColor) pbr.baseColorTexture = await put(baseColor);
+    if (roughness) pbr.metallicRoughnessTexture = await put(roughness);
+    if (normal) materialDef.normalTexture = await put(normal);
+    if (!through) return;
+    (materialDef.extensions ??= {}).KHR_materials_diffuse_transmission = {
+      diffuseTransmissionFactor: through.factor, diffuseTransmissionColorFactor: through.color,
+      ...(shine && { diffuseTransmissionColorTexture: await put(shine) }),
+    };
+    this.writer.extensionsUsed.KHR_materials_diffuse_transmission = true;
+  }
+}
+
+// GLTFExporter plugin: SEEDTHREE_impostor, the far LOD's whole multi-view impostor on the material of its front fallback
+// card, for programs that draw one (the cards themselves are plain glTF for every other): impostorFields, and the two
+// atlases as albedoTexture and normalDepthTexture (atlasPNGs).
+class ImpostorAtlasExtension {
+  constructor(writer, lod) { this.writer = writer; this.lod = lod; this.name = 'SEEDTHREE_impostor'; }
+  async writeMaterialAsync(material, materialDef) {
+    const h = material.userData?.seedthreeImpostor;
+    if (!h) return;
+    const { albedo, normalDepth } = await atlasPNGs(h);
     materialDef.extensions = materialDef.extensions || {};
     materialDef.extensions[this.name] = {
-      layout: imp.layout, grid: imp.grid, frameSize: imp.frameSize, center: imp.center, radius: imp.radius,
-      albedoTexture: { index: await this.writer.processTextureAsync(imp.albedo) },
-      normalDepthTexture: { index: await this.writer.processTextureAsync(imp.normalDepth) },
+      ...impostorFields(h, switchDistances(this.lod)),
+      albedoTexture: { index: await writePNG(this.writer, albedo, h.textures.albedo) },
+      normalDepthTexture: { index: await writePNG(this.writer, normalDepth, h.textures.nd) },
     };
     this.writer.extensionsUsed[this.name] = true;
   }
@@ -92,7 +197,7 @@ class MSFTLodExtension {
     // Screen coverage ≈ (projected height fraction)² at each switch distance,
     // for a 50°-vertical-fov reference camera; final entry = cull threshold.
     const covAt = (d) => Math.min(1, ((height / (2 * d * Math.tan(25 * Math.PI / 180))) ** 2));
-    return [...src.levels.slice(1, levelCount).map((l) => covAt(l.distance)), 0.001];
+    return [...switchDistances(src).slice(1, levelCount).map(covAt), 0.001];
   }
 }
 
@@ -104,8 +209,6 @@ class MSFTLodExtension {
 function expandInstances(im, bend = 0, center = null) {
   const geos = [];
   const m = new Matrix4();
-  const p = new Vector3();
-  const n = new Vector3();
   for (let i = 0; i < im.count; i++) {
     im.getMatrixAt(i, m);
     const g = im.geometry.clone();
@@ -113,21 +216,24 @@ function expandInstances(im, bend = 0, center = null) {
       if (name !== 'position' && name !== 'normal' && name !== 'uv') g.deleteAttribute(name);
     }
     g.applyMatrix4(m);
-    if (bend > 0 && center) {
-      const pos = g.attributes.position, nrm = g.attributes.normal;
-      for (let v = 0; v < pos.count; v++) {
-        // Up-biased dome (matches the live shader): never point down, or the
-        // lower canopy samples dark ground ambient and goes black in engines.
-        p.set(pos.getX(v), pos.getY(v), pos.getZ(v)).sub(center).normalize();
-        p.y += 0.45;
-        p.normalize();
-        n.set(nrm.getX(v), nrm.getY(v), nrm.getZ(v)).lerp(p, bend).normalize();
-        nrm.setXYZ(v, n.x, n.y, n.z);
-      }
-    }
+    if (bend > 0 && center) bendNormals(g, bend, center);
     geos.push(g);
   }
   return geos;
+}
+
+function bendNormals(g, bend, center) {
+  const p = new Vector3(), n = new Vector3();
+  const pos = g.attributes.position, nrm = g.attributes.normal;
+  for (let v = 0; v < pos.count; v++) {
+    // Up-biased dome (matches the live shader): never point down, or the
+    // lower canopy samples dark ground ambient and goes black in engines.
+    p.set(pos.getX(v), pos.getY(v), pos.getZ(v)).sub(center).normalize();
+    p.y += 0.45;
+    p.normalize();
+    n.set(nrm.getX(v), nrm.getY(v), nrm.getZ(v)).lerp(p, bend).normalize();
+    nrm.setXYZ(v, n.x, n.y, n.z);
+  }
 }
 
 // GLTFExporter merges metalnessMap + roughnessMap by drawing both images into a
@@ -200,12 +306,15 @@ function singleSidedCopy(material) {
 
 // Rebuild the LOD tree as plain groups with baked geometry: per level one
 // `_branches` mesh and one `_leaves` mesh (material groups keep card variants).
-function buildExportTree(lodRoot) {
+// `far` and `plainOf`: see exportGLB.
+function buildExportTree(lodRoot, far, plainOf) {
   const root = new Group();
   root.name = lodRoot.name;
   root.position.copy(lodRoot.position);
   const disposables = [];
   const materials = new Map();
+  const asExported = (mesh, level) => (plainOf
+    ? plainOf(mesh.material, level.replace(/_LOD\d+$/, ''), mesh.name) : exportMaterial(mesh.material, materials, disposables));
   // Opt-in pile merge (species foliage.mergeExportPiles → LOD root userData,
   // core/tree.js): GLTFExporter writes one primitive per geometry group, so the
   // instanced piles that share a material (leaf cards, accent cards and atlas
@@ -226,7 +335,7 @@ function buildExportTree(lodRoot) {
 
     // The far LOD is a shader impostor: export its glTF fallback instead (two
     // crossed cards baked from its own +z / +x views, the atlas riding along).
-    const impostor = impostorOf(src);
+    const impostor = impostorOf(src) && impostorOf(far ?? src);
     let content = src;
     if (impostor) {
       const fb = impostor.exportFallback();
@@ -241,18 +350,26 @@ function buildExportTree(lodRoot) {
       (o.isInstancedMesh ? instanced : plain).push(o);
     });
 
-    for (const [i, mesh] of plain.entries()) {
+    // what only the app's shaders can draw as one says itself how it is written: as layers of plain meshes (cactus-export.js)
+    const written = plain.flatMap((mesh) => mesh.userData.exportLayers?.() ?? [mesh]);
+    for (const [i, mesh] of written.entries()) {
       // Opt-in attribute whitelist (palm frond leaves: a merged mesh whose wind /
       // SSS attributes are shader-only) — engines get position/normal/uv only.
       let geo = mesh.geometry;
-      const keepAttrs = geo.userData?.exportAttributes;
+      const layer = !plain.includes(mesh), keepAttrs = layer ? null : geo.userData?.exportAttributes ?? (plainOf && ['position', 'normal', 'uv']);
+      if (layer) disposables.push(geo);
       if (keepAttrs) {
         geo = geo.clone();
         for (const name of Object.keys(geo.attributes)) if (!keepAttrs.includes(name)) geo.deleteAttribute(name);
         disposables.push(geo);
       }
-      const out = new Mesh(geo, exportMaterial(mesh.material, materials, disposables));
-      out.name = mesh.name || `${src.name}_branches${plain.length > 2 ? `_${i}` : ''}`;
+      // leaves in one merged mesh whose normals are their own sheets' (the willow's curtains): the crown's, as below
+      if (plainOf && mesh.material.userData?.drawn?.tint && !mesh.geometry.userData?.exportAttributes) {
+        geo.computeBoundingBox();
+        bendNormals(geo, 0.85, geo.boundingBox.getCenter(new Vector3()).setY(geo.boundingBox.min.y - 0.5));
+      }
+      const out = new Mesh(geo, asExported(mesh, src.name));
+      out.name = mesh.name || `${src.name}_branches${written.length > 2 ? `_${i}` : ''}`;
       lg.add(out);
     }
 
@@ -279,7 +396,7 @@ function buildExportTree(lodRoot) {
           merged = mergeGeometries([merged, back], false);
           disposables.push(back, merged);
         }
-        return { geo: merged, material: exportMaterial(im.material, materials, disposables) };
+        return { geo: merged, material: asExported(im, src.name) };
       });
       let grouped = piles;
       if (mergeByMaterial) {
@@ -320,13 +437,17 @@ function buildExportTree(lodRoot) {
 }
 
 // Parse to a binary glTF ArrayBuffer (no download) — also used by tests/tools.
-export async function exportGLB(object3d) {
+// The engine pack (engine-pack.js) hands in two things of its own: `far`, an
+// impostor level (createImpostor) to write in place of the tree's, and `plainOf`,
+// (material, plant, mesh name) -> its plain glTF copy (engine-materials.js).
+export async function exportGLB(object3d, { far = null, plainOf = null } = {}) {
   // Bake LOD trees to plain merged-mesh hierarchies; the MSFT_lod extension
   // still reads distances/coverage from the ORIGINAL live LOD object.
-  const baked = object3d.isLOD ? buildExportTree(object3d) : null;
+  const baked = object3d.isLOD ? buildExportTree(object3d, far, plainOf) : null;
   const exporter = new GLTFExporter();
   exporter.register((writer) => new DiffuseTransmissionExtension(writer));
-  exporter.register((writer) => new ImpostorAtlasExtension(writer));
+  exporter.register((writer) => new PicturesExtension(writer));
+  exporter.register((writer) => new ImpostorAtlasExtension(writer, object3d));
   exporter.register((writer) => new MSFTLodExtension(writer, object3d));
   if (baked) {
     try {
@@ -344,9 +465,13 @@ export async function exportGLB(object3d) {
   });
 }
 
-export async function downloadGLB(object3d, filename) {
+export function downloadGLB(object3d, filename) {
   const name = filename.endsWith('.glb') ? filename : `${filename}.glb`;
+  return saveFile(name, 'Binary glTF', 'model/gltf-binary', () => exportGLB(object3d));
+}
 
+/** Save what `make` returns (bytes) under a name the user may change; resolves to its size, 0 if they cancelled. */
+export async function saveFile(name, description, type, make) {
   // Ask for the save destination FIRST, synchronously with the user's click.
   // The export itself takes seconds, and by the time it finishes the click's
   // transient activation has expired — Chrome then treats an <a download>
@@ -356,7 +481,7 @@ export async function downloadGLB(object3d, filename) {
     try {
       handle = await window.showSaveFilePicker({
         suggestedName: name,
-        types: [{ description: 'Binary glTF', accept: { 'model/gltf-binary': ['.glb'] } }],
+        types: [{ description, accept: { [type]: [name.slice(name.lastIndexOf('.'))] } }],
       });
     } catch (e) {
       if (e.name === 'AbortError') return 0; // user cancelled the save dialog
@@ -364,8 +489,7 @@ export async function downloadGLB(object3d, filename) {
     }
   }
 
-  const result = await exportGLB(object3d);
-  const blob = new Blob([result], { type: 'model/gltf-binary' });
+  const blob = new Blob([await make()], { type });
 
   if (handle) {
     const writable = await handle.createWritable();

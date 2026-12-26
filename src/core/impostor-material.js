@@ -512,7 +512,7 @@ export function makeImpostorMaterial(tex, p) {
     If(snowCover.greaterThan(0), () => {
       const at = atlasUv(cell, here.add(rise.mul(mix(float(0.05), mix(float(0.1), float(0.24), soft), snowCover)))).toVar();
       const above = texture(tex.albedo, at).level(level).w.mul(smoothstep(-0.5, -0.2, texture(tex.nd, at).level(level).z.sub(depth).mul(wide)));
-      const cap = smoothstep(0.25, 0.6, above).oneMinus().mul(smoothstep(-0.3, 0.4, up).mul(0.6).add(0.4));
+      const cap = smoothstep(0.25, 0.6, above).oneMinus().mul(p.limbs === 'bare' ? smoothstep(0.15, 0.6, up) : smoothstep(-0.3, 0.4, up).mul(0.6).add(0.4)); // (leaves catch it whichever way they turn, bare skin where it looks up)
       const dust = smoothstep(0.6, 1, up).mul(snowCover).mul(mix(float(0.4), float(0.12), soft));
       c.assign(mix(c, snowColor, cap.add(dust).min(0.95).mul(snowCover.mul(8).min(1))));
     });

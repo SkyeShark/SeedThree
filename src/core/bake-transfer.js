@@ -8,7 +8,8 @@
 //   aStemCenter → 'bark'      (MeshStandardNodeMaterial tube), with aCover 'thatch' (bark under dead leaves)
 //   aThickness  → 'foliage'   (MeshSSSNodeMaterial leaf/cluster cards)
 //   aLeaf       → 'rosette'   (yucca leaves, one merged mesh, MeshSSSNodeMaterial)
-//   aBloom      → 'bloom'     (yucca flower and fruit clusters)
+//   aBloom      → 'bloom'     (flowers, fruit and holes: modelled pieces, merged)
+//   aSkin, aRow → 'cactusSkin', 'areoles'  (a ribbed cactus and its rows of spines)
 //
 // The worker rebuilds the ACTUAL materials (makeBarkMaterial / makeFoliageMaterial /
 // makeYuccaMaterial) from transferred textures, so the impostor is WYSIWYG.
@@ -20,7 +21,8 @@ import {
 
 function matKindOf(geo) {
   const a = geo.attributes;
-  if (a.aSpine) return 'spine'; // cactus spine cards (also carry aStemCenter — check first)
+  if (a.aRow) return 'areoles'; // (cactus skin and spines carry the bark's wind attributes too: check them first)
+  if (a.aSkin) return 'cactusSkin';
   if (a.aLeaf) return 'rosette';   // (these carry the bark's wind attributes too)
   if (a.aBloom) return 'bloom';
   if (a.aStemCenter) return a.aCover ? 'thatch' : 'bark';
@@ -70,7 +72,8 @@ export async function serializeSource(sourceGroup, assets, center) {
     'leafTexture', 'leafNormal', 'leafRoughness', 'leafTranslucency',
     'leafDryTexture', 'leafDryestTexture', // rosette materials read the leaf* keys too
     'fruitTexture', 'fruitNormal', 'fruitRoughness',
-    'thatchTexture', 'thatchNormal', 'headTexture', 'headNormal', 'headRoughness', 'bloomTexture', 'bloomNormal', 'bloomRoughness'];
+    'thatchTexture', 'thatchNormal', 'headTexture', 'headNormal', 'headRoughness', 'bloomTexture', 'bloomNormal', 'bloomRoughness',
+    'corkTexture', 'corkNormal', 'corkRoughness', 'corkHeight'];
   const bitmaps = {};
   for (const k of texKeys) {
     const tex = assets?.[k];

@@ -32,13 +32,13 @@ import {
   controlsFromSpecies, applySpeciesControls, ADVANCED_LEVEL_PARAMS, CROWN_SHAPES,
 } from '../ui/controls.js';
 import {
-  buildTree, makeBarkMaterial, makeCactusBarkMaterial, makeThatchBarkMaterial, individualizePalm, barkLayersFor,
+  buildTree, makeBarkMaterial, makeThatchBarkMaterial, individualizePalm, barkLayersFor,
 } from '../core/tree.js';
 import { makeFoliageMaterial } from '../core/leaf-cards.js';
 import { makeAtlasFruitGeometry, makeAtlasFruitGeometryLow } from '../core/fruit.js';
 import { makeYuccaMaterial } from '../core/yucca-leaves.js';
-import { prepareBlooms } from '../core/yucca-blooms.js';
-import { makeSpineMaterial } from '../core/cactus-spines.js';
+import { prepareBlooms } from '../core/blooms.js';
+import { makeCactusSkinMaterial, makeAreoleMaterial } from '../core/cactus-material.js';
 import { generateSkeleton } from '../core/weber-penn.js';
 import { generateDichotomous } from '../core/dichotomous.js';
 import { applyFoliageAssetMips } from '../core/coverage-mips.js';
@@ -502,8 +502,8 @@ export { setSnow };
 function composeMaterials(sp, assets, sunLight = null) {
   if (sp.cactus) {
     assets.barkDamage = sp.barkDamage ?? 0.35;
-    assets.barkMat = makeCactusBarkMaterial(assets);
-    assets.spineMat = makeSpineMaterial(assets, sunLight);
+    assets.barkMat = makeCactusSkinMaterial(assets);
+    assets.spineMat = makeAreoleMaterial(assets, sunLight);
   } else {
     assets.barkLayers = barkLayersFor(sp);
     assets.barkMat = makeBarkMaterial(assets);
@@ -563,8 +563,8 @@ export function placeholderAssets(speciesKey, { sunLight = null } = {}) {
     leafDryTexture: px([176, 148, 96], true), leafDryestTexture: px([140, 130, 112], true),
   };
   if (sp.cactus) {
-    assets.barkCleanAlbedo = px([104, 140, 80], true);
-    assets.barkCleanNormal = px(FLAT_NORMAL); assets.barkCleanRoughness = px(ROUGH);
+    assets.corkTexture = px([112, 94, 74], true);
+    assets.corkNormal = px(FLAT_NORMAL); assets.corkRoughness = px(ROUGH);
   }
   if (sp.thatchBark) {
     assets.thatchTexture = px([158, 132, 88], true);
@@ -592,7 +592,7 @@ async function loadMaps(loadTexture, dir, sub, file, extraLinear = []) {
 
 /**
  * Build the app's real per-species material bag (bark/leaf/rosette/spine + thatch,
- * cactus clean-skin blend) using an injected texture loader — the headless twin of
+ * cactus cork) using an injected texture loader — the headless twin of
  * main.js loadSpeciesAssets. Pass the result as generate({ assets }) or createTree.
  *
  * @param {object} o
@@ -621,10 +621,8 @@ export async function buildAssets({ species, loadTexture, loadModel = null, asse
   };
 
   if (sp.cactus) {
-    const cleanBase = bark.base.replace(/_skin$/, '_skin_clean');
-    assets.barkCleanAlbedo = await loadTexture(`${assetsDir}/bark/${cleanBase}_albedo.png`, { srgb: true }).catch(() => null);
-    assets.barkCleanNormal = await loadTexture(`${assetsDir}/bark/${cleanBase}_normal.png`, { srgb: false }).catch(() => null);
-    assets.barkCleanRoughness = await loadTexture(`${assetsDir}/bark/${cleanBase}_roughness.png`, { srgb: false }).catch(() => null);
+    const ck = sp.corkBark ? await loadMaps(loadTexture, assetsDir, 'bark', sp.corkBark, ['height']) : {};
+    assets.corkTexture = ck.albedo ?? null; assets.corkNormal = ck.normal ?? null; assets.corkRoughness = ck.roughness ?? null; assets.corkHeight = ck.height ?? null;
   }
   if (sp.thatchBark) {
     const th = await loadMaps(loadTexture, assetsDir, 'bark', sp.thatchBark);
@@ -717,6 +715,28 @@ export async function bakeImpostorLevel({ renderer, group, assets = null, grid, 
   group.addLevel(level, distance, 0.05);
   const h = impostorOf(level);
   return { level, stats: { ...(h.bakeStats ?? {}), gpuBytes: h.gpuBytes, atlas: atlasBytes(h.grid, h.frameSize), calibration, tone, cardTone, cardCover } };
+}
+
+/**
+ * The engine pack: this tree as files for other engines, its far impostor included, with what each engine
+ * needs to draw it (core/engine-pack.js; what is in it: docs/engine-export.md). Bakes an impostor of its own, 16 x 16
+ * views in a power-of-two atlas; a tree without a far LOD gets its own first (bakeImpostorLevel, under `scene`'s light).
+ * Needs a live renderer and pauses nothing: stop your render loop while it runs.
+ * @param {object} o
+ * @param {object} o.renderer  a WebGPURenderer, initialised
+ * @param {THREE.LOD} o.group  from createTree()
+ * @param {object} [o.assets]  the material bag (createTree's res.assets), for a tree that has no far LOD yet
+ * @param {string} [o.name]    of the files (the species' name)
+ * @param {number} [o.frameSize=128]  texels a view: 128 (2048 atlas) or 256 (4096)
+ * @param {THREE.Scene} [o.scene]  whose light sets the impostor's tone (by default the one the tree stands in)
+ * @returns {Promise<{ name: string, files: Record<string, Uint8Array>, zip: Uint8Array }>}  `files` by path in the pack
+ */
+export async function exportEnginePack({ renderer, group, assets = null, name = null, frameSize, scene, onProgress } = {}) {
+  if (!renderer) throw new Error('[seedthree] exportEnginePack needs a renderer (it bakes the impostor)');
+  if (!group?.isLOD) throw new Error('[seedthree] exportEnginePack needs the THREE.LOD from createTree()');
+  if (!group.levels.some((l) => impostorOf(l.object))) await bakeImpostorLevel({ renderer, group, assets, scene });
+  const pack = await import('../core/engine-pack.js'); // (it brings three's glTF exporter: only for who asks for it)
+  return pack.exportEnginePack({ renderer, group, name: name ?? (group.userData.species ?? 'tree').replace(/\s+/g, '_'), frameSize, scene, onProgress });
 }
 
 // ---- presets (app-compatible seedthree-preset/1) --------------------------

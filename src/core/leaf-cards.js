@@ -163,6 +163,9 @@ export function makeFoliageMaterial(assets, cfg) {
     transparent: false,
   });
   if (texNormal) mat.normalMap = texNormal; // also exports to glTF
+  // what these nodes do that a glTF material can't say, for the engine pack (engine-materials.js); not enumerable: no glTF extra
+  const drawn = { shadowCut: c.shadowAlphaCut };
+  Object.defineProperty(mat.userData, 'drawn', { value: drawn });
   if (texRoughness) { mat.roughnessMap = texRoughness; mat.roughness = 1.0; }
 
   // Tint as a luminance-preserving COLORIZE (not a multiply/overlay). The base is
@@ -187,6 +190,7 @@ export function makeFoliageMaterial(assets, cfg) {
     // luminance ~0.2) from crushing the whole canopy to black — it only swaps hue.
     const recolor = tintNode.mul(luminance(base).div(luminance(tintNode).max(0.08))).clamp(0, 1);
     mat.colorNode = mix(base, recolor, tintAmount);
+    drawn.tint = { base: tl, toward: tintNode, amount: tintAmount };
     // Overriding colorNode detaches the map from the alpha path, so restore the
     // cutout explicitly: opacity = the leaf texture's alpha (alphaTest still clips it).
     mat.opacityNode = texel.a;
@@ -279,6 +283,7 @@ export function makeFoliageMaterial(assets, cfg) {
     const [lo, hi] = c.alphaDitherRange ?? [0.05, 0.95];
     const dither = interleavedGradientNoise(screenCoordinate.xy).mul(hi - lo).add(lo);
     mat.alphaTestNode = mix(materialAlphaTest, dither, w); // near: the live Alpha-test slider
+    drawn.haze = { level: c.alphaDitherMip, range: [lo, hi] };
   }
   // Carry the translucency data for glTF export: our live SSS is a custom TSL node
   // that GLTFExporter can't serialize, so the export-glb plugin reads this to write

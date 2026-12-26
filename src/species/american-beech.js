@@ -9,7 +9,7 @@ export const americanBeech = {
   bark: 'american_beech_albedo.png',
   leaf: 'american_beech_single_albedo.png',
   biome: 'temperate',
-  tileWorldSize: 1.5,
+  tileWorldSize: 0.8,
   controls: broadleafControls,
   // The deepest order is a compact leaf-placement axis, not renderable wood.
   // Keeping it out of the tube mesh prevents hair-thin pendant wire silhouettes.

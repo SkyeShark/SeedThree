@@ -4,12 +4,12 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { prepareFruitGeometry, makeFruitMaterial, makeAtlasFruitGeometry, makeAtlasFruitGeometryLow } from './core/fruit.js';
 import { fruitUrl } from './core/fruit-assets.js';
-import { buildTree, makeBarkMaterial, makeCactusBarkMaterial, makeThatchBarkMaterial, forestBarkMaterial, barkLayersFor, MESHQ_DEFAULT } from './core/tree.js';
+import { buildTree, makeBarkMaterial, makeThatchBarkMaterial, forestBarkMaterial, barkLayersFor, MESHQ_DEFAULT } from './core/tree.js';
 import { makeFoliageMaterial } from './core/leaf-cards.js';
 import { bakeFrondCards } from './core/frond-builder.js';
 import { makeYuccaMaterial } from './core/yucca-leaves.js';
-import { prepareBlooms } from './core/yucca-blooms.js';
-import { makeSpineMaterial } from './core/cactus-spines.js';
+import { prepareBlooms } from './core/blooms.js';
+import { makeCactusSkinMaterial, makeAreoleMaterial } from './core/cactus-material.js';
 import { buildEnvironment } from './core/environment.js';
 import { buildTerrainArrays, buildTerrainMaterial } from './core/terrain-material.js';
 import { buildVolumetricClouds } from './core/clouds.js';
@@ -29,7 +29,7 @@ import { buildGrass } from './core/grass.js';
 import { buildScrub } from './core/scrub.js';
 import { windStrength, windSpeed, sunDirectionUniform, WIND_DIR } from './core/wind.js';
 import { Rng } from './core/rng.js';
-import { downloadGLB } from './core/export-glb.js';
+import { downloadGLB, saveFile } from './core/export-glb.js';
 import { SPECIES, DEFAULT_SPECIES } from './species/index.js';
 import { barkUrl, leafUrl, groundUrl } from './core/textures.js';
 import { controlsFromSpecies, applySpeciesControls, buildGUI } from './ui/controls.js';
@@ -129,8 +129,8 @@ async function loadSpeciesAssets(species, sunLight = null) {
     loadTex(barkUrl(species.bark), true),
     opt(barkUrl(`${base}_normal.png`), false),
     opt(barkUrl(`${base}_roughness.png`), false),
-    // Cactus spine cards are optional detail. If their atlas is missing the
-    // spine material deliberately falls back to opaque straw-coloured cards;
+    // Cactus spines are optional detail. If their atlas is missing the spine
+    // material deliberately falls back to opaque straw-coloured ribbons;
     // do not fail the entire species load before that fallback can run.
     species.cactus ? opt(leafUrl(species.leaf), true) : loadTex(leafUrl(species.leaf), true),
     opt(leafUrl(`${leafBase}_translucency.png`), false),
@@ -141,23 +141,13 @@ async function loadSpeciesAssets(species, sunLight = null) {
   // Create materials once per species and cache them — reused across every
   // rebuild so shape edits never recompile the foliage node material.
   if (species.cactus) {
-    // Cactus bark: blend a CLEAN Codex skin with the real photo damage by a
-    // low-freq world-space mask (breaks the vertical damage tiling; see
-    // makeCactusBarkMaterial). Clean set is optional — falls back to plain bark.
-    const [barkCleanAlbedo, barkCleanNormal, barkCleanRoughness] = await Promise.all([
-      opt(barkUrl(`${base.replace(/_skin$/, '_skin_clean')}_albedo.png`), true),
-      opt(barkUrl(`${base.replace(/_skin$/, '_skin_clean')}_normal.png`), false),
-      opt(barkUrl(`${base.replace(/_skin$/, '_skin_clean')}_roughness.png`), false),
-    ]);
-    assets.barkCleanAlbedo = barkCleanAlbedo;
-    assets.barkCleanNormal = barkCleanNormal;
-    assets.barkCleanRoughness = barkCleanRoughness;
+    // Waxy skin with cork over it, and the rows of spines (cactus-material.js). The spines take the sun along: the body's
+    // own shadow keeps those behind it from glowing.
+    const ck = species.corkBark?.replace('_albedo.png', '');
+    if (ck) [assets.corkTexture, assets.corkNormal, assets.corkRoughness, assets.corkHeight] = await Promise.all([opt(barkUrl(species.corkBark), true), opt(barkUrl(`${ck}_normal.png`), false), opt(barkUrl(`${ck}_roughness.png`), false), opt(barkUrl(`${ck}_height.png`), false)]);
     assets.barkDamage = species.barkDamage ?? 0.35;
-    assets.ribsPerTile = species.params?.ribsPerTile ?? 4;
-    assets.barkMat = makeCactusBarkMaterial(assets);
-    // Spines = crossed alpha cards (own material). Pass the sun so the spine glow
-    // samples the real cast-shadow map (body self-shadow).
-    assets.spineMat = makeSpineMaterial(assets, sunLight);
+    assets.barkMat = makeCactusSkinMaterial(assets);
+    assets.spineMat = makeAreoleMaterial(assets, sunLight);
   } else {
     assets.barkLayers = barkLayersFor(species); // break-up, variation over metres, moss/dust and grime (tree.js)
     assets.barkMat = makeBarkMaterial(assets);
@@ -1765,6 +1755,35 @@ async function main() {
         fail(`GLB export failed: ${e.message}`);
       }
     },
+    // The engine pack bakes an impostor of its own on this renderer, so the viewer stands still meanwhile. Views of 256
+    // texels if the app's own impostor has them (Optimization / LODs), else of 128.
+    onExportPack: async () => {
+      if (!currentTree) return;
+      const species = SPECIES[state.speciesKey], name = `${species.name.replace(/\s+/g, '_')}_seed${state.controls.seed}`;
+      try {
+        await saveFile(`${name}.zip`, 'Engine pack', 'application/zip', async () => {
+          while (rebuilding || baking) await new Promise((r) => setTimeout(r, 40));
+          if (billboardDirty) await bakeBillboard();
+          baking = true;
+          renderer.setAnimationLoop(null);
+          setBakeProgress(0);
+          try {
+            const { exportEnginePack } = await import('./core/engine-pack.js');
+            return (await exportEnginePack({
+              renderer, group: currentTree, name,
+              frameSize: optState.impostorFrame === 256 ? 256 : 128, onProgress: setBakeProgress,
+            })).zip;
+          } finally {
+            baking = false;
+            setBakeProgress(null);
+            renderer.setAnimationLoop(drawFrame);
+          }
+        });
+      } catch (e) {
+        console.error('Engine pack failed:', e);
+        fail(`Engine pack failed: ${e.message}`);
+      }
+    },
   });
 
   // First build compiles pipelines from cold → same overlay treatment as a switch.
@@ -1785,7 +1804,7 @@ async function main() {
   postProcessing.render(); // first frame even if backgrounded (always via pipeline)
   let fpsFrames = 0;
   let fpsT0 = performance.now();
-  renderer.setAnimationLoop(() => {
+  const drawFrame = () => {
     fpsFrames++;
     const now = performance.now();
     if (now - fpsT0 >= 500) {
@@ -1831,7 +1850,8 @@ async function main() {
       }
     }
     renderFrame(); // N8AO or plain beauty; billboard bake is off-thread
-  });
+  };
+  renderer.setAnimationLoop(drawFrame);
 
   Object.assign(window, { THREE, scene, camera, controls, getTree: () => currentTree, renderer, state, optState, envState, postProcessing, aoPass, scenePass, setAOOutput, applyAA, assetCache, rebuild: () => { needsRebuild = true; }, _rebuildNow: rebuild, rebakeFar: () => scheduleBillboardBake(), applyPreset,
     horizonForest: () => horizon, horizonHazeDensity });

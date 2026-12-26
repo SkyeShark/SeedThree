@@ -1,0 +1,21 @@
+{
+  "name": "american_beech",
+  "species": "Fagus grandifolia",
+  "source": {
+    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/84724811/original.jpeg",
+    "file": "american_beech_trunk_inat84724811.jpg",
+    "page": "https://www.inaturalist.org/observations/53274945",
+    "license": "CC0",
+    "note": "an old trunk seen whole from a few steps away: smooth bark with its cross lines, scars and lichen spots as they lie over most of a metre, so the tile needs little quilting"
+  },
+  "trunk": [752, 1186],
+  "rows": [520, 905],
+  "trunk_radius_m": 0.25,
+  "band": 0.86,
+  "overlap": 0.14,
+  "light": { "sigma": 0.09, "strength": 1.0 },
+  "grow_to_m": 0.8,
+  "white_balance": [152, 149, 142],
+  "lum": 0.29,
+  "size": 1024
+}

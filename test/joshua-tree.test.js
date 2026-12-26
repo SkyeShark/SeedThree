@@ -7,7 +7,8 @@ import { SPECIES } from '../src/species/index.js';
 import { Rng } from '../src/core/rng.js';
 import { generateDichotomous, buildMergedMesh } from '../src/core/dichotomous.js';
 import { planYuccaLeaves, buildYuccaLeaves, skirtCover, headRadii, Wood, AT, STRIDE, PATH } from '../src/core/yucca-leaves.js';
-import { planBlooms, buildBlooms, BLOOMS } from '../src/core/yucca-blooms.js';
+import { planBlooms, BLOOMS } from '../src/core/yucca-blooms.js';
+import { buildBlooms } from '../src/core/blooms.js';
 
 const sp = SPECIES.joshuaTree, SEEDS = [1, 4, 11, 42, 555];
 const grow = (seed, blooms = null, foliage = {}) => {

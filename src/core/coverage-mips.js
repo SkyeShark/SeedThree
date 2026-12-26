@@ -41,7 +41,7 @@ import {
   SRGBColorSpace, NoColorSpace,
 } from 'three/webgpu';
 
-const SRGB_TO_LINEAR = new Float32Array(256);
+export const SRGB_TO_LINEAR = new Float32Array(256); // sRGB byte -> 0..1
 for (let i = 0; i < 256; i++) {
   const c = i / 255;
   SRGB_TO_LINEAR[i] = c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
@@ -52,6 +52,8 @@ for (let i = 0; i <= LINEAR_STEPS; i++) {
   const c = i / LINEAR_STEPS;
   LINEAR_TO_SRGB[i] = Math.round(255 * (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055));
 }
+/** 0..1 -> sRGB byte. */
+export const linearToSRGB = (c) => LINEAR_TO_SRGB[Math.round(Math.min(1, Math.max(0, c)) * LINEAR_STEPS)];
 
 const FILL_EPS = 0.02;       // a texel with less coverage than this borrows its colour from coarser levels
 const HIST_BINS = 4096;      // alpha resolution of the coverage solve

@@ -24,7 +24,9 @@ setSnow({ cover: Math.min(1, sky.weather.snow.depth / 0.15) }); // the far thing
   (x y z, in the mesh's space): the surfaces on which snow comes to rest. A head
   of spikes would tell that badly leaf by leaf: the Joshua tree gives a cushion in
   the bowl of every head and the upper side of every arm. A host that samples
-  leaves for its snow should take these points instead where they are given.
+  leaves for its snow should take these points instead where they are given. An
+  empty list says that nothing rests on this mesh itself (a cactus's skin: its
+  rows of spines name the domes of its tips).
 - **`setSnow({ cover })`**, 0 to 1, whitens what no host can dress: the impostors,
   the instanced grove and the horizon forest with its canopy shell. It is one
   uniform for all of them; nothing is compiled anew, and at 0 they look as ever.

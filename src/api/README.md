@@ -219,6 +219,24 @@ const buf = await exportGLB(group, { exporter: GLTFExporter });
 await Deno.writeFile('tree.glb', new Uint8Array(buf));
 ```
 
+## The engine pack
+
+With a renderer, `exportEnginePack()` writes what the app's *Download engine pack* does: the
+textured `.glb` with its impostor, the impostor's two atlases as PNG, its numbers as JSON, and
+a folder per engine (what is in it and how to draw it: [`docs/engine-export.md`](../../docs/engine-export.md)).
+
+```js
+const { files, zip, name } = await st.exportEnginePack({
+    renderer, group: res.group, assets: res.assets, // from createTree(); stop your render loop meanwhile
+    name: 'White_Oak', frameSize: 128,              // 256: a 4096 atlas
+});
+files['White_Oak.glb'];                             // Uint8Array, by path in the pack; zip holds them all
+```
+
+It bakes an impostor of its own (16 x 16 views) and needs a tree that stands in a lit scene, or
+`scene`, to match its brightness. The engine folders are read from this repository's `engines/`
+(by Vite in a built app, from disk in Node and Deno). *Not yet run under eidoverse's Deno engine.*
+
 ---
 
 ## API reference
@@ -242,6 +260,7 @@ await Deno.writeFile('tree.glb', new Uint8Array(buf));
 | `statsOf(group)` | per-LOD + summary stats |
 | `toPreset(...)` / `fromPreset(preset)` | preset ⇄ design |
 | `exportGLB(object,{binary,exporter})` | glb ArrayBuffer (async) |
+| `exportEnginePack({renderer,group,assets,name,frameSize,scene})` | `{ name, files, zip }` — the tree for other engines (async; needs a renderer) |
 | `SPECIES`, `DEFAULT_SPECIES`, `CROWN_SHAPES`, `LOD_OPTIONS`, `TEXTURE_OPTIONS`, `IMPOSTOR_OPTIONS`, `FOREST_OPTIONS`, `FOREST_MIXES`, `FOREST_BANDS`, `HORIZON_TERRAIN` | constants |
 
 The `loadTexture` contract is `(path, { srgb }) => Promise<THREE.Texture|null>`;

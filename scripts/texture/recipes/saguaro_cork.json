@@ -1,0 +1,47 @@
+{
+  "name": "saguaro_cork",
+  "species": "Carnegiea gigantea",
+  "note": "the dead, corky bark of the oldest skin: the foot of an old trunk, the bases of its arms, scars. The height map is black in the cracks and white on the rims of the plates, over about 7 mm",
+  "metres": 0.4,
+  "size": 1024,
+  "colour": [131, 125, 116],
+  "colour_note": "No photograph comes with its exposure, so this is set by comparison. In the first photograph the cork is on average as bright as the living skin right above it (0.33 to 0.36 against 0.29 to 0.39), so it gets about the luminance of saguaro_skin2 (0.21; the skin has 0.20). Against the grey-white felt of the same plant's spine cushions, measured in a close-up, it is a neutral grey (1.01 of the felt's red to green, 0.98 of its blue to green); a little brown is assumed on top: linear 0.227, 0.205, 0.175",
+  "photos": [
+    {
+      "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/614065831/original.jpg",
+      "file": "saguaro_foot_inat614065831.jpg",
+      "page": "https://www.inaturalist.org/observations/337752445",
+      "license": "CC0",
+      "note": "the foot of an old trunk under an overcast sky, seen from a little above: grey plates of cork 2 to 4 cm wide, cupped, with pale raised rims, cracked across, one over the other. The spine rows, ten centimetres apart in close-ups of the same plant, put it at about 20.5 pixels a centimetre. Left out: spines, the last green bits, fallen leaves, fibres at the edges",
+      "px_per_cm": 20.5,
+      "tint_share": 0.6,
+      "sample": [640, 1280, 740, 1340],
+      "use": [[[579, 983], [643, 954], [714, 969], [743, 1069], [779, 1154], [800, 983], [836, 961], [900, 983], [943, 983], [1000, 1069], [1064, 1076], [1075, 1176], [1082, 1326], [1068, 1440], [1057, 1554], [1050, 1654], [1030, 1715], [940, 1735], [843, 1735], [736, 1735], [655, 1720], [643, 1683], [607, 1583], [586, 1469], [543, 1397], [550, 1311], [579, 1283], [575, 1176], [557, 1069]]],
+      "not": [
+        [[714, 940], [804, 940], [814, 1147], [782, 1165], [736, 1076]], [[875, 1044], [925, 1044], [925, 1101], [875, 1101]], [[964, 1051], [1025, 1051], [1025, 1111], [964, 1111]], [[786, 1097], [811, 1097], [811, 1126], [786, 1126]],
+        [[889, 1144], [946, 1144], [946, 1179], [889, 1179]], [[732, 1544], [775, 1544], [775, 1594], [732, 1594]], [[991, 1472], [1043, 1472], [1043, 1536], [991, 1536]], [[1036, 1601], [1107, 1601], [1107, 1665], [1036, 1665]],
+        [[614, 1565], [657, 1565], [657, 1644], [614, 1644]], [[925, 1722], [968, 1722], [968, 1772], [925, 1772]], [[814, 1740], [854, 1740], [854, 1772], [814, 1772]], [[861, 940], [975, 940], [975, 984], [861, 984]],
+        [[590, 1314], [626, 1314], [626, 1354], [590, 1354]], [[756, 1394], [792, 1394], [792, 1430], [756, 1430]], [[708, 1566], [736, 1566], [736, 1596], [708, 1596]],
+        [[805, 983], [905, 983], [905, 1180], [805, 1180]], [[540, 940], [745, 940], [745, 1105], [540, 1105]], [[900, 940], [1010, 940], [1010, 1060], [900, 1060]],
+        [[1012, 1205], [1085, 1205], [1085, 1370], [1012, 1370]], [[592, 1118], [628, 1118], [628, 1162], [592, 1162]]
+      ],
+      "once": [[[800, 1185], [885, 1185], [885, 1280], [800, 1280]], [[640, 1476], [740, 1476], [740, 1570], [640, 1570]], [[684, 1202], [732, 1202], [732, 1284], [684, 1284]], [[655, 1095], [716, 1095], [716, 1175], [655, 1175]]]
+    },
+    {
+      "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/215396396/original.jpg",
+      "file": "saguaro_bark_inat215396396.jpg",
+      "page": "https://www.inaturalist.org/observations/126913515",
+      "license": "CC0",
+      "note": "the old bark beside a wound, in shade: thinner cork, split by fine cracks into flat plates of 1 to 2 cm. Its spine cushions, taken as about 2 cm apart, put it at about 31 pixels a centimetre",
+      "px_per_cm": 31,
+      "light_cm": 2.0,
+      "tint_share": 0.5,
+      "sample": [290, 940, 390, 1050],
+      "use": [[[243, 880], [337, 860], [397, 873], [417, 953], [430, 1067], [423, 1120], [437, 1173], [450, 1280], [457, 1360], [450, 1400], [370, 1433], [303, 1373], [243, 1280], [237, 1213], [270, 1173], [257, 1067], [263, 973]]]
+    }
+  ],
+  "patches": { "light_cm": 4.0, "tint_cm": 6.0, "speck_cm": 1.0, "tint_near": [0.22, 0.34], "bright_near": [0.01, 9], "line": 0.0, "hairs": false, "plain": 9 },
+  "sewing": { "seed": 14, "tries": 90, "turn": [1, 0], "wide_cm": [7, 11], "tall": [1.0, 1.5], "deep_cm": 1.2, "run_cm": 0.25, "bare": 0.35, "sharp": 3, "apart_cm": 20, "again": 0.3, "most": 3, "again_over": 0.8 },
+  "calm": [0.4, 4, 2.0],
+  "relief": { "kind": "cork", "deep": 1.35, "form": 1.0, "crack_mm": 1.0, "hollow_mm": 1.8, "layer_mm": 0.05, "cracks": [89, 98.5], "hollows": [84, 99], "contrast": [0.85, 1.1], "rough": 0.88, "steepest": 1.8, "height": [0.5, 99.5] }
+}

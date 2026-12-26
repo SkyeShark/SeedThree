@@ -1,0 +1,116 @@
+{
+  "name": "saguaro_skin",
+  "species": "Carnegiea gigantea",
+  "note": "the smooth, waxy skin of a grown plant between its rows of spines, without ribs, spines and cork. Each photograph's pixels a centimetre are judged from the spacing of its spine cushions, which they put 2.0 to 2.5 cm apart along a rib: good to about a fifth. The crispest pictures show the least clean skin, so they may be seen more often than the soft ones (`most`)",
+  "metres": 0.6,
+  "size": 2048,
+  "colour": [120, 126, 102],
+  "colour_note": "Linear 0.188, 0.209, 0.133. No photograph comes with its exposure, and no published reflectance of saguaro skin was at hand, so the brightness is an assumption: about a fifth in green, what a pale, bloomy green stem may have. The tint is set by comparison: beside the grey-white felt of its own spine cushions, under an overcast sky, the skin of the second photograph has 0.81 of the felt's red to green and 0.78 of its blue to green. As photographed, the eight pictures run from 0.80 to 1.32 (red to green) and from 0.34 to 0.90 (blue to green); how much of that is the plant and how much the light and the camera cannot be told. The value here, 0.90 and 0.64, lies between them",
+  "photos": [
+    {
+      "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/614065802/original.jpg",
+      "file": "saguaro_skin_inat614065802.jpg",
+      "page": "https://www.inaturalist.org/observations/337752445",
+      "license": "CC0",
+      "note": "old skin straight on under an overcast sky, two flanks either side of a corky groove",
+      "most": 6,
+      "px_per_cm": 85,
+      "sample": [700, 300, 860, 900],
+      "not": [[[740, 260], [840, 260], [840, 410], [740, 410]]]
+    },
+    {
+      "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/614065814/original.jpg",
+      "file": "saguaro_skin_inat614065814.jpg",
+      "page": "https://www.inaturalist.org/observations/337752445",
+      "license": "CC0",
+      "note": "the same plant a little lower: flanks between wounds, specks and dark growth lines sharp to the pixel",
+      "most": 6,
+      "px_per_cm": 85,
+      "sample": [440, 300, 640, 700]
+    },
+    {
+      "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/252198166/original.jpeg",
+      "file": "saguaro_skin_inat252198166.jpg",
+      "page": "https://www.inaturalist.org/observations/146660547",
+      "license": "CC0",
+      "note": "one broad, very even flank; its soft cross folds are left out where they are deep",
+      "most": 3,
+      "px_per_cm": 90,
+      "light_cm": 0.35,
+      "tint_cm": 0.35,
+      "sample": [700, 1100, 1000, 1400],
+      "use": [[[600, 0], [1160, 0], [1160, 180], [600, 260]], [[620, 1030], [1115, 1030], [1080, 1300], [1040, 1700], [1040, 1850], [600, 1850]]],
+      "not": [[[770, 1660], [900, 1660], [900, 1730], [770, 1730]]]
+    },
+    {
+      "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/215398122/original.jpg",
+      "file": "saguaro_skin_inat215398122.jpg",
+      "page": "https://www.inaturalist.org/observations/126914457",
+      "license": "CC0",
+      "note": "even, bloomy skin beside a healed wound; the swollen skin round the wound left out",
+      "most": 6,
+      "px_per_cm": 81,
+      "light_cm": 0.45,
+      "tint_cm": 0.5,
+      "sample": [1010, 900, 1150, 1300],
+      "not": [[[480, 300], [870, 300], [870, 660], [480, 660]], [[890, 300], [1180, 300], [1180, 660], [890, 660]]]
+    },
+    {
+      "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/278662360/original.jpeg",
+      "file": "saguaro_skin_inat278662360.jpg",
+      "page": "https://www.inaturalist.org/observations/161225314",
+      "license": "CC0",
+      "note": "greener skin with many ringed specks",
+      "most": 6,
+      "px_per_cm": 70,
+      "sample": [520, 900, 640, 1100],
+      "use": [[[0, 0], [1420, 0], [1420, 1536], [0, 1536]]]
+    },
+    {
+      "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/278662413/original.jpeg",
+      "file": "saguaro_skin_inat278662413.jpg",
+      "page": "https://www.inaturalist.org/observations/161225314",
+      "license": "CC0",
+      "note": "the same plant from further off: several flanks, much clean skin",
+      "most": 2,
+      "px_per_cm": 40,
+      "sample": [1180, 500, 1300, 900],
+      "use": [[[380, 0], [1880, 0], [1880, 1536], [380, 1536]]]
+    },
+    {
+      "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/362913942/original.jpeg",
+      "file": "saguaro_skin_inat362913942.jpg",
+      "page": "https://www.inaturalist.org/observations/205266095",
+      "license": "CC0",
+      "note": "yellower skin with fine cross lines, slightly soft",
+      "most": 1,
+      "px_per_cm": 76,
+      "tint_cm": 0.4,
+      "sample": [720, 900, 960, 1100],
+      "use": [[[600, 0], [2048, 0], [2048, 1536], [600, 1536]]]
+    },
+    {
+      "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/330595442/original.jpeg",
+      "file": "saguaro_skin_inat330595442.jpg",
+      "page": "https://www.inaturalist.org/observations/188821844",
+      "license": "CC0",
+      "note": "an old, yellow-green trunk in warm light, many pale specks",
+      "most": 1,
+      "px_per_cm": 44,
+      "sample": [420, 500, 520, 700],
+      "use": [[[60, 0], [1200, 0], [1200, 2048], [360, 2048]]]
+    }
+  ],
+  "patches": { "light_cm": 0.6, "tint_cm": 0.8, "bloom": 0.9, "fold_left": 0.15, "grain": 0.021, "specks": 1.25, "speck_cm": 0.32 },
+  "sewing": { "seed": 1, "tries": 60, "turn": [1, 1], "wide_cm": [2.6, 4.6], "tall": [1.8, 3.0], "deep_cm": 0.4, "run_cm": 0.15, "bare": 0.35, "sharp": 60, "apart_cm": 12, "again": 0.12, "most": 6, "again_over": 0.6 },
+  "calm": [0.15, 1.5, 2.0],
+  "scars": {
+    "margin_cm": 0.5,
+    "keep": 0.7,
+    "from": [
+      [0, 790, 340, 0.5], [1, 621, 832, 0.36], [1, 778, 558, 0.2], [4, 572, 931, 0.24], [4, 731, 1273, 0.28],
+      [4, 692, 857, 0.28], [5, 428, 557, 0.36], [6, 906, 704, 0.5], [6, 790, 1265, 0.42]
+    ]
+  },
+  "relief": { "kind": "skin", "speck_mm": 0.13, "line_mm": 0.012, "grain_mm": 0.006, "fold": 1.0, "rough": 0.52, "cork_rough": 0.82, "steepest": 1.0 }
+}

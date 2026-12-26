@@ -285,9 +285,20 @@ function cutoutMaterial(src, outputNode, m = new MeshBasicNodeMaterial()) {
   if (src.map) m.map = src.map;
   if (src.color) m.color.copy(src.color);
   if (src.opacityNode) m.opacityNode = src.opacityNode;
+  if (src.maskNode) m.maskNode = src.maskNode;
   m.opacity = src.opacity ?? 1;
   if (outputNode) m.outputNode = outputNode;
   return m;
+}
+
+// The same cut in opaque white, to count pixels by. The rung's own cut where its material sets one (a card's coverage gain,
+// its edge-on fade, a haze's dither): measured at the plain cut, the rung read thinner than it draws and the impostor matched
+// the thinner one. What is drawn by its share of a pixel (a cactus's spines) counts where that is most of it.
+function whiteCutout(src) {
+  const cut = cutoutMaterial(src, vec4(1, 1, 1, 1));
+  if (src.alphaTestNode) cut.alphaTestNode = src.alphaTestNode;
+  if (src.userData.coverageCut) cut.maskNode = src.opacityNode.greaterThan(src.userData.coverageCut);
+  return cut;
 }
 
 // three's MeshBasicNodeMaterial.setupNormal() returns the face-flipped GEOMETRIC
@@ -671,6 +682,7 @@ export function createImpostor(bake, opts = {}) {
   const grove = new Set();
   const handle = {
     grid, frameSize, side, center, radius, height, material, uniforms, nodes, textures: { albedo, nd },
+    options: { ...opts, transmit, roughness }, // what it was made with: the engine pack bakes its own from the same (engine-pack.js)
     bakeStats: bake.stats ?? null,
     opacity: bake.opacity ?? 0.5, // crownOpacity: the far sun stand-in's density
     gpuBytes: [bake.albedo, bake.nd].reduce((n, lv) => n + lv.reduce((m, l) => m + l.data.length, 0), 0),
@@ -765,13 +777,28 @@ export function createImpostor(bake, opts = {}) {
  * @returns {Promise<Group>} the BB level, named for export as `<Species>_LOD3`
  */
 export async function bakeImpostor(renderer, sourceGroup, opts = {}) {
-  const clone = sourceGroup.clone(true);
-  clone.visible = true; // the source level may be LOD-hidden right now
-  clone.position.set(0, 0, 0);
-  const bake = await bakeImpostorAtlas(renderer, clone, {
+  const bake = await bakeImpostorAtlas(renderer, meshesOf(sourceGroup), {
     grid: opts.grid, frameSize: opts.frameSize, supersample: opts.supersample, onProgress: opts.onProgress, yield: opts.yield,
   });
   return createImpostor(bake, opts);
+}
+
+// A level's visible meshes (the level itself may be LOD-hidden right now) in the level's own frame, new ones on the same
+// geometries, materials and instance matrices. clone() would copy userData through JSON, where the dichotomous builder
+// keeps its meshes: seconds of serialising.
+function meshesOf(level) {
+  const out = new Group(), toLevel = new Matrix4();
+  level.updateMatrixWorld(true);
+  toLevel.copy(level.matrixWorld).invert();
+  for (const child of level.children) child.traverseVisible((m) => {
+    if (!m.isMesh) return;
+    const copy = m.isInstancedMesh ? new InstancedMesh(m.geometry, m.material, 0) : new Mesh(m.geometry, m.material);
+    if (m.isInstancedMesh) { copy.instanceMatrix = m.instanceMatrix; copy.instanceColor = m.instanceColor; copy.count = m.count; }
+    copy.applyMatrix4(toLevel.clone().multiply(m.matrixWorld));
+    copy.frustumCulled = false;
+    out.add(copy);
+  });
+  return out;
 }
 
 /** Dispose a BB level's impostor (textures, material, its grove buckets). */
@@ -824,13 +851,7 @@ export async function calibrateImpostorCoverage(renderer, group, o) {
   const cuts = new Map();
   rung.traverse((m) => {
     if (!m.isMesh) return;
-    if (!cuts.has(m.material)) {
-      const cut = cutoutMaterial(m.material, vec4(1, 1, 1, 1));
-      // the rung's own cut where its material sets one (a card's coverage gain, its edge-on fade, a haze's dither):
-      // measured at the plain cut, the rung read thinner than it draws and the impostor matched the thinner one
-      if (m.material.alphaTestNode) cut.alphaTestNode = m.material.alphaTestNode;
-      cuts.set(m.material, cut);
-    }
+    if (!cuts.has(m.material)) cuts.set(m.material, whiteCutout(m.material));
     const pm = m.isInstancedMesh ? new InstancedMesh(m.geometry, cuts.get(m.material), m.count) : new Mesh(m.geometry, cuts.get(m.material));
     if (m.isInstancedMesh) pm.instanceMatrix.array.set(m.instanceMatrix.array.subarray(0, m.count * 16));
     m.matrixWorld.decompose(pm.position, pm.quaternion, pm.scale);
@@ -1063,7 +1084,7 @@ export async function calibrateImpostorTone(renderer, group, o) {
         if (!sheet(m)) break;
       }
     }
-    h.toneCalibration = { tone: m.knots, perCamera: m.perCamera, fixed: m.fixed, widened, rungLum: m.referenceLum, impostorLum: m.subjectLum, ms: m.ms, passMs: m.passMs };
+    h.toneCalibration = { tone: m.knots, whole: m.whole, perCamera: m.perCamera, fixed: m.fixed, widened, rungLum: m.referenceLum, impostorLum: m.subjectLum, ms: m.ms, passMs: m.passMs };
     return h.toneCalibration;
   } finally {
     white.dispose();
@@ -1082,11 +1103,7 @@ function rungProbes(rung) {
       if (!m.isMesh) return;
       let mat = m.material;
       if (white) {
-        if (!cuts.has(m.material)) {
-          const cut = cutoutMaterial(m.material, vec4(1, 1, 1, 1));
-          if (m.material.alphaTestNode) cut.alphaTestNode = m.material.alphaTestNode;
-          cuts.set(m.material, cut);
-        }
+        if (!cuts.has(m.material)) cuts.set(m.material, whiteCutout(m.material));
         mat = cuts.get(m.material);
       }
       const pm = m.isInstancedMesh ? new InstancedMesh(m.geometry, mat, m.count) : new Mesh(m.geometry, mat);
@@ -1237,12 +1254,14 @@ async function measureTone(renderer, o) {
   for (let di = 0; di < dirs.length; di++) {
     const rw = sums.refWhite[di], sw = sums.subWhite[di], sl = sums.subLit[di], rl = sums.refLit[di];
     if (!(rw > 0) || !(sw > 0) || !(sl > 0) || !(rl >= 0)) continue;
-    pts.push({ c: cosSun[di], ...matchTone(rl, rw, sl, sw, toneAt(was, cosSun[di]), sums.subZero[di]) });
+    const w = toneAt(was, cosSun[di]), S = sums.subZero[di] ?? 0;
+    // `whole`: the factor on all of the subject's light, S included, that matches as well (for the engines: export-glb.js)
+    pts.push({ c: cosSun[di], ...matchTone(rl, rw, sl, sw, w, sums.subZero[di]), whole: ((rl / rw) * sw) / (S + (sl - S) / w) });
   }
   if (!pts.length) return null;
   const sumOf = (k) => sums[k].reduce((s, v) => s + (v || 0), 0);
   return {
-    knots: fitTone(pts), perCamera: pts.map((p) => [+p.c.toFixed(3), +p.r.toFixed(3)]), fixed: pts.map((p) => +p.fixed.toFixed(3)),
+    knots: fitTone(pts), whole: fitTone(pts.map(({ c, whole }) => ({ c, r: whole }))), perCamera: pts.map((p) => [+p.c.toFixed(3), +p.r.toFixed(3)]), fixed: pts.map((p) => +p.fixed.toFixed(3)),
     referenceLum: sumOf('refLit') / sumOf('refWhite'), subjectLum: sumOf('subLit') / sumOf('subWhite'),
     // the subject's coverage over the reference's, per camera (their white sums)
     coverage: dirs.map((_, di) => +((sums.subWhite[di] || 0) / Math.max(1e-9, sums.refWhite[di] || 0)).toFixed(3)),
@@ -1449,12 +1468,8 @@ function buildExportFallback(handle, bake, name, transmit, roughness) {
   group.name = name;
   const front = card(FRONT_FRAME(grid), 'front');
   const sideCard = card(SIDE_FRAME(grid), 'side');
-  // the whole atlas rides the front card's material (SEEDTHREE_impostor, export-glb.js)
-  const albedoAtlas = dataTexture(A0, side, true), ndAtlas = dataTexture(N0, side, false);
-  disposables.push(albedoAtlas, ndAtlas);
-  hidden(front.material.userData, 'seedthreeImpostor', {
-    layout: 'hemi-octahedral', grid, frameSize: fs, radius, center, albedo: albedoAtlas, normalDepth: ndAtlas,
-  });
+  // the whole impostor rides the front card's material (SEEDTHREE_impostor, export-glb.js)
+  hidden(front.material.userData, 'seedthreeImpostor', handle);
   group.add(front, sideCard);
   return { group, dispose: () => disposables.forEach((d) => d.dispose()) };
 }

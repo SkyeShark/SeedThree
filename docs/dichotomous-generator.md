@@ -102,12 +102,58 @@ Multi-stem shrubs splay their stems by `trunkSplayDeg`, all from one point unles
 wide, on the side it leans toward, so the sheaf opens from a stool's rim (the
 coppiced hornbeam) instead of a single crotch.
 
-## 6. Reuse — saguaro cactus (later)
-This generator is **generic/parameterized**, not Joshua-specific. Saguaro
-cactus reuses the same dichotomous branching but with **more curved arms**
-(strong upward curve on the branches) and different mesh/skin (ribbed column,
-no rosettes). Keep segment curvature, fork behavior, and mesh merging as
-tunable parameters so a saguaro preset can drive the same core.
+## 6. Saguaro: the same stems, a body of their own
+The L-system grows a saguaro in its arm-asymmetric mode (`armAsymmetric`): the
+main axis goes on, and at some junctions one or two arms bud out sideways and
+turn up. What it hands over is a skeleton of points, radii and wind weights.
+`core/cactus-body.js` clothes it, instead of the merged tube of section 2.
+
+**One plan per plant** (`planCactus`), drawn by every rung, so nothing moves when
+they change over:
+- the segments of the column, and of each arm, become one smooth axis with a frame
+  that does not twist; its girth follows real plants (narrow foot, stoutest below
+  the middle, slimmer to the tip), with the swellings of wet and dry years;
+- an old column stands on a lumpy woody foot that widens into the ground; how high
+  the cork climbs differs from rib to rib, and spines are worn away as far as it does;
+- an arm leaves the column from inside it, through a narrow woody neck, and
+  carries fewer ribs, by its girth;
+- the cross-section has round ribs and sharp folds (`ribProfile`), deeper towards
+  the tip, closed by a dome;
+- woodpecker holes sit in the upper half of the column, clear of the arms: there
+  the skin lies flat and its mesh has a real opening, over which the rim of the
+  modelled hole lies;
+- buds, flowers and fruit stand on the youngest areoles about each tip.
+
+**What a rung draws** (`CACTUS_RUNGS`):
+
+| rung | skin | spines |
+|---|---|---|
+| LOD0 | 6 points a rib, a ring every 20 cm, closer in a bend | along each rib a ribbon over the crest and two standing out from it |
+| LOD1 | 4 points a rib, every 42 cm | one over the crest, one standing out |
+| LOD2 | 2 points a rib, flatter, every 90 cm, the ribs' shade from the material | one standing out |
+| far phone rung | ten sides, ribs only shaded | none |
+
+The spines (`buildAreoleRows`) are not single cards but continuous ribbons that
+wear the picture of a whole row of areoles, young and old, from outside and in
+profile (`scripts/bake_saguaro_areoles.py`); they run on over the dome, where all
+rows meet. They are drawn by the share of a pixel they cover, so a row stays a
+soft pale line far off instead of breaking into dots. Without multisampling (and in
+the bake of the far picture) a row a few pixels wide is let through by a fine
+pattern of the same share: a cut would drop it whole and turn the plant greener.
+
+**Material** (`core/cactus-material.js`): every rib looks into its own part of the
+skin's picture and the seam lies in the fold, so a column 8 m high never repeats.
+Skin yellows towards the tip, greys and scars downwards; cork grows over the foot,
+the necks of the arms and old wounds, along the plates of its own height map, with
+dark cracks where the skin is dying in front of it. Both pictures are sewn from
+photographs (`scripts/texture/tile_from_patches.py`). Where a rib is only a few pixels
+wide, each of its sides is shaded inside itself (centroid) and multisampling averages
+the two; looked up at the pixel's centre, the far level broke into black dashes.
+Neither material knows anything of the scene: the same plant stands on sand, on
+grass and in snow (`cactusSnowSeats` tells a host where snow would rest).
+
+Dials: ribs, rib depth, spine length, blooms (none, buds, flowers, flowers and
+fruit), tips in bloom, woodpecker holes, and those of the L-system.
 
 ## 7. Direction: generalize to a shared L-system engine (all species)
 `dichotomous.js` is already, in essence, a specialized L-system interpreter —
@@ -120,14 +166,15 @@ L-system growth core that every species drives with its own ruleset + tuning:
   so the sliders map straight onto grammar parameters.
 - **stochastic rules**: e.g. dichotomous `F(0.6)→F[+F][-F] / F(0.4)→FF`.
 - shared **merged-tube mesher** (section 2) as the geometry backend for all.
-Per-species grammars: yucca/joshua = dichotomous; saguaro = dichotomous + curved
-arms + ribbed skin; broadleaf (oak) = monopodial main axis + laterals;
+Per-species grammars: yucca/joshua = dichotomous; saguaro = dichotomous with
+one leading axis and upturned arms; broadleaf (oak) = monopodial main axis + laterals;
 conifer = whorled laterals. Migrate species one at a time, verifying each looks
 as good or better than its current generator before switching — do NOT big-bang
 replace the working Weber-Penn oak.
 
 ## 8. Blooms
-`core/yucca-blooms.js`. The **Blooms** control puts clusters on the tips of some
+`core/yucca-blooms.js` (which head carries what) and `core/blooms.js` (modelled pieces
+of any plant, merged into one mesh a rung). The **Blooms** control puts clusters on the tips of some
 heads: none, bare stalks (last year's), flowers, or **flowers and fruit** (the
 default); **Heads in bloom** says how many. They are modelled
 (`scripts/bake_joshua_panicles.py` → `assets/fruits/joshua_panicles.glb`), three

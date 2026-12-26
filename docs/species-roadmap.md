@@ -41,7 +41,7 @@ saguaros — the Sonoran scene reads underdressed without at least one of them.
    generalization; likely pure preset in practice. Instant desert variety.
 7. **Barrel cactus** (*Ferocactus*) — saguaro machinery, no arms
    (`armMaxOrder 0`), short/fat column (`firstForkHeight` low, fat
-   `trunkRadius`), deeper ribs, denser+longer spines. Possibly pure preset;
+   `trunkRadius`), deeper ribs, longer spines (`cactusBody`), its own areole atlas;
    at most a "squat column" proportion knob.
 8. **Agave / century plant** — a TRUNKLESS ground rosette: one giant crown at
    y≈0 (the `babyTree` degenerate case already handles trunk-is-the-plant);

@@ -10,9 +10,12 @@ import { buildBranchGeometry, estimateBranchTriangles } from './branch-mesh.js';
 import { buildFoliage, keepSpraySubset, keepStemLeaves, buildAccentCards } from './leaf-cards.js';
 import { buildCardFoliage, stableStemSubset, crossedTwigCards } from './branch-cards.js';
 import { planYuccaLeaves, buildYuccaLeaves, skirtCover, shootTaper, snowSeats } from './yucca-leaves.js';
-import { planBlooms, buildBlooms } from './yucca-blooms.js';
+import { planBlooms } from './yucca-blooms.js';
+import { buildBlooms } from './blooms.js';
 import { generateDichotomous, buildMergedMesh, stemFoliageView } from './dichotomous.js';
-import { buildCactusSpines } from './cactus-spines.js';
+import { planCactus, buildCactusBody, buildAreoleRows, cactusSnowSeats } from './cactus-body.js';
+import { makeCactusSkinMaterial } from './cactus-material.js';
+import { cactusExports } from './cactus-export.js';
 import { buildFruits, hangFruit, planFruit, placeFruit } from './fruit.js';
 import {
   layoutCrown, buildCrownGeometry, buildFrondCardFoliage, mergeIndexedGeometries, FROND_LOD_SPECS, FROND_DEFAULTS,
@@ -116,6 +119,21 @@ function twigCardRung(foliage, stems, counts, keep, shell = 0.7) {
   return { carded };
 }
 
+// One rung of a ribbed cactus: skin, spines, and what stands on it. An edit rewrites the meshes in place.
+function drawCactusLevel(level, plan, rung, key, assets) {
+  const kept = level.userData, add = (slot, mesh, name) => { if (mesh && !kept[slot]) { mesh.name = `${level.name}_${name}`; level.add(mesh); kept[slot] = mesh; } return mesh; };
+  const plain = (assets.cactusExports ??= cactusExports(assets, level.name.replace(/_LOD\d+$/, ''))), body = add('barkMesh', buildCactusBody(plan, rung, assets.barkMat ?? makeCactusSkinMaterial(assets), kept.barkMesh), 'branches');
+  Object.assign(body.userData, { exportLayers: () => plain.body(body), snowSeats: () => new Float32Array(0) }); // (for a .glb: export-glb.js; for a host's snow: all of it rests where the rows say)
+  if (assets.spineMat) {
+    const rows = add('spineMesh', buildAreoleRows(plan, rung, new Rng(`${key}:rows`), assets.spineMat, kept.spineMesh), 'spines');
+    if (rows) Object.assign(rows.userData, { snowSeats: () => cactusSnowSeats(plan), exportLayers: () => plain.rows(rows) }); // (for a host's snow: snow.js)
+  }
+  if (assets.blooms) {
+    const shown = rung < 2 ? plan.pieces : new Map([...plan.pieces].filter(([, piece]) => !piece.hole)); // (a hole needs its mouth cut into the skin)
+    add('bloomMesh', buildBlooms(shown, assets.blooms, assets.bloomMat, Math.min(2, rung), kept.bloomMesh), 'blooms');
+  }
+}
+
 // Dichotomous plants: one stochastic L-system skeleton (shared across LODs),
 // meshed as ONE merged tube per level (fewer rings at distance), each tip
 // capped by a rosette. No card baking — real geometry with density LOD.
@@ -126,10 +144,9 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
   // branches further apart automatically.
   const skParams = { ...species.params, tipClearance: (species.foliage?.leafLen ?? species.foliage?.clusterSize ?? 0.5) * 0.9 };
   const { stems, terminalStems } = generateDichotomous(skParams, skRng);
-  const ribsPerTile = assets.barkMat?.userData.ribsPerTile;
-  if (species.cactus && ribsPerTile) {
-    ribsPerTile.value = Math.max(1, species.params.ribsPerTile ?? 4);
-  }
+  // A ribbed cactus is planned once: one smooth body, its rows of spines, what stands on its tips and what has been pecked
+  // into it (cactus-body.js); each rung draws its share.
+  const cactusPlan = species.cactus ? planCactus(stems, species.cactusBody, new Rng(`${species.name}:${seed}:body`), assets.blooms ?? null) : null;
 
   // Joshua tree / yuccas: every leaf of the tree is planned once (yucca-leaves.js); each rung draws its share of them,
   // finer near, fewer and wider far, so the leaves of all rungs stand in the same places.
@@ -185,16 +202,7 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
       { name: 'LOD1', distance: lodOpts.lod1Dist ?? 35, radialSegs: rs(6), rosetteDensity: d1, leafDetail: 1, ...ring(0.35, 12) },
       { name: 'LOD2', distance: lodOpts.lod2Dist ?? 80, radialSegs: rs(6), rosetteDensity: d2, leafDetail: 2, ...ring(0.6, 18) },
     ];
-  if (species.cactus) {
-    // A fluted column needs ≥2 radial samples PER RIB or the ribs alias into lumps
-    // that read as broken/missing arms with garbage UVs. Keep the ribs resolved at
-    // LOD0/1, then drop the fluting entirely (ribDepth 0 = smooth column) at the
-    // far LOD where the ribs aren't readable anyway. The density sliders thin spines.
-    const rc = species.params.ribCount ?? 16;
-    levels[0].radialSegs = rc * 4; levels[0].ribDepth = species.params.ribDepth; levels[0].spineDensity = 1;
-    levels[1].radialSegs = rc * 2; levels[1].ribDepth = species.params.ribDepth * 0.85; levels[1].spineDensity = 0.5 * d1;
-    levels[2].radialSegs = Math.max(14, rc); levels[2].ribDepth = 0; levels[2].spineDensity = 0; // ribs gone at range → no spines
-  }
+  if (species.cactus) levels.forEach((lv, i) => { lv.cactusRung = i; });
 
   // MOBILE PERFORMANCE TARGET: park the full-detail cone levels (LOD0/LOD1 stay built
   // as the billboard-bake source + what the dials edit, but never render) and promote
@@ -216,28 +224,10 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
       levels.push({ name: 'LOD3', distance: lodOpts.lod1Dist ?? 35, appOnly: true, radialSegs: Math.min(rs(4), nativeSides), rosetteDensity: 0.35 * d1, ...ring(0.9, 26) });
       levels.push({ name: 'LOD4', distance: lodOpts.lod2Dist ?? 70, appOnly: true, radialSegs: 4, rosetteDensity: 0.2 * d2, ...ring(1.3, 34) });
     } else if (species.cactus) {
-      // CACTUS MOBILE LADDER. The near rung keeps resolved ribs + thinned spines;
-      // LOD3/LOD4 are REAL far rungs (the toggle previously added nothing here —
-      // the LOD1/LOD2 sliders had no targets and the near LOD ran alone to the
-      // billboard). Ribs soften → vanish; spines thin → off.
-      const rc = species.params.ribCount ?? 16;
-      levels[2].radialSegs = rc * 2;
-      levels[2].ribDepth = species.params.ribDepth * 0.85;
-      levels[2].spineDensity = 0.3 * d2; // keep ribs + thinned spines on the near mobile column
-      // Straight columns shed rings via the gap criterion; the keep-angle is
-      // for the J-elbows and must stay TIGHT on this rung at the default — it
-      // renders at arm's length, and ≥5° ring creases catch the light on the
-      // ribbed surface. Below the default the slider's ring ramp takes over.
-      Object.assign(levels[2], ring(0.25, 3));
-      // LOD3 drops the FLUTING entirely — any ribDepth > 0 re-triggers the mesher's
-      // rib lock (radialSegs snaps back to ribCount×2) and the rung stays as heavy
-      // as the near one. At 35 m the rib impression comes from the bark texture +
-      // crest tint, not geometry.
-      // spineDensity 0 is HONEST here, not a choice: crest anchors are only
-      // collected while ribDepth > 0 (dichotomous.js), so a smooth column can
-      // never grow spines — a nonzero value here silently did nothing (Sol).
-      levels.push({ name: 'LOD3', distance: lodOpts.lod1Dist ?? 35, appOnly: true, radialSegs: 12, ...ring(0.6, 20), ribDepth: 0, spineDensity: 0, rosetteDensity: 0 });
-      levels.push({ name: 'LOD4', distance: lodOpts.lod2Dist ?? 70, appOnly: true, radialSegs: 8, ...ring(1.0, 30), ribDepth: 0, spineDensity: 0, rosetteDensity: 0 });
+      // CACTUS MOBILE LADDER: the near rung is the desktop's middle one; far off the ribs are only shaded (cactus-body.js).
+      levels[2].cactusRung = 1;
+      levels.push({ name: 'LOD3', distance: lodOpts.lod1Dist ?? 35, appOnly: true, cactusRung: 2 });
+      levels.push({ name: 'LOD4', distance: lodOpts.lod2Dist ?? 70, appOnly: true, cactusRung: 3 });
     } else {
       // ROSETTE MOBILE LADDER — PERFORMANCE FIRST. This ladder exists for a
       // triangle budget (near ≈ 10k, then real steps): the near rung draws
@@ -291,12 +281,19 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
     level.userData.hiddenInApp = !!lv.hiddenInApp; // mobile: parked by applyLodMobile (set even on reuse so toggling works)
     level.userData.appOnly = !!lv.appOnly;         // LOD3/LOD4 mobile extras — not exported to GLB
 
+    if (cactusPlan) {
+      drawCactusLevel(level, cactusPlan, lv.cactusRung, `${species.name}:${seed}`, assets);
+      if (!reuse) lod.addLevel(level, lv.distance, 0.05);
+      stats.push({ name: lv.name, distance: lv.distance, leafInstances: 0 });
+      continue;
+    }
+
     // Bark cylinders — rewrite the existing geometry's attributes in place on
     // reuse (keeps the Mesh + geometry identity → no recompile), else build fresh
     // and remember the Mesh for next time. Where a species has a skirt, the bark under
     // it wears the thatch map (aCover), so gaps between the leaves show older leaves.
     const meshParams = {
-      ...species.params, radialSegs: lv.radialSegs, ribDepth: lv.ribDepth ?? species.params.ribDepth,
+      ...species.params, radialSegs: lv.radialSegs,
       // Ring decimation: the mesh-time lever that thins a stem along its LENGTH
       // (radialSegs only cuts girth — leaning on it alone squared the branches).
       ...(lv.ringMaxSpacing ? { ringMaxSpacing: lv.ringMaxSpacing, ringKeepAngle: lv.ringKeepAngle } : {}),
@@ -313,18 +310,6 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
       branches.castShadow = true; branches.receiveShadow = true;
       level.add(branches);
       level.userData.barkMesh = branches;
-    }
-
-    // Cactus spines: crossed alpha-card areoles marching down every rib crest. The
-    // crest anchors come from the bark geometry we just (re)built at THIS LOD's rib
-    // resolution, so they always match the bark. Rewritten in place on reuse.
-    if (species.cactus && assets.spineMat) {
-      const srng = new Rng(`${species.name}:${seed}:spines${i}`);
-      const anchors = branches.geometry.userData.ribCrests || [];
-      const spineCfg = { ...(species.spines || {}), density: (lv.spineDensity ?? 1) * (species.spines?.density ?? 1) };
-      const reuseSpine = level.userData.spineMesh ?? null;
-      const spines = buildCactusSpines(anchors, spineCfg, srng, assets.spineMat, reuseSpine);
-      if (spines && !reuseSpine) { level.add(spines); level.userData.spineMesh = spines; }
     }
 
     let leafInstances = 0;
@@ -779,64 +764,6 @@ export function makeThatchBarkMaterial(assets = {}, { instanced = false } = {}) 
   return mat;
 }
 
-
-// Saguaro bark — a CLEAN base skin (Codex "undamaged" variant) with real photo
-// damage (scars/blotches) blended IN only where a low-frequency, WORLD-space noise
-// mask says so. Two wins from one trick:
-//   • On a single tall column the damage no longer tiles vertically (the 1K damage
-//     tile used to repeat every ~1 m → obvious stacking). The mask period is ~2 m,
-//     so a 6 m cactus shows only a couple of damage zones at non-repeating heights.
-//   • Forest instances sit at different world positions → each samples a different
-//     slice of the noise field → free per-plant variety, no instance attribute.
-// Clean & damaged albedo/roughness are co-registered in UV (the clean was Codex-
-// seeded from the damaged), so the mix is clean skin ↔ scarred skin at the same
-// texel. Normal uses the clean map throughout (its scar bumps tiled too). The
-// `damage` uniform (0 pristine … 1 heavy) is the user dial; `seed` offsets the
-// noise so successive generations differ. Falls back to plain bark if no clean set.
-export function makeCactusBarkMaterial(assets = {}) {
-  if (!assets.barkCleanAlbedo || !assets.barkTexture) return makeBarkMaterial(assets);
-  const damage = uniform(assets.barkDamage ?? 0.35);
-  const seed = uniform(vec3(0, 0, 0));
-  const freq = uniform(0.55); // world-space noise frequency (period ≈ 1/freq metres)
-  const mat = new MeshStandardNodeMaterial({
-    // .map/.roughnessMap kept as the DAMAGED set so the forest twin
-    // (forestBarkMaterial, which only copies map/normalMap/roughnessMap) still
-    // renders textured; the hero overrides them with the blend nodes below.
-    map: assets.barkTexture,
-    normalMap: assets.barkCleanNormal ?? assets.barkNormal ?? null,
-    roughnessMap: assets.barkRoughness ?? null,
-    metalness: 0.0,
-  });
-  const tint = uniform(vec3(1, 1, 1)); // Bark-tint dial (multiplies the blended bark)
-  const clnA = texture(assets.barkCleanAlbedo);
-  const dmgA = texture(assets.barkTexture);
-  const clnR = texture(assets.barkCleanRoughness ?? assets.barkRoughness);
-  const dmgR = texture(assets.barkRoughness);
-  // Fractal value noise in world space → [0,1]. 3 octaves gives soft blotch edges.
-  const n = mx_fractal_noise_float(positionWorld.mul(freq).add(seed), 3, 2.0, 0.5, 1.0);
-  const m = n.mul(0.5).add(0.5);
-  // coverage: damage=0 → threshold above the noise range (pristine); damage=1 →
-  // below it (fully scarred). 0.18 half-width = a soft fade at every patch edge.
-  const t = mix(float(1.08), float(-0.08), damage);
-  const d = smoothstep(t.sub(0.18), t.add(0.18), m);
-  // Pale warm-ivory SPINE-ROW tint along the rib crests (reference: the crest
-  // areole rows read as bright dotted lines at every distance). The bark tile is
-  // painted with 4 crest columns whose centres land at fract(u·4)=0.5 (the rib
-  // lock — see buildMergedMesh), so a narrow triangle mask there IS the crest
-  // line. Subtle (×0.45): it must read as spines catching light, not stripes.
-  const ribsPerTile = uniform(Math.max(1, assets.ribsPerTile ?? 4));
-  const crestTri = float(1).sub(abs(fract(uv().x.mul(ribsPerTile)).sub(0.5)).mul(2));
-  const crestMask = smoothstep(0.62, 0.92, crestTri).mul(0.45);
-  const blended = mix(clnA.rgb, dmgA.rgb, d);
-  mat.colorNode = mix(blended, blended.mul(vec3(1.18, 1.15, 1.02)).add(vec3(0.06, 0.055, 0.04)), crestMask).mul(tint);
-  mat.roughnessNode = mix(clnR.r, dmgR.r, d);
-  mat.positionNode = barkWindPosition();
-  mat.userData.barkDamage = damage; // GUI "Bark damage" dial writes .value
-  mat.userData.barkSeed = seed;
-  mat.userData.barkTint = tint;     // Bark-tint dial writes .value (linear)
-  mat.userData.ribsPerTile = ribsPerTile;
-  return mat;
-}
 
 // Forest twin of the bark material: identical look, wind driven by per-slot
 // instance attributes (see wind.js). Built EXPLICITLY — NodeMaterial.clone()

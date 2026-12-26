@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title><name></title>
+<style>
+  body { margin: 0; overflow: hidden; background: #a9bccb; font: 14px/1.4 system-ui, sans-serif; }
+  #info { position: fixed; left: 14px; top: 12px; color: #16202a; }
+</style>
+<div id="info">Loading …</div>
+<!-- three.js from a CDN; in a project of your own, your own copy -->
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.webgpu.js",
+  "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.webgpu.js",
+  "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.tsl.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three/webgpu';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { impostorPlugin, impostorForest } from './impostor-loader.js';
+
+const renderer = new THREE.WebGPURenderer({ antialias: true }); // its samples smooth the leaves' edges
+renderer.shadowMap.enabled = true;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.append(renderer.domElement);
+
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, 0.5, 3000);
+scene.background = new THREE.Color(0xa9bccb);
+scene.fog = new THREE.Fog(0xa9bccb, 200, 2500);
+const sun = new THREE.DirectionalLight(0xfff2e0, 3), sky = new THREE.HemisphereLight(0x9fc0ff, 0x4a4a32, 1.2);
+scene.add(sun, sun.target, sky);
+
+// the plant: one THREE.LOD, whose last level is the impostor
+const loader = new GLTFLoader();
+loader.register(impostorPlugin);
+const { scene: plant } = await loader.loadAsync('../<name>.glb');
+scene.add(plant);
+const lod = plant.getObjectByProperty('isLOD', true), box = new THREE.Box3().setFromObject(lod.levels[0].object);
+const height = box.max.y - box.min.y, far = lod.levels.at(-1).distance; // where the impostor takes over
+
+// a small forest of impostors in a wide ring round it, one draw call
+const forest = impostorForest(plant, 600), place = new THREE.Object3D();
+for (let i = 0; i < forest.count; i++) {
+  const angle = i * 2.39996, away = Math.hypot(far * 1.9, height * 0.8 * Math.sqrt(i));
+  place.position.set(Math.cos(angle) * away, box.min.y, Math.sin(angle) * away);
+  place.rotation.y = i * 1.7;
+  place.scale.setScalar(0.75 + 0.5 * ((i * 0.618) % 1));
+  place.updateMatrix();
+  forest.setMatrixAt(i, place.matrix);
+}
+scene.add(forest);
+
+const ground = new THREE.Mesh(new THREE.CircleGeometry(4000, 64).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x5b6440, roughness: 1 }));
+ground.receiveShadow = true;
+scene.add(ground);
+
+// the sun's shadow map over the plant
+sun.position.set(0.55, 0.6, 0.6).multiplyScalar(height * 3);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -height, right: height, top: height * 1.2, bottom: -height * 1.2, near: 0.1, far: height * 7 });
+sun.shadow.bias = -0.1 / (height * 7); // ten centimetres, or leaves shade themselves
+
+function resize() {
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+resize();
+
+// round the plant, from near to far and back
+const info = document.getElementById('info');
+renderer.setAnimationLoop((t) => {
+  const s = t / 1000, near = height * 1.3, away = near * ((far * 1.3) / near) ** (0.5 - 0.5 * Math.cos(s * 0.25));
+  camera.position.set(Math.cos(s * 0.3) * away, height * 0.45 + away * 0.12, Math.sin(s * 0.3) * away);
+  camera.lookAt(0, height * 0.45, 0);
+  renderer.render(scene, camera);
+  const level = lod.getCurrentLevel();
+  info.textContent = `${level === lod.levels.length - 1 ? 'impostor' : `level ${level}`} at ${camera.position.length().toFixed(0)} m, impostor from ${far.toFixed(0)} m`;
+});
+</script>
+</html>
