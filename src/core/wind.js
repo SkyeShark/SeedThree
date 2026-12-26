@@ -143,3 +143,10 @@ export function groundCoverWindPosition(amount = 0.16) {
   const jitter = sin(jitterT).mul(amp).mul(0.18);
   return positionLocal.add(attribute('aWindVec', 'vec3').mul(gust.add(jitter).mul(k)));
 }
+
+/** Runs `work` (async) with the wind held still: a crown measured while it sways is up to an eighth brighter or darker each time. */
+export async function stilled(work) {
+  const was = windStrength.value;
+  windStrength.value = 0;
+  try { return await work(); } finally { windStrength.value = was; }
+}

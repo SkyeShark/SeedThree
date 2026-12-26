@@ -68,7 +68,7 @@ export const pomegranate = {
     taper: 0.2, startFrac: 0.12, downAngle: 48, downAngleV: 18, droop: 14, bend: 0,
     trunkClearRadius: 0.15,
     lengthScaled: 1,
-    transmit: [0.34, 0.5, 0.2],
+    transmit: [0.29, 0.50, 0.05],
     accents: [
       { uv: ATLAS.flower, widthRatio: 0.9, size: 0.075, sizeVar: 0.2, chance: 0.1, perBranch: 1, startFrac: 0.85, downAngle: 30, droop: 20, quads: 2, enabled: true },
     ],

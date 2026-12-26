@@ -47,7 +47,7 @@ for (let i = 0; i < forest.count; i++) {
   const angle = i * 2.39996, away = Math.hypot(far * 1.9, height * 0.8 * Math.sqrt(i));
   place.position.set(Math.cos(angle) * away, box.min.y, Math.sin(angle) * away);
   place.rotation.y = i * 1.7;
-  place.scale.setScalar(0.75 + 0.5 * ((i * 0.618) % 1));
+  place.scale.setScalar(0.75 + 0.5 * ((i * 0.7549) % 1));
   place.updateMatrix();
   forest.setMatrixAt(i, place.matrix);
 }

@@ -25,7 +25,7 @@ export const smallLeavedLime = {
   foliage: {
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.1, clusterSizeVar: 0.3, clusterQuads: 2,
     tint: 0xdfe8c8, leavesPerBranch: 18, size: 0.54, sizeVar: 0.18, downAngle: 62, bend: 0,
-    whorlSize: 2, rotate: 0, rotateV: 45,   // two flat ranks along the twig: the layered lime spray
+    level: 0.6,             // two flat ranks along the twig, held level: the layered lime spray
     trunkClearRadius: 0.8,
     lengthScaled: 1,   // leaves spaced evenly along every shoot: no pile on the short upper shoots
   },

@@ -30,6 +30,7 @@ import {
   sin, time, mix, select, step, smoothstep, interleavedGradientNoise, screenCoordinate,
 } from 'three/tsl';
 import { impostorOf, bakeImpostor, calibrateImpostorCoverage, calibrateImpostorTone, calibrateCardTone, calibrateCardCoverage, meanFoliageRoughness } from './impostor.js';
+import { shineThrough, TRANSMIT } from './leaf-light.js';
 import { forestBarkMaterial, buildTree, MESHQ_DEFAULT } from './tree.js';
 import { bakeBranchCards, cardToneNode } from './branch-cards.js';
 import { groveTint, forestBandUniforms, FarLitSSSMaterial, farSunShare, farSunParams } from './impostor-material.js';
@@ -41,7 +42,6 @@ import { zenithView, crownFromAbove, bakeCanopyTexture, makeCanopyShell, applyCa
 import { horizonGrids, buildFarTerrainMeshes, farTerrainMaterial } from './horizon-terrain.js';
 import { Rng } from './rng.js';
 
-const TRANSMIT = [0.42, 0.62, 0.24];
 // "Show forest bands": the near (LOD2) trees turn red (the impostors and the shell colour themselves)
 const nearDebug = uniform(0);
 
@@ -185,11 +185,7 @@ function mergedCardMaterial(srcMat, viewPos = null) {
   mat.thicknessColorNode = (dtMap ? texture(dtMap).r : float(1))
     .mul(leafThick ? texture(leafThick).r.mul(leafThick.userData.meanScale ?? 1) : card.x)
     .mul(uniform(new Color().setRGB(...TRANSMIT))).mul(tone);
-  mat.thicknessDistortionNode = uniform(0.3);
-  mat.thicknessAmbientNode = uniform(0.16);
-  mat.thicknessAttenuationNode = uniform(1.0);
-  mat.thicknessPowerNode = uniform(6.0);
-  mat.thicknessScaleNode = uniform(3.0);
+  shineThrough(mat);
   mat.mrtNode = cardOutputs();
   srcMat.addEventListener('dispose', () => { mat.dispose(); mergedMats.delete(srcMat); });
   mergedMats.set(srcMat, mat);
@@ -609,7 +605,7 @@ export async function growForestSpecies(renderer, o) {
   return {
     key, species: sp, tree, cards, nearDist, framedDist: framing.distance, crownRadius: crown.radius, crownArea: crown.area,
     boxRadius: framing.crownRadius, height: framing.height, centerLocal: center,
-    transmit: sp.foliage?.transmit ?? [0.42, 0.62, 0.24], calibration, tone, cardTone,
+    transmit: sp.foliage?.transmit ?? TRANSMIT, calibration, tone, cardTone,
     timings: { cardsMs: t1 - t0, treeMs: t2 - t1, impostorMs: t3 - t2, calibrationMs: t4 - t3 },
   };
 }

@@ -10,6 +10,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { impostorOf, toneKnotsOf, TONE_KNOTS } from './impostor.js';
 import { encodePNG } from './png.js';
+import { LEAF_LIGHT } from './leaf-light.js';
 
 // GLTFExporter plugin: writes KHR_materials_diffuse_transmission (the glTF leaf/
 // paper translucency extension) from material.userData.gltfDiffuseTransmission,
@@ -41,8 +42,8 @@ class DiffuseTransmissionExtension {
  *                  reference for the direction each was taken from and its right and up.
  *   maxMip         the deepest mip level to read (two texels a view); deeper ones would mix views
  *   center, radius the sphere every view frames, in the node's space (metres, y up): a view spans 2 x radius each way
- *   distances      metres from the viewer from which each _LODn node shows, n = 0, 1 ...; the last is the impostor's. A
- *                  level with the next one's distance is never drawn (the app keeps it as geometry only).
+ *   distances      metres from the viewer from which each _LODn node shows, in the order of their numbers; the last is the
+ *                  impostor's. A level with the next one's distance is never drawn (the app keeps it as geometry only).
  *   coverGain      a factor on the coverage at the switch, so that the impostor is as dense as the level it takes over from:
  *                  over 1 the part-covered texels thicken, under 1 clumps of texels drop out; it eases to 1, LOD0's density,
  *                  by 1.25 x that distance
@@ -68,7 +69,7 @@ export function impostorFields(h, distances) {
     coverGain: round(u.uCoverGain.value),
     roughness: round(u.uLeafRoughness.value), farRoughness: round(u.uRoughness.value),
     transmission: [hue.r, hue.g, hue.b].map((v) => round(v)),
-    translucency: { ambient: 0.16, distortion: 0.3, power: 6, scale: 3 }, // impostor-material.js
+    translucency: { ...LEAF_LIGHT },
     tone: { cosines: TONE_KNOTS, values: (h.toneCalibration?.whole ?? toneKnotsOf(u)).map((v) => round(v)) },
     ...(h.options.limbs && { limbs: h.options.limbs }),
     opacity: round(h.opacity),

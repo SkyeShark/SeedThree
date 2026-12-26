@@ -236,8 +236,8 @@ test('leaves far away: at each mip level its own cut leaves as much leaf as ther
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (Math.hypot(x - cx, y - cy) < r) data[(y * n + x) * 4 + 3] = 255;
   }
   const leaf = new MeshStandardMaterial({ map: new DataTexture(data, n, n), alphaTest: 0.35 });
-  Object.defineProperty(leaf.userData, 'drawn', { value: { haze: { level: 1.5, range: [0.07, 0.7] }, shadowCut: 0.49 } });
-  const { alphaCutoffs, alphaHaze, alphaShadow } = engineMaterials()(leaf, 'Oak').userData;
+  Object.defineProperty(leaf.userData, 'drawn', { value: { haze: { level: 1.5, range: [0.07, 0.7] }, shadowCut: 0.49, shadowFloor: 0.3 } });
+  const { alphaCutoffs, alphaHaze, alphaShadow, shadowFloor } = engineMaterials()(leaf, 'Oak').userData;
   const share = (a, cut) => a.filter((v) => v > cut).length / a.length;
   let a = Array.from({ length: n * n }, (_, i) => data[i * 4 + 3] / 255), side = n;
   const near = share(a, 0.35), oneCut = [], own = [];
@@ -251,7 +251,7 @@ test('leaves far away: at each mip level its own cut leaves as much leaf as ther
   }
   assert.ok(own.length >= 4 && own.slice(0, 4).every((off) => off < 0.12), `${own}`);
   assert.ok(Math.max(...oneCut) > 0.3, `${oneCut}`); // (what it is for)
-  assert.deepEqual([alphaHaze, alphaShadow], [{ level: 1.5, low: 0.2, high: 2 }, 1.4]); // in shares of the cut
+  assert.deepEqual([alphaHaze, alphaShadow, shadowFloor], [{ level: 1.5, low: 0.2, high: 2 }, 1.4, 0.3]); // (haze and shadow in shares of the cut)
 });
 
 test('the pack: the .glb, the two atlases, the numbers, and a folder for each engine, under one folder in the zip', async () => {
@@ -290,7 +290,7 @@ test('the .glb: plain materials with names, nothing of the app in its extras, th
   const { albedoTexture, normalDepthTexture, ...fields } = json.materials.find((m) => m.extensions?.SEEDTHREE_impostor).extensions.SEEDTHREE_impostor;
   const { format, model, albedo, normalDepth, nodes, views, ...numbers } = JSON.parse(strFromU8(files['Test_Oak_impostor.json']));
   assert.deepEqual(fields, numbers);
-  assert.ok(json.materials.every((m) => m.name && Object.keys(m.extras ?? {}).every((key) => ['alphaCutoffs', 'alphaShadow', 'tone'].includes(key) && m.alphaMode === 'MASK')));
+  assert.ok(json.materials.every((m) => m.name && Object.keys(m.extras ?? {}).every((key) => ['alphaCutoffs', 'alphaShadow', 'tone', 'shadowFloor'].includes(key) && m.alphaMode === 'MASK')));
   assert.deepEqual(new Set(json.materials.map((m) => m.name)).size, json.materials.length);
   for (const name of ['White_Oak_bark', 'White_Oak_leaves']) assert.ok(json.materials.some((m) => m.name === name), name);
   assert.deepEqual(json.nodes.filter((n) => /_LOD\d$/.test(n.name)).map((n) => n.name), nodes);

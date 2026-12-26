@@ -26,13 +26,14 @@ import {
 import { Rng } from './rng.js';
 import { generateSkeleton } from './weber-penn.js';
 import { buildBranchGeometry } from './branch-mesh.js';
-import { buildFoliage, addThicknessAttribute, buildAccentCards, leafLengthRef } from './leaf-cards.js';
+import { buildFoliage, addThicknessAttribute, buildAccentCards, leafLengthRef, recoloured } from './leaf-cards.js';
 import { buildFruits } from './fruit.js';
 import { snowed } from './snow.js';
 import { cardOutputs } from './card-outputs.js';
 import { bakeGroupToTextures } from './impostor.js';
 import { groveTint, FarLitSSSMaterial, farSunShare, farSunParams, toneCurveNode } from './impostor-material.js';
 import { foliageWindPosition, WIND_DIR, sunDirectionUniform } from './wind.js';
+import { shineThrough, TRANSMIT } from './leaf-light.js';
 
 const MAX_CARD_INSTANCES = 4096; // aThickness allocation on the shared geometry
 // The cut a card is drawn with, and the lower one it casts shadow through. A card pictures its twig's leaves on one
@@ -56,7 +57,6 @@ export function makeCardTone() {
 export function cardToneNode(tone, from) {
   return toneCurveNode(tone.uTone, tone.uToneEnd, dot(normalize(cameraPosition.sub(from)), sunDirectionUniform));
 }
-const TRANSMIT = [0.42, 0.62, 0.24];
 // How far (rad) a world-grown twig card may roll either side of hanging its leaves straight toward the ground: real
 // twigs twist a little about their axes, and identical rolls would line every card of a crown up.
 const ROLL_PLAY = 0.4;
@@ -393,7 +393,7 @@ export function makeCardMaterial(t, centerUniform, opts = {}) {
   if (opts.shadowAlphaCut != null) mat.maskShadowNode = texture(t.albedo).a.greaterThan(uniform(opts.shadowAlphaCut));
   // As on the leaves, for the engine pack. (three's shadow pass multiplies the map's alpha by the colour node's, and a toned
   // card's has the same alpha again: its shadow cut falls on the square.)
-  const drawn = { shadowCut: opts.shadowAlphaCut ?? (opts.tone ? Math.sqrt(CARD_SHADOW_CUT) : CARD_SHADOW_CUT) };
+  const drawn = { shadowCut: opts.shadowAlphaCut ?? (opts.tone ? Math.sqrt(CARD_SHADOW_CUT) : CARD_SHADOW_CUT), shadowFloor: opts.selfShadowFloor };
   Object.defineProperty(mat.userData, 'drawn', { value: drawn });
   // The set's coverage gain (opts.cover, shared by its materials and the forest's copies; or a fixed opts.coverGain):
   // the cut falls by that factor, so partly covered texels (a leaf's soft edge, a mip's share of a small leaf) pass,
@@ -427,20 +427,18 @@ export function makeCardMaterial(t, centerUniform, opts = {}) {
   mat.alphaTestNode = cut ?? baseCut; // the drawn cut, always through the node (the number is the shadow's)
   // the set's calibrated tone against LOD0's leaves (calibrateCardTone), on the colour and the backlight alike
   const tone = opts.tone ? cardToneNode(opts.tone, centerUniform) : null;
-  if (tone) {
-    mat.colorNode = texture(t.albedo).mul(vec4(vec3(tone), 1));
-    mat.userData.cardTone = opts.tone;
+  if (tone || opts.tint) {
+    const pictured = texture(t.albedo), colour = opts.tint ? recoloured(pictured.rgb, opts.tint.toward, opts.tint.amount) : pictured.rgb;
+    mat.colorNode = vec4(tone ? colour.mul(tone) : colour, pictured.a);
+    if (opts.tint) drawn.tint = { base: new Color(1, 1, 1), ...opts.tint }; // (for the engine pack)
   }
+  if (tone) mat.userData.cardTone = opts.tone;
   // the leaves' own thickness where the bake carries it (bakeLeafThickness), else the card's one per instance
   const thicknessColor = texture(t.trans).r
     .mul(t.thick ? texture(t.thick).r.mul(t.thick.userData.meanScale ?? 1) : attribute('aThickness', 'float')).mul(transmit);
   mat.thicknessColorNode = tone ? thicknessColor.mul(tone) : thicknessColor;
   if (t.thick) mat.userData.leafThickness = t.thick; // the forest twins read the same
-  mat.thicknessDistortionNode = uniform(0.3);
-  mat.thicknessAmbientNode = uniform(0.16); // scatter floor — see leaf-cards.js
-  mat.thicknessAttenuationNode = uniform(1.0);
-  mat.thicknessPowerNode = uniform(6.0);
-  mat.thicknessScaleNode = uniform(3.0);
+  shineThrough(mat);
   mat.userData.gltfDiffuseTransmission = { factor: 1.0, color: tr, map: t.trans };
   // Flat proxy cards are receivers neither for N8AO darkening nor crossed-plane
   // crease artifacts. Keep their bent normal in the MRT, but write aomask=0.
@@ -473,6 +471,13 @@ export function crossedTwigCards(species, maxLevel) {
  * @returns {Promise<{variants: Array, centerUniform} | null>}
  */
 export async function bakeBranchCards(renderer, species, assets, opts = {}) {
+  // pictured in the leaves' own colour: the panel's tint goes on when they are drawn (makeCardMaterial), as on the leaves
+  const amount = assets?.leafTintAmount, held = amount?.value;
+  if (amount) amount.value = 0;
+  try { return await pictureTwigs(renderer, species, assets, opts); } finally { if (amount) amount.value = held; }
+}
+
+async function pictureTwigs(renderer, species, assets, opts) {
   if (!assets.leafMat || !assets.barkMat) return null;
   const variantCount = opts.variants ?? 3;
   const size = opts.size ?? 512;
@@ -503,6 +508,7 @@ export async function bakeBranchCards(renderer, species, assets, opts = {}) {
     // (impostor.js calibrateCardCoverage); a species' lod2CoverGain is where it starts, and what stays uncalibrated
     cover: uniform(species.lod2CoverGain ?? 1),
     ...(f.transmit ? { transmit: f.transmit } : {}),
+    ...(assets.leafTintNode && { tint: { toward: assets.leafTintNode, amount: assets.leafTintAmount } }),
     ...(f.alphaDitherMip != null ? { alphaDitherMip: f.alphaDitherMip, alphaDitherRange: f.alphaDitherRange } : {}),
     ...(f.selfShadowFloor != null ? {
       selfShadowFloor: f.selfShadowFloor,
@@ -1138,11 +1144,7 @@ export function forestCardMaterial(srcMat) {
   const leafThick = srcMat.userData.leafThickness; // each leaf's own, where the bake carries it (bakeLeafThickness)
   mat.thicknessColorNode = (dtMap ? texture(dtMap).r : uniform(1))
     .mul(leafThick ? texture(leafThick).r.mul(leafThick.userData.meanScale ?? 1) : attribute('aThickness', 'float')).mul(transmit).mul(tone);
-  mat.thicknessDistortionNode = uniform(0.3);
-  mat.thicknessAmbientNode = uniform(0.16);
-  mat.thicknessAttenuationNode = uniform(1.0);
-  mat.thicknessPowerNode = uniform(6.0);
-  mat.thicknessScaleNode = uniform(3.0);
+  shineThrough(mat);
   // A crossed pair's two views sway without flutter: the grove draws each view's thickness (the flutter's phase)
   // afresh, so fluttering they would part at the seam.
   mat.positionNode = foliageWindPosition(!srcMat.userData.pairedView);

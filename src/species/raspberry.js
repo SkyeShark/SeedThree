@@ -31,7 +31,7 @@ export const raspberry = {
     clusterQuads: 2,
     alphaTest: 0.38,
     tint: 0xffffff,
-    transmit: [0.34, 0.5, 0.2],
+    transmit: [0.29, 0.50, 0.05],
     downAngle: 38,
     downAngleV: 16,
     droop: 18,

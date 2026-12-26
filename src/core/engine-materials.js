@@ -73,6 +73,8 @@ function normalPicture(m, { data, width, height }) {
  *   alphaShadow   the share of that cut above which a texel casts a shadow; left out, 1
  *   alphaHaze     only on crowns of thread-thin twigs: from this mip `level` on (all of it one level later) each pixel cuts
  *                 at its own random share, `low` to `high`, of that cut, and the card is as thin as its mean alpha
+ * Beside them `tone` on twig cards (cardTone), and `shadowFloor` where leaves let light pass: a received shadow never
+ * darkens them below it.
  */
 function farCut({ scales, coverage, cutoff }, { haze, shadowCut }, cover) {
   const share = (v) => round(v / cutoff);
@@ -140,6 +142,7 @@ export function engineMaterials() {
       });
       if (chain) Object.assign(out.userData, farCut(chain, drawn, cover));
       if (tone) out.userData.tone = tone;
+      if (drawn.shadowFloor != null) out.userData.shadowFloor = drawn.shadowFloor;
     }
     if (light) hide(out.userData, 'through', { factor: light.factor ?? 1, color: (light.color ?? [1, 1, 1]).map((v) => round(v * mean)) });
     if (m.userData.seedthreeImpostor) hide(out.userData, 'seedthreeImpostor', m.userData.seedthreeImpostor);

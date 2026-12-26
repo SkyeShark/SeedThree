@@ -136,10 +136,10 @@ function shineThrough(mat, color, { ambient = 0.16, distortion = 0.3, power = 6,
 // GLTFLoader leaves out the light that comes through a leaf (KHR_materials_diffuse_transmission). And it turns the normals
 // round on the back of a double-sided face, which is wrong for leaf cards: theirs are the crown's, bent outward, for both
 // sides; turned round, every second leaf faces into the crown and goes black. (Leaves that are real blades do turn.)
-function leafMaterial(from, light, picture, { translucency, shadowFloor, center = [0, 0, 0] } = {}) {
+function leafMaterial(from, light, picture, { translucency, center = [0, 0, 0] } = {}) {
   const { map, color, normalMap: relief, normalScale, roughnessMap, roughness, metalness, vertexColors, alphaTest, side, name } = from;
   const mat = new MeshSSSNodeMaterial({ map, color, normalMap: relief, normalScale, roughnessMap, roughness, metalness, vertexColors, alphaTest, side, name });
-  const { alphaCutoffs: cuts, alphaShadow = 1, alphaHaze: haze, tone: curve } = from.userData;
+  const { alphaCutoffs: cuts, alphaShadow = 1, alphaHaze: haze, tone: curve, shadowFloor } = from.userData;
   // cards that picture whole twigs shade each other less than the leaves they stand for: a tone, as the impostor has one
   const tone = curve ? Fn((_, builder) => toneFrom(normalize(cameraPosition.sub(modelWorldMatrix.mul(vec4(...center, 1)).xyz)), curve, builder))() : float(1);
   const { diffuseTransmissionFactor: share = 0, diffuseTransmissionColorFactor: tint = [1, 1, 1] } = light;

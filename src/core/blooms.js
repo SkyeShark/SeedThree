@@ -10,7 +10,7 @@
 // its foot stays where it is whatever the wind does. Higher up it swings a little farther, by its height above the foot
 // alone, so nothing within it can come apart.
 
-import { Mesh, BufferGeometry, BufferAttribute, MeshStandardNodeMaterial, Vector3, Quaternion } from 'three/webgpu';
+import { Mesh, BufferGeometry, BufferAttribute, MeshStandardNodeMaterial, Vector3, Quaternion, Vector2 } from 'three/webgpu';
 import { attribute, texture, float, vec3, varying, mix } from 'three/tsl';
 import { barkWindPosition, instancedBarkWindPosition } from './wind.js';
 
@@ -38,7 +38,7 @@ export function prepareBlooms(gltf) {
 
 /** One material for all pieces: waxy petals, leathery pods, dry stalks, cork (glTF: roughness in green, occlusion in red). */
 export function makeBloomMaterial(assets, { instanced = false } = {}) {
-  const mat = new MeshStandardNodeMaterial({ map: assets.bloomTexture ?? null, normalMap: assets.bloomNormal ?? null, roughnessMap: assets.bloomRoughness ?? null, roughness: assets.bloomRoughness ? 1 : 0.7, metalness: 0, color: assets.bloomTexture ? 0xffffff : 0xd8d6b0 });
+  const mat = new MeshStandardNodeMaterial({ map: assets.bloomTexture ?? null, normalMap: assets.bloomNormal ?? null, normalScale: new Vector2(1, assets.bloomNormal?.flipY === false ? -1 : 1), roughnessMap: assets.bloomRoughness ?? null, roughness: assets.bloomRoughness ? 1 : 0.7, metalness: 0, color: assets.bloomTexture ? 0xffffff : 0xd8d6b0 });
   if (assets.bloomTexture) {
     const rnd = varying(attribute('aBloom', 'float')); // no two pieces quite the same
     mat.colorNode = texture(assets.bloomTexture).rgb.mul(mix(vec3(1.04, 1, 0.94), vec3(0.94, 0.97, 0.98), rnd));

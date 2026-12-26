@@ -34,6 +34,7 @@ import {
   mix, normalize, dot, abs, smoothstep, pow, max, min, normalView, length, attribute, sin,
 } from 'three/tsl';
 import { buildCoverageMips, mipChainTexture } from './coverage-mips.js';
+import { shineThrough, TRANSMIT } from './leaf-light.js';
 import { cropFrame, frameDirection, frameBasis, hemiOctDecode } from './impostor-layout.js';
 import { hashCell, sampleField } from './forest-scatter.js';
 import { sunDirectionUniform } from './wind.js';
@@ -203,7 +204,7 @@ export function makeCanopyShell(o) {
     const c = canopy.meanColor[k] ?? mixMean;
     return new Vector3(c[0] / Math.max(1e-4, mixMean[0]), c[1] / Math.max(1e-4, mixMean[1]), c[2] / Math.max(1e-4, mixMean[2]));
   });
-  const tr = o.transmit ?? [0.42, 0.62, 0.24];
+  const tr = o.transmit ?? TRANSMIT;
   const lum = Math.max(1e-3, 0.2126 * tr[0] + 0.7152 * tr[1] + 0.0722 * tr[2]);
   const uniforms = {
     uViewPos: o.viewPosUniform ?? uniform(o.viewPos ?? new Vector3()),
@@ -355,11 +356,7 @@ export function applyCanopyShell(mat, shell, opts = {}) {
   if (mat.isFarLit) mat.sunScaleNode = mix(float(1), crownSun, crownK);
   if ('thicknessColorNode' in mat) { // a MeshSSSNodeMaterial (three gives it no is* flag)
     mat.thicknessColorNode = U.uTransmitHue.mul(crownN.w.mul(crownK));
-    mat.thicknessDistortionNode = uniform(0.3);
-    mat.thicknessAmbientNode = uniform(0.16);
-    mat.thicknessAttenuationNode = uniform(1.0);
-    mat.thicknessPowerNode = uniform(6.0);
-    mat.thicknessScaleNode = uniform(3.0);
+    shineThrough(mat);
   }
   mat.userData.canopyShell = { k, fade, cov };
   return mat;

@@ -43,7 +43,8 @@ import {
   RGBAFormat, UnsignedByteType, SRGBColorSpace, NoColorSpace, LinearFilter, NearestFilter, ClampToEdgeWrapping, DynamicDrawUsage,
 } from 'three/webgpu';
 import { texture, float, vec2, vec3, vec4, normalWorld, normalView, positionView, luminance, abs, max, materialNormal } from 'three/tsl';
-import { windStrength, inBake } from './wind.js';
+import { windStrength, inBake, stilled } from './wind.js';
+import { TRANSMIT } from './leaf-light.js';
 import { buildCoverageMips, mipChainTexture, readTexturePixels } from './coverage-mips.js';
 import {
   IMPOSTOR_DEFAULTS, frameList, frameBasis, frameDirection, cropFrame, hemiOctDecode, halfToFloat,
@@ -656,7 +657,7 @@ export function createImpostor(bake, opts = {}) {
   const albedo = mipChainTexture(bake.albedo, { srgb: true, anisotropy: 1 });
   const nd = mipChainTexture(bake.nd, { srgb: false, anisotropy: 1 });
   for (const t of [albedo, nd]) t.wrapS = t.wrapT = ClampToEdgeWrapping;
-  const transmit = opts.transmit ?? [0.42, 0.62, 0.24];
+  const transmit = opts.transmit ?? TRANSMIT;
   const roughness = opts.roughness ?? 0.85;
   const params = {
     grid, frameSize, center, radius, height, canopy: opts.canopy, transmit, roughness, windWeight: opts.windWeight,
@@ -823,7 +824,8 @@ export function disposeBillboard(group) {
  * @param {object} o  { rung: the last mesh LOD's Object3D, tree: the LOD, distance, fov=50, canvasHeight }
  * @returns {Promise<{gain:number, rungPx:number, impostorPx:number, size:number, distance:number}|null>}
  */
-export async function calibrateImpostorCoverage(renderer, group, o) {
+export const calibrateImpostorCoverage = (...what) => stilled(() => measureImpostorCoverage(...what));
+async function measureImpostorCoverage(renderer, group, o) {
   const h = impostorOf(group);
   if (!h || !o?.rung || !o?.tree || !(o.distance > 0)) return null;
   const { rung, tree, distance } = o;
@@ -1030,7 +1032,8 @@ export function fitTone(pts) {
  *   canvasHeight, directions }
  * @returns {Promise<{tone:number[], perCamera:number[][], rungLum:number, impostorLum:number, ms:number, passMs:object}|null>}
  */
-export async function calibrateImpostorTone(renderer, group, o) {
+export const calibrateImpostorTone = (...what) => stilled(() => measureImpostorTone(...what));
+async function measureImpostorTone(renderer, group, o) {
   const h = impostorOf(group);
   if (!h || !h.uniforms.uTone || !h.uniforms.uToneEnd || !h.nodes.alpha || !o?.rung || !o?.tree || !o?.scene || !(o.distance > 0)) return null;
   const { rung, tree } = o;
@@ -1279,7 +1282,8 @@ async function measureTone(renderer, o) {
  * @param {object} o  { tree: the LOD, distance: LOD2's switch, scene, fov=50, canvasHeight, directions }
  * @returns {Promise<{tone:number[], perCamera:number[][], lod0Lum:number, cardsLum:number, ms:number, passMs:object}|null>}
  */
-export async function calibrateCardTone(renderer, o) {
+export const calibrateCardTone = (...what) => stilled(() => measureCardTone(...what));
+async function measureCardTone(renderer, o) {
   const { tree, scene, distance } = o ?? {};
   if (!tree?.levels || !scene || !(distance > 0)) return null;
   const level = (n) => tree.levels.find((l) => l.object.userData?.lodName === n)?.object ?? null;
@@ -1314,7 +1318,8 @@ export async function calibrateCardTone(renderer, o) {
  * @param {object} o  { tree: the LOD, distance: LOD2's switch, fov=50, canvasHeight }
  * @returns {Promise<{gain:number, coverage:number, before:number, ms:number}|null>}
  */
-export async function calibrateCardCoverage(renderer, o) {
+export const calibrateCardCoverage = (...what) => stilled(() => measureCardCoverage(...what));
+async function measureCardCoverage(renderer, o) {
   const { tree, distance } = o ?? {};
   if (!tree?.levels || !(distance > 0)) return null;
   const level = (n) => tree.levels.find((l) => l.object.userData?.lodName === n)?.object ?? null;

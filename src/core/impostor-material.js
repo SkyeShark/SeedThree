@@ -55,8 +55,10 @@ import {
   abs, max, min, clamp, mix, normalize, cross, dot, length, log2, exp2, floor,
   select, dFdx, dFdy, sin, cos, atan, fract, smoothstep, luminance,
   screenCoordinate, hash, uint, sqrt,
+  positionPrevious,
 } from 'three/tsl';
 import { windStrength, windDir, swayAt, sunDirectionUniform } from './wind.js';
+import { shineThrough, TRANSMIT } from './leaf-light.js';
 import { snowCover, snowColor } from './snow.js';
 import { cardOutputs } from './card-outputs.js';
 
@@ -215,7 +217,7 @@ export function makeImpostorMaterial(tex, p) {
   const uRadius = uniform(p.radius);
   const uHeight = uniform(p.height ?? p.radius * 1.6);
   const uCanopy = uniform(new Vector3(...(p.canopy ?? p.center)));
-  const tr = p.transmit ?? [0.42, 0.62, 0.24];
+  const tr = p.transmit ?? TRANSMIT;
   const lum = Math.max(1e-3, 0.2126 * tr[0] + 0.7152 * tr[1] + 0.0722 * tr[2]);
   const uTransmitHue = uniform(new Color().setRGB(tr[0] / lum, tr[1] / lum, tr[2] / lum));
   // The baked normals are LOD0's FILTERED (a texel, a mip, holds many leaves' normals averaged into
@@ -258,7 +260,9 @@ export function makeImpostorMaterial(tex, p) {
   const mat = new FarLitSSSMaterial({ side: DoubleSide, alphaTest: 0.35, roughness: 1, metalness: 0 });
   mat.name = BD ? (p.cheap ? 'impostor_forest_far' : 'impostor_forest') : 'impostor';
 
-  mat.positionNode = Fn(() => {
+  mat.positionNode = Fn((_, builder) => {
+    // (for a pass that asks how pixels move, temporal antialiasing: the quad turns with the camera, the plant stands still)
+    const placed = (at) => { const local = modelWorldMatrixInverse.mul(vec4(at, 1)).xyz.toVar(); if (builder.needsPreviousData?.()) positionPrevious.assign(local); return local; };
     const aO = attribute('aImpOrigin', 'vec4'); // tree base (object space), scale
     // yaw, far-analytic share (grove: 1), tint amount (grove: 1), wind phase (0 per point, 1 per tree)
     const aP = attribute('aImpParams', 'vec4');
@@ -369,11 +373,11 @@ export function makeImpostorMaterial(tex, p) {
     vBase.assign(vec4(base, uHeight.mul(s)));
     const canopy = base.add(rotY(uCanopy, cY, sY).mul(s));
     vCan.assign(vec4(canopy, smoothstep(60, 90, length(canopy.xz)).mul(aP.y)));
-    if (!BD) return modelWorldMatrixInverse.mul(vec4(P, 1)).xyz;
+    if (!BD) return placed(P);
     // the drawn quad: widened about the crown's centre (the picture's rays stay the
     // unwidened tree's, so the picture stretches with it); a gone tree collapses
     const Pg = C.add(P.sub(C).mul(vec3(growW, growH, growW)).mul(select(show.greaterThan(0.002), float(1), float(0))));
-    return modelWorldMatrixInverse.mul(vec4(Pg, 1)).xyz;
+    return placed(Pg);
   })();
 
   // ---- fragment: one of the three views per pixel, parallax-aligned, wind-shifted ----
@@ -561,11 +565,7 @@ export function makeImpostorMaterial(tex, p) {
   mat.roughnessNode = sqrt(leafR2.add(uRoughness.mul(uRoughness).sub(leafR2).mul(clamp(lod.div(3), 0, 1))));
   mat.metalnessNode = float(0);
   mat.thicknessColorNode = uTransmitHue.mul(thick).mul(tone);
-  mat.thicknessDistortionNode = uniform(0.3);
-  mat.thicknessAmbientNode = uniform(0.16);
-  mat.thicknessAttenuationNode = uniform(1.0);
-  mat.thicknessPowerNode = uniform(6.0);
-  mat.thicknessScaleNode = uniform(3.0);
+  shineThrough(mat);
   // the receiver moves toward the sun by the depth steps its footprint spans: a texel
   // of mip level `lod` averages 2^lod x 2^lod texels' depths, deeper into the crown
   // than its front leaves (at a constant bias the far crown self-shadowed more with

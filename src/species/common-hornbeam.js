@@ -21,7 +21,7 @@ export const commonHornbeam = {
     clusterQuads: 2,
     alphaTest: 0.44,
     tint: 0xc9dfaa,
-    transmit: [0.28, 0.42, 0.16],
+    transmit: [0.24, 0.42, 0.04],
     downAngle: 42,
     downAngleV: 12,
     droop: 7,

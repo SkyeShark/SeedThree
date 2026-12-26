@@ -63,7 +63,14 @@ camera-facing cards transmit identically unless the **thickness inputs vary spat
 Two culprits: `thicknessAmbientNode` is a flat view-independent glow floor (the example's
 0.4 is the classic mistake — set **0** for leaves), and a **constant** `thicknessColorNode`.
 
-**Fix (implemented in `leaf-cards.js`):** `thicknessColorNode = perTexelMap × perInstanceRandom × desaturatedGreen`, `ambient=0`, `power=6`, `scale=3`, `distortion=0.3`, transmit color `rgb(0.42,0.62,0.24)`.
+**Fix (implemented in `leaf-cards.js`):** `thicknessColorNode = perTexelMap × perInstanceRandom × transmit`.
+
+**How much (`core/leaf-light.js`, one set for leaves, twig cards, impostors, far forest and exports).** three adds this
+light without the 1/π of its diffuse light, so its numbers are small: `ambient 0.1`, `scale 0.7`, `power 3.5`,
+`distortion 0.3`. A leaf before the sun is then a few times as bright as one in the sun, as in photographs, and stays green.
+(At `scale 3`, `power 6` it was forty times as bright: every backlit crown burned out to white.) What passes a leaf is a
+yellower green than what it throws back, with hardly any blue: `TRANSMIT` is `(0.36, 0.62, 0.06)`.
+
 - **Per-texel translucency map** (`scripts/texture/derive-translucency.mjs`): whole leaf blade
   transmits (bright), veins/midrib dark (luminance high-pass), soft edge cut at alpha<0.35.
   Derived from the leaf's own texture → perfectly co-registered (do NOT generate a separate

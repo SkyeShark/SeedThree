@@ -14,6 +14,7 @@ import {
 } from 'three/webgpu';
 import { positionWorld, normalView, mix, normalize, uniform, texture, attribute, float, normalMap, cameraViewMatrix, vec3, vec4, luminance, color, Fn, uv, fwidth, log2, max, interleavedGradientNoise, screenCoordinate, materialAlphaTest } from 'three/tsl';
 import { foliageWindPosition, WIND_DIR } from './wind.js';
+import { shineThrough, TRANSMIT } from './leaf-light.js';
 import { buildWillowCurtains } from './willow-curtains.js';
 
 // Per-instance random "thickness" (0.4–1) so leaves don't all transmit identically
@@ -81,6 +82,8 @@ const DEFAULTS = {
   droop: 22,            // gravity droop toward the ground (deg) — FloraSynth-style sag
   droopV: 12,
   bend: 0,             // 0..1 bend toward light; >0 can rake leaves back toward the base
+  level: 0,            // 0..1 two ranks left and right of the twig, blades turned level by this share of the way: the
+                       // shelves of a beech, a hornbeam, a lime (0: a spiral round the twig)
   whorlSize: 1,        // >1 groups leaves at one node (opposite leaves use 2)
   rotate: 90,          // degrees advanced between successive whorl planes
   rotateV: 0,
@@ -136,6 +139,9 @@ function leavesPerStem(stems, c) {
   });
 }
 
+/** A leaf's colour toward another by a share of the way, as light as it was (the panel's tint, on leaves and twig cards alike). */
+export const recoloured = (base, toward, amount) => mix(base, toward.mul(luminance(base).div(luminance(toward).max(0.08))).clamp(0, 1), amount);
+
 /**
  * @param {Array} terminalStems  deepest-level stems (each has .points and .orients)
  * @param {object} assets  { leafTexture }
@@ -164,7 +170,7 @@ export function makeFoliageMaterial(assets, cfg) {
   });
   if (texNormal) mat.normalMap = texNormal; // also exports to glTF
   // what these nodes do that a glTF material can't say, for the engine pack (engine-materials.js); not enumerable: no glTF extra
-  const drawn = { shadowCut: c.shadowAlphaCut };
+  const drawn = { shadowCut: c.shadowAlphaCut, shadowFloor: c.selfShadowFloor };
   Object.defineProperty(mat.userData, 'drawn', { value: drawn });
   if (texRoughness) { mat.roughnessMap = texRoughness; mat.roughness = 1.0; }
 
@@ -179,17 +185,15 @@ export function makeFoliageMaterial(assets, cfg) {
   const tintAmount = uniform(cfg.leafTintAmount ?? 0);
   if (tex) {
     const texel = texture(tex);
-    // Baseline species tint, multiplied in LINEAR space to match the old
-    // constructor `color:` path (the sampled sRGB texture is already linearised, so
-    // the tint must be too — else the canopy desaturates/greys).
-    const tl = new Color(c.tint).convertSRGBToLinear();
+    // Baseline species tint, in linear light like the sampled texture (three's Color holds a hex colour linear already:
+    // converted once more, as it was, it darkened every leaf by a quarter and yellowed it, and the .glb looked different)
+    const tl = new Color(c.tint);
     const base = texel.rgb.mul(vec3(tl.r, tl.g, tl.b));
     // Luminance-PRESERVING colorize: scale the tint so the recolored leaf keeps the
     // base's own brightness (recolor luminance == base luminance), then interpolate.
     // Dividing by the tint's luminance is what stops a dark/saturated tint (e.g. red,
     // luminance ~0.2) from crushing the whole canopy to black — it only swaps hue.
-    const recolor = tintNode.mul(luminance(base).div(luminance(tintNode).max(0.08))).clamp(0, 1);
-    mat.colorNode = mix(base, recolor, tintAmount);
+    mat.colorNode = recoloured(base, tintNode, tintAmount);
     drawn.tint = { base: tl, toward: tintNode, amount: tintAmount };
     // Overriding colorNode detaches the map from the alpha path, so restore the
     // cutout explicitly: opacity = the leaf texture's alpha (alphaTest still clips it).
@@ -242,18 +246,11 @@ export function makeFoliageMaterial(assets, cfg) {
   // is a leafy green, but grey-olive desert shrubs glow visibly green with it
   // (the "blackbrush turned green" bug) — they pass the muted values their
   // ground-scrub twins already use.
-  const tr = c.transmit ?? [0.42, 0.62, 0.24];
+  const tr = c.transmit ?? TRANSMIT;
   const transmit = uniform(new Color().setRGB(tr[0], tr[1], tr[2]));
   const perTexel = texTranslucency ? texture(texTranslucency).r : float(1);
   mat.thicknessColorNode = perTexel.mul(attribute('aThickness', 'float')).mul(transmit);
-  mat.thicknessDistortionNode = uniform(0.3);
-  // Small scatter floor: canopies aren't black inside — light bounces through
-  // the leaves. Runs through the per-texel translucency, so it reads as tissue
-  // glow, not flat wash (0 killed the lower canopy entirely under dome normals).
-  mat.thicknessAmbientNode = uniform(0.16);
-  mat.thicknessAttenuationNode = uniform(1.0);
-  mat.thicknessPowerNode = uniform(6.0);
-  mat.thicknessScaleNode = uniform(3.0);
+  shineThrough(mat);
   // Opt-in see-through crowns (tamarisk): a canopy of thread-thin branchlets
   // passes light, but alpha-tested cards cast shadow-map blobs at the coarse
   // mips, so the interior self-shadows into dark opaque cores.
@@ -464,7 +461,13 @@ export function buildFoliage(terminalStems, cfg, rng, material, centerUniform) {
         q2.setFromAxisAngle(Y, leafRoll);
       } else {
         phyllo += GOLDEN + rng.vary(0, 0.3);
-        q2.setFromAxisAngle(Y, phyllo);
+        let around = phyllo;
+        if (c.level > 0) {
+          // left, right, left ... in the level plane, however the twig's own frame has rolled
+          n.set(0, 1, 0).applyQuaternion(qFrame); guide.crossVectors(UP, n);
+          if (guide.lengthSq() > 1e-4) { guide.normalize().applyQuaternion(qb.copy(qFrame).invert()); around = Math.atan2(guide.x, guide.z) + (i % 2 ? Math.PI : 0) + rng.vary(0, 0.35); }
+        }
+        q2.setFromAxisAngle(Y, around);
       }
       const down = (c.downAngle + rng.vary(0, c.downAngleV)) * Math.PI / 180;
       q1.setFromAxisAngle(X, down);
@@ -492,6 +495,16 @@ export function buildFoliage(terminalStems, cfg, rng, material, centerUniform) {
           droopAxis.normalize();
           qb.setFromAxisAngle(droopAxis, (c.droop + rng.vary(0, c.droopV)) * Math.PI / 180);
           q.premultiply(qb);
+        }
+      }
+
+      if (c.level > 0) {
+        // the twist of the stalk: the blade rolls about its own length toward as level as that length allows
+        n.set(0, 1, 0).applyQuaternion(q); guide.set(0, 0, 1).applyQuaternion(q); droopAxis.copy(UP).addScaledVector(n, -n.y);
+        if (droopAxis.lengthSq() > 1e-6) {
+          droopAxis.normalize(); if (guide.dot(droopAxis) < 0) droopAxis.negate();
+          const roll = Math.acos(Math.min(1, guide.dot(droopAxis))) * c.level + rng.vary(0, 0.3); guide.cross(droopAxis);
+          if (guide.lengthSq() > 1e-8) q.premultiply(qb.setFromAxisAngle(guide.normalize(), roll));
         }
       }
 

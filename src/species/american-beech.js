@@ -23,9 +23,9 @@ export const americanBeech = {
     // A card is a flat shoot, as beech grows it: six leaves on their twig, about twice life size. One plane each
     // (quads 1): real shoots are flat, and twice as many of them close the crown at the same cost. No tint: the picture
     // has the colour a real beech leaf reflects.
-    tint: 0xffffff, leavesPerBranch: 15, size: 0.44, sizeVar: 0.2, widthRatio: 1, quads: 1, taper: 0.12,
+    level: 0.75,          // shoots in two level ranks: the shelves of a beech
+    tint: 0xffffff, leavesPerBranch: 16, size: 0.44, sizeVar: 0.2, widthRatio: 1, quads: 1, taper: 0.12,
     startFrac: 0.05, downAngle: 46, downAngleV: 14, droop: 16, bend: 0,
-    transmit: [0.20, 0.36, 0.04], // what light comes through a thin leaf is a clear yellow-green, hardly any blue in it
     trunkClearRadius: 1.0, // no leaves on the trunk column (height-tapered): the bole and the fork stand clear
     lengthScaled: 1,       // shoots spaced evenly along every twig: the short twigs carry fewer, no balls
   },

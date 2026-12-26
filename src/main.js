@@ -1036,7 +1036,8 @@ async function main() {
         // OFF-THREAD: serialize the source geometry + textures, bake on the worker's
         // OWN GPU queue (viewer never stalls), build the impostor here from the
         // returned atlases (their mip chains already made on the worker).
-        const { payload, transfers } = await serializeSource(source, { ...assets, foliageCfg: species.foliage }, center);
+        const tint = assets.leafTintNode && { leafColorize: assets.leafTintNode.value.getHex(), leafTintAmount: assets.leafTintAmount.value }; // (the panel's)
+        const { payload, transfers } = await serializeSource(source, { ...assets, foliageCfg: { ...species.foliage, ...tint } }, center);
         payload.id = ++bakeReqId;
         payload.impostor = { grid: opts.grid, frameSize: opts.frameSize, supersample: opts.supersample };
         setBakeProgress(0.5);

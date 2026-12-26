@@ -63,7 +63,7 @@ export const fig = {
     taper: 0.15, startFrac: 0.35, downAngle: 56, downAngleV: 16, droop: 16, bend: 0.3,
     trunkClearRadius: 0.3,
     lengthScaled: 1, // leaves in proportion to each shoot's length: a short shoot carries a few, never a ball
-    transmit: [0.4, 0.58, 0.22],
+    transmit: [0.34, 0.58, 0.06],
   },
   params: {
     scale: 4.0, scaleV: 0.6, levels: 3, ratio: 0.05, ratioPower: 1.35,

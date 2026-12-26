@@ -24,7 +24,7 @@ export const commonLime = {
   foliage: {
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.2, clusterSizeVar: 0.3, clusterQuads: 2,
     tint: 0xdfe8c8, leavesPerBranch: 14, size: 0.72, sizeVar: 0.18, downAngle: 62, bend: 0,
-    whorlSize: 2, rotate: 0, rotateV: 45,   // two flat ranks along the twig
+    level: 0.6,             // two flat ranks along the twig, held level
     trunkClearRadius: 0.9,
     lengthScaled: 1,
   },

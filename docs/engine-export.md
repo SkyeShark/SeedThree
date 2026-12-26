@@ -44,7 +44,8 @@ height of its plates and by how far it has come (the alpha of its vertex colours
   `alphaHaze`, on crowns of thread-thin twigs: from mip `level` on, all of it one level later, each pixel cuts at a random share
   of that cut, between `low` and `high`, and the crown is a haze. `tone`, on cards that picture whole twigs: they shade each
   other less than the leaves they stand for. The mean of that is in the base colour factor; this is what it changes with the
-  sun, in the form of the impostor's `tone` below, a factor on base colour and light through the leaf.
+  sun, in the form of the impostor's `tone` below, a factor on base colour and light through the leaf. `shadowFloor`: a
+  received shadow never darkens these leaves below that share of the light.
 - **Pictures** have the leaf's colour under its transparent rim, for the mipmaps, and a `metallicRoughness` without metal.
 - What stays behind: the wind, and the layers that break up a bark's tile in the app (drift of tone, grime at the foot, moss).
 
@@ -134,7 +135,7 @@ JSON alike):
 | `layout`, `grid`, `frameSize` | `"hemi-octahedral"`, views a side, texels a view |
 | `maxMip` | the deepest mip level to read |
 | `center`, `radius` | the sphere every view frames, in the plant's frame, metres |
-| `distances` | metres from the camera from which each `_LODn` shows; the last is the impostor's. Two equal ones: the first of them is never drawn |
+| `distances` | metres from the camera from which each `_LODn` shows, in the order of their numbers (one may be missing); the last is the impostor's. Two equal ones: the first of them is never drawn |
 | `coverGain` | what its coverage is multiplied by at its switch, so that it is as dense there as the level it takes over from; eases to 1 by 1.25 x that distance. In the pack 1 or more: the partly covered texels thicken. In the app's own .glb also less, and then whole clumps of 4 x 4 texels drop out |
 | `roughness`, `farRoughness` | at mip level 0, and from level 3 on, where a texel averages the normals of many leaves; in between linear in their squares |
 | `transmission` | linear RGB; x the atlas' A it is the colour of the light through a leaf |
