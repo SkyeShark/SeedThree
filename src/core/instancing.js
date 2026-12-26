@@ -26,5 +26,21 @@ if (typeof proto?._createInstanceMatrixNode === 'function' && !proto._sharedInst
       else delete builder.getUniformBufferLimit;
     }
   };
+
+  // And in step with them: three carries changed matrices over to that vertex buffer in the node's `update`, which runs
+  // when the buffers of the draw have already gone to the card. The instances then stood one draw behind their other
+  // attributes, and whenever the grove or the forest sorted its near and far trees anew, some of them flashed for one
+  // picture, lit as the tree that had stood in their place. The carrying over happens before the draw instead.
+  const carry = (to, from) => {
+    if (!to || !from || to.version === from.version) return;
+    to.clearUpdateRanges();
+    to.updateRanges.push(...from.updateRanges);
+    to.version = from.version;
+  };
+  proto.getUpdateBeforeType = () => THREE.NodeUpdateType.RENDER;
+  proto.updateBefore = function carryOver() {
+    if (this.isStorageMatrix !== true) carry(this.buffer, this.instanceMatrix);
+    if (this.isStorageColor !== true) carry(this.bufferColor, this.instanceColor);
+  };
   proto._sharedInstanceMatrix = true;
 }
