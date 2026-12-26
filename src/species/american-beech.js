@@ -1,5 +1,11 @@
-// American beech (Fagus grandifolia) — Maryland understory/canopy; broad low
-// dome, dense fine branching, smooth silvery-grey bark, elliptical veined leaves.
+// American beech (Fagus grandifolia) — a tree of rich, moist woods from the Gulf coast to the Great Lakes, common on
+// the slopes and stream banks of the Maryland Piedmont, 15-25 m. Open-grown it carries a broad, very dense, rounded
+// crown, often wider than the tree is tall, on a short bole that divides low into a few ascending stems. The low limbs
+// run out almost level, and so do the fine twigs on them: the foliage lies in flat shelves, one over the other. Leaves
+// 6-13 cm, elliptic, each of their straight, parallel side veins ending in a coarse single tooth, in two flat ranks
+// along a zigzag twig. Bark thin, smooth and silver-grey at any age, flecked with pale lichen. Textures made from
+// photographs of the real tree (scripts/texture/recipes/american_beech_*.json; the leaf card is a whole photographed
+// shoot of six leaves).
 
 import { broadleafControls } from './broadleaf-controls.js';
 
@@ -7,79 +13,64 @@ export const americanBeech = {
   name: 'American Beech',
   latin: 'Fagus grandifolia',
   bark: 'american_beech_albedo.png',
-  leaf: 'american_beech_single_albedo.png',
+  leaf: 'american_beech_spray_albedo.png',
   biome: 'temperate',
-  tileWorldSize: 0.8,
+  tileWorldSize: 1.37,  // the bark tile covers 1.37 m of real bark at its true scale (bark_tile_from_photo.py)
+  impostorMinGain: 1,   // so dense a crown: the far impostor's density match may thicken it, never punch holes in it
   controls: broadleafControls,
-  // The deepest order is a compact leaf-placement axis, not renderable wood.
-  // Keeping it out of the tube mesh prevents hair-thin pendant wire silhouettes.
-  terminalStemsAreGuides: true,
-  // Its LOD2 cards stand as crossed pairs, as real twigs' do: a single card per leaf spray left the beech's flat, open
-  // sprays at about 0.6 of LOD0's crown at the switch, bare limbs showing.
-  crossedLod2Cards: true,
-  // ...and keep the soft edges of its small leaves (the cards' coverage gain): LOD0's open sprays blend into every
-  // pixel they touch at range, and the cards covered only about 0.67 of its crown at the switch. Where the gain starts
-  // (and stays without a calibration): a bake matches it to LOD0's coverage (impostor.js calibrateCardCoverage).
-  lod2CoverGain: 1.6,
   foliage: {
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.3, clusterSizeVar: 0.3, clusterQuads: 2,
-    tint: 0xd6e6b0, leavesPerBranch: 4, size: 0.42, sizeVar: 0.20,
-    startFrac: 0.10, downAngle: 54, bend: 0,
-    trunkClearRadius: 1.5, // keep leaves off the trunk column (height-tapered): no bush round the foot
-    lengthScaled: 1,       // leaves spaced evenly along every shoot
+    // A card is a flat shoot, as beech grows it: six leaves on their twig, about twice life size. One plane each
+    // (quads 1): real shoots are flat, and twice as many of them close the crown at the same cost. No tint: the picture
+    // has the colour a real beech leaf reflects.
+    tint: 0xffffff, leavesPerBranch: 15, size: 0.44, sizeVar: 0.2, widthRatio: 1, quads: 1, taper: 0.12,
+    startFrac: 0.05, downAngle: 46, downAngleV: 14, droop: 16, bend: 0,
+    transmit: [0.20, 0.36, 0.04], // what light comes through a thin leaf is a clear yellow-green, hardly any blue in it
+    trunkClearRadius: 1.0, // no leaves on the trunk column (height-tapered): the bole and the fork stand clear
+    lengthScaled: 1,       // shoots spaced evenly along every twig: the short twigs carry fewer, no balls
   },
-  // American beech (Fagus grandifolia), open-grown: a short bole dividing low into a
-  // few ascending stems under a broad, dense, rounded crown, often as wide as it is
-  // tall, on wide-spreading low limbs. Lower limbs leave nearly horizontal and bow
-  // under their load; upper limbs begin oblique and finish gently ascending. Boughs
-  // and short leafy shoots fill the crown evenly out to its rim, so it reads as one
-  // closed dome with no tiers, piles or bunches of leaves.
   params: {
-    scale: 16, scaleV: 2, levels: 4, ratio: 0.03, ratioPower: 1.3,
-    // attractionUp: boughs and shoots turn up toward the light at their tips, so none
-    // hangs as a curtain of leaves under a low limb.
-    baseSize: 0.2, shape: 1 /* broad rounded crown */, flare: 0.6, attractionUp: 0.32,
+    scale: 16, scaleV: 2, levels: 4, ratio: 0.03, ratioPower: 1.6 /* strong limbs, fine twigs */,
+    baseSize: 0.2, shape: 2 /* hemispherical: the low limbs longest, a broad dome */, flare: 0.6,
     baseSplits: 0, baseSplitAngle: 0,
-    // Open-grown, the short smooth bole divides at two or three metres into a few
-    // ascending co-dominant stems; they share the scaffold quota, so their limbs
-    // build one broad dome instead of tiers round a single leader.
-    trunkForkHeight: 0.16, trunkForkCount: 3, trunkForkAngle: 18, trunkForkAngleV: 5,
+    // The bole divides at two or three metres into three ascending stems; they share the limbs between them, so
+    // together they build one broad dome instead of tiers round a single leader. It keeps its width up to the fork, as
+    // a real one does (no taper), and the three stems together carry its cross-section on.
+    trunkForkHeight: 0.16, trunkForkCount: 3, trunkForkAngle: 21, trunkForkAngleV: 5,
+    trunkForkBaseTaper: 0, trunkForkRadiusKeep: 0.6, trunkForkFlareScale: 0.97,
     decurrentTrunk: true, decurrentTrunkExtension: 0.018,
-    //          trunk  L1 scaffold  L2 bough  L3 short shoot
-    // Boughs reach half their limb's length, so they fill the space between limbs.
-    length:    [1.0,  0.58,        0.50,     0.12],
-    lengthV:   [0.0,  0.10,        0.06,     0.03],
-    // Terminal foliage axes stay uniformly short instead of inheriting the
-    // full size range of their parent boughs.
-    lengthAbsolute:  [null, null, null, 0.55],
-    lengthAbsoluteV: [0,    0,    0,    0.12],
-    lengthMin:       [0,    0,    0,    0.35],
-    lengthMax:       [null, null, null, 0.75],
-    taper:     [1.0,  1.0,         1.0,      1.0],
-    curveRes:  [12,   10,          6,        4],
-    // Same-sign halves form one smooth loaded bow. Low variance removes the
-    // metre-scale elbows produced by the old seven-segment, high-noise limbs.
-    curve:     [4,    16,          6,        3],
-    curveBack: [0,    14,          4,        0],
-    curveV:    [8,    16,          14,       10],
-    downAngle:         [0, 72,  55, 55],
-    downAngleV:        [0, 9,   7,  10],
-    downAngleProgress: [0, -34, -8, 0],
-    // Boughs leave a limb on alternating sides but well off one plane, so each
-    // limb fills a volume of foliage rather than a flat slab seen edge-on.
-    rotate:    [0,    137,         150,      180],
-    rotateV:   [0,    25,          35,       12],
-    branches:  [0,    27,          18,       12],
-    radialSegments: [12, 9, 6, 4],
-    // Irregular attachment positions, so the three stems' limbs never line up in
-    // tiers; boughs only on the outer four fifths of a limb, its shaded inner part
-    // bare as in a real crown, so no foliage bundles against the trunk.
-    branchStart:     [0, 0.04, 0.20, 0.05],
+    // Boughs and twigs settle level, whichever way they set out: the pull up toward the light grows with their lean,
+    // the pull down with their length, and the two balance near the horizontal (short boughs keep climbing a little,
+    // long ones run level). That lays the foliage in the flat shelves of a beech.
+    attractionUp: 1.7,
+    forceDir: { x: 0, y: -1, z: 0 }, forceStrength: 0.067, forceMinLevel: 2, forceLevelScale: [0, 0, 0.62, 1],
+    //          trunk  L1 limb  L2 bough  L3 twig
+    length:    [1.0,   0.55,    0.44,     0.12], lengthV: [0.0, 0.05, 0.05, 0.03],
+    // Limbs vary little in length and stand evenly round their stem, so none reaches out of the dome alone. Twigs are
+    // much of a length all over the tree, a little shorter toward a bough's end; boughs shorten toward their limb's
+    // end, limbs less toward the top than a hemisphere's would, which keeps the crown round and closed above. No limb
+    // or bough is a stub.
+    lengthAbsolute: [null, null, null, 2.0], lengthAbsoluteV: [0, 0, 0, 0.4],
+    lengthMin: [0, 1.8, 0.9, 1.1], lengthMax: [null, null, null, 2.6],
+    lengthScaleTip: [1, 1.45, 0.5, 0.8],
+    taper:     [1.0,   1.0,     1.0,      1.0],
+    curveRes:  [48,    7,       4,        2],    // many rings up the bole: its foot flares in a curve
+    curve:     [4,     12,      6,        3],    // the limbs bow a little under their load
+    curveBack: [0,     2,       4,        0],    curveV: [8, 18, 22, 20],
+    downAngle: [0,     66,      50,       52],   downAngleV: [0, 6, 7, 10],
+    downAngleProgress: [0, -29, -6, 0],          // low limbs almost level, the upper ones climbing
+    // Boughs leave a limb on alternating sides but well off one plane, so each limb fills a volume of foliage; the
+    // twigs stand in two ranks along a bough.
+    rotate:    [0,     137,     150,      180],  rotateV: [0, 16, 35, 12],
+    branches:  [0,     48,      18,       12],   radialSegments: [14, 8, 4, 3],
+    // Irregular attachment, so the three stems' limbs never line up in tiers; boughs only on the outer four fifths
+    // of a limb, its shaded inner part bare as in a real crown.
+    branchStart:     [0, 0.07, 0.20, 0.05],
     branchEnd:       [1, 0.94, 0.98, 0.98],
-    branchDistPower: [1, 1.0,  0.90, 1.0],
-    branchJitter:    [0, 0.060, 0.018, 0.015],
-    // A bough every 55 cm along a limb and a shoot every 20 cm along a bough: short
-    // limbs carry a few, long ones many, so no short limb ends in a ball of leaves.
-    branchSpacing: [0, 0, 0.55, 0.2], branchMin: [0, 0, 2, 1],
+    branchDistPower: [1, 1.0, 0.90, 1.0],
+    branchJitter:    [0, 0.035, 0.018, 0.015],
+    // A bough every 66 cm along a limb, a twig every 48 cm along a bough: short ones carry few, long ones many. Many
+    // twigs with their shoots well apart keep the foliage fine and even, near and on the far meshes' twig cards.
+    branchSpacing: [0, 0, 0.66, 0.48], branchMin: [0, 0, 2, 1],
   },
 };

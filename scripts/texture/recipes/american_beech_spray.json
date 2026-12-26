@@ -1,0 +1,58 @@
+{
+  "name": "american_beech_spray",
+  "species": "Fagus grandifolia",
+  "source": {
+    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/511147147/original.jpg",
+    "file": "american_beech_spray_inat511147147.jpg",
+    "page": "https://www.inaturalist.org/observations/284421178",
+    "license": "CC0",
+    "note": "a hanging shoot in soft forest light, every leaf in focus and clear of a blurred ground: six leaves in two flat ranks on their zigzag twig, as beech holds them, elliptic with a drawn-out point, each straight, parallel side vein ending in a single coarse tooth. The bright leaves stand apart from the brown litter by colour alone (cut: colour, inside a hull that keeps out the blurred leaves behind the two upper pairs), so the teeth stay as photographed. Filled back into the outline: the twig and the short leaf stalks, margins lying in shadow, a notch and a hole, and the bitten end of the first right leaf, drawn out to a point and painted with its own texture (clone). Also cloned over: an insect, a pale scar and a few galls. The base is the node of the first leaf; the shoot is turned a little so that it spreads evenly to both sides of the card. The picture carries the leaf's full colour (0.06 red, 0.11 green, 0.04 blue, linear), so the species' leaf tint stays white. The leaves are thin and matt: derive their relief at --strength 3 and their roughness at --gloss 0.62"
+  },
+  "cut": "colour",
+  "green": { "h": [66, 175], "s_min": 0.17, "v_min": 0.5, "close": 7 },
+  "min_area": 400,
+  "hull": [[10, 1452], [48, 1301], [111, 1187], [135, 1132], [205, 1018], [361, 843], [398, 735], [289, 723], [169, 819], [169, 759], [217, 675], [259, 602], [325, 518], [410, 458], [530, 404], [602, 376], [631, 361], [643, 343], [675, 311], [723, 287], [795, 270], [885, 261], [934, 272], [978, 304], [1014, 332], [1046, 359], [1053, 383],
+           [1075, 410], [1120, 359], [1187, 320], [1277, 295], [1361, 289], [1440, 296], [1508, 320], [1520, 361], [1520, 520], [1458, 523], [1422, 512], [1518, 542], [1626, 626], [1723, 723], [1807, 867], [1865, 1000], [1879, 1084], [1875, 1144], [1783, 1114], [1602, 1060], [1446, 1000], [1301, 904], [1217, 831], [1157, 771],
+           [1120, 916], [1150, 1120], [1193, 1120], [1277, 1116], [1397, 1138], [1506, 1217], [1620, 1343], [1687, 1506], [1705, 1687], [1701, 1771], [1723, 1928], [1711, 2018], [1662, 1976], [1602, 1903], [1422, 1819], [1241, 1711], [1157, 1614], [1072, 1530], [1024, 1434], [1012, 1337], [1060, 1205], [1108, 1157],
+           [1084, 1024], [1048, 891], [1000, 952], [916, 1024], [783, 1126], [675, 1193], [482, 1265], [277, 1325], [145, 1361], [72, 1397]],
+  "base": [1065, 367],
+  "tip": [877, 1893],
+  "petiole": {
+    "sample": [[1102, 205], [1090, 259], [1076, 325]],
+    "width": [0.012, 0.012],
+    "curve": 0.004
+  },
+  "tint": "ffffff",
+  "grade": {
+    "lum": 0.094,
+    "hue": 88,
+    "hue_pull": 0.75,
+    "sat": 0.92
+  },
+  "light": {
+    "sigma": 0.05,
+    "strength": 0.8,
+    "chroma": 0.55
+  },
+  "card": {
+    "size": 1024,
+    "top": 0.02,
+    "side": 0.02,
+    "blade_bottom": 0.9,
+    "petiole_end": 0.985
+  },
+  "clean": {
+    "specks": 1.3,
+    "max_area": 700
+  },
+  "fill": [[[1058, 361], [1073, 361], [1076, 506], [1085, 576], [1071, 699], [1058, 783], [1076, 867], [1112, 1000], [1142, 1120], [1152, 1144], [1137, 1147], [1120, 1096], [1090, 1006], [1055, 870], [1038, 785], [1053, 699], [1067, 581], [1059, 506]],
+           [[1079, 575], [1113, 581], [1111, 595], [1077, 592]], [[1010, 795], [1046, 784], [1051, 800], [1014, 814]], [[1067, 410], [1099, 414], [1099, 431], [1065, 428]], [[1038, 376], [1065, 366], [1065, 383], [1043, 393]], [[1043, 455], [1067, 448], [1067, 463], [1046, 472]],
+           [[1494, 323], [1554, 357], [1605, 398], [1646, 441], [1682, 484], [1629, 499], [1566, 512], [1489, 519]],
+           [[1181, 1132], [1210, 1125], [1236, 1128], [1231, 1147], [1205, 1149], [1185, 1144]], [[1106, 417], [1154, 414], [1157, 439], [1108, 441]],
+           [[516, 783], [578, 749], [638, 732], [699, 722], [753, 716], [819, 723], [891, 736], [952, 771], [1012, 796], [843, 831], [675, 795], [530, 810]],
+           [[1148, 1134], [1120, 1158], [1087, 1189], [1051, 1228], [1070, 1260], [1181, 1193]], [[626, 358], [660, 357], [660, 372], [624, 376]]],
+  "erase": [[[1344, 507], [1434, 514], [1434, 526], [1344, 522]]],
+  "clone": [[487, 571, 31, 70, -17], [1197, 1554, 31, 41, -41], [1130, 428, 31, 70, 41], [1207, 1137, 19, 0, 27], [319, 1102, 11, 22, -10], [417, 1089, 11, 22, -10], [463, 1084, 11, 22, -10], [181, 1265, 11, 22, -10], [1499, 1452, 17, 0, 36], [1377, 1238, 10, 17, 7], [1308, 1506, 10, 17, 7], [1347, 1566, 10, 17, 7], [1397, 1670, 12, 17, 7], [1723, 749, 14, -31, 0],
+            [1566, 422, 84, -116, -5], [1622, 448, 80, -157, -17], [1667, 472, 41, -55, -19]],
+  "rim": 3
+}

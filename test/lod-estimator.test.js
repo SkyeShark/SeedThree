@@ -20,6 +20,9 @@ test('branch LOD estimator exactly matches emitted index triangles', () => {
     { radialScale: 0.31, ringStride: 2 },
     { radialScale: 0.1, ringStride: 3 },
     { radialScale: 0.4, ringStride: 2, terminalSides: 3, terminalRingStride: 4 },
+    { joints: { least: 0.03, rings: 4 } },
+    { radialScale: 0.5, ringStride: 2, joints: { least: 0.045, rings: 2 } },
+    { radialScale: 0.3, ringStride: 2, joints: { least: 0.03, rings: 0 } },
   ];
 
   for (const opts of variants) {

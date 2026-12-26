@@ -202,9 +202,9 @@ test('american sycamore keeps a shared low bole and distributed fine-shoot crown
       grown.stats.summary.lod0Triangles - bare.stats.summary.lod0Triangles,
       grown.group.userData.leafInstances * 2,
     );
-    assert.ok(bare.stats.summary.lod0Triangles < 15000);
+    assert.ok(bare.stats.summary.lod0Triangles < 20000); // (4 000 of them its joints: branch-mesh.js)
     assert.ok(grown.stats.summary.lod0Triangles >= 88000);
-    assert.ok(grown.stats.summary.lod0Triangles <= 90000);
+    assert.ok(grown.stats.summary.lod0Triangles <= 95000);
     const height = grown.stats.summary.heightMeters;
     const spans = [grown.stats.summary.widthMeters, grown.stats.summary.depthMeters];
     assert.ok(Math.max(...spans) / height > 0.95);

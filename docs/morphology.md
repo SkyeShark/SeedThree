@@ -67,6 +67,20 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
 - **Foliage:** **Opposite oval/ovate**, pointed, entire, 3–6 in, **arcuate venation** (6–7 vein pairs curving forward — render this). Fall brilliant red to reddish-purple. Spring: **4 large white (or pink) petal-like bracts, ~2 in, notched tips**, display 3–4 in facing up on tiers. Cards: flat leaf-sheets in horizontal planes; overlay 4-bract flowers on tier tops; red-purple in fall.
 - **Signature:** Horizontal tiered flat-top; 4-bract flowers; alligator bark; clusters of 3–5 scarlet drupes at tips; small stature.
 
+### 25. American Beech — *Fagus grandifolia*
+- **Form:** 15–25 m (to 35 in rich woods). Open-grown a **broad, very dense, rounded crown**, often wider than tall, on
+  a short bole that divides at two or three metres into a few ascending stems; in the closed wood a long clear bole
+  under a smaller crown. Alternate; decurrent in the open.
+- **Branching:** the **low limbs run out almost level**, the upper ones climb; boughs and the fine, zigzag twigs settle
+  level too, so the foliage lies in **flat shelves, one over the other**, seen from beside, and closes into one dome.
+- **Bark:** thin and **smooth at any age**, silver-grey, with fine upright flecks, faint cross lines, pale lichen and
+  dark branch scars; very low relief (`derive-pbr.mjs --strength 0.55`).
+- **Foliage:** elliptic, 6–13 cm, about half as wide, drawn out to a point; **9–14 pairs of straight, parallel side
+  veins, each ending in one coarse tooth**; alternate in **two flat ranks**; thin, dark green, bronze to tan in autumn
+  and held on the lower limbs into winter. The leaf card is a whole photographed shoot of six leaves.
+- **Signature:** smooth silver bark; level shelves of foliage; toothed leaves with ruled veins. Leaf shoot and bark:
+  `american_beech_*`.
+
 ---
 
 ## PART B — Desert / Arid Plants
@@ -235,6 +249,7 @@ cut from CC0 photographs of the real trees (`scripts/texture/recipes/`), their f
 | E. redcedar | 9–15 m | 10–20 ft | columnar/conical | scale + awl | excurrent, dense twiggy | ascending fine | fibrous shredding bark + blue berries |
 | Sycamore | 23–30 m (to 120+) | 75–100 ft | broad, open, irregular | alternate | decurrent, forks low | wide, crooked | white camo bark + single buttonball |
 | Dogwood | 4.6–9 m | 15–30 ft | flat-topped, tiered | **opposite** | decurrent, **horizontal tiers** | ~horizontal, tips up | tiers + 4-bract flowers + alligator bark |
+| American beech | 15–25 m | 50–80 ft | broad, dense, rounded | alternate, two-ranked | decurrent, forks low | low limbs ~level, upper ~40° | smooth silver bark + level leaf shelves |
 
 ### Desert plants
 | Species | Height | Key counts | Segment / organ | Palette / signature |

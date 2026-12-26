@@ -21,6 +21,9 @@ import {
   layoutCrown, buildCrownGeometry, buildFrondCardFoliage, mergeIndexedGeometries, FROND_LOD_SPECS, FROND_DEFAULTS,
 } from './frond-builder.js';
 
+// The joints a rung can show: metres of radius of the slightest limb that wears a collar, and its extra rings.
+const JOINTS = [{ least: 0.045, rings: 4 }, { least: 0.09, rings: 2 }, { least: 0.09, rings: 0 }];
+
 // Branch/trunk mesh-quality slider: the DEFAULT position, used as the
 // normalization anchor everywhere the slider is consumed. At the default the
 // tuned budgets hold (Joshua mobile near ≈ 10k); slider = 1 is the rich state
@@ -1342,7 +1345,7 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
     if (lv.leafKeep != null && foliage?.isInstancedMesh && lv.budgetFrac && total0 > 0 && leafTris > 0) {
       const woodAt = estimateBranchTriangles(meshStems, {
         tileWorldSize: species.tileWorldSize ?? 1.5, radialScale: lv.radialScale, ringStride: lv.ringStride,
-        terminalSides: lv.terminalSides, terminalRingStride: lv.terminalRingStride,
+        terminalSides: lv.terminalSides, terminalRingStride: lv.terminalRingStride, joints: JOINTS[Math.min(i, 2)],
       });
       const budget = total0 * lv.budgetFrac - woodAt - (folTris - leafTris);
       // With the twig cards baked (the app's LOD2 set), a twig whose leaves the
@@ -1395,6 +1398,7 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
       ringStride: lv.ringStride,
       terminalSides: lv.terminalSides,      // mobile near: twigs as 3-sided prisms
       terminalRingStride: lv.terminalRingStride,
+      joints: JOINTS[Math.min(i, 2)],       // how limbs grow out of each other (branch-mesh.js)
     };
     let solvedOpts = gopts;
     if (lv.budgetFrac && total0 > 0) {
