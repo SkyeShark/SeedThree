@@ -16,7 +16,7 @@ A fully procedural tree and plant generator: pick a species, tune its parameters
 ![SeedThree: a Joshua tree in flower and fruit in the desert, with the live control panel](docs/media/hero_desert.jpg)
 ![Eight of the forty species: white oak, flowering dogwood in bloom, pawpaw, American beech, Douglas fir, ponderosa pine, a saguaro against the light and a Joshua tree in fruit](docs/media/gallery.jpg)
 
-> **Status: `v0.1.0-alpha`.** Forty species, full LOD + export pipeline, and a living scene are in — but it's early and rough in places. Expect sharp edges.
+> **Status: `v0.2.0-alpha`.** Forty species, full LOD + export pipeline, and a living scene are in — but it's early and rough in places. Expect sharp edges.
 
 ## What's in it
 
