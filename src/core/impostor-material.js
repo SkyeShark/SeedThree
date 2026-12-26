@@ -55,10 +55,11 @@ import {
   abs, max, min, clamp, mix, normalize, cross, dot, length, log2, exp2, floor,
   select, dFdx, dFdy, sin, cos, atan, fract, smoothstep, luminance,
   screenCoordinate, hash, uint, sqrt,
-  positionPrevious,
+  positionPrevious, step,
 } from 'three/tsl';
 import { windStrength, windDir, swayAt, sunDirectionUniform } from './wind.js';
 import { shineThrough, TRANSMIT } from './leaf-light.js';
+import { sampled } from './by-share.js';
 import { snowCover, snowColor } from './snow.js';
 import { cardOutputs } from './card-outputs.js';
 
@@ -494,8 +495,9 @@ export function makeImpostorMaterial(tex, p) {
   // (an impostor thinner than the rung it replaces) it thickens the partly covered texels
   // (Bark, which no light passes, is neither thinned nor diced: a trunk one or two texels wide came apart into dots.)
   const thick = P.nd.w.toVar('impThick'), leafy = smoothstep(0.004, 0.03, thick).toVar('impLeafy');
-  const thin = select(P.clumpCut.lessThan(vGain), float(1), leafy.oneMinus());
-  const cover = coverRaw.mul(select(vGain.lessThan(1), thin, vGain)).toVar('impCover');
+  // (No select() here: what one of its branches works out first, thick and leafy, would be missing everywhere else.)
+  const thin = max(step(P.clumpCut.add(1e-6), vGain), leafy.oneMinus());
+  const cover = coverRaw.mul(mix(vGain, thin, step(vGain, 0.9999))).toVar('impCover');
   const albedo = P.alb.xyz.toVar('impAlbedo');
   const nWorld = normalize(P.nW).toVar('impNormal');
   const surf = P.pS.toVar('impSurface');
@@ -535,6 +537,7 @@ export function makeImpostorMaterial(tex, p) {
   mat.alphaTest = 0;
   mat.alphaToCoverage = true;
   let alphaOut = null; // the alpha the pixel's samples are covered by (the tone calibration's white probe)
+  const least = mix(float(0.5), float(0), sampled); // (a pass with one sample a pixel draws it whole or not at all)
   if (BD) {
     // A cheap discard first (the mask runs before any colour work): none of the three views has
     // coverage near this ray at mip 4 (a texel = 1/8 of a view, wider than any depth parallax
@@ -554,13 +557,13 @@ export function makeImpostorMaterial(tex, p) {
     alphaOut = alpha;
     mat.maskShadowNode = hit.and(share.greaterThan(shadowCut));
     mat.colorNode = Fn(() => {
-      alpha.lessThanEqual(0).discard();
+      alpha.lessThanEqual(least).discard();
       return vec4(mix(lit, dbg.mul(luminance(lit).mul(1.6).add(0.08)), BD.uDebug), alpha);
     })();
   } else {
     const alpha = keep(cover).toVar('impAlpha');
     alphaOut = alpha;
-    mat.maskNode = alpha.greaterThan(0);
+    mat.maskNode = alpha.greaterThan(least);
     mat.maskShadowNode = cover.greaterThan(shadowCut);
     mat.colorNode = vec4(lit, alpha);
   }

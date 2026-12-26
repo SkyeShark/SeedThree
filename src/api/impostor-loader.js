@@ -470,7 +470,9 @@ function impostorMaterial(albedo, normalDepth, data, forest = false) {
   // A gain under 1 takes away whole clumps of 4 x 4 texels, the way a thinner level has gaps between its clusters. Bark is
   // neither diced nor thinned: a trunk one or two texels wide would come apart into dots.
   const share = limbs ? color.w : crisp(color.w);
-  const cover = share.mul(select(vOwn.x.lessThan(1), select(clumpThreshold.lessThan(vOwn.x), float(1), leaf.oneMinus()), vOwn.x)).toVar();
+  // (Sums, no branches: what a branch works out first would be missing everywhere else.)
+  const thinned = max(step(clumpThreshold.add(1e-6), vOwn.x), leaf.oneMinus());
+  const cover = share.mul(mix(vOwn.x, thinned, step(vOwn.x, 0.9999))).toVar();
   // (Clear limbs, and bark, are covered whole: there the share itself is the alpha, and only the leaves' fringe lets the ground
   // through.)
   const whole = clamp(cover.sub(0.12).mul(1.3), 0, 1), ofLimbs = threshold.mul(0.3).add(0.35);
@@ -492,7 +494,7 @@ function impostorMaterial(albedo, normalDepth, data, forest = false) {
 
   mat.colorNode = vec4(painted.mul(vOwn.z), alpha);
   mat.sheen = vOwn.z;
-  mat.maskNode = alpha.greaterThan(0);
+  mat.maskNode = alpha.greaterThan(mix(float(0.5), float(0), sampled)); // (over the pixel's samples; where it has one, all or nothing)
   mat.maskShadowNode = cover.greaterThan(limbs ? ofLimbs : mix(ofLimbs, threshold, leaf));
   mat.alphaToCoverage = true;
   mat.normalNode = normalize(cameraViewMatrix.mul(vec4(normal, 0)).xyz);
@@ -514,9 +516,10 @@ function impostorMaterial(albedo, normalDepth, data, forest = false) {
 
   if (forest) {
     // past the shadow map: from the ball's side in the sun (0.8 of it arrives) to its far side, darker the denser the crown
-    const dense = Math.min(1, Math.max(0, (opacity - 0.3) / 0.42));
-    mat.sunShare = Fn((_, builder) => mix(float(1), mix(uniform(0.25 - 0.17 * dense), float(0.8),
-      smoothstep(uniform(-0.6 + 0.25 * dense), 0.6, dot(surface.sub(C).div(R), toward(sunOf(builder))))), vOwn.w))();
+    // (a see-through crown's shadow floor holds for this shade as for a shadow it receives)
+    const dense = Math.min(1, Math.max(0, (opacity - 0.3) / 0.42)), least = uniform(shadowFloor ?? 0);
+    mat.sunShare = Fn((_, builder) => mix(float(1), mix(least, float(1), mix(uniform(0.25 - 0.17 * dense), float(0.8),
+      smoothstep(uniform(-0.6 + 0.25 * dense), 0.6, dot(surface.sub(C).div(R), toward(sunOf(builder)))))), vOwn.w))();
   }
 
   SOURCE.set(mat, { albedo, normalDepth, data });
