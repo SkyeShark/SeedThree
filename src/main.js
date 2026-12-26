@@ -34,6 +34,7 @@ import { SPECIES, DEFAULT_SPECIES } from './species/index.js';
 import { barkUrl, leafUrl, groundUrl } from './core/textures.js';
 import { controlsFromSpecies, applySpeciesControls, buildGUI } from './ui/controls.js';
 import { mountPanelFX } from './ui/panel-fx.js';
+import { stayCurrent } from './ui/stay-current.js';
 import { mountAmbience } from './audio/ambience.js';
 import './ui/theme.css';
 import { fog as tslFog, positionWorld, uniform, float, pass, mrt, output, normalView, mix, vec3, vec4, cameraPosition } from 'three/tsl';
@@ -42,6 +43,7 @@ import { N8AONode } from './vendor/n8ao/N8AONode.js';
 const hud = document.getElementById('hud');
 const errBox = document.getElementById('err');
 const fail = (msg) => { errBox.style.display = 'grid'; errBox.textContent = msg; console.error(msg); };
+const renewIfOutdated = stayCurrent(); // called when something did not load: a page older than the published one loads itself anew (ui/stay-current.js)
 
 // Loading overlay — shown only for the UNAVOIDABLE slow paths (species switch:
 // fresh build + grove rebuild + billboard bake all recompile GPU pipelines).
@@ -193,7 +195,7 @@ async function loadSpeciesAssets(species, sunLight = null) {
   }
   // Flower, fruit and dry-stalk clusters (Joshua tree): one file, one material, a node per cluster and rung.
   if (species.bloomMesh) {
-    try { Object.assign(assets, prepareBlooms(await new GLTFLoader().loadAsync(fruitUrl(species.bloomMesh)))); } catch (e) { console.warn('[SeedThree] flower clusters failed to load (the tree grows without):', e); }
+    try { Object.assign(assets, prepareBlooms(await new GLTFLoader().loadAsync(fruitUrl(species.bloomMesh)))); } catch (e) { console.warn('[SeedThree] flower clusters failed to load (the tree grows without):', e); renewIfOutdated(); }
   }
   // Coverage-preserving mips for the leaf / frond / spine maps, solved for the
   // alphaTest of the material that samples them (coverage-mips.js) — far foliage
@@ -236,6 +238,7 @@ async function loadSpeciesAssets(species, sunLight = null) {
       }
     } catch (e) {
       console.warn('[SeedThree] fruit mesh failed to load (tree renders fruitless):', e);
+      renewIfOutdated();
     }
   }
   assetCache.set(species.name, assets);
@@ -1217,6 +1220,7 @@ async function main() {
       await waitForSmoothFrames();
     } catch (e) {
       console.error('[SeedThree] heavy rebuild failed:', e);
+      renewIfOutdated();
     } finally {
       hideLoading();
     }
@@ -1858,4 +1862,4 @@ async function main() {
     horizonForest: () => horizon, horizonHazeDensity });
 }
 
-main().catch((e) => fail(`Init failed: ${e?.stack || e}`));
+main().catch((e) => { fail(`Init failed: ${e?.stack || e}`); renewIfOutdated(); });
