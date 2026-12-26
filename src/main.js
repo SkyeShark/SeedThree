@@ -8,6 +8,7 @@ import { buildTree, makeBarkMaterial, makeCactusBarkMaterial, makeThatchBarkMate
 import { makeFoliageMaterial } from './core/leaf-cards.js';
 import { bakeFrondCards } from './core/frond-builder.js';
 import { makeYuccaMaterial } from './core/yucca-leaves.js';
+import { prepareBlooms } from './core/yucca-blooms.js';
 import { makeSpineMaterial } from './core/cactus-spines.js';
 import { buildEnvironment } from './core/environment.js';
 import { buildTerrainArrays, buildTerrainMaterial } from './core/terrain-material.js';
@@ -16,7 +17,7 @@ import { bakeImpostor, createImpostor, disposeBillboard, impostorOf, meanFoliage
 import { IMPOSTOR_DEFAULTS } from './core/impostor-layout.js';
 import { applyFoliageAssetMips, applyCoverageMips } from './core/coverage-mips.js';
 import { serializeSource } from './core/bake-transfer.js';
-import { bakeBranchCards, bakeRosetteCards, disposeBranchCards, forestCardMaterial } from './core/branch-cards.js';
+import { bakeBranchCards, disposeBranchCards, forestCardMaterial } from './core/branch-cards.js';
 import { makeHorizonSampler, horizonHazeFactor, HORIZON_TERRAIN } from './core/horizon-terrain.js';
 import { FOREST_BANDS } from './core/forest-scatter.js';
 import { applyCanopyShell, floorShadeAttribute } from './core/canopy-shell.js';
@@ -124,7 +125,7 @@ async function loadSpeciesAssets(species, sunLight = null) {
   const leafBase = species.leaf.replace(/(_albedo)?\.png$/, '');
   // Derived leaf maps are optional per species (yucca has only the atlas).
   const opt = (url, srgb) => loadTex(url, srgb).catch(() => null);
-  const [barkTexture, barkNormal, barkRoughness, leafTexture, leafTranslucency, leafNormal, leafRoughness, leafDryTexture, leafDryestTexture] = await Promise.all([
+  const [barkTexture, barkNormal, barkRoughness, leafTexture, leafTranslucency, leafNormal, leafRoughness] = await Promise.all([
     loadTex(barkUrl(species.bark), true),
     opt(barkUrl(`${base}_normal.png`), false),
     opt(barkUrl(`${base}_roughness.png`), false),
@@ -135,10 +136,8 @@ async function loadSpeciesAssets(species, sunLight = null) {
     opt(leafUrl(`${leafBase}_translucency.png`), false),
     opt(leafUrl(`${leafBase}_normal.png`), false),
     opt(leafUrl(`${leafBase}_roughness.png`), false),
-    opt(leafUrl(`${leafBase}_dry_albedo.png`), true),    // dead/dry rosette (skirt near green)
-    opt(leafUrl(`${leafBase}_dryest_albedo.png`), true), // driest — skirt FAR from any green top
   ]);
-  const assets = { barkTexture, barkNormal, barkRoughness, leafTexture, leafTranslucency, leafNormal, leafRoughness, leafDryTexture, leafDryestTexture };
+  const assets = { barkTexture, barkNormal, barkRoughness, leafTexture, leafTranslucency, leafNormal, leafRoughness };
   // Create materials once per species and cache them — reused across every
   // rebuild so shape edits never recompile the foliage node material.
   if (species.cactus) {
@@ -163,20 +162,20 @@ async function loadSpeciesAssets(species, sunLight = null) {
     assets.barkLayers = barkLayersFor(species); // break-up, variation over metres, moss/dust and grime (tree.js)
     assets.barkMat = makeBarkMaterial(assets);
   }
-  // Thatch bark (dead-leaf sleeve) — clads the tube on reduced/mobile LODs where the
-  // skirt geometry is dropped (skirtToBark). Its own bark material, cached per species.
+  // Thatch bark: what a stem wears under its skirt of dead leaves. Its own bark material, cached per species.
   if (species.thatchBark) {
     const tb = species.thatchBark.replace('_albedo.png', '');
-    const [thA, thN, thR] = await Promise.all([
+    const [thA, thN] = await Promise.all([
       // Thatch is an optional reduced-LOD cladding layer. The material helper
       // already falls back to ordinary bark when the source is unavailable.
       opt(barkUrl(species.thatchBark), true),
       opt(barkUrl(`${tb}_normal.png`), false),
-      opt(barkUrl(`${tb}_roughness.png`), false),
     ]);
-    assets.thatchTexture = thA; assets.thatchNormal = thN; assets.thatchRoughness = thR;
-    // Layered: thatch clads the branches up top, real BARK on the bare lower trunk.
-    assets.thatchBarkMat = makeThatchBarkMaterial(assets);
+    assets.thatchTexture = thA; assets.thatchNormal = thN;
+    if (species.headBark) {
+      const hb = species.headBark.replace('_albedo.png', '');
+      [assets.headTexture, assets.headNormal, assets.headRoughness] = await Promise.all([opt(barkUrl(species.headBark), true), opt(barkUrl(`${hb}_normal.png`), false), opt(barkUrl(`${hb}_roughness.png`), false)]);
+    }
   }
   if (!species.cactus && species.foliageType === 'rosette') {
     // Rosette species: one spike-leaf material at every LOD (no card system).
@@ -187,6 +186,8 @@ async function loadSpeciesAssets(species, sunLight = null) {
     assets.frondDryTint = yucca.dryTint;
     assets.frondDryestTint = yucca.dryestTint;
     assets.frondDryness = yucca.dryness;
+    // Layered: thatch clads the branches up top, real BARK on the bare lower trunk (after the leaves: it shares their dials).
+    if (assets.thatchTexture) assets.thatchBarkMat = makeThatchBarkMaterial(assets);
   } else {
     // Two foliage materials: single-leaf (LOD0) and cluster (LOD1+). Cached & reused.
     // Merged-mesh foliage modes (willow curtains, palm fronds) keep their mode:
@@ -199,6 +200,10 @@ async function loadSpeciesAssets(species, sunLight = null) {
     const clusterFol = makeFoliageMaterial(assets, { ...species.foliage, mode: 'clusters' });
     assets.clusterMat = clusterFol.material; assets.clusterCenter = clusterFol.centerUniform;
     assets.clusterTintNode = clusterFol.tintNode; assets.clusterTintAmount = clusterFol.tintAmount;
+  }
+  // Flower, fruit and dry-stalk clusters (Joshua tree): one file, one material, a node per cluster and rung.
+  if (species.bloomMesh) {
+    try { Object.assign(assets, prepareBlooms(await new GLTFLoader().loadAsync(fruitUrl(species.bloomMesh)))); } catch (e) { console.warn('[SeedThree] flower clusters failed to load (the tree grows without):', e); }
   }
   // Coverage-preserving mips for the leaf / frond / spine maps, solved for the
   // alphaTest of the material that samples them (coverage-mips.js) — far foliage
@@ -356,7 +361,20 @@ async function main() {
   sunLight.target.position.set(0, 7, 0);
   scene.add(sunLight);
   scene.add(sunLight.target);
-  scene.add(new THREE.HemisphereLight(0x9fc0ff, 0x3a4a2a, 1.2));
+  const skyLight = new THREE.HemisphereLight(0x9fc0ff, 0x3a4a2a, 1.2);
+  scene.add(skyLight);
+  // In the open, plants stand in the light of the scene's own sky and of the ground around them (buildEnvironment's
+  // openLight): as much sky light as before in the sky's own colour, and from below the ground's colour under sun and sky,
+  // a fifth of it lying in the plant's own shadow. The plants know nothing of it: they take the light they are given.
+  let openLight = null;
+  const luminance = (c) => c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722;
+  const lightFromScene = () => {
+    skyLight.color.set(0x9fc0ff); skyLight.groundColor.set(0x3a4a2a);
+    if (!openLight) return;
+    skyLight.color.copy(openLight.sky).multiplyScalar(luminance(skyLight.color) / luminance(openLight.sky));
+    const sun = sunLight.intensity * Math.sin(sunState.el * Math.PI / 180) * 0.8 / skyLight.intensity;
+    skyLight.groundColor.copy(sunLight.color).multiplyScalar(sun).add(skyLight.color).multiply(openLight.ground);
+  };
 
   // Human-height (1.8m) reference box for visual scale comparison, GUI-toggled.
   const scaleRef = new THREE.Mesh(
@@ -492,6 +510,7 @@ async function main() {
     const t = Math.min(1, Math.max(0, sunState.el / 60)); // 0 = horizon, 1 = high
     sunLight.color.setHSL(0.095 + 0.045 * t, 0.55 - 0.35 * t, 0.62 + 0.24 * t);
     sunLight.intensity = 2.2 + 1.1 * t;
+    lightFromScene();
     const s = environment?.getObjectByName('sun');
     if (s) s.position.copy(dir).multiplyScalar(700); // outside the far hills, inside the 850 sky dome
     // the hero plane's forest-floor shade leans away from the sun (horizon world)
@@ -576,7 +595,7 @@ async function main() {
     // out (horizon-terrain.js); the far rings, the forest and its shell come with the
     // forest (ensureHorizonForest), after the hero is built.
     const horizonOn = envState.horizon && !isDesert;
-    const { group, fog, sampler, terrain, sky } = buildEnvironment({
+    const { group, fog, sampler, terrain, sky, openLight: light } = buildEnvironment({
       groundTexture, groundNormal, groundRoughness, rockTexture, rockNormal, rockRoughness,
       rockTexture2, rockTexture3, rockNormal2, rockNormal3,
       rockTexture4, rockNormal4, rockTexture5, rockNormal5, blendBrush, terrainMaterial,
@@ -585,6 +604,7 @@ async function main() {
       sampler: horizonOn ? makeHorizonSampler(state.controls.seed) : null,
     });
     currentSampler = sampler;
+    openLight = light; lightFromScene();
     horizonActive = horizonOn;
     biomeRefs = { terrain, sky, sun: group.getObjectByName('sun'), inlineTerrain: !terrainMaterial, groundTexture, groundNormal, rockTexture, rockNormal };
     camera.far = horizonOn ? 9000 : 1600;
@@ -694,7 +714,7 @@ async function main() {
   const HIDE_DIST = 1e7;
   // A tree is a "mobile tree" only if it was actually BUILT with a mobile ladder
   // (hidden mesh LODs). Both paths build one under mobileTarget — the card ladder
-  // (temperate) and the rosette/cactus ladder (skirtToBark + cone LOD3/LOD4) — and
+  // (temperate) and the rosette/cactus ladder — and
   // both park LOD0/LOD1 as hiddenInApp. Gating on that flag keeps applyLodMobile
   // off trees built BEFORE the toggle flipped (they rebuild into the ladder next).
   const isMobileTree = (tree) => !!tree?.levels?.some((l) => l.object.userData.hiddenInApp);
@@ -715,36 +735,7 @@ async function main() {
   // FIXED exemplar seed inside bakeBranchCards, so reseeding reuses the cache.
   const cardCache = new Map();
   async function ensureBranchCards(species, shaped) {
-    if (species.foliageType === 'rosette') {
-      // Rosette species use real geometry at every DESKTOP LOD. In MOBILE mode the
-      // far rung replaces terminal rosette arms with 4-way crossed cards (8 tris
-      // per arm) — bake that terminal-arm exemplar set here. Cactus has no
-      // rosettes to bake (its ladder is ribs/spines only).
-      if (!optState.mobileTarget || species.cactus || species.foliage === false) return null;
-      // The bake contains an exemplar arm tube as well as its crown. Include
-      // every shaped skeleton/foliage input so edits cannot reuse stale cards.
-      const bakeShape = JSON.stringify({ params: shaped.params, foliage: shaped.foliage });
-      const key = `${species.name}|rosette|${bakeShape}|${optState.cardRes}|${optState.cardVariants}`;
-      let cards = cardCache.get(key);
-      if (cards) return cards;
-      const assets = assetCache.get(species.name);
-      baking = true;
-      try {
-        cards = await bakeRosetteCards(renderer, shaped, assets, { size: optState.cardRes, variants: optState.cardVariants });
-      } catch (e) {
-        console.error('[SeedThree] rosette card bake failed:', e);
-        cards = null;
-      } finally {
-        baking = false;
-      }
-      if (!cards) return null; // far rung falls back to sparse cones
-      cardCache.set(key, cards);
-      if (cardCache.size > 6) {
-        const [oldKey, old] = cardCache.entries().next().value;
-        if (oldKey !== key) { cardCache.delete(oldKey); disposeBranchCards(old); }
-      }
-      return cards;
-    }
+    if (species.foliageType === 'rosette') return null; // real leaves (or spines) at every rung, the phone's too
     if (species.foliageType === 'fronds') {
       // Palms: one straightened exemplar frond per variant baked to a card, then
       // placed as curved V-ribbons (LOD2 desktop; the near + far mobile rungs).
@@ -1044,6 +1035,7 @@ async function main() {
         // The far LOD's translucency is re-tinted with the SPECIES transmit — the
         // broadleaf-green default re-tinted grey desert shrubs at range.
         transmit: species.foliage?.transmit,
+        limbs: species.impostorLimbs, // few clear limbs: the far impostor follows them through its depth
         selfShadowFloor: species.foliage?.selfShadowFloor, // a see-through crown's shadow floor, as its leaves take it
         roughness: meanFoliageRoughness(assets),
         windWeight: tree.userData.foliageWind,
@@ -1309,7 +1301,7 @@ async function main() {
 
     const g = new THREE.Group();
     g.name = 'forest';
-    const lod2Set = { branches: null, cards: [] };
+    const lod2Set = { solids: [], cards: [] };   // solids: the bark, and a Joshua tree's merged leaves and flower clusters
     for (const child of lod2.children) {
       if (child.isMesh && !child.isInstancedMesh) {
         // ONLY the bark skeleton gets a forest twin. "Any plain Mesh" also
@@ -1319,7 +1311,8 @@ async function main() {
         // with identity instance matrices (the phantom saguaro at the scene
         // centre). Spines are hero-only near detail; the grove goes without,
         // exactly as the desktop grove always has (desktop LOD2 spines = 0).
-        if (lod2.userData.barkMesh && child !== lod2.userData.barkMesh) continue;
+        // (A merged mesh that sways like the bark says so: its material brings its own twin for the grove.)
+        if (lod2.userData.barkMesh && child !== lod2.userData.barkMesh && !child.material.userData.groveTwin) continue;
         // Branch skeleton bucket (matrices filled by rebinForest). The hero
         // bark material's wind runs in tree space, but instanced offsets get
         // slot-rotated afterward (see the pipeline note in wind.js) — so the
@@ -1332,7 +1325,7 @@ async function main() {
         im.castShadow = true;    // real self-shadowing — the depth the hero has
         im.receiveShadow = true;
         im.frustumCulled = false; // counts churn with the camera
-        lod2Set.branches = im;
+        lod2Set.solids.push(im);
         g.add(im);
       } else if (child.isGroup) {
         // Card foliage buckets: flattened (tree slot × card transform) instances.
@@ -1402,7 +1395,7 @@ async function main() {
     if (imp) {
       // past the shadow map the grove's cards take the sun through the impostor's own crown sphere
       farCrown(lod2Set.cards.map((c) => c.material), imp, centerLocal);
-      const untinted = lod2Set.cards.some((c) => c.material === c.userData.src?.material); // rosettes: the hero's own material
+      const untinted = lod2Set.solids.length > 1; // leaves as real geometry carry the hero's own colours
       const im = imp.makeInstances(N, { tint: untinted ? 0 : 1 });
       bbSet.push(im);
       g.add(im);
@@ -1422,7 +1415,7 @@ async function main() {
   function precomputeGrove(slots, lod2Set) {
     const N = slots.length;
     const pre = { branches: null, cards: [] };
-    if (lod2Set.branches) {
+    if (lod2Set.solids.length) {
       const mtx = new Float32Array(N * 16), wvec = new Float32Array(N * 3), apos = new Float32Array(N * 3);
       slots.forEach((s, i) => {
         s.mtx.toArray(mtx, i * 16);
@@ -1495,8 +1488,8 @@ async function main() {
       if (split[i] !== far) { split[i] = far; changed = true; }
     }
     if (!changed) return;
-    if (lod2Set.branches) {
-      const im = lod2Set.branches, bwv = im.geometry.attributes.aWindVec, bap = im.geometry.attributes.aAnchorPos;
+    for (const im of lod2Set.solids) {
+      const bwv = im.geometry.attributes.aWindVec, bap = im.geometry.attributes.aAnchorPos;
       let w = 0;
       for (let s = 0; s < slots.length; s++) {
         if (split[s]) continue;

@@ -27,13 +27,15 @@ import {
 } from 'three/webgpu';
 import {
   attribute, texture, vec2, vec3, vec4, float, uniform, positionLocal, positionWorld, cameraViewMatrix,
-  sin, time, mix, mrt, output, normalView, select, step, smoothstep, interleavedGradientNoise, screenCoordinate,
+  sin, time, mix, select, step, smoothstep, interleavedGradientNoise, screenCoordinate,
 } from 'three/tsl';
 import { impostorOf, bakeImpostor, calibrateImpostorCoverage, calibrateImpostorTone, calibrateCardTone, calibrateCardCoverage, meanFoliageRoughness } from './impostor.js';
 import { forestBarkMaterial, buildTree, MESHQ_DEFAULT } from './tree.js';
 import { bakeBranchCards, cardToneNode } from './branch-cards.js';
 import { groveTint, forestBandUniforms, FarLitSSSMaterial, farSunShare, farSunParams } from './impostor-material.js';
 import { swayAt, windStrength, windSpeed, WIND_DIR } from './wind.js';
+import { snowed } from './snow.js';
+import { cardOutputs } from './card-outputs.js';
 import { STRIDE, FOREST_BANDS, partitionTile, bandReach, scatterForest, canopyField } from './forest-scatter.js';
 import { zenithView, crownFromAbove, bakeCanopyTexture, makeCanopyShell, applyCanopyShell } from './canopy-shell.js';
 import { horizonGrids, buildFarTerrainMeshes, farTerrainMaterial } from './horizon-terrain.js';
@@ -152,7 +154,8 @@ function mergedCardMaterial(srcMat, viewPos = null) {
   const raw = srcMat.normalMap ? texture(srcMat.normalMap).xyz.mul(2).sub(1) : vec3(0, 0, 0);
   const mean = srcMat.normalMap && srcMat.userData.normalMean; // the card's common facing (makeCardMaterial)
   const detail = mean ? raw.sub(vec3(...mean)) : raw;
-  mat.normalNode = cameraViewMatrix.mul(vec4(base.add(detail.mul(0.45)).normalize(), 0)).xyz.normalize();
+  const nWorld = base.add(detail.mul(0.45)).normalize();
+  mat.normalNode = cameraViewMatrix.mul(vec4(nWorld, 0)).xyz.normalize();
   // past the shadow map (60-90 m from the origin) the sun reaches the crown through the crown
   // itself, as the impostors take it (farSunShare, on the same sphere): the sun's light scaled, the
   // sky's not. (The albedo darkened by the canopy dome's sun term left the sun on the crown's far
@@ -165,7 +168,7 @@ function mergedCardMaterial(srcMat, viewPos = null) {
   // sun share, matched to LOD0 on its own, takes over (as for the impostors' far variant)
   const tone = ud.cardTone ? mix(cardToneNode(ud.cardTone, slotB.xyz), float(1), farW) : float(1);
   const albedo = texture(srcMat.map);
-  mat.colorNode = vec4(mix(albedo.rgb.mul(tint).mul(tone), vec3(1, 0.15, 0.1).mul(albedo.g.mul(1.6).add(0.1)), nearDebug), albedo.a);
+  mat.colorNode = vec4(mix(snowed(albedo.rgb.mul(tint).mul(tone), nWorld.y, 0.55), vec3(1, 0.15, 0.1).mul(albedo.g.mul(1.6).add(0.1)), nearDebug), albedo.a);
   // the hero card's alpha cut, as the grove's twin takes it (branch-cards.js forestCardMaterial): a crossed view leaves
   // where it turns edge-on, a see-through crown keeps its haze and its sparse shadow
   if (paired) {
@@ -187,7 +190,7 @@ function mergedCardMaterial(srcMat, viewPos = null) {
   mat.thicknessAttenuationNode = uniform(1.0);
   mat.thicknessPowerNode = uniform(6.0);
   mat.thicknessScaleNode = uniform(3.0);
-  mat.mrtNode = mrt({ output, normal: normalView, aomask: float(0) });
+  mat.mrtNode = cardOutputs();
   srcMat.addEventListener('dispose', () => { mat.dispose(); mergedMats.delete(srcMat); });
   mergedMats.set(srcMat, mat);
   return mat;
@@ -244,7 +247,7 @@ function makeNearBucket(rung, cap, seed, viewPos = null) {
   };
   for (const child of rung.children) {
     if (child.isMesh && !child.isInstancedMesh) {
-      if (rung.userData.barkMesh && child !== rung.userData.barkMesh) continue;
+      if (rung.userData.barkMesh && child !== rung.userData.barkMesh && !child.material.userData.groveTwin) continue; // (a merged leaf mesh sways like bark)
       addBark(child);
     } else if (child.isInstancedMesh && child.count) addCards(child); // cluster fallback foliage
     else if (child.isGroup) for (const c of child.children) if (c.isInstancedMesh && c.count) addCards(c);
@@ -576,7 +579,7 @@ export async function growForestSpecies(renderer, o) {
   const opts = {
     name: sp.name, lodName: 'LOD3', grid: o.grid, frameSize: o.frameSize, supersample: sp.impostorSupersample,
     transmit: sp.foliage?.transmit, roughness: meanFoliageRoughness(assets), windWeight: tree.userData.foliageWind,
-    selfShadowFloor: sp.foliage?.selfShadowFloor,
+    limbs: sp.impostorLimbs, selfShadowFloor: sp.foliage?.selfShadowFloor,
     canopy: center.toArray(),
   };
   const bb = o.bakeImpostorFn ? await o.bakeImpostorFn(source, center, opts) : await bakeImpostor(renderer, source, opts);

@@ -19,17 +19,17 @@ import {
   MeshBasicNodeMaterial,
 } from 'three/webgpu';
 import {
-  texture, uniform, positionWorld, attribute, cameraViewMatrix, vec3, vec4, float, mix, mrt, output, normalView, Fn,
+  texture, uniform, positionWorld, attribute, cameraViewMatrix, vec3, vec4, float, mix, Fn,
   uv, fwidth, log2, max, interleavedGradientNoise, screenCoordinate,
   dFdx, dFdy, step, cameraPosition, cameraWorldMatrix, cameraProjectionMatrix, dot, normalize, select,
 } from 'three/tsl';
 import { Rng } from './rng.js';
 import { generateSkeleton } from './weber-penn.js';
-import { generateDichotomous, buildMergedMesh } from './dichotomous.js';
-import { buildYuccaFoliage } from './yucca-leaves.js';
 import { buildBranchGeometry } from './branch-mesh.js';
 import { buildFoliage, addThicknessAttribute, buildAccentCards, leafLengthRef } from './leaf-cards.js';
 import { buildFruits } from './fruit.js';
+import { snowed } from './snow.js';
+import { cardOutputs } from './card-outputs.js';
 import { bakeGroupToTextures } from './impostor.js';
 import { groveTint, FarLitSSSMaterial, farSunShare, farSunParams, toneCurveNode } from './impostor-material.js';
 import { foliageWindPosition, WIND_DIR, sunDirectionUniform } from './wind.js';
@@ -439,7 +439,7 @@ export function makeCardMaterial(t, centerUniform, opts = {}) {
   mat.userData.gltfDiffuseTransmission = { factor: 1.0, color: tr, map: t.trans };
   // Flat proxy cards are receivers neither for N8AO darkening nor crossed-plane
   // crease artifacts. Keep their bent normal in the MRT, but write aomask=0.
-  mat.mrtNode = mrt({ output, normal: normalView, aomask: float(0) });
+  mat.mrtNode = cardOutputs();
   return mat;
 }
 
@@ -818,98 +818,6 @@ export async function bakeBranchCards(renderer, species, assets, opts = {}) {
 }
 
 /**
- * Bake TERMINAL ROSETTE BRANCH cards for a dichotomous species (Joshua/yucca):
- * each exemplar is a terminal arm — tube stub + FULL desktop-quality crown and
- * dead-leaf skirt (texture triangles are free, so the card gets the hero look) —
- * baked in one front view. Rosette crowns are near-rotationally-symmetric, so
- * one view serves a 4-way crossed placement (buildCardFoliage {copies: 4}).
- * The far mobile rung replaces every terminal arm (~600 cone tris) with 8 tris.
- */
-export async function bakeRosetteCards(renderer, species, assets, opts = {}) {
-  if (!assets.rosetteMat || !assets.barkMat) return null;
-  const variantCount = Math.min(opts.variants ?? 3, 3);
-  const size = opts.size ?? 512;
-
-  // Fixed exemplar seed → deterministic cards independent of the live tree seed.
-  const rng = new Rng(`${species.name}:rcards`);
-  const skParams = { ...species.params, tipClearance: (species.foliage?.leafLen ?? 0.5) * 0.9 };
-  const { terminalStems } = generateDichotomous(skParams, rng);
-  const v = new Vector3();
-  const terms = (terminalStems ?? []).filter((s) => s.points.length >= 2 && chordVec(s, v).lengthSq() > 1e-4);
-  if (!terms.length) return null;
-  const sorted = [...terms].sort((a, b) => stemArcLen(a) - stemArcLen(b));
-  const picks = [0.3, 0.6, 0.85].slice(0, variantCount).map((f) => sorted[Math.floor(f * (sorted.length - 1))]);
-
-  const centerUniform = uniform(new Vector3());
-  const thicknessRng = new Rng(`${species.name}:rcards:thickness`);
-  const variants = [];
-  for (const [vi, stem] of picks.entries()) {
-    // Dichotomous stems may not carry orients — rebase points (and orients when
-    // present) by the base/chord frame, and orphan the copy (terminals have no
-    // children, but the skirt logic reads .children/.terminal).
-    const base = stem.points[0];
-    const chord = chordVec(stem, new Vector3()).normalize();
-    const q = new Quaternion().setFromUnitVectors(chord, new Vector3(0, 1, 0));
-    const local = {
-      ...stem,
-      terminal: true,
-      children: [],
-      points: stem.points.map((p) => p.clone().sub(base).applyQuaternion(q)),
-      ...(stem.orients ? { orients: stem.orients.map((o) => q.clone().multiply(o)) } : {}),
-    };
-
-    const group = new Group();
-    // Arm stub tube — plain bark; the full skirt drapes over most of it anyway.
-    const tubeGeo = buildMergedMesh([local], { ...species.params, ribDepth: 0, radialSegs: 8 });
-    group.add(new Mesh(tubeGeo, assets.barkMat));
-    const frng = new Rng(`${species.name}:rcards:${vi}`);
-    // FULL crown + skirt (no skirtToBark): the card is a PICTURE of the hero arm.
-    const fol = buildYuccaFoliage([local], { ...(species.foliage || {}), density: 1, coneRadialSegs: 8 }, frng, assets.rosetteMat, [local], null);
-    if (fol) group.add(fol);
-    if (!group.children.length) continue;
-
-    const box = new Box3().setFromObject(group);
-    const center = box.getCenter(new Vector3());
-    const sz = box.getSize(new Vector3());
-    const halfW = (Math.max(sz.x, sz.z) / 2) * 1.02;
-    const halfH = (sz.y / 2) * 1.02;
-    const depth = Math.max(sz.x, sz.z) + 2;
-    const cam = new OrthographicCamera(-halfW, halfW, halfH, -halfH, 0.1, depth * 2);
-    cam.position.set(center.x, center.y, center.z + depth);
-    cam.lookAt(center);
-    let baked;
-    try {
-      baked = (await bakeGroupToTextures(renderer, group, [{ name: 'front', camera: cam }], { size })).front;
-    } finally {
-      // Everything in `fol` is bake-only. buildYuccaFoliage clones the cached
-      // cone geometry before adding its private instancing attributes, so free
-      // those CLONES and the InstancedMesh buffers. The cone cache and shared
-      // rosette material are deliberately left alone.
-      tubeGeo.dispose();
-      fol?.traverse((o) => {
-        if (!o.isInstancedMesh) return;
-        if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose();
-        o.dispose();
-      });
-    }
-    if (!baked) continue;
-
-    const geometry = cardQuadGeometry(center, halfW, halfH);
-    geometry.userData.shared = true;
-    addThicknessAttribute(geometry, MAX_CARD_INSTANCES, thicknessRng);
-    geometry.setAttribute('aWindVec', new InstancedBufferAttribute(new Float32Array(MAX_CARD_INSTANCES * 3), 3));
-    geometry.setAttribute('aAnchorPos', new InstancedBufferAttribute(new Float32Array(MAX_CARD_INSTANCES * 3), 3));
-    variants.push({
-      geometry,
-      material: makeCardMaterial(baked, centerUniform, { noFlutter: true }),
-      textures: baked,
-      chordLen: stemArcLen(stem),
-    });
-  }
-  return variants.length ? { variants, centerUniform, rosette: true } : null;
-}
-
-/**
  * Exact low-discrepancy stem subset. Ranking only stable stem identity means
  * every lower keep fraction is a strict subset of every higher one, while the
  * returned array retains source order for deterministic card bucketing.
@@ -1218,7 +1126,8 @@ export function forestCardMaterial(srcMat) {
   // past it the crown-sphere sun share, matched to LOD0 on its own, takes over (as for the impostors' far variant)
   const tone = srcMat.userData.cardTone
     ? mix(cardToneNode(srcMat.userData.cardTone, anchor.add(vec3(0, uFarCrown.y.mul(treeScale), 0))), float(1), farW) : float(1);
-  mat.colorNode = texture(srcMat.map).mul(vec4(tint.mul(tone), 1));
+  const leafTexel = texture(srcMat.map);
+  mat.colorNode = vec4(snowed(leafTexel.rgb.mul(tint.mul(tone)), nWorld.y, 0.55), leafTexel.a);
   const transmit = uniform(new Color().setRGB(...TRANSMIT));
   const dtMap = srcMat.userData.gltfDiffuseTransmission?.map;
   const leafThick = srcMat.userData.leafThickness; // each leaf's own, where the bake carries it (bakeLeafThickness)

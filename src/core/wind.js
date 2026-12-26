@@ -28,6 +28,9 @@ import { Vector3 } from 'three/webgpu';
 import { uniform, time, sin, mix, normalize, positionLocal, positionWorld, positionGeometry, attribute, float, vec3, vec4, modelWorldMatrix, uv } from 'three/tsl';
 
 export const windStrength = uniform(0.5); // 0..1 (GUI)
+/** 1 while the far impostor is baked (impostor.js): what the leaves of a dense head throw on each other as shadow, the
+ *  shadow map gives the near rungs; a picture must bring it along (yucca-leaves.js). */
+export const inBake = uniform(0);
 export const windSpeed = uniform(1.0);    // gust tempo multiplier (GUI)
 // Fixed heading, exported so instance builders can pre-transform it into each
 // instance's local frame (see aWindVec above).
@@ -99,54 +102,6 @@ export function foliageWindPosition(withFlutter = true, flutterScale = 1) {
   const gate = windLocal.length().mul(2.5).clamp(0, 1);
   const flutter = vec3(sin(flutterT), sin(flutterT.mul(1.31)).mul(0.6), sin(flutterT.mul(0.77)))
     .mul(windStrength.mul(0.05 * flutterScale)).mul(rnd).mul(local).mul(gate);
-  return positionLocal.add(base).add(flutter);
-}
-
-// Yucca ROSETTE cones (crown + dead skirt). A crown cone is a small tuft —
-// base-anchoring (one rigid sway at the apex) is enough, exactly like a leaf.
-// A SKIRT cone is different: it drapes a long way DOWN a bending branch, so
-// anchoring only its apex makes the whole cone ride ONE sway sample while the
-// branch it hangs over ripples along its length — the rim shears through the
-// bark. The fix: anchor the cone ALONG its drape, not just at the base. Two
-// mechanisms, both keyed off the vertex's local Y (0 at apex, negative down
-// the drape for skirt cones, positive up for crown cones):
-//
-//  PHASE — each drape vertex takes its sway SAMPLE from the branch centerline
-//  point it actually hangs over (anchor + tangent·downDistance), so it ripples
-//  in lock-step with that bark instead of the apex's phase. This is the term
-//  that matters when the wind weight is saturated flat (short thick branches).
-//  Crown vertices (local Y ≥ 0) contribute 0 downward walk → they keep the
-//  apex sample, i.e. the old rigid base-anchored behavior.
-//
-//  AMPLITUDE — weight lerps from the apex weight (aPack.x) to the branch point
-//  the rim hangs over (aPack.y), so on trees whose wind weight DOES fall off
-//  along a branch the rim also throws less. (No-op where the field is flat.)
-//
-// aWindVec is DIRECTION ONLY (R⁻¹S⁻¹·windDir); weight is applied here.
-// aTanSpan = (branch tangent in tree space .xyz, drape scale len·yScale .w).
-// aPack = (apexWeight, rimWeight, age, thickness).
-export function rosetteWindPosition() {
-  const dir = attribute('aWindVec', 'vec3');
-  const anchorWorld = modelWorldMatrix.mul(vec4(attribute('aAnchorPos', 'vec3'), 1)).xyz;
-  const pack = attribute('aPack', 'vec4');
-  const tanSpan = attribute('aTanSpan', 'vec4');
-  const ly = positionGeometry.y;
-  // amplitude taper: 0 at/above the anchor, →1 at the skirt rim (0.8 ≈ a skirt
-  // cone's local Y span). Crown cones (ly ≥ 0) → 0 → weight stays at apex.
-  const tNorm = ly.negate().div(0.8).clamp(0, 1);
-  const w = mix(pack.x, pack.y, tNorm);
-  const amp = windStrength.mul(0.35).mul(w);
-  // per-vertex sway sample point: walk DOWN the branch tangent by the vertex's
-  // drape depth (only ly<0 walks — crown's ly>0 stays at the anchor sample).
-  const tanWorld = normalize(modelWorldMatrix.mul(vec4(tanSpan.xyz, 0)).xyz);
-  const branchWorld = anchorWorld.add(tanWorld.mul(ly.min(0.0).mul(tanSpan.w)));
-  const base = dir.mul(swayAt(branchWorld).mul(amp));
-  // Flutter (crown only — skirt local Y ≤ 0 → local=0 → no flutter).
-  const rnd = pack.w;
-  const local = ly.max(0.0);
-  const flutterT = time.mul(windSpeed).mul(5.2).add(rnd.mul(37.7));
-  const flutter = vec3(sin(flutterT), sin(flutterT.mul(1.31)).mul(0.6), sin(flutterT.mul(0.77)))
-    .mul(windStrength.mul(0.05)).mul(rnd).mul(local);
   return positionLocal.add(base).add(flutter);
 }
 

@@ -1,0 +1,23 @@
+{
+  "name": "joshua_tree",
+  "species": "Yucca brevifolia",
+  "source": {
+    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/32889731/original.jpg",
+    "file": "joshua_tree_trunk_inat32889731.jpg",
+    "page": "https://www.inaturalist.org/observations/21272514",
+    "license": "CC0",
+    "note": "an old trunk straight on, filling the frame (its edges at 8 and 1105): thick grey-brown plates of layered cork, 1.5 to 4 cm wide, between deep black fissures; the size of the plates puts the trunk at about 0.45 m across. The sun stands almost behind the camera: from column 290 on it lights the bark head-on, left of that it rakes across from the right. So the band is set off to the right (trunk moved by 42 pixels, the same width), from column 290 to 905, which also stops short of a branch scar; the soft rows at the top and bottom are left out"
+  },
+  "trunk": [50, 1146],
+  "rows": [150, 1990],
+  "trunk_radius_m": 0.225,
+  "band": 0.561,
+  "overlap": 0.12,
+  "light": { "sigma": 0.2, "strength": 0.9 },
+  "grow_to_m": 0.8,
+  "quilt": { "patch": 0.6, "overlap": 0.24, "seed": 1, "tol": 0.6 },
+  "white_balance": [118, 110, 101],
+  "lum": 0.155,
+  "size": 1024,
+  "relief": { "metres": 0.8, "depth_mm": 7, "plate_mm": 1.3, "tilt_deg": 6, "flake_mm": 0.75, "grain_mm": 0.08, "strength": 0.9, "steepest": 1.6, "fissure": [3, 15], "floor": 0.05, "rough": 0.92 }
+}

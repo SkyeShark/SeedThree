@@ -38,6 +38,7 @@ import { cropFrame, frameDirection, frameBasis, hemiOctDecode } from './impostor
 import { hashCell, sampleField } from './forest-scatter.js';
 import { sunDirectionUniform } from './wind.js';
 import { farSunParams } from './impostor-material.js';
+import { snowed } from './snow.js';
 
 const SRGB_TO_LIN = new Float32Array(256);
 for (let i = 0; i < 256; i++) { const c = i / 255; SRGB_TO_LIN[i] = c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }
@@ -333,7 +334,7 @@ export function applyCanopyShell(mat, shell, opts = {}) {
   // sits on its crown (s = n . sun); the material is a FarLitSSSMaterial (horizon-terrain.js)
   const F = U.uFarSun;
   const crownSun = mix(F.x, F.y, smoothstep(F.z, F.w, dot(nCrown, sunDirectionUniform)));
-  const crownCol = crownA.xyz.mul(tint).mul(U.uShellGain);
+  const crownCol = snowed(crownA.xyz.mul(tint).mul(U.uShellGain), nCrown.y, 0.55);
   // under the canopy: the forest floor loses sun (the field a crown's height toward the sun), past
   // the shadow map; the gaps of the shell show that same shaded floor, as the trees' gaps do
   const sunOff = sunDirectionUniform.xz.div(max(sunDirectionUniform.y, 0.25)).mul(9);

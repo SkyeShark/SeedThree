@@ -39,29 +39,54 @@ base to the parent radius so the union is seamless.
 Branch/trunk **tips are never visible** — every tip is fully **hidden inside a
 rosette**. (Tip closure shape is irrelevant since it's covered.)
 
-## 3. Rosettes — circle-of-blades on nested cones
+## 3. Leaves — every leaf is a blade of its own
 
-- Texture: a **circle of individual spike blades meeting at a point in the
-  center**, alpha between them (user-supplied; already replaced in assets).
-- Mapped onto **straight tapered cone shells** via planar-radial UV (sprite
-  center → cone apex, blade tips → cone rim; `uvR` samples the full sprite so
-  **tips are never cut off**).
-- A rosette = several **nested cones** sharing the tip center: tight-up → flat
-  → inverted-down ("opened up and stacked on each other") = a ball + skirt.
-- **A few** cones may have **slight** bend — not a lot, not all of them.
-- Cones **follow the branch geometry** — the cone axis aligns with the branch's
-  direction at the tip (and the skirt drapes along the branch), so the rosette
-  reads as growing out of the arm.
-- Cones must **never show a visible point/apex** — the apex sits inside the
-  branch/rosette, hidden.
-- Rosette radius must be **larger than the branch radius** so it **hides the
-  tip** (the "tiny nub" bug = undersized rosettes).
+`core/yucca-leaves.js`.
+
+- **One plan per tree.** `planYuccaLeaves` works out every leaf once: its path
+  (five points), the way its face looks, its width, which picture it wears, and
+  what it hangs on. Every LOD rung draws from that plan.
+- **Heads.** Living leaves stand on the end of a shoot in golden-angle order,
+  young ones upright in the middle, old ones level at the rim, as many to each
+  piece of the sphere they reach out to, so a head is evenly full from any side.
+  Each clasps the shoot with a broad foot, rises along it a little and arches out:
+  **from the side the leaves close over the shoot**. The shoot itself narrows to
+  its tip inside the head and wears leaf bases there (section 4).
+- **Tips are never visible**: leaves close over the dome that ends a shoot.
+- **Nothing runs through wood.** `Wood` answers how far a point is from all the
+  stems near it; leaves that would meet another branch lean aside.
+- **Rungs.** The near rung draws every leaf, a farther one an even share of the
+  SAME leaves, wider in return, down to one triangle each: nothing moves at a
+  switch. One merged mesh per rung, opaque, one material, one draw call. The
+  phone ladder uses the same rungs.
+- **Atlas** `assets/leaves/joshua_blade_*.png`: 16 columns, one leaf each in its
+  own coordinates (u across, v from base to tip): 0-5 living, 6-10 freshly dead,
+  11-15 weathered. No alpha: the mesh cuts the outline. Cut from CC0 photographs
+  by `scripts/texture/leaf_blades_from_photos.py`.
+- **Wind.** A leaf carries the wind attributes of the bark it grows on and is
+  moved by the bark's own function, so it cannot leave the branch. A dead leaf
+  takes them at its tip from the wood beneath its tip.
 
 ## 4. Dead-leaf skirt
 
-Dead leaves hang **downward**, draping down **most of each branch**: **brown-
-yellow right under the green** rosette, fading to **gray / bark color** further
-down (dead leaves *becoming* the bark — the plant has **no real bark**).
+Dead leaves hang **downward**, draping down **most of each branch**: straw
+**right under the green** head, fading to **gray** further down (dead leaves
+*becoming* the bark).
+
+- A dead leaf is laid step by step: back along the branch it hangs on, sinking a
+  little, every step kept clear of ALL the wood near it. So a skirt follows a
+  bend, spreads over a fork, falls free on the underside of a slanting arm, and
+  no leaf is cut short or runs through a branch. The farther from its foot, the
+  more leaves lie beneath it: its clearance grows along its length, as a
+  shingle's does.
+- The newest ones stand off below the head, older ones lie close and are shorter,
+  some are torn. Below the first fork they thin out over half a metre into bare
+  trunk.
+- What shows between them is the same thing painted: `buildMergedMesh`'s
+  `coverOf` writes what covers the bark at every ring (`aCover`), and
+  `makeThatchBarkMaterial` (tree.js) shows the thatch map under dead leaves, the
+  leaf bases (`joshua_head_*.png`, `scripts/texture/joshua_leaf_bases.py`) inside
+  a head, and the trunk's own bark where nothing hangs.
 
 ## 5. Sliders — ALL map to THIS math
 
@@ -101,10 +126,17 @@ conifer = whorled laterals. Migrate species one at a time, verifying each looks
 as good or better than its current generator before switching — do NOT big-bang
 replace the working Weber-Penn oak.
 
-## 8. Later
-Flower/fruit blooms as an option, once the shape reads right.
+## 8. Blooms
+`core/yucca-blooms.js`. The **Blooms** control puts clusters on the tips of some
+heads: none, bare stalks (last year's), flowers, or **flowers and fruit** (the
+default); **Heads in bloom** says how many. They are modelled
+(`scripts/bake_joshua_panicles.py` → `assets/fruits/joshua_panicles.glb`), three
+rungs each, one material, one merged mesh per rung. A cluster stands on the tip
+of its shoot and takes the tip's wind, so its foot stays in the head; the leaves
+of that head lean out to make room; no cluster grows where it would reach into
+another branch.
 
 ## Build order (verify with the user between stages — I can't see the canvas)
 1. L-system skeleton + merged-tube mesh → check the **branching** reads right.
-2. Rosettes sized to hide tips + the hanging brown→gray skirt.
-3. Slight cone bend, polish, then blooms.
+2. Heads that hide the tips + the hanging brown→gray skirt.
+3. Polish, then blooms.

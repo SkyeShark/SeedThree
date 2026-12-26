@@ -4,6 +4,7 @@
 // "rockness" weight — vertex-painted material blending done in a TSL node material.
 
 import {
+  SRGBColorSpace,
   Group, Mesh, SphereGeometry, PlaneGeometry, BufferAttribute,
   MeshBasicMaterial, MeshStandardNodeMaterial, Color, BackSide, RepeatWrapping,
   Sprite, SpriteMaterial, CanvasTexture, AdditiveBlending, Vector3,
@@ -82,6 +83,28 @@ export function makeHeightSampler(seed, { R = 75, flatR = 15, hillH = 12 } = {})
   return { heightAt, rocknessAt, meadowAt, R, flatR, hillH };
 }
 
+// What a sky dome sheds on level ground: its colours, each weighed by how squarely it falls there.
+function shedBy(b) {
+  const zenith = new Color(b.zenith), horizon = new Color(b.horizon), sum = new Color(0, 0, 0), c = new Color(), n = 32;
+  for (let i = 0; i < n; i++) {
+    const y = (i + 0.5) / n;
+    sum.add(c.copy(horizon).lerp(zenith, smooth(Math.min(1, y + 0.15))).multiplyScalar(2 * y / n));
+  }
+  return sum;
+}
+
+// Mean colour (linear) of a picture; null while it has none.
+function meanColor(map) {
+  if (!map?.image?.width) return null;
+  const n = 64, cv = document.createElement('canvas'), ctx = (cv.width = cv.height = n, cv.getContext('2d', { willReadFrequently: true }));
+  ctx.imageSmoothingQuality = 'high'; ctx.drawImage(map.image, 0, 0, n, n);
+  const d = ctx.getImageData(0, 0, n, n).data, sum = new Color(0, 0, 0), c = new Color();
+  for (let i = 0; i < d.length; i += 4) sum.add(c.setRGB(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255, SRGBColorSpace));
+  return sum.multiplyScalar(1 / (n * n));
+}
+
+/** `openLight` in the result: in open country, the colour of the light the sky sheds and of the ground that throws it
+ *  back, for the scene's sky light (null in the meadow, whose plants stand over a shaded forest floor). */
 export function buildEnvironment(opts = {}) {
   const b = BIOMES[opts.biome] ?? BIOMES.temperate;
   const seed = opts.seed ?? 1;
@@ -282,5 +305,6 @@ export function buildEnvironment(opts = {}) {
 
   // Clouds are built separately (volumetric, see core/clouds.js) and added once.
 
-  return { group, fog: b.fog, sampler, terrain, sky: skyMesh, horizonColor: b.horizon };
+  const ground = opts.biome === 'desert' ? meanColor(opts.groundTexture) : null;
+  return { group, fog: b.fog, sampler, terrain, sky: skyMesh, horizonColor: b.horizon, openLight: ground && { sky: shedBy(b), ground } };
 }

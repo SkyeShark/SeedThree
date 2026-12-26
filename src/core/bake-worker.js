@@ -34,9 +34,10 @@ function prepareBakeTextures(assets, cfg) {
     t.minFilter = LinearMipmapLinearFilter;
   }
 }
-import { makeBarkMaterial } from './tree.js';
+import { makeBarkMaterial, makeThatchBarkMaterial } from './tree.js';
 import { makeFoliageMaterial } from './leaf-cards.js';
 import { makeYuccaMaterial } from './yucca-leaves.js';
+import { makeBloomMaterial } from './yucca-blooms.js';
 import { makeSpineMaterial } from './cactus-spines.js';
 import { makeFruitMaterial } from './fruit.js';
 
@@ -64,6 +65,8 @@ self.onmessage = async (e) => {
       // is WYSIWYG with what the viewer draws.
       const buildMat = (kind /*, side */) => {
         if (kind === 'bark') return makeBarkMaterial(assets);
+        if (kind === 'thatch') return makeThatchBarkMaterial(assets);
+        if (kind === 'bloom') return makeBloomMaterial(assets);
         if (kind === 'spine') return makeSpineMaterial(assets);
         if (kind === 'rosette') return makeYuccaMaterial(assets).material; // returns { material, tints… } — bake needs the material
         if (kind === 'fruit') {
@@ -93,7 +96,7 @@ self.onmessage = async (e) => {
 
       // tidy: bakeGroupToTextures already removed its scene root; drop the group + textures
       group.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose?.(); } });
-      for (const t of Object.values(assets)) t.dispose?.();
+      for (const t of Object.values(assets)) t?.dispose?.(); // (a map a species lacks is null)
       return;
     }
   } catch (err) {

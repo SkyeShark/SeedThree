@@ -49,14 +49,16 @@
 
 import { MeshSSSNodeMaterial, DoubleSide, Color, Vector2, Vector3, Vector4 } from 'three/webgpu';
 import {
-  Fn, uniform, attribute, texture, vec2, vec3, vec4, float, varyingProperty,
+  Fn, If, Loop, Break, uniform, attribute, texture, vec2, vec3, vec4, float, varyingProperty,
   cameraPosition, cameraWorldMatrix, cameraProjectionMatrix, cameraViewMatrix,
   modelWorldMatrix, modelWorldMatrixInverse, positionGeometry,
   abs, max, min, clamp, mix, normalize, cross, dot, length, log2, exp2, floor,
-  select, dFdx, dFdy, sin, cos, atan, fract, smoothstep, mrt, output, normalView, luminance,
+  select, dFdx, dFdy, sin, cos, atan, fract, smoothstep, luminance,
   screenCoordinate, hash, uint, sqrt,
 } from 'three/tsl';
 import { windStrength, windDir, swayAt, sunDirectionUniform } from './wind.js';
+import { snowCover, snowColor } from './snow.js';
+import { cardOutputs } from './card-outputs.js';
 
 // R_y(psi) and its inverse, from (cos psi, sin psi).
 const rotY = (v, c, s) => vec3(v.x.mul(c).add(v.z.mul(s)), v.y, v.z.mul(c).sub(v.x.mul(s)));
@@ -389,6 +391,24 @@ export function makeImpostorMaterial(tex, p) {
   const sharpen = (a) => clamp(a.sub(0.38).mul(sharp).add(0.38), 0, 1);
   const halfTexel = exp2(lod).mul(0.5).div(uFrame);
   const atlasUv = (cell, uv) => cell.add(clamp(uv, halfTexel, float(1).sub(halfTexel))).div(uGrid);
+  // A plant of few, clear limbs (p.limbs: a Joshua tree, a cactus): one step along the parallax finds a leaf among many,
+  // but walks past an arm three texels wide that stands off the view's plane, and between the three views the arms
+  // dissolved. Here the ray is followed through the view's depth, nearest first, to the first surface it meets: from the
+  // front, or from the side as long as it is no deeper behind the front than a limb is thick.
+  const STEPS = 12, LIMB = 0.03;
+  const follow = Fn(([cell, uv0, slope, level]) => {
+    const at = vec2(uv0.add(slope.mul(texture(tex.nd, atlasUv(cell, uv0)).level(level).z.sub(0.5)))).toVar();
+    Loop(STEPS, ({ i }) => {
+      const h = float(0.5).sub(float(i).add(0.5).div(STEPS)).toVar();
+      const q = atlasUv(cell, uv0.add(slope.mul(h))).toVar();
+      const front = texture(tex.nd, q).level(level).z.sub(0.5).toVar();
+      If(texture(tex.albedo, q).level(level).w.greaterThan(0.25).and(h.lessThan(front.add(0.5 / STEPS))).and(h.greaterThan(front.sub(LIMB))), () => {
+        at.assign(uv0.add(slope.mul(clamp(front, h.sub(0.5 / STEPS), h.add(0.5 / STEPS)))));
+        Break();
+      });
+    });
+    return at;
+  });
   const view = (cellRaw, vk) => {
     const cell = floor(cellRaw.add(0.5));
     const fl = hemiOctDecodeY(cell.div(k).mul(2).sub(1));
@@ -397,7 +417,7 @@ export function makeImpostorMaterial(tex, p) {
     const toWorld = (uv, h) => C.add(rw.mul(uv.x.sub(0.5).mul(Rs.mul(2)))).add(uw.mul(uv.y.sub(0.5).mul(Rs.mul(2)))).add(fw.mul(h));
     // parallax: the depth under the plane hit moves the sample along the ray
     const nd0 = texture(tex.nd, atlasUv(cell, vk.xy)).level(lod);
-    const uv1 = vk.xy.add(vk.zw.mul(nd0.z.sub(0.5)));
+    const uv1 = p.limbs ? follow(cell, vk.xy, vk.zw, lod).toVar() : vk.xy.add(vk.zw.mul(nd0.z.sub(0.5)));
     const p1 = toWorld(uv1, nd0.z.mul(2).sub(1).mul(Rs));
     // wind: LOD0's sway at this surface point (or at the tree base, for grove
     // trees, whose near rungs sway with one phase per tree)
@@ -421,7 +441,7 @@ export function makeImpostorMaterial(tex, p) {
     // clusters; thinning texel by texel turned the crown into a pale dust at the switch)
     const clump = floor(texel.div(4));
     const clumpCut = hash(clump.x.toUint().add(clump.y.toUint().mul(uint(1024))).add(uint(0x9e3779b9)));
-    return { alb, nd, nW, pS, cut, clumpCut };
+    return { alb, nd, nW, pS, cut, clumpCut, cell, uv: uv2, rise: vec2(rw.y, uw.y).div(Rs.mul(2)) };
   };
   // ONE view per pixel, picked with probability = its barycentric weight. Blending the three
   // (as before) averaged three different pictures wherever they disagree: needle speckle that
@@ -444,14 +464,24 @@ export function makeImpostorMaterial(tex, p) {
   const u = hash(screenCoordinate.x.toUint().add(screenCoordinate.y.toUint().mul(uint(8192))));
   const pickA = u.greaterThanEqual(startA).and(u.lessThan(startA.add(wA)));
   const pickB = u.greaterThanEqual(startB).and(u.lessThan(startB.add(wB)));
-  const P = view(select(pickA, vCells.xy, select(pickB, vCells.zw, vCellW.xy)), select(pickA, vA, select(pickB, vB, vC)));
+  // Clear limbs (p.limbs) stand in the same place in all three views once the ray has been followed to them, so there the
+  // views vote: a pixel is the plant's as far as they agree. The nearest view has by far the most votes, so its own leaves
+  // show, and the next one takes over smoothly. A picked view would fray every arm's edge where they differ by a texel.
+  const vote = () => {
+    const votes = [wA, wB, wC].map((w) => w.max(0).pow(6).toVar()), sum = votes[0].add(votes[1]).add(votes[2]);
+    const v = [view(vCells.xy, vA), view(vCells.zw, vB), view(vCellW.xy, vC)], share = votes.map((w, i) => sharpen(v[i].alb.w).mul(w).div(sum).toVar());
+    const all = share[0].add(share[1]).add(share[2]).toVar(), mean = (of) => of(v[0]).mul(share[0]).add(of(v[1]).mul(share[1])).add(of(v[2]).mul(share[2])).div(all.max(1e-4));
+    const most = (key) => select(share[0].greaterThanEqual(max(share[1], share[2])), v[0][key], select(share[1].greaterThanEqual(share[2]), v[1][key], v[2][key]));
+    return { alb: vec4(mean((o) => o.alb.xyz), all).toVar(), nd: most('nd').toVar(), nW: mean((o) => o.nW), pS: most('pS'), cut: most('cut').mul(0.3).add(0.35), clumpCut: float(0), cell: most('cell'), uv: most('uv'), rise: most('rise') };
+  };
+  const P = p.limbs ? vote() : view(select(pickA, vCells.xy, select(pickB, vCells.zw, vCellW.xy)), select(pickA, vA, select(pickB, vB, vC)));
   // coverage: the share of this pixel the plant covers in the picked view. The albedo chain's
   // alpha is box-filtered (impostor.js), so a level's alpha IS the covered share of its footprint,
   // and the same density holds at every distance. (Before: each view voted at a 0.35 cut one mip
   // level coarser and a gain set how many views had to agree; a coverage-preserving chain fills
   // its share with the densest texels first, so at range the vote kept the trunk-near core and
   // the Douglas fir's lower limbs dropped out.)
-  const coverRaw = sharpen(P.alb.w).toVar('impCoverRaw');
+  const coverRaw = (p.limbs ? P.alb.w : sharpen(P.alb.w)).toVar('impCoverRaw');
   // the switch's gain: under 1 a clump keeps its texels where the gain beats its threshold; over 1
   // (an impostor thinner than the rung it replaces) it thickens the partly covered texels
   const thin = select(P.clumpCut.lessThan(vGain), float(1), float(0));
@@ -466,13 +496,28 @@ export function makeImpostorMaterial(tex, p) {
   // density (alpha to coverage on the share itself drew every pixel part-covered, a pale haze
   // over the sky); a band 1/8 wide about the threshold rides alpha to coverage, so edges that
   // cross it stay antialiased.
-  const keep = (a) => clamp(a.sub(P.cut).mul(8).add(0.5), 0, 1);
+  // (Clear limbs are covered whole, so there the share itself can be the alpha, and only the leaves' fringe lets the ground through.)
+  const keep = (a) => (p.limbs ? clamp(a.sub(0.12).mul(1.3), 0, 1) : clamp(a.sub(P.cut).mul(8).add(0.5), 0, 1));
 
   // grove tint (foliage only) and, past the shadow frustum, the sun through the crown (farSunShare)
   const tint = mix(vec3(1), groveTint(vBase.xz), leafy.mul(vRot.z));
   mat.sunScaleNode = farSunShare(surf, C, Rs, vCan.w, uFarSun);
   const tone = toneCurveNode(uTone, uToneEnd, dot(normalize(cameraPosition.sub(C)), sunDirectionUniform)).toVar('impTone');
-  const lit = albedo.mul(tint).mul(tone);
+  // A host's snow (snow.js) lies where nothing stands above: a hand's breadth higher up, this view shows sky, or some part
+  // of the tree far behind. So heads and boughs wear caps, as the near rungs do; what else looks up is dusted.
+  const lit = Fn(() => {
+    const c = albedo.mul(tint).toVar();
+    // (everything the branch shares with the rest is worked out before it: what a branch computes first exists only there)
+    const up = nWorld.y.toVar(), soft = leafy.toVar(), depth = P.nd.z.toVar(), here = P.uv.toVar(), rise = P.rise.toVar(), cell = P.cell.toVar(), level = lod.toVar(), wide = Rs.mul(2).toVar();
+    If(snowCover.greaterThan(0), () => {
+      const at = atlasUv(cell, here.add(rise.mul(mix(float(0.05), mix(float(0.1), float(0.24), soft), snowCover)))).toVar();
+      const above = texture(tex.albedo, at).level(level).w.mul(smoothstep(-0.5, -0.2, texture(tex.nd, at).level(level).z.sub(depth).mul(wide)));
+      const cap = smoothstep(0.25, 0.6, above).oneMinus().mul(smoothstep(-0.3, 0.4, up).mul(0.6).add(0.4));
+      const dust = smoothstep(0.6, 1, up).mul(snowCover).mul(mix(float(0.4), float(0.12), soft));
+      c.assign(mix(c, snowColor, cap.add(dust).min(0.95).mul(snowCover.mul(8).min(1))));
+    });
+    return c;
+  })().mul(tone).toVar('impLit');
   // The shadow map takes the same test (maskShadowNode, its one sample a texel): the texels the
   // viewer sees are the ones that cast, and the crown passes the light its gaps pass, where the
   // vote's cut one level coarser cast a solid blob (the far crowns self-shadowed darker).
@@ -538,7 +583,7 @@ export function makeImpostorMaterial(tex, p) {
     }
   }
   // N8AO: the scene MRT's receiver mask stays 0 here, as for every baked card
-  mat.mrtNode = mrt({ output, normal: normalView, aomask: float(0) });
+  mat.mrtNode = cardOutputs();
 
   return {
     material: mat,

@@ -59,6 +59,11 @@ const DEFAULTS = {
   segRadiusKeep: 0.96,    // radius kept along one segment (arms barely taper; palm trunks ~0.99)
   contRadiusKeep: 0.98,   // radius handed to a single-F continuation
   trunkUndulation: 1,     // amplitude multiplier on the ground-segment root-flare undulation
+  trunkFlarePower: 1,     // shape of the base swell: 1 a cone, higher: hollow, wide only at the ground
+  softForks: false,       // true: the shading runs on smoothly from a stem into its arms, no crease at the joint
+  rootFlutes: 0,          // >0: that many root ridges run up the foot of the trunk (its cross-section waves)
+  rootFluteDepth: 0.2,    // ...their height as a share of the radius, at the ground
+  rootFluteHeight: 0.55,  // ...gone at this height (m)
   windWeightScale: 1,     // scales the whole wind field: the flexGain ramp is
                           // tuned for metre-scale trees; sub-metre SHRUBS get
                           // tree amplitudes over centimetres and read as jello
@@ -224,7 +229,7 @@ export function generateDichotomous(userParams, rng) {
     if (level === 0 && isGroundBase && (p.trunkFlare ?? 0) > 0) {
       for (let i = 0; i < seg.radii.length; i++) {
         const z = i / (seg.radii.length - 1);
-        const flare = z < 0.35 ? 1 + p.trunkFlare * (1 - z / 0.35) : 1;
+        const flare = z < 0.35 ? 1 + p.trunkFlare * Math.pow(1 - z / 0.35, p.trunkFlarePower ?? 1) : 1;
         const amp = (0.10 + 0.16 * (1 - z)) * (p.trunkUndulation ?? 1); // undulation grows toward the base
         const und = 1 + amp * (Math.sin(z * 8.3) * 0.6 + Math.sin(z * 21.7 + 1.9) * 0.4);
         seg.radii[i] *= flare * und;
@@ -424,7 +429,7 @@ export function stemFoliageView(stem, p) {
 // vertex count so stitching is i→i; rotation-minimizing frames avoid twist.
 
 const _rmfAxis = new Vector3();
-function ringVertices(center, tangent, refDir, radius, seg, uvY, uScale, out, ribCount = 0, ribDepth = 0, prevTangent = null, uPhase = 0, swapUV = false) {
+function ringVertices(center, tangent, refDir, radius, seg, uvY, uScale, out, ribCount = 0, ribDepth = 0, prevTangent = null, uPhase = 0, swapUV = false, waves = null) {
   // Rotation-minimizing frame. Naively RE-PROJECTING a fixed refDir onto each ring
   // (n = refDir − t·(refDir·t)) collapses when the tangent swings toward refDir on a
   // STRONG bend: n→0, we fall back to perp(tangent), and that basis-dependent vector
@@ -449,7 +454,7 @@ function ringVertices(center, tangent, refDir, radius, seg, uvY, uScale, out, ri
     // Flute the cross-section into accordion ribs: peaks (cos=+1) push OUT to form
     // the rib crests, troughs pull IN for the grooves. Vertex normals are recomputed
     // downstream (computeVertexNormals), so the rib shading falls out automatically.
-    const rr = ribDepth > 0 ? radius * (1 + ribDepth * Math.cos(ribCount * a)) : radius;
+    const rr = ribDepth > 0 ? radius * (1 + ribDepth * Math.cos(ribCount * a)) : waves ? radius * waves(a) : radius;
     out.pos.push(center.x + dir.x * rr, center.y + dir.y * rr, center.z + dir.z * rr);
     out.nrm.push(dir.x, dir.y, dir.z);
     // swapUV (barkGrainU): the bark image's grain runs along X, so put the
@@ -463,6 +468,19 @@ function ringVertices(center, tangent, refDir, radius, seg, uvY, uScale, out, ri
   return n; // carry for the next ring (parallel transport)
 }
 
+// The foot of an old trunk: ridges where its roots begin, uneven in width and height, strongest at the ground.
+function rootWaves(p, y) {
+  const k = 1 - smoothstep01(y / p.rootFluteHeight);
+  if (k <= 0) return null;
+  const n = Math.round(p.rootFlutes), depth = p.rootFluteDepth * k * k;
+  return (a) => 1 + depth * (Math.cos(n * a + 0.7) * 0.6 + Math.cos((n - 2) * a + 2.1) * 0.35 + Math.cos(2 * a + 0.4) * 0.25);
+}
+
+// coverOf (optional): (stem, metres from its tip) -> what covers the bark there: 0 nothing, 1 dead leaves, 2 the foot of
+// living ones. Written as the aCover attribute (cover, turns round the stem 0..1, metres from its tip) for materials
+// that clothe the stem (tree.js makeThatchBarkMaterial).
+// taperOf (optional): (stem, metres from its tip) -> how thick the bark is there, as a share of the skeleton's radius.
+//
 // targetGeo: pass an existing BufferGeometry to REWRITE IN PLACE (same object) —
 // setAttribute/setIndex replace the buffers but keep the geometry identity, so
 // WebGPU reuses the compiled pipeline instead of recompiling (~0.8s) every rebuild.
@@ -488,22 +506,35 @@ export function buildMergedMesh(stems, params, targetGeo = null) {
   }
   const seg = p.radialSegs;
   const ringLen = seg + 1;
-  const out = { pos: [], nrm: [], uv: [], wind: [], center: [], idx: [] };
+  const out = { pos: [], nrm: [], uv: [], wind: [], center: [], idx: [], cover: [] };
   // Rib-crest anchors (cactus): one entry per ring per rib, at the EXACT crest
   // vertex (same frame the ring uses), so the spine builder can seat areoles dead
   // on the ridge peaks. Only collected when the cross-section is fluted.
   const crestAnchors = [];
+  const joints = []; // softForks: [last ring of a stem, first ring of an arm]
   const collectCrests = p.ribCount > 0 && p.ribDepth > 0;
   const P = out.pos;
   const dsq = (i, k) => { const a3 = i * 3, b3 = k * 3; const dx = P[a3] - P[b3], dy = P[a3 + 1] - P[b3 + 1], dz = P[a3 + 2] - P[b3 + 2]; return dx * dx + dy * dy + dz * dz; };
-  const stitch = (a, b) => { // stitch two rings by base vertex index
-    for (let j = 0; j < seg; j++) {
+  const stitch = (a, b, sides = seg) => { // stitch two rings by base vertex index
+    for (let j = 0; j < sides; j++) {
       const a0 = a + j, a1 = a + j + 1, b0 = b + j, b1 = b + j + 1;
       // Split the quad along its SHORTER diagonal (a1–b0 vs a0–b1). On a twisted or
       // forked quad the fixed split can show a crease/bowtie; picking the short one
       // keeps the two triangles well-shaped (same outward winding either way).
       if (dsq(a1, b0) <= dsq(a0, b1)) out.idx.push(a0, b0, a1, a1, b0, b1);
       else out.idx.push(a0, b0, b1, a0, b1, a1);
+    }
+  };
+
+  // The foot of a trunk with root ridges has more sides than the rest of the tube, `more` for each one of it: close the
+  // step between its last ring a and the first ordinary ring b.
+  const footSides = seg >= 10 ? 3 : 2;
+  const stitchFoot = (a, b, more) => {
+    const half = more >> 1;
+    for (let j = 0; j < seg; j++) for (let i = 0; i < more; i++) {
+      const v = a + j * more + i;
+      if (i === half) out.idx.push(v, b + j, b + j + 1);
+      out.idx.push(v, i < half ? b + j : b + j + 1, v + 1);
     }
   };
 
@@ -587,13 +618,17 @@ export function buildMergedMesh(stems, params, targetGeo = null) {
     let stemLen = 0; for (let i = 1; i < sv.points.length; i++) stemLen += sv.points[i].distanceTo(sv.points[i - 1]);
     const fadeLen = Math.max(0.25, stemLen * 0.4);
     let arc = 0;
+    let before = 1; // sides of the ring below, in multiples of seg
+    const foot = (p.rootFlutes ?? 0) > 0 && !(p.ribDepth > 0) && stem.level === 0 && sv.points[0].y < 0.01;
     for (let i = 0; i < sv.points.length; i++) {
       const base = out.pos.length / 3;
       if (i > 0) { const dl = sv.points[i].distanceTo(sv.points[i - 1]); vY += dl / tileV; arc += dl; }
       const rd = fadeFork ? p.ribDepth * smoothstep01(arc / fadeLen) : p.ribDepth;
-      ref = ringVertices(sv.points[i], tangents[i], ref, sv.radii[i], seg, vY, uScale, out, p.ribCount, rd, i > 0 ? tangents[i - 1] : null, uPhase, p.barkGrainU);
+      const more = foot && sv.points[i].y < p.rootFluteHeight ? footSides : 1, corners = seg * more + 1;
+      ref = ringVertices(sv.points[i], tangents[i], ref, sv.radii[i] * (p.taperOf ? p.taperOf(stem, stemLen - arc) : 1), seg * more, vY, uScale, out, p.ribCount, rd, i > 0 ? tangents[i - 1] : null, uPhase, p.barkGrainU, foot ? rootWaves(p, sv.points[i].y) : null);
       // wind weight per ring vertex
-      for (let j = 0; j < ringLen; j++) out.wind[out.wind.length - ringLen + j] = sv.winds[i];
+      for (let j = 0; j < corners; j++) out.wind[out.wind.length - corners + j] = sv.winds[i];
+      if (p.coverOf) { const share = p.coverOf(stem, stemLen - arc); for (let j = 0; j < corners; j++) out.cover.push(share, j / (corners - 1), stemLen - arc); }
       // rib-crest anchors: crestDir at each rib peak uses the SAME (n,b) frame AND the
       // faded rib depth the ring's vertices use, so an areole sits exactly on the crest.
       // Skip near-flat rings (rd≈0 at a fork collar) — no ridge for a spine to sit on.
@@ -612,27 +647,26 @@ export function buildMergedMesh(stems, params, targetGeo = null) {
         }
       }
       rings.push(base);
-      if (i > 0) stitch(rings[i - 1], base);
+      if (i > 0) { if (more === before) stitch(rings[i - 1], base, seg * more); else stitchFoot(rings[i - 1], base, before); }
+      before = more;
     }
     const lastBase = rings[rings.length - 1];
     const lastTan = tangents[tangents.length - 1];
     // children: each starts at our end; stitch our last ring → child first ring.
     // A same-level child is the CONTINUATION (main axis) → hand it our end tangent so
     // its base ring welds seamlessly; higher-level children are divergent ARMS.
-    // p.skipStem (optional predicate): omit a subtree from the tube network — the
-    // rosette-card mobile rung drops TERMINAL arms whose geometry lives inside
-    // their baked cards. A parent whose children are all skipped caps like a tip.
-    const kids = p.skipStem ? stem.children.filter((c) => !p.skipStem(c)) : stem.children;
+    const kids = stem.children;
     for (const child of kids) {
       const isContinuation = child.level === stem.level;
       const childFirst = emitStem(child, ref, vY, isContinuation ? lastTan : null);
       stitch(lastBase, childFirst.first);
+      if (p.softForks) joints.push([lastBase, childFirst.first]);
     }
     // ROUNDED STAR CAP on terminal tips: close the open tube end with a short
     // fluted dome whose radius (and thus rib amplitude) tapers to a smooth rounded
     // point — the domed star cap of a real saguaro arm/trunk tip (no hollow hole).
     if (kids.length === 0) {
-      const capR = sv.radii[sv.radii.length - 1];
+      const capR = sv.radii[sv.radii.length - 1] * (p.taperOf ? p.taperOf(stem, 0) : 1);
       const capC = sv.points[sv.points.length - 1];
       const capWind = sv.winds[sv.winds.length - 1];
       const nDome = 3;
@@ -649,6 +683,7 @@ export function buildMergedMesh(stems, params, targetGeo = null) {
         capVY += (capR / (nDome + 1)) / tileV;
         ringVertices(dC, lastTan, ref, capR * Math.cos(ang), seg, capVY, uScale, out, p.ribCount, p.ribDepth, null, uPhase, p.barkGrainU);
         for (let j = 0; j < ringLen; j++) out.wind[out.wind.length - ringLen + j] = capWind;
+        if (p.coverOf) { const share = p.coverOf(stem, 0); for (let j = 0; j < ringLen; j++) out.cover.push(share, j / seg, -capR * Math.sin(ang)); }
         stitch(prev, base);
         prev = base;
         // Spine crests on the DOME: ONLY the top ring (near the apex). The dome's
@@ -685,6 +720,7 @@ export function buildMergedMesh(stems, params, targetGeo = null) {
         else out.uv.push((j / seg) * uScale + uPhase, apexVY);
         out.wind.push(capWind);
         out.center.push(capC.x, capC.y, capC.z);
+        if (p.coverOf) out.cover.push(p.coverOf(stem, 0), j / seg, -capR);
       }
       stitch(prev, apexBase);
     }
@@ -707,6 +743,7 @@ export function buildMergedMesh(stems, params, targetGeo = null) {
   g.setAttribute('uv', new BufferAttribute(new Float32Array(out.uv), 2));
   g.setAttribute('aWind', new BufferAttribute(new Float32Array(out.wind), 1));
   g.setAttribute('aStemCenter', new BufferAttribute(new Float32Array(out.center), 3));
+  if (p.coverOf) g.setAttribute('aCover', new BufferAttribute(new Float32Array(out.cover), 3));
   g.setIndex(out.idx);
   g.computeVertexNormals();
   // Weld SHADING normals across coincident positions: fork joints (parent-last ring
@@ -728,6 +765,11 @@ export function buildMergedMesh(stems, params, targetGeo = null) {
       for (const v of b) { nx += nrm[v * 3]; ny += nrm[v * 3 + 1]; nz += nrm[v * 3 + 2]; }
       const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
       for (const v of b) { nrm[v * 3] = nx; nrm[v * 3 + 1] = ny; nrm[v * 3 + 2] = nz; }
+    }
+    if (joints.length) {
+      const own = nrm.slice(), add = (v, w) => { for (let k = 0; k < 3; k++) nrm[v * 3 + k] += own[w * 3 + k]; };
+      for (const [a, b] of joints) for (let j = 0; j < ringLen; j++) { add(a + j, b + j); add(b + j, a + j); }
+      for (const base of new Set(joints.flat())) for (let v = base; v < base + ringLen; v++) { const l = Math.hypot(nrm[v * 3], nrm[v * 3 + 1], nrm[v * 3 + 2]) || 1; for (let k = 0; k < 3; k++) nrm[v * 3 + k] /= l; }
     }
     g.attributes.normal.needsUpdate = true;
   }

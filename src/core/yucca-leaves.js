@@ -1,539 +1,489 @@
-// Yucca/Joshua-tree rosette foliage.
+// Joshua-tree / yucca foliage: every leaf is a blade of its own.
 //
-// CONSTRUCTION (from the user's own model):
-//   TEXTURE (Codex): a CIRCLE of individual spike-leaf blades meeting at a
-//   single point in the center, radiating out 360°, with transparent alpha
-//   between the blades.
-//   GEOMETRY: that circle is projected (planar, down the axis) onto STRAIGHT
-//   tapered cone SHELLS — apex = the texture's center point, rim = the blade
-//   tips. No spherical bend: each cone is straight-sided. A rosette = several
-//   nested cones sharing one tip center, from a tight upward cone through a
-//   near-flat disc to inverted downward cones (the hanging dead skirt). The
-//   alpha cuts the cone into the individual blades.
+// A head is the end of a stout shoot, set all round with stiff leaves on the golden-angle spiral: young ones upright
+// in the middle, older ones level at the rim. Below the last green leaf hang the leaves of earlier years, folded back
+// against the stem, each lying over those that grew before it: the skirt.
 //
-// Age (green tip cones → brown flat cones → gray inverted skirt) is a per-
-// instance attribute driving the color ramp; the map itself is one green
-// blade-circle.
+// The skirt is why the leaves are single blades. A dead leaf is laid step by step (layLeaf): it runs back along the
+// branch it hangs on, sinks a little with gravity, and every step is kept clear of ALL the wood near it. So a skirt
+// follows a bend, spreads over a fork and falls free on the underside of a slanting arm, and no leaf has to be cut
+// short or runs through a branch. The farther a leaf reaches from its base the more leaves lie beneath it, so its
+// clearance grows along its length, like a shingle's.
+//
+// Two steps: planYuccaLeaves works out all leaves once per tree (no geometry), buildYuccaLeaves draws a rung of the
+// LOD chain from that plan. Nearer rungs draw more, finer blades; farther ones draw an even subset of the SAME leaves,
+// wider in return, so nothing moves at a switch. One merged mesh per rung: opaque, one material, one draw call.
+//
+// WIND. A blade carries the bark's own wind attributes (aWind = weight, aStemCenter = the point of the stem's centre
+// line that sets the phase) and the bark's own function moves it, so a leaf cannot leave the branch it grows on. A
+// dead leaf takes them at its tip from the wood its tip lies over: it bends with the branch beneath it.
+//
+// Leaf maps: an atlas of 16 columns, one leaf in each, in the leaf's own coordinates (u across, v from base to tip):
+// 0-5 living, 6-10 freshly dead (straw), 11-15 weathered (grey). The mesh cuts the outline, there is no alpha.
 
-import {
-  BufferGeometry, BufferAttribute, InstancedBufferAttribute, InstancedMesh,
-  MeshSSSNodeMaterial, Group, Matrix4, Quaternion, Vector3, Color, DoubleSide, DynamicDrawUsage,
-} from 'three/webgpu';
-import { texture, uv, attribute, mix, vec3, vec4, uniform, dot, float } from 'three/tsl';
-import { rosetteWindPosition, WIND_DIR } from './wind.js';
+import { Vector3, Quaternion, Color, Mesh, BufferGeometry, BufferAttribute, DoubleSide, MeshSSSNodeMaterial } from 'three/webgpu';
+import { texture, uv, attribute, mix, vec2, vec3, uniform, float, varying, step, clamp, floor } from 'three/tsl';
+import { barkWindPosition, instancedBarkWindPosition, inBake } from './wind.js';
 
-const Y = new Vector3(0, 1, 0);
-const GOLDEN = Math.PI * (3 - Math.sqrt(5)); // 137.5° — the phyllotaxis spiral step
-
-// A STRAIGHT tapered cone shell. Apex at the arm tip (texture center), flaring
-// straight out to a rim at half-angle `open`. open<90 = upward cone, 90 = flat
-// disc, >90 = inverted (downward) cone. Planar radial UV: texture center →
-// apex, texture rim → cone rim, so each radial blade maps to one cone meridian.
-const hash1 = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
-const ss01 = (x, a, b) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-function coneGeometry({ open = 60, bend = 0, radialSegs = 12, lengthSegs = 3, waviness = 0.30 } = {}) {
-  const positions = [], uvs = [], indices = [];
-  // uvR = 0.5 samples from the sprite CENTER out to its full edge, so however
-  // long the painted spikes are, the whole spike (tip included) maps from cone
-  // apex to rim — no truncated tips.
-  const collarR = 0.015, uvR = 0.5;
-  const openR = (open * Math.PI) / 180, bendR = (bend * Math.PI) / 180;
-  // Centerline integrated ring-by-ring: the flare angle grows by `bend` along
-  // the length, so bend>0 CURVES the cone (skirt cones curve down to hug the
-  // trunk). bend=0 reproduces the straight cone exactly.
-  const rr = [collarR], hh = [0];
-  for (let i = 1; i <= lengthSegs; i++) {
-    const ai = openR + bendR * ((i - 0.5) / lengthSegs);
-    const dt = 1 / lengthSegs;
-    rr.push(rr[i - 1] + Math.sin(ai) * dt);
-    hh.push(hh[i - 1] + Math.cos(ai) * dt);
-  }
-  for (let i = 0; i <= lengthSegs; i++) {
-    const t = i / lengthSegs;
-    for (let j = 0; j <= radialSegs; j++) {
-      const az = (j / radialSegs) * Math.PI * 2;
-      // subtle chaos on the local Y of the edge (rim) vertices → frond tips
-      // undulate (wavy / less aligned). Grows toward the rim (t²); the wrap
-      // vertex (j==radialSegs) shares j==0's jitter so the seam stays shut.
-      const jw = j % radialSegs;
-      const y = hh[i] + (hash1(jw * 3.17 + open * 0.7) - 0.5) * waviness * t * t;
-      positions.push(Math.cos(az) * rr[i], y, Math.sin(az) * rr[i]);
-      uvs.push(0.5 + Math.cos(az) * uvR * t, 0.5 + Math.sin(az) * uvR * t);
-    }
-  }
-  const cols = radialSegs + 1;
-  for (let i = 0; i < lengthSegs; i++) {
-    for (let j = 0; j < radialSegs; j++) {
-      const p = i * cols + j;
-      indices.push(p, p + cols, p + 1, p + 1, p + cols, p + cols + 1);
-    }
-  }
-  const g = new BufferGeometry();
-  g.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3));
-  g.setAttribute('uv', new BufferAttribute(new Float32Array(uvs), 2));
-  g.setIndex(indices);
-  g.computeVertexNormals();
-  return g;
-}
-
-// GREEN crown — a DENSE nested ball, mostly vertical/out, with the last couple
-// pointed slightly DOWN so the green fills the band above the skirt (no bare gap).
-const CROWN = [
-  { open: 14,  bend: 0,  lseg: 3, lenMul: 0.70, age: 0.05 },
-  { open: 30,  bend: 0,  lseg: 3, lenMul: 0.90, age: 0.11 },
-  { open: 46,  bend: 0,  lseg: 3, lenMul: 1.00, age: 0.17 },
-  { open: 54,  bend: 2,  lseg: 3, lenMul: 1.00, age: 0.20 }, // fills the mid-crown gap
-  { open: 62,  bend: 6,  lseg: 4, lenMul: 1.00, age: 0.23 },
-  { open: 78,  bend: 0,  lseg: 3, lenMul: 1.00, age: 0.29 },
-  { open: 90,  bend: 0,  lseg: 3, lenMul: 1.00, age: 0.32 }, // FLAT disc at the up→down switch — only the undulation wave, no curl
-  { open: 92,  bend: 8,  lseg: 4, lenMul: 1.00, age: 0.35 }, // flat/out
-  { open: 106, bend: 14, lseg: 4, lenMul: 1.00, age: 0.40 }, // slightly down, still GREEN — fills the gap
-  { open: 120, bend: 22, lseg: 4, lenMul: 0.98, age: 0.45 }, // more down, green→transition
-];
-// DRY skirt — a SMOOTH gradient of bands (no puffy step): open + bend + length
-// interpolate continuously, so the drape tightens toward the trunk gradually.
-const SKIRT_BANDS = 8;
-const SKIRT = Array.from({ length: SKIRT_BANDS }, (_, b) => {
-  const f = b / (SKIRT_BANDS - 1);
-  // MODERATE downward spread (132°→158°): the spikes hang down-and-out so they
-  // clear the arm and stay visible, tightening a bit lower down. (Too tight,
-  // >160°, collapses the radial spread below the arm radius → spikes hide
-  // inside the tube.)
-  // Moderate downward curl (bend 20°→54°). (Cranking bend higher curled the lowest
-  // cones back INTO the bark — the flush "thatch" look is better achieved by the
-  // rail-frame fix that hugs the true surface than by over-bending here.)
-  return { open: 132 + 26 * f, bend: 20 + 34 * f, lseg: 4 + Math.round(f), skirt: true };
-});
-const CROWN_N = CROWN.length;
-const CONES = [...CROWN, ...SKIRT];
-const CONE_CACHE = {};
-// radialSegs is the dominant LOD lever for a rosette (each cone is
-// radialSegs·lengthSegs·2 tris and rosettes are ~93% of a Joshua's triangles), so
-// coarser cones at far LODs are how the dichotomous path hits its triangle budget.
-function coneGeo(i, rseg = 12) {
-  const key = `${i}:${rseg}`;
-  if (!CONE_CACHE[key]) CONE_CACHE[key] = coneGeometry({ open: CONES[i].open, bend: CONES[i].bend, radialSegs: rseg, lengthSegs: CONES[i].lseg });
-  return CONE_CACHE[key];
-}
-// |local-Y span| of a cone (0 at apex → most-negative at the rim), in unscaled
-// units — how far the rim hangs below the apex before the len·yScale scale.
-// Used to bound a skirt cone's WORLD hang so it can't drape past its own base.
-const CONE_YMIN = [];
-function coneYMin(i) {
-  if (CONE_YMIN[i] === undefined) {
-    const { open, bend, lseg } = CONES[i];
-    const openR = (open * Math.PI) / 180, bendR = (bend * Math.PI) / 180, n = lseg;
-    let h = 0, hmin = 0;
-    for (let k = 1; k <= n; k++) { h += Math.cos(openR + bendR * ((k - 0.5) / n)) / n; hmin = Math.min(hmin, h); }
-    CONE_YMIN[i] = Math.max(0.05, Math.abs(hmin));
-  }
-  return CONE_YMIN[i];
-}
+const GOLDEN = Math.PI * (3 - Math.sqrt(5)); // 137.5 degrees, the phyllotaxis step
+const RAD = Math.PI / 180;
+const COLUMNS = 16, LIVE = [0, 6], STRAW = [6, 5], GREY = [11, 5]; // atlas: [first column, how many]
+const GUTTER = 3.5 / 128;                                          // of a column: its edge texels are repeated there
 
 const DEFAULTS = {
-  leafLen: 0.6,        // rosette radius (m)
-  leafLenVar: 0.12,
-  thatchStep: 0.14,    // sparse gray drape spacing on older arms
-  density: 1,          // LOD dial: fraction kept
+  leafLen: 0.5,          // how far the longest leaves reach from the shoot's axis (m)
+  leafLenVar: 0.15,
+  leavesPerHead: 260,
+  headLength: 0.27,      // stretch of the shoot that carries green leaves (m)
+  leafWidth: 0.047,      // of a leaf's length
+  skirtPerMetre: 240,    // dead leaves per metre of a branch 20 cm thick (thicker wood carries more, thinner less)
+  skirtReach: 1,         // 0..1: how far down the arms the dead leaves have stayed on
 };
 
-// Thick succulent blades: translucency deliberately VERY dim.
-export function makeYuccaMaterial(assets) {
-  const mat = new MeshSSSNodeMaterial({
-    map: assets.leafTexture ?? null,
-    color: assets.leafTexture ? 0xffffff : 0x5a7a3f,
-    roughness: 0.82, metalness: 0, side: DoubleSide,
-    alphaTest: assets.leafTexture ? 0.4 : 0, transparent: false,
-  });
-  if (assets.leafNormal) mat.normalMap = assets.leafNormal;   // shape shared by green+dry
-  if (assets.leafRoughness) { mat.roughnessMap = assets.leafRoughness; mat.roughness = 1.0; }
-  // aPack = (apexWindWeight, rimWindWeight, age, thickness) — packed to stay
-  // within WebGPU's 8-vertex-buffer limit (see rosetteWindPosition).
-  const pack = attribute('aPack', 'vec4');
-  const age = pack.z;
-  // Per-age-stage frond tints (green / dry / dryest) + a global dryness that
-  // pushes the whole plant toward the dry/dryest end of the age ramp. All are
-  // uniforms so the GUI pickers apply live; defaults are white / 0 (no change).
-  // Tints are held in LINEAR space (applyMaterialTweaks converts), so multiplying
-  // the linearized albedo is colour-correct.
-  const greenTint = uniform(new Color(0xffffff));
-  const dryTint = uniform(new Color(0xffffff));
-  const dryestTint = uniform(new Color(0xffffff));
-  const dryness = uniform(0);
-  if (assets.leafTexture) {
-    const green = texture(assets.leafTexture);
-    // `age` here = DISTANCE FROM THE NEAREST GREEN ROSETTE TOP (set per skirt cone
-    // in buildYuccaFoliage), NOT height down a branch — so a branch with no green
-    // crown of its own reads fully dry. Ramp: crown stays green (age<0.42) →
-    // DRY near green → DRIEST far from any green. Dryness shifts the ramp toward 1.
-    const age2 = mix(age, float(1), dryness);
-    // Tint each stage BEFORE blending so each age texture recolours independently.
-    let rgb = green.rgb.mul(greenTint);
-    let alpha = green.a;
-    if (assets.leafDryTexture) {
-      const d = texture(assets.leafDryTexture); const t = age2.smoothstep(0.42, 0.6);
-      rgb = mix(rgb, d.rgb.mul(dryTint), t); alpha = mix(alpha, d.a, t);
+const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+const lerp = (a, b, t) => a + (b - a) * t;
+
+// ---- the wood, for asking how far a point is from it -------------------------------------------------------------
+
+/** All stems as pieces with a radius at both ends, and for every place on a stem the few pieces that are near it. */
+export class Wood {
+  constructor(stems, reach, radii = null) {                  // radii: Map stem -> its radii, where they differ from the skeleton's
+    this.pieces = []; this.reach = reach;
+    for (const stem of stems) {
+      const R = radii?.get(stem) ?? stem.radii;
+      for (let i = 0; i < stem.points.length - 1; i++) {
+        const a = stem.points[i], b = stem.points[i + 1], x = b.x - a.x, y = b.y - a.y, z = b.z - a.z, l2 = x * x + y * y + z * z;
+        if (l2 < 1e-10) continue;
+        const l = Math.sqrt(l2);
+        this.pieces.push({ a, x, y, z, l2, tx: x / l, ty: y / l, tz: z / l, ra: R[i], rb: R[i + 1], wa: stem.winds?.[i] ?? 0.5, wb: stem.winds?.[i + 1] ?? 0.5 });
+      }
     }
-    if (assets.leafDryestTexture) {
-      const d = texture(assets.leafDryestTexture); const t = age2.smoothstep(0.6, 0.92);
-      rgb = mix(rgb, d.rgb.mul(dryestTint), t); alpha = mix(alpha, d.a, t);
-    }
-    // Fallback ONLY when no driest texture is supplied: fade the far skirt toward
-    // the bark color (dead leaves compacting into the trunk skin).
-    if (assets.leafDryTexture && !assets.leafDryestTexture) {
-      const barkCol = uniform(new Color().setRGB(0.254, 0.184, 0.130)); // joshua bark linear mean
-      const barkLum = 0.2;
-      const lum = dot(rgb, vec3(0.299, 0.587, 0.114));
-      const barkTinted = barkCol.mul(lum.div(barkLum).clamp(0.45, 1.7));
-      rgb = mix(rgb, barkTinted, age2.smoothstep(0.72, 0.97).mul(0.8));
-    }
-    mat.colorNode = vec4(rgb, alpha);
+    this.sd = 0; this.gx = 0; this.gy = 1; this.gz = 0; this.piece = null; this.t = 0;
   }
-  // Backlit transmission — VERY dim (thick succulent blades). Uses the user's
-  // translucency map when present (how Joshua fronds actually respond backlit),
-  // else a flat warm-green transmit.
-  const transmit = uniform(new Color().setRGB(0.10, 0.13, 0.03));
-  const tThick = pack.w.mul(0.5).add(0.5);
-  mat.thicknessColorNode = assets.leafTranslucency
-    ? transmit.mul(texture(assets.leafTranslucency).r).mul(tThick)
-    : transmit.mul(tThick);
-  mat.thicknessDistortionNode = uniform(0.2);
-  mat.thicknessAmbientNode = uniform(0.03);
-  mat.thicknessAttenuationNode = uniform(1.0);
-  mat.thicknessPowerNode = uniform(8.0);
-  mat.thicknessScaleNode = uniform(1.2);
-  mat.positionNode = rosetteWindPosition();
-  return { material: mat, greenTint, dryTint, dryestTint, dryness };
+
+  near(p, reach = this.reach) {
+    return this.pieces.filter((s) => {
+      const t = Math.max(0, Math.min(1, ((p.x - s.a.x) * s.x + (p.y - s.a.y) * s.y + (p.z - s.a.z) * s.z) / s.l2));
+      return Math.hypot(p.x - s.a.x - s.x * t, p.y - s.a.y - s.y * t, p.z - s.a.z - s.z * t) < reach + Math.max(s.ra, s.rb);
+    });
+  }
+
+  /** Metres from a point to the nearest wood (negative inside); then gx gy gz: the way out of it, piece and t: where. */
+  ask(px, py, pz, pieces = this.pieces) {
+    let best = Infinity;
+    for (const s of pieces) {
+      const dx = px - s.a.x, dy = py - s.a.y, dz = pz - s.a.z;
+      const t = Math.max(0, Math.min(1, (dx * s.x + dy * s.y + dz * s.z) / s.l2));
+      const ex = dx - s.x * t, ey = dy - s.y * t, ez = dz - s.z * t, e = Math.sqrt(ex * ex + ey * ey + ez * ez);
+      const d = e - (s.ra + (s.rb - s.ra) * t);
+      if (d < best) { best = d; const k = e > 1e-6 ? 1 / e : 0; this.gx = ex * k; this.gy = ey * k; this.gz = ez * k; this.piece = s; this.t = t; }
+    }
+    this.sd = best;
+    return best;
+  }
 }
 
-function frameAt(stem, back, out) {
-  const pts = stem.points, oris = stem.orients;
-  let total = 0; const segLen = [];
-  for (let i = 0; i < pts.length - 1; i++) { const l = pts[i].distanceTo(pts[i + 1]); segLen.push(l); total += l; }
-  let rem = total - back, si = 0;
-  while (si < segLen.length - 1 && rem > segLen[si]) { rem -= segLen[si]; si++; }
-  const st = Math.max(0, Math.min(1, segLen[si] > 0 ? rem / segLen[si] : 0));
-  out.pos.copy(pts[si]).lerp(pts[si + 1], st);
-  out.quat.copy(oris[si]).slerp(oris[si + 1], st);
-  out.wind = stem.winds ? stem.winds[si] * (1 - st) + stem.winds[si + 1] * st : 0.5;
-  out.radius = stem.radii ? stem.radii[si] * (1 - st) + stem.radii[si + 1] * st : 0.1;
-  out.total = total;
+/** The stem `back` metres from its tip: centre, direction (toward the tip), radius, wind weight, two ways across. */
+const _q = new Quaternion(), _Y = new Vector3(0, 1, 0);
+function placeOn(stem, back, out, radii = stem.radii) {
+  const P = stem.points, O = stem.orients;
+  let rest = back, i = P.length - 2;
+  while (i > 0) { const l = P[i].distanceTo(P[i + 1]); if (rest <= l) break; rest -= l; i--; }
+  const l = P[i].distanceTo(P[i + 1]) || 1e-6, f = Math.max(0, Math.min(1, 1 - rest / l));
+  out.c.lerpVectors(P[i], P[i + 1], f);
+  if (O) _q.copy(O[i]).slerp(O[i + 1], f); else _q.setFromUnitVectors(_Y, out.t.subVectors(P[i + 1], P[i]).normalize());
+  out.t.set(0, 1, 0).applyQuaternion(_q); out.u.set(1, 0, 0).applyQuaternion(_q); out.v.set(0, 0, 1).applyQuaternion(_q);
+  out.r = lerp(radii[i], radii[i + 1], f); out.w = stem.winds ? lerp(stem.winds[i], stem.winds[i + 1], f) : 0.5;
   return out;
+}
+const lengthOf = (stem) => { let l = 0; for (let i = 1; i < stem.points.length; i++) l += stem.points[i].distanceTo(stem.points[i - 1]); return l; };
+
+/** Inside a green head the shoot narrows toward its tip, and the leaves' feet with it: how thick it is `back` metres down. */
+const taper = (back, head) => lerp(0.42, 1, smooth(0, 1, back / Math.max(1e-6, head)));
+
+// ---- the plan ----------------------------------------------------------------------------------------------------
+
+export const PATH = 5;             // points along a leaf, at these shares of its length:
+const LIVE_T = [0, 0.08, 0.25, 0.56, 1], DEAD_T = [0, 0.1, 0.4, 0.7, 1];     // (the first tenth: its foot on the shoot)
+const ARCH = [0, 0.74, 0.95, 1];   // how much of its final angle a living leaf has reached in each of its four parts
+const V = PATH * 6;                // per point: place (3), the way its face looks (3); then the values below
+export const STRIDE = V + 14;
+export const AT = { width: V, column: V + 1, next: V + 2, last: V + 3, base: V + 4, baseWind: V + 7, end: V + 8, endWind: V + 11, shade: V + 12, rnd: V + 13 };
+
+/**
+ * All leaves of one tree.
+ * @param {Array} terminals  the stems that carry a head
+ * @param {Array|null} stems  the whole skeleton (null: only the terminals)
+ * @param {object} cfg  the species' foliage values (see DEFAULTS)
+ * @param {Rng} rng
+ * @param {Map|null} blooms  stem -> { clear }: a cluster stands on that head's tip; its leaves lean at least so many degrees away
+ * @returns {{ data: Float32Array, live: number, count: number }}  living leaves first; every group in even spiral order
+ */
+export function planYuccaLeaves(terminals, stems, cfg, rng, blooms = null) {
+  const c = { ...DEFAULTS, ...cfg }, all = stems?.length ? stems : terminals;
+  if (!terminals.length) return { data: new Float32Array(0), live: 0, count: 0 };
+  const slim = headRadii(terminals, c), wood = new Wood(all, c.leafLen * 1.15, slim), at = { c: new Vector3(), t: new Vector3(), u: new Vector3(), v: new Vector3(), r: 0, w: 0 };
+  const total = new Map(all.map((s) => [s, lengthOf(s)]));
+  const rows = [], path = new Float64Array(PATH * 3), face = new Float64Array(PATH * 3);
+  const n = new Vector3(), dir = new Vector3(), want = new Vector3(), side = new Vector3(), p = new Vector3(), lift = new Vector3(), tip = new Vector3();
+
+  const keep = (width, set, next, baseW, base, endW, end, shade) => {
+    const row = new Float32Array(STRIDE), pick = rng.next(), of = ([first, many]) => first + Math.floor(pick * many);
+    for (let i = 0; i < PATH; i++) for (let k = 0; k < 3; k++) { row[i * 6 + k] = path[i * 3 + k]; row[i * 6 + 3 + k] = face[i * 3 + k]; }
+    row[AT.width] = width; row[AT.column] = of(set); row[AT.next] = of(next); row[AT.last] = of(GREY);
+    row.set([base.x, base.y, base.z, baseW, end.x, end.y, end.z, endW], AT.base); row[AT.shade] = shade; row[AT.rnd] = rng.next();
+    rows.push(row);
+  };
+  /** Turns the faces of the leaf in `path` toward `outward(i, out)`, then about the leaf by `roll`. */
+  const turnFaces = (outward, roll) => {
+    let px = 0, py = 1, pz = 0;
+    for (let i = 0; i < PATH; i++) {
+      const a = Math.max(0, i - 1) * 3, b = Math.min(PATH - 1, i + 1) * 3;
+      dir.set(path[b] - path[a], path[b + 1] - path[a + 1], path[b + 2] - path[a + 2]).normalize();
+      outward(i, want); want.addScaledVector(dir, -want.dot(dir));
+      if (want.lengthSq() < 1e-6) want.set(px, py, pz).addScaledVector(dir, -(px * dir.x + py * dir.y + pz * dir.z));
+      want.normalize();
+      if (i && want.x * px + want.y * py + want.z * pz < 0) want.negate();
+      px = want.x; py = want.y; pz = want.z;
+      want.applyAxisAngle(dir, roll); face[i * 3] = want.x; face[i * 3 + 1] = want.y; face[i * 3 + 2] = want.z;
+    }
+  };
+
+  // ---- green heads
+  const headOf = new Map();
+  for (const stem of terminals) {
+    const head = Math.min(c.headLength, (total.get(stem) ?? lengthOf(stem)) * 0.85), size = 1 + rng.vary(0, c.leafLenVar * 0.6), clear = blooms?.get(stem)?.clear ?? 0;
+    headOf.set(stem, head);
+    const many = Math.max(8, Math.round(c.leavesPerHead * (0.3 + 0.7 * head / c.headLength))), near = wood.near(placeOn(stem, head * 0.5, at).c, c.leafLen * 1.4), turn = rng.range(0, Math.PI * 2);
+    for (let k = 0; k < many; k++) {
+      const s = (k + 0.5) / many;                                       // 0 at the very tip, 1 at the lowest green leaf
+      placeOn(stem, Math.pow(s, 0.94) * head, at, slim.get(stem));
+      const az = turn + k * GOLDEN + rng.vary(0, 0.12), ca = Math.cos(az), sa = Math.sin(az);
+      n.set(at.u.x * ca + at.v.x * sa, at.u.y * ca + at.v.y * sa, at.u.z * ca + at.v.z * sa);
+      const dome = Math.min(1, s / 0.13), up = Math.sqrt(Math.max(0, 1 - dome * dome));   // the first ones stand on the dome that closes the shoot
+      const droop = 100 + 16 * smooth(0.82, 1, s);
+      // (as many leaves to every piece of the sphere they reach out to: from any side a head is evenly full)
+      const even = Math.acos(1 - s * (1 - Math.cos(droop * RAD))) / RAD;
+      let lean = lerp(lerp(4, droop, s), even, 0.6) + rng.vary(0, 5 + 5 * smooth(0.7, 1, s));
+      if (clear) lean = Math.max(lean, lerp(clear, droop, Math.pow(s, 1.05)) + rng.vary(0, 3));
+      const L = c.leafLen * 0.97 * size * lerp(0.62, 1, smooth(0, 0.16, s)) * (1 + rng.vary(0, c.leafLenVar)) * lerp(1, 0.86, smooth(0.8, 1, s));
+      const bow = (lerp(-3, 9, s) + rng.vary(0, 4)) * RAD / 2;
+      // Its broad base lies on the shoot; from there it rises along the shoot and arches out to its own angle, so from
+      // the side the leaves in front close over the wood, however level they end.
+      p.copy(at.c).addScaledVector(n, at.r * dome * 0.82).addScaledVector(at.t, up * at.r * 0.85);
+      side.crossVectors(at.t, n).normalize();
+      for (let i = 0; i < PATH; i++) {
+        path[i * 3] = p.x; path[i * 3 + 1] = p.y; path[i * 3 + 2] = p.z;
+        if (i === PATH - 1) break;
+        const a = Math.max(Math.min(lean, 18), lerp(18, lean, i === 1 ? lerp(ARCH[1], 0.5, smooth(0.7, 1, s)) : ARCH[i])) * RAD;
+        if (i < 3 || lean > 60) lift.copy(at.t).multiplyScalar(Math.cos(a)).addScaledVector(n, Math.sin(a)); else { lift.applyAxisAngle(side, bow); lift.y -= 0.012; }
+        lift.normalize(); p.addScaledVector(lift, L * (LIVE_T[i + 1] - LIVE_T[i]));
+        if (i > 0 && wood.ask(p.x, p.y, p.z, near) < 0.02) {             // a stiff leaf that meets another branch leans aside
+          const push = 0.02 - wood.sd; p.x += wood.gx * push; p.y += wood.gy * push; p.z += wood.gz * push;
+          lift.set(p.x - path[i * 3], p.y - path[i * 3 + 1], p.z - path[i * 3 + 2]).normalize();
+        }
+      }
+      turnFaces((i, o) => o.copy(at.t).addScaledVector(n, -0.25), rng.vary(0, 0.22));      // its hollow side looks to the shoot's axis
+      const dying = s > 0.93 && rng.next() < 0.45;
+      keep(L * c.leafWidth * (1 + rng.vary(0, 0.14)), dying ? STRAW : LIVE, dying ? GREY : STRAW, at.w, at.c, at.w, at.c, lerp(1, 0.72, smooth(0.45, 1, s)));
+    }
+  }
+  const live = rows.length;
+
+  // ---- dead leaves
+  const reachGreen = greenBelow(terminals, total);
+  const topY = Math.max(...terminals.map((s) => s.points[s.points.length - 1].y));
+  const sapling = terminals.every((s) => s.level === 0);     // a plant that has not forked yet is dressed nearly to the ground
+  for (const stem of all) {
+    const len = total.get(stem), head = headOf.get(stem) ?? 0, green = reachGreen(stem);
+    let end = len;                                            // (the trunk is bare below its crown)
+    const trunk = stem.level === 0 && !sapling;
+    if (trunk) end = (stem.children?.length ?? 0) >= 2 || headOf.has(stem) ? Math.min(len, head + TRUNK_SKIRT) : 0;
+    if (!(c.skirtPerMetre > 0)) continue;
+    const turn = rng.range(0, Math.PI * 2);
+    let near = null, nearAt = -1, back = Math.max(0, head - 0.1); placeOn(stem, back, at, slim.get(stem));      // (the newest dead ones stand among the lowest green ones)
+    for (let k = 0; ; k++) {
+      const far = Math.max(0, (Number.isFinite(green) ? green : 1.5) + back - head);          // metres below the green
+      back += 1 / (c.skirtPerMetre * Math.max(0.7, Math.min(2.2, at.r / 0.1)) * lerp(1.7, 1, smooth(0, 0.5, far)));
+      if (back >= end) break;
+      placeOn(stem, back, at, slim.get(stem));
+      if (sapling && at.c.y < topY * 0.3) break;
+      if (trunk && rng.next() < smooth(0.1, 1, (back - head) / TRUNK_SKIRT)) continue;
+      if (c.skirtReach < 1 && far > fallen(c) && rng.next() < 0.93) continue;
+      const cell = Math.floor(back / 0.12); if (cell !== nearAt) { near = wood.near(at.c); nearAt = cell; }
+      const az = turn + k * GOLDEN + rng.vary(0, 0.3), ca = Math.cos(az), sa = Math.sin(az);
+      n.set(at.u.x * ca + at.v.x * sa, at.u.y * ca + at.v.y * sa, at.u.z * ca + at.v.z * sa);
+      const old = smooth(0.25, 1.6, far), torn = rng.next() < lerp(0.05, 0.28, old), shaggy = Math.pow(rng.next(), 3);
+      const L = c.leafLen * 0.8 * lerp(1, 0.78, old) * lerp(1, 0.72, smooth(1.4, 4, far)) * (1 + rng.vary(0, c.leafLenVar)) * (torn ? rng.range(0.45, 0.8) : 1);
+      const knee = 1 - smooth(0.02, 0.24, far);                // the newest ones still stand off in a knee, the rest lie on the stem
+      p.copy(at.c).addScaledVector(n, at.r * 0.88);            // (it comes out of the bark: no blunt end lies on it)
+      let deep = wood.ask(p.x, p.y, p.z, near);
+      if (deep < -0.02 - at.r * 0.12) {                        // at a fork an arm begins inside its neighbour: the leaf stands where it comes out
+        const from = tip.copy(p);
+        for (let i = 0; i < 4 && deep < 0; i++) { p.x += wood.gx * (0.002 - deep); p.y += wood.gy * (0.002 - deep); p.z += wood.gz * (0.002 - deep); deep = wood.ask(p.x, p.y, p.z, near); }
+        if (deep < 0 || from.distanceTo(p) > at.r * 0.95) continue;
+        n.set(wood.gx, wood.gy, wood.gz); p.addScaledVector(n, -at.r * 0.1);
+      }
+      dir.copy(at.t).multiplyScalar(lerp(-1, 0.25, knee * 0.8)).addScaledVector(n, lerp(rng.range(0.08, 0.36) * lerp(1, 0.4, old) + shaggy * 0.35, 1, knee)).addScaledVector(side.crossVectors(at.t, n), rng.vary(0, 0.16) + rng.vary(0, 0.4) * shaggy).normalize();
+      layLeaf(wood, near, p, dir, L, path, { first: 0.006 + 0.012 * rng.next(), more: (0.05 + 0.09 * rng.next() + 0.10 * shaggy + 0.2 * (1 - smooth(0.05, 0.7, far))) * lerp(1, 0.8, old), heavy: lerp(0.24, 0.42, old) + 0.25 * shaggy, stiff: lerp(1.5, 0.8, knee) });
+      const e = (PATH - 1) * 3; wood.ask(path[e], path[e + 1], path[e + 2], near);
+      const s = wood.piece, tipWind = lerp(s.wa, s.wb, wood.t); tip.set(s.a.x + s.x * wood.t, s.a.y + s.y * wood.t, s.a.z + s.z * wood.t);
+      turnFaces((i, o) => { wood.ask(path[i * 3], path[i * 3 + 1], path[i * 3 + 2], near); o.set(wood.gx, wood.gy, wood.gz); }, rng.vary(0, lerp(0.35, 0.6, old)) + shaggy * rng.vary(0, 0.8));
+      const grey = rng.next() < smooth(0.22, 1.15, far + rng.vary(0, 0.25));
+      // (a torn leaf is marked by a negative width)
+      keep((torn ? -1 : 1) * c.leafLen * 0.8 * c.leafWidth * lerp(1.05, 0.95, old) * (1 + rng.vary(0, 0.2)), grey ? GREY : STRAW, GREY, at.w, at.c, tipWind, tip, lerp(1, 0.9, old));
+    }
+  }
+  const data = new Float32Array(rows.length * STRIDE);
+  rows.forEach((r, i) => data.set(r, i * STRIDE));
+  return { data, live, count: rows.length };
+}
+
+const TRUNK_SKIRT = 0.55;  // so far below its first fork the trunk still carries some (m)
+const fallen = (c) => 0.35 + c.skirtReach * 5; // skirtReach < 1: farther than this below the green the dead leaves have fallen (m)
+
+/** stem -> metres along the wood from its tip to the nearest green leaf. */
+function greenBelow(terminals, total) {
+  const heads = new Set(terminals), known = new Map();
+  const from = (stem) => {
+    if (known.has(stem)) return known.get(stem);
+    let d = heads.has(stem) ? 0 : Infinity;
+    if (d) for (const ch of stem.children ?? []) d = Math.min(d, from(ch) + (total.get(ch) ?? lengthOf(ch)));
+    known.set(stem, d);
+    return d;
+  };
+  return from;
+}
+
+/** (stem, metres from its tip) -> 0..1: how much of the bark lies under dead leaves there; 2: under living ones. */
+export function skirtCover(terminals, stems, cfg = {}) {
+  const c = { ...DEFAULTS, ...cfg }, heads = new Set(terminals), sapling = terminals.length > 0 && terminals.every((s) => s.level === 0), len = new Map(stems.map((s) => [s, lengthOf(s)]));
+  const topY = terminals.length ? Math.max(...terminals.map((s) => s.points[s.points.length - 1].y)) : 1, at = { c: new Vector3(), t: new Vector3(), u: new Vector3(), v: new Vector3(), r: 0, w: 0 };
+  const green = greenBelow(terminals, len);
+  return (stem, back) => {
+    if (heads.has(stem) && back < Math.min(c.headLength, len.get(stem) * 0.85) * 0.96) return 2;
+    if (!(c.skirtPerMetre > 0) || (c.skirtReach < 1 && green(stem) + back - (heads.has(stem) ? c.headLength : 0) > fallen(c) + 0.15)) return 0;
+    if (stem.level > 0) return 1;
+    if (sapling) return smooth(topY * 0.22, topY * 0.36, placeOn(stem, Math.min(back, len.get(stem) * 0.999), at).c.y);
+    if (!heads.has(stem) && (stem.children?.length ?? 0) < 2) return 0;
+    return 1 - smooth(0.2, 1.25, (back - (heads.has(stem) ? c.headLength : 0)) / TRUNK_SKIRT);
+  };
+}
+
+/** (stem, metres from its tip) -> how thick the bark is there, as a share of the skeleton's radius: heads narrow to their tips. */
+export function shootTaper(terminals, stems, cfg = {}) {
+  const c = { ...DEFAULTS, ...cfg }, heads = new Map(terminals.map((s) => [s, Math.min(c.headLength, lengthOf(s) * 0.85)]));
+  return (stem, back) => (heads.has(stem) ? taper(back, heads.get(stem)) : 1);
+}
+/** The same as radii: Map head-bearing stem -> the radii of its bark at its points. */
+export function headRadii(terminals, cfg = {}) {
+  const thin = shootTaper(terminals, null, cfg);
+  return new Map(terminals.map((stem) => { let back = 0; const R = stem.radii.slice(); for (let i = R.length - 1; i >= 0; i--) { if (i < R.length - 1) back += stem.points[i].distanceTo(stem.points[i + 1]); R[i] *= thin(stem, back); } return [stem, R]; }));
+}
+
+/** Lays one dead leaf from `p`, ten steps along the wood, and writes PATH points of it. */
+const _d = new Vector3(), _w = new Vector3();
+function layLeaf(wood, near, p, dir, L, path, { first, more, heavy, stiff }) {
+  const steps = 10, h = L / steps;
+  let row = 1;
+  _d.copy(dir); path[0] = p.x; path[1] = p.y; path[2] = p.z;
+  let x = p.x, y = p.y, z = p.z;
+  for (let i = 1; i <= steps; i++) {
+    wood.ask(x, y, z, near);
+    const s = wood.piece;                               // back along whatever wood lies beneath, down, and on as it goes
+    _w.set(-s.tx, -s.ty - heavy, -s.tz).addScaledVector(_d, stiff); _d.copy(_w).normalize();
+    x += _d.x * h; y += _d.y * h; z += _d.z * h;
+    const clear = first * Math.min(1, i / 5) + more * L * (i / steps);   // it lifts off gradually, like a shingle
+    for (let k = 0; k < 3; k++) {                       // out of one branch may be into its neighbour: look again
+      if (wood.ask(x, y, z, near) >= clear) break;
+      const push = clear - wood.sd; x += wood.gx * push; y += wood.gy * push; z += wood.gz * push;
+      const into = _d.x * wood.gx + _d.y * wood.gy + _d.z * wood.gz;
+      if (into < 0) { _d.x -= wood.gx * into; _d.y -= wood.gy * into; _d.z -= wood.gz * into; if (_d.lengthSq() < 1e-6) _d.set(wood.gx, wood.gy, wood.gz); _d.normalize(); }
+    }
+    if (i % 3 === 1) { path[row * 3] = x; path[row * 3 + 1] = y; path[row * 3 + 2] = z; row++; }   // DEAD_T
+  }
+  // Between two points a leaf runs straight: over a sharp bend that line may still graze the bark, so lift its far end.
+  for (let i = 0; i < PATH - 1; i++) for (const f of i ? [0.5] : []) {
+    const a = i * 3, b = a + 3, d = wood.ask(lerp(path[a], path[b], f), lerp(path[a + 1], path[b + 1], f), lerp(path[a + 2], path[b + 2], f), near);
+    if (d < 0.003) { const push = (0.003 - d) / f; path[b] += wood.gx * push; path[b + 1] += wood.gy * push; path[b + 2] += wood.gz * push; }
+  }
 }
 
 /**
- * @param {Array} terminalStems  arms carrying a rosette at each tip
- * @param {Array} [allStems]     full skeleton — older arms get a sparse gray drape
- * @returns {Group} one InstancedMesh per cone layer (userData.shareMaterial)
+ * Where snow comes to rest on the plant (snow.js, snowSeats): a cushion in the bowl of every head, held up by its leaves,
+ * and the upper side of every arm on its skirt. Points on those surfaces, about a centimetre and a half apart.
  */
-export function buildYuccaFoliage(terminalStems, cfg, rng, material, allStems = null, reuseGroup = null) {
-  const c = { ...DEFAULTS, ...cfg };
-  if (!terminalStems.length) {
-    if (reuseGroup) { (reuseGroup.userData.coneMeshes || []).forEach((mm) => { if (mm) mm.count = 0; }); return reuseGroup; }
-    return null;
+export function snowSeats(terminals, stems, cfg = {}) {
+  const c = { ...DEFAULTS, ...cfg }, out = [], up = new Vector3(0, 1, 0), a = new Vector3(), n = new Vector3(), u = new Vector3(), v = new Vector3(), p = new Vector3(), q = new Vector3();
+  const L = c.leafLen * 0.97;
+  for (const stem of terminals) {
+    const P = stem.points, tip = P[P.length - 1]; a.subVectors(tip, P[P.length - 2]).normalize();
+    if (a.y < -0.35) continue;                                 // a head that hangs holds none
+    const R = L * (0.36 + 0.2 * Math.max(0, a.y)), many = Math.round(Math.PI * R * R / 2.2e-4);
+    n.copy(a).multiplyScalar(0.3).add(up).normalize(); u.crossVectors(n, Math.abs(n.x) > 0.8 ? up : q.set(1, 0, 0)).normalize(); v.crossVectors(n, u);
+    p.copy(a).addScaledVector(up, 0.9).normalize().multiplyScalar(L * 0.36).add(tip);
+    // no two caps alike: each has its own height, an uneven rim and a hollow or two
+    const own = (k) => { const s = Math.sin(tip.x * 127.1 + tip.y * 311.7 + tip.z * 74.7 + k * 19.19) * 43758.5453; return s - Math.floor(s); }, one = own(1) * Math.PI * 2, two = own(2) * Math.PI * 2, tall = 0.82 + 0.36 * own(3);
+    for (let k = 0; k < many; k++) {
+      const f = Math.sqrt((k + 0.5) / many), g = k * GOLDEN, r = f * R * (1 + 0.12 * Math.sin(2 * g + one) + 0.08 * Math.sin(3 * g + two));
+      q.copy(p).addScaledVector(u, r * Math.cos(g)).addScaledVector(v, r * Math.sin(g)).addScaledVector(n, R * (0.09 * Math.sin(4.3 * f + one) * Math.cos(g + two) * f - 0.42 * tall * f * f)); out.push(q.x, q.y, q.z);
+    }
   }
-  const slots = CONES.map(() => []);
-  const rp = { pos: new Vector3(), quat: new Quaternion(), wind: 0.5, total: 0 };
-  const q = new Quaternion(), qRoll = new Quaternion(), _shift = new Vector3();
-  const _chord = new Vector3(), _qAim = new Quaternion();
-  // Heuristic learned from the user's in-scene edits (skirt-editor.js): across
-  // low AND high arms they consistently dragged skirt cones ~5–7 cm UP the branch
-  // toward the tip (the drape reads as sitting too low). Shift each cone up its
-  // own tangent by this much.
-  const SKIRT_UPSHIFT = 0.06;
-
-  const rpTail = { pos: new Vector3(), quat: new Quaternion(), wind: 0.5, total: 0, radius: 0.1 };
-  const emit = (ci, pos, quat, wind, len, age, spin = 0, yScale = 1, windTail = null, rollJit = Math.PI * 2) => {
-    // `spin` (a deterministic base roll) + a random jitter of width `rollJit`.
-    // CROWN cones pass a golden-angle-stepped spin with a SMALL rollJit so their
-    // blade circles interleave in a true non-overlapping phyllotaxis spiral; the
-    // SKIRT keeps the full-random default (2π) for natural drape variety.
-    // yScale compresses ONLY the vertical (hang) axis — radial spread is kept.
-    qRoll.setFromAxisAngle(Y, spin + rng.range(0, rollJit));
-    q.copy(quat).multiply(qRoll);
-    // windTail = branch wind weight at the branch point the cone RIM hangs over
-    // (down the drape). Crown cones don't drape → tail == head (no taper).
-    slots[ci].push({ pos: pos.clone(), quat: q.clone(), len, yScale, wind, windTail: windTail ?? wind, age: Math.max(0, Math.min(1, age)) });
-  };
-
-  // Canopy top — reference for the skirt's height-based color ramp.
-  let maxY = -1e9;
-  for (const s of terminalStems) maxY = Math.max(maxY, s.points[s.points.length - 1].y);
-  const baseY = 0;
-
-  // GREEN rosette ball at each terminal tip (dense nested crown cones). Record
-  // each green top so the skirt can dry by DISTANCE FROM GREEN (not by height) —
-  // arms with no green crown of their own then read fully dry, as they should.
-  const greenTops = [];
-  // Two interleaved copies of each crown layer (each emit() takes an independent
-  // random roll) → double the blade density so the alpha gaps between spikes
-  // fill in and the branch tip / cone geometry underneath stops showing. LOD1/2
-  // (density < 1) keep a single copy for polys.
-  const crownCopies = (c.density ?? 1) >= 1 ? 2 : 1;
-  // MOBILE near rung (skirtToBark) only: below 0.5 the single-copy crown ITSELF
-  // thins — an even-spaced fraction of the nested layers survives (accumulator:
-  // deterministic, identical per crown). Anchored at 0.5 so the tuned near rung
-  // (0.48 ≈ 96%) barely moves; the "LOD0 rosette density" dial reaches down
-  // through this. Desktop crowns never thin (their density floor is above 0.5's
-  // reach only via this gate — the dial is mobile-only by design).
-  const crownFrac = c.skirtToBark ? Math.max(0.15, Math.min(1, (c.density ?? 1) / 0.5)) : 1;
-  for (const stem of terminalStems) {
-    frameAt(stem, 0.02, rp);
-    greenTops.push(rp.pos.clone());
-    let crownAcc = 0;
-    for (let ci = 0; ci < CROWN_N; ci++) {
-      const lm = CONES[ci].lenMul, ag = CONES[ci].age;
-      for (let d = 0; d < crownCopies; d++) {
-        crownAcc += crownFrac;
-        if (crownAcc < 1) continue;
-        crownAcc -= 1;
-        // golden-angle spiral: each successive crown layer (and the 2nd interleaved
-        // copy) is offset by 137.5° so blades pack without overlapping, + a small
-        // jitter so it doesn't read mechanically perfect.
-        emit(ci, rp.pos, rp.quat, rp.wind,
-          c.leafLen * lm * (1 + rng.vary(0, c.leafLenVar)),
-          ag + rng.vary(0, 0.04), ci * GOLDEN + d * GOLDEN * 0.5, 1, null, 0.5);
+  const heads = new Set(terminals);
+  for (const stem of stems) {
+    if (stem.level === 0 && (stem.children?.length ?? 0) < 2) continue;
+    const P = stem.points, last = heads.has(stem) ? c.headLength * 0.7 : 0; let left = lengthOf(stem);
+    for (let i = 0; i < P.length - 1; i++) {
+      const l = P[i].distanceTo(P[i + 1]); a.subVectors(P[i + 1], P[i]).normalize();
+      if (Math.abs(a.y) < 0.86) {
+        u.copy(up).addScaledVector(a, -a.y).normalize(); v.crossVectors(a, u);
+        for (let s = 0.007; s < l && left - s > last; s += 0.014) {
+          const r = lerp(stem.radii[i], stem.radii[i + 1], s / l) + 0.045;
+          for (let w = -0.8; w <= 0.8; w += 0.014 / r) { q.copy(P[i]).addScaledVector(a, s).addScaledVector(u, r * Math.cos(w)).addScaledVector(v, r * Math.sin(w)); out.push(q.x, q.y, q.z); }
+        }
       }
+      left -= l;
     }
   }
-  // distance (m) from a point to the NEAREST green rosette top.
-  const DRY_SPAN = 1.8; // metres from green → fully driest
-  const distToGreen = (p) => {
-    let best = Infinity;
-    for (const g of greenTops) { const d = g.distanceToSquared(p); if (d < best) best = d; }
-    return greenTops.length ? Math.sqrt(best) : DRY_SPAN;
+  return new Float32Array(out);
+}
+
+// ---- the mesh ----------------------------------------------------------------------------------------------------
+
+// What a rung draws: the share of living / dead leaves, how much wider they are for it, and the rows along a leaf: of a
+// living one, if it is straight and if it arches; a dead one gets a row only where it bends by more than deadBend metres: a straight one costs three triangles near by, one
+// folded over a fork seven; in the distance every leaf is a single triangle.
+const RUNGS = [
+  { live: 1, liveWide: 1, liveRows: [[0, 1, 3], [0, 1, 2, 3]], dead: 1, deadWide: 1, deadBend: 0.008 },
+  { live: 0.42, liveWide: 1.6, liveRows: [[0, 3], [0, 2]], dead: 0.36, deadWide: 1.8, deadBend: 0.03 },
+  { live: 0.36, liveWide: 1.85, liveRows: [[0], [0]], dead: 0.2, deadWide: 2.4, deadBend: Infinity },
+];
+/** Whether a living leaf is off the straight line between its foot's end and its last row by more than a centimetre. */
+function arches(D, o) {
+  let s = 0; const f = (LIVE_T[2] - LIVE_T[1]) / (LIVE_T[3] - LIVE_T[1]);
+  for (let k = 0; k < 3; k++) s += (lerp(D[o + 6 + k], D[o + 18 + k], f) - D[o + 12 + k]) ** 2;
+  return s > 1e-4;
+}
+
+/** The rows a leaf's mesh needs so that it stays within `bend` metres of its path (always 0; the tip comes by itself). */
+function rowsFor(D, o, bend) {
+  const rows = [0], off = (a, i, b) => { let s = 0; const f = (DEAD_T[i] - DEAD_T[a]) / (DEAD_T[b] - DEAD_T[a]); for (let k = 0; k < 3; k++) s += (lerp(D[o + a * 6 + k], D[o + b * 6 + k], f) - D[o + i * 6 + k]) ** 2; return Math.sqrt(s); };
+  if (bend === Infinity) return rows;
+  for (let a = 0; a < PATH - 1;) {
+    let b = PATH - 1;
+    for (; b > a + 1; b--) { let ok = true; for (let i = a + 1; i < b && ok; i++) ok = off(a, i, b) < bend; if (ok) break; }
+    if (b < PATH - 1) rows.push(b);
+    a = b;
+  }
+  if (rows.length < 2) rows.push(2);                       // (an even blade, not one long triangle)
+  return rows;
+}
+
+const LIVE_SHAPE = [1.7, 1.2, 1, 0.94, 0], DEAD_SHAPE = [0.35, 0.8, 1, 0.72, 0];
+// (a dagger: broad foot, even blade, short point; of a dead leaf the foot is a wisp that comes out from under the others)
+
+/**
+ * One rung of a tree's leaves as a mesh. `reuse`: an earlier mesh of the same material whose buffers are rewritten, so
+ * that WebGPU keeps its compiled pipeline.
+ */
+export function buildYuccaLeaves(plan, material, { detail = 0, density = 1 } = {}, reuse = null) {
+  const rung = RUNGS[Math.min(RUNGS.length - 1, detail)], D = plan.data, shares = [Math.min(1, rung.live * density), Math.min(1, rung.dead * density)];
+  const wide = [rung.liveWide, rung.deadWide].map((w) => w * Math.pow(Math.max(0.05, Math.min(1, density)), -0.6)), chosen = [];
+  for (let i = 0; i < plan.count; i++) {
+    const dead = i >= plan.live ? 1 : 0, k = dead ? i - plan.live : i, f = shares[dead];
+    if (f >= 1 || Math.floor((k + 1) * f) > Math.floor(k * f)) chosen.push(i);
+  }
+  const isCut = (i) => detail === 0 && D[i * STRIDE + AT.width] < 0;
+  let verts = 0, tris = 0;
+  const rowsOf = chosen.map((i) => (i >= plan.live ? rowsFor(D, i * STRIDE, rung.deadBend) : rung.liveRows[arches(D, i * STRIDE) ? 1 : 0]));
+  for (let n = 0; n < chosen.length; n++) {
+    const i = chosen[n], rows = rowsOf[n].length;
+    verts += rows * 2 + (isCut(i) ? 2 : 1); tris += (rows - 1) * 2 + (isCut(i) ? 2 : 1);
+  }
+  const pos = new Float32Array(verts * 3), nrm = new Float32Array(verts * 3), uvs = new Float32Array(verts * 2), wind = new Float32Array(verts), centre = new Float32Array(verts * 3), leaf = new Float32Array(verts * 4), tint = new Uint8Array(verts * 4).fill(255);
+  const index = verts > 65535 ? new Uint32Array(tris * 3) : new Uint16Array(tris * 3), f = new Vector3(), d = new Vector3(), s = new Vector3(), m = new Vector3();
+  let v = 0, q = 0, o = 0, dead = false, width = 0, whole = false; // whole: the leaf is one triangle
+  const put = (row, across, u, tilt, wideHere) => {
+    const t = (dead ? DEAD_T : LIVE_T)[row], a = o + Math.max(0, row - 1) * 6, b = o + Math.min(PATH - 1, row + 1) * 6, r = o + row * 6;
+    if (whole) { const e = o + (PATH - 1) * 6, h = o + 12; f.set(D[h + 3], D[h + 4], D[h + 5]); d.set(D[e] - D[o], D[e + 1] - D[o + 1], D[e + 2] - D[o + 2]).normalize(); f.addScaledVector(d, -f.dot(d)).normalize(); }
+    else { f.set(D[r + 3], D[r + 4], D[r + 5]); d.set(D[b] - D[a], D[b + 1] - D[a + 1], D[b + 2] - D[a + 2]).normalize(); }
+    s.crossVectors(f, d);
+    const half = width * 0.5 * wideHere * across;
+    pos[v * 3] = D[r] + s.x * half; pos[v * 3 + 1] = D[r + 1] + s.y * half; pos[v * 3 + 2] = D[r + 2] + s.z * half;
+    m.copy(f).addScaledVector(s, tilt).normalize(); nrm[v * 3] = m.x; nrm[v * 3 + 1] = m.y; nrm[v * 3 + 2] = m.z;
+    uvs[v * 2] = u; uvs[v * 2 + 1] = 0.004 + 0.992 * t;
+    const along = dead ? t : 0;
+    wind[v] = lerp(D[o + AT.baseWind], D[o + AT.endWind], along);
+    for (let k = 0; k < 3; k++) centre[v * 3 + k] = lerp(D[o + AT.base + k], D[o + AT.end + k], along);
+    leaf[v * 4] = D[o + AT.next] - D[o + AT.column] + 16 + 64 * (D[o + AT.last] - D[o + AT.column] + 16); leaf[v * 4 + 1] = D[o + AT.shade] * (dead ? lerp(0.34, 1, smooth(0.18, 0.85, t)) : lerp(0.34, 1, smooth(0, 0.5, t)));
+    leaf[v * 4 + 2] = D[o + AT.rnd]; leaf[v * 4 + 3] = D[o + AT.column] >= GREY[0] ? 1 : D[o + AT.column] >= STRAW[0] ? 0.5 : 0;
+    // what this app's shader does with aLeaf, as plain vertex colours for a GLB
+    const own = (1 + 0.34 * (D[o + AT.rnd] - 0.5)) * (0.4 + 0.6 * leaf[v * 4 + 1]) / 1.17, warm = (D[o + AT.rnd] * 7.31) % 1;
+    tint[v * 4] = 255 * own * lerp(1.05, 0.95, warm) / 1.05; tint[v * 4 + 1] = 255 * own / 1.05; tint[v * 4 + 2] = 255 * own * lerp(0.93, 1.05, warm) / 1.05;
+    return v++;
   };
-  // map distance → skirt "age" (color ramp input): near green ≈ 0.42 (just dry),
-  // DRY_SPAN away ≈ 1.0 (driest). Crown cones keep their own small ages (green).
-  const dryAge = (p) => 0.42 + 0.58 * Math.min(1, distToGreen(p) / DRY_SPAN);
-  // DEAD-LEAF SKIRT: downward-hanging cones (index 5) draping DOWN every arm
-  // (and the trunk's upper reaches). Color ramps by world height — brown-yellow
-  // just under the green rosette → gray/bark toward the base (dead leaves
-  // compacting into "bark").
-  // skirtToBark (reduced/mobile LODs): the LOWER dead-leaf skirt is baked into the
-  // thatch bark on the tube, so most skirt geometry is dropped — but a SHORT top skirt
-  // (the ~2 yellow cones just under each green crown, below) stays as real geometry for
-  // the silhouette. Only the crowned (terminal) arms carry that top skirt; the trunk +
-  // structural arms are fully bark. (This + density thinning is the big triangle cut.)
-  const skirtStems = c.skirtToBark ? terminalStems : (allStems ?? terminalStems);
-  const step = c.thatchStep ?? 0.12;
-  // BABY / new-growth tree: the plant hasn't forked yet, so the trunk IS the
-  // whole visible plant (every crown sits on a level-0 stem, no arms). In that
-  // one case the trunk carries skirt on its top & middle, fading out before a
-  // bare base — like a young Joshua. (A mature tree's lower trunk stays bare.)
-  const babyTree = terminalStems.length > 0 && terminalStems.every((s) => s.level === 0);
-  const babyBareY = maxY * 0.35; // bottom fraction of a baby trunk stays bare bark
-  for (const stem of skirtStems) {
-    // A FORKING trunk (level 0 that split into ≥2 arms) carries skirt on its TOP
-    // only, to fill the crotch center; the lower trunk stays bare bark. Every
-    // other level-0 run stays bare — EXCEPT a baby tree's trunk (handled below).
-    const isTrunk = stem.level === 0;
-    const trunkFork = isTrunk && stem.children && stem.children.length >= 2;
-    if (isTrunk && !trunkFork && !babyTree) continue; // bare lower trunk shows bark
-    frameAt(stem, 0, rp);
-    const total = rp.total;
-    // Where this stem's skirt starts (distance back from its tip):
-    //  • terminal arm → 0.12 (just under the green crown).
-    //  • CONTINUATION parent (one child of the SAME level) → 0.12 too: its tip is a
-    //    smooth segment junction that the continuing child already drapes down over,
-    //    so starting a cone AT the tip would stack a SECOND center-point there — the
-    //    doubled frond-centre that a hard veer pulls apart and exposes. Skip it.
-    //  • FORK parent → 0.0: the diverging arms leave the crotch bare, so cover it.
-    const isContPar = stem.children && stem.children.length === 1 && stem.children[0].level === stem.level;
-    const start = (stem.terminal || isContPar) ? 0.12 : 0.0;
-    // trunk-fork: only the top ~0.45 m (near the crotch) is skirted. skirtToBark:
-    // only the top skirtTopLen metres under each crown stay as geometry (their age
-    // ramp colours them yellow-dry); the drape below is the thatch bark texture.
-    // skirtTopLen is a PER-LOD dial: real Joshua sleeves cover most of each arm
-    // (reference: Joshua Tree NP), so the NEAR mobile rung keeps a long top skirt
-    // and farther rungs shorten it — the old fixed 0.3 m read as bare plastic tubes.
-    const end = trunkFork ? Math.min(total * 0.99, 0.45)
-              : c.skirtToBark ? Math.min(total * 0.99, start + (c.skirtTopLen ?? 0.3))
-              : total * 0.99;
-    // WHOLE-PLANT bottom-up coherent thinning at reduced density (LOD / mobile): march
-    // at the FINE step and keep cones via an accumulator whose rate is the keep-fraction
-    // at the cone's WORLD height (downFrac, below) — full near the crowns, sparse toward
-    // the ground. Keying it to GLOBAL height (not the per-segment position) means density
-    // is consistent across every segment → one smooth global gradient, never the
-    // per-segment dense-top/sparse-bottom banding (= patches) the earlier per-stem ramp
-    // produced. Even + deterministic (accumulator, not random). Average keep ≈ density.
-    let keepAcc = 0;
-    for (let back = start; back < end; back += step) {
-      frameAt(stem, back, rp);
-      // shift the anchor up its own branch tangent (learned heuristic — see above),
-      // with EXTRA lift for the topmost cones (the "cap" just under the green
-      // crown of a terminal arm — the user snugged these up); fades over the
-      // first ~0.25 m of drape.
-      _shift.set(0, 1, 0).applyQuaternion(rp.quat);
-      // cap lift for the topmost cones of EVERY arm — terminal (under the crown)
-      // AND non-terminal (under the fork). The old `stem.terminal` gate skipped
-      // non-terminal arms, so the user kept re-lifting those caps by hand.
-      const capBoost = Math.max(0, 1 - (back - start) / 0.25) * 0.07;
-      rp.pos.addScaledVector(_shift, SKIRT_UPSHIFT + capBoost);
-      // baby-tree trunk: keep the lowest stretch bare (young Joshuas are bare-
-      // trunked at the bottom, skirted up top).
-      if (babyTree && isTrunk && rp.pos.y < babyBareY) continue;
-      const downFrac = Math.max(0, Math.min(1, (maxY - rp.pos.y) / Math.max(0.6, maxY - baseY)));
-      // WHOLE-PLANT bottom-up keep: dense at the crowns (downFrac→0), sparse at the base
-      // (downFrac→1). The accumulator gives even spacing at each height with NO per-
-      // segment banding, because the rate depends only on world height (shared across
-      // every segment). At density=1 keepK=1 → every cone kept (full skirt).
-      keepAcc += Math.max(0.12, 1 - downFrac * 2 * (1 - c.density));
-      if (keepAcc < 1) continue;
-      keepAcc -= 1;
-      // pick the skirt band smoothly across the 8-band gradient (no puffy step)
-      const band = Math.min(SKIRT_BANDS - 1, Math.floor(downFrac * SKIRT_BANDS));
-      const bandOpen = CONES[CROWN_N + band].open * Math.PI / 180;
-      const sinO = Math.max(0.35, Math.sin(bandOpen));
-      // radial length (puff) scales with DEPTH: tight up high (the straight upper
-      // arms were over-puffed) → fuller toward the crotch, where the drape needs
-      // to reach around the concave inner face. Combined with the deeper skirt
-      // BEND (bands curl more), the low cones wrap the trough instead of bridging.
-      const len = Math.max(c.leafLen * 0.72, (rp.radius + 0.14 + 0.26 * downFrac) / sinO) * (1 + rng.vary(0, c.leafLenVar));
-      // HANG CAP (replaces the old ss01 taper, which shrank the lowest cones to
-      // nothing and BARED the inner crotch). At a FORK the branch kinks away
-      // below the base: a cone that hangs PAST its base spears the trunk, one
-      // that stops short bares the inner trough. So let the hang reach DOWN TO —
-      // but not past — the base. A continuation run flows smoothly into its
-      // parent → full drape (no cap). A forking trunk gets a modest fixed drape
-      // (~0.4 m) so it fills the crotch without dangling down the bare trunk.
-      // Trunk crotch-fill: keep the cone MODERATE-width so its capped hang stays
-      // full-height (a huge width + fixed hang = a flat pancake — the exact
-      // "not puffed" look at the centre). Arms keep the depth-scaled width.
-      const coneLen = (isTrunk && trunkFork) ? Math.min(len, c.leafLen * 0.7) : len;
-      const yMin = coneYMin(CROWN_N + band);
-      const armLeft = total - back;
-      let yScale = 1;
-      // NO per-base taper on arms/continuations anymore. The old armLeft cap (make the
-      // hang stop AT the base) shaved EVERY stem's base, which — combined with the next
-      // stem starting below its own tip — is what left the SEGMENT JUNCTIONS and FORK
-      // CROTCHES bare. It existed to stop a long drape spearing past the base, but the
-      // realistic-length cap below already bounds every cone to ~¼ m, so a base cone can
-      // only drape that short distance into the junction/crotch — which FILLS it instead
-      // of baring it. The trunk keeps its special caps (bare lower trunk / baby).
-      if (trunkFork) yScale = Math.min(1, 0.5 / (yMin * coneLen)); // forking trunk crotch fill
-      if (babyTree && isTrunk) yScale = Math.min(yScale, Math.max(0, rp.pos.y - babyBareY) / (yMin * coneLen));
-      // Cap the drape to a realistic dead-leaf length (~½ the rosette radius) so no
-      // single cone's STRAIGHT hang spans the branch's CURVE. A long drape on a
-      // curving/thick lowest arm cuts straight through the tube where the branch
-      // bends away beneath it — the "skirt clips through the segment, wrong shape"
-      // bug. The dense thatchStep overlap builds the continuous sleeve that follows
-      // the bend instead (applied AFTER the base-overhang drop so it never forces one).
-      yScale = Math.min(yScale, (c.leafLen * 0.5) / (yMin * coneLen));
-      // tail weight: the branch's wind weight one drape-length further toward the
-      // base (increasing `back`), so the cone's rim sways to match the bark it
-      // hangs over instead of riding the anchor's full throw.
-      const drapeM = yMin * coneLen * yScale;
-      frameAt(stem, Math.min(total * 0.999, back + drapeM), rpTail);
-      // Aim the cone down the branch's CHORD (anchor → drape-end point) instead of
-      // the anchor tangent, so on a curving/continuation branch the drape FOLLOWS
-      // the bend rather than flinging off the straight tangent — worst where a
-      // continuation curves OPPOSITE the previous section. Straight branch:
-      // chord == tangent, so nothing changes.
-      _chord.subVectors(rp.pos, rpTail.pos);
-      const qAim = _chord.lengthSq() > 1e-6 ? _qAim.setFromUnitVectors(Y, _chord.normalize()) : rp.quat;
-      emit(CROWN_N + band, rp.pos, qAim, rp.wind, coneLen,
-        dryAge(rp.pos) + rng.vary(0, 0.03), // dry by DISTANCE FROM GREEN, not height
-        back * 4.0, yScale, rpTail.wind); // progressive roll + vertical hang taper + drape-end weight
+  const tri = (a, b, e) => { index[q++] = a; index[q++] = e; index[q++] = b; }; // (wound so that its front is the side its normals look to)
+  for (let n = 0; n < chosen.length; n++) {
+    const i = chosen[n]; o = i * STRIDE; dead = i >= plan.live; width = Math.abs(D[o + AT.width]) * wide[dead ? 1 : 0];
+    const rows = rowsOf[n], shape = dead ? DEAD_SHAPE : LIVE_SHAPE, end = PATH - 1;
+    // a living leaf is a shallow trough, its margins look a little to the middle; a dead one is rolled the other way
+    const u0 = (D[o + AT.column] + GUTTER) / COLUMNS, u1 = (D[o + AT.column] + 1 - GUTTER) / COLUMNS, um = (u0 + u1) / 2, bend = dead ? 0.35 : -0.25;
+    let a = -1, b = -1; whole = rows.length === 1;
+    for (const row of rows) {
+      const w = whole ? 1.35 : shape[row], c = put(row, -1, u0, -bend, w), e = put(row, 1, u1, bend, w);
+      if (a >= 0) { tri(a, b, c); tri(c, b, e); }
+      a = c; b = e;
     }
+    if (isCut(i)) { const c = put(end, -1, u0, -0.2, 0.5), e = put(end, 1, u1, 0.2, 0.36); tri(a, b, c); tri(c, b, e); }
+    else tri(a, b, put(end, 0, um, 0, 1));
   }
+  const mesh = reuse ?? new Mesh(new BufferGeometry(), material), g = mesh.geometry;
+  for (const [name, array, size] of [['position', pos, 3], ['normal', nrm, 3], ['uv', uvs, 2], ['aWind', wind, 1], ['aStemCenter', centre, 3], ['aLeaf', leaf, 4]]) g.setAttribute(name, new BufferAttribute(array, size));
+  g.setIndex(new BufferAttribute(index, 1));
+  g.setAttribute('color', new BufferAttribute(tint, 4, true));
+  g.userData.exportAttributes = ['position', 'normal', 'uv', 'color']; // the others drive this app's shader only
+  g.computeBoundingSphere(); g.computeBoundingBox();
+  if (!reuse) { mesh.name = 'yucca_leaves'; mesh.castShadow = true; mesh.receiveShadow = true; mesh.userData.snowSoft = true; } // snowSoft: leaves, for a host's snow (they are opaque, no alpha cut tells it)
+  mesh.userData.leafCount = chosen.length;
+  return mesh;
+}
 
-  // FORK-KNUCKLE skirt: ONE NORMAL skirt cone per internal fork (children ≥ 2),
-  // covering the bare bark joint. A skirt cone hangs BELOW its apex, so instead
-  // of flaring a fat cone AT the joint (reads as a puffed disc), the cone is
-  // placed ABOVE the joint and drapes DOWN over it — same shape as the rest.
-  const _tan = new Vector3(), _kpos = new Vector3();
-  for (const stem of skirtStems) {
-    if (stem.level < 1 || !stem.children || stem.children.length < 2) continue;
-    frameAt(stem, 0, rp);
-    if (rp.total < 0.12) continue;
-    _tan.set(0, 1, 0).applyQuaternion(rp.quat);         // branch tangent (toward the tip/fork)
-    _kpos.copy(rp.pos).addScaledVector(_tan, 0.15);      // MOVE the cone UP over the joint
-    const downFrac = Math.max(0, Math.min(1, (maxY - rp.pos.y) / Math.max(0.6, maxY - baseY)));
-    const band = Math.min(SKIRT_BANDS - 1, Math.floor(downFrac * SKIRT_BANDS));
-    const sinO = Math.max(0.35, Math.sin(CONES[CROWN_N + band].open * Math.PI / 180));
-    const len = Math.max(c.leafLen * 0.62, (rp.radius + 0.22) / sinO) * (1 + rng.vary(0, c.leafLenVar));
-    const drapeM = 0.8 * len;
-    frameAt(stem, Math.min(rp.total * 0.999, drapeM), rpTail); // knuckle anchor is at back≈0 (the fork)
-    emit(CROWN_N + band, _kpos, rp.quat, rp.wind, len,
-      dryAge(_kpos) + rng.vary(0, 0.03), 2.1, 1, rpTail.wind); // dry by distance from green
-  }
+// ---- the material ------------------------------------------------------------------------------------------------
 
-  // Persistent per-cone-type InstancedMeshes, REUSED across rebuilds (reuseGroup):
-  // same mesh objects, buffers WRITTEN IN PLACE (setMatrixAt + array writes +
-  // needsUpdate — never swap the instanceMatrix/attribute OBJECTS, which doesn't
-  // re-bind in WebGPU) so the heavy SSS pipeline never recompiles (the freeze).
-  // Instance buffers are pre-allocated to CAP so a growing tree never reallocates.
-  const CAP = 1024;
-  const group = reuseGroup ?? new Group();
-  if (!reuseGroup) group.name = 'foliage';
-  const coneMeshes = group.userData.coneMeshes ?? (group.userData.coneMeshes = []);
-  const coneRSeg = Math.max(3, Math.round(c.coneRadialSegs ?? 12)); // per-LOD cone resolution
-  const m = new Matrix4(), scl = new Vector3(), qInv = new Quaternion(), wv = new Vector3(), tanL = new Vector3();
-  for (let ci = 0; ci < CONES.length; ci++) {
-    const list = slots[ci];
-    const n = Math.min(list.length, CAP);
-    let mesh = coneMeshes[ci];
-    if (n === 0) { if (mesh) mesh.count = 0; continue; }
-    if (!mesh) {
-      const geo = coneGeo(ci, coneRSeg).clone();
-      // aPack = (apexWeight, rimWeight, age, thickness); aTanSpan = (branch tangent
-      // .xyz tree-space, drape scale len·yScale .w). 8-vertex-buffer WebGPU cap.
-      geo.setAttribute('aWindVec', new InstancedBufferAttribute(new Float32Array(CAP * 3), 3));
-      geo.setAttribute('aAnchorPos', new InstancedBufferAttribute(new Float32Array(CAP * 3), 3));
-      geo.setAttribute('aPack', new InstancedBufferAttribute(new Float32Array(CAP * 4), 4));
-      geo.setAttribute('aTanSpan', new InstancedBufferAttribute(new Float32Array(CAP * 4), 4));
-      mesh = new InstancedMesh(geo, material, CAP);
-      mesh.name = `cone${ci}`;
-      mesh.userData.shareMaterial = true;
-      mesh.userData.coneRSeg = coneRSeg;
-      mesh.castShadow = true; mesh.receiveShadow = true;
-      coneMeshes[ci] = mesh;
-      group.add(mesh);
-    } else if (mesh.userData.coneRSeg !== coneRSeg) {
-      // Cone DETAIL (meshQuality / cone-detail slider) changed on a live reuse: swap in
-      // the new-resolution base geometry (per-vertex position/uv/normal/index only). The
-      // CAP-sized instanced attrs are resolution-independent and stay. Same attribute
-      // layout → same pipeline, so it re-uploads buffers without the recompile freeze.
-      const src = coneGeo(ci, coneRSeg);
-      mesh.geometry.setAttribute('position', src.getAttribute('position').clone());
-      mesh.geometry.setAttribute('uv', src.getAttribute('uv').clone());
-      mesh.geometry.setAttribute('normal', src.getAttribute('normal').clone());
-      mesh.geometry.setIndex(src.getIndex().clone());
-      mesh.userData.coneRSeg = coneRSeg;
-    }
-    const geo = mesh.geometry;
-    const windVec = geo.getAttribute('aWindVec').array;
-    const anchorPos = geo.getAttribute('aAnchorPos').array;
-    const pack = geo.getAttribute('aPack').array;
-    const tanSpan = geo.getAttribute('aTanSpan').array;
-    const weights = new Float32Array(n);
-    for (let i = 0; i < n; i++) {
-      const s = list[i];
-      const ys = s.yScale ?? 1;
-      scl.set(s.len, s.len * ys, s.len); // non-uniform: compress hang, keep radial
-      m.compose(s.pos, s.quat, scl);
-      mesh.setMatrixAt(i, m); // writes into the EXISTING instanceMatrix buffer (no swap)
-      // aWindVec = R⁻¹ S⁻¹ WIND_DIR — DIRECTION ONLY (weight + phase walk in shader).
-      qInv.copy(s.quat).invert();
-      wv.copy(WIND_DIR).applyQuaternion(qInv);
-      wv.x /= s.len; wv.y /= (s.len * ys); wv.z /= s.len;
-      windVec[i * 3] = wv.x; windVec[i * 3 + 1] = wv.y; windVec[i * 3 + 2] = wv.z;
-      anchorPos[i * 3] = s.pos.x; anchorPos[i * 3 + 1] = s.pos.y; anchorPos[i * 3 + 2] = s.pos.z;
-      tanL.set(0, 1, 0).applyQuaternion(s.quat); // branch tangent = cone local +Y under its quat
-      const thickness = s.age > 0.6 ? 0.3 + 0.25 * rng.next() : 0.08 + 0.1 * rng.next();
-      pack[i * 4] = s.wind; pack[i * 4 + 1] = s.windTail ?? s.wind; pack[i * 4 + 2] = s.age; pack[i * 4 + 3] = thickness;
-      tanSpan[i * 4] = tanL.x; tanSpan[i * 4 + 1] = tanL.y; tanSpan[i * 4 + 2] = tanL.z; tanSpan[i * 4 + 3] = s.len * ys;
-      weights[i] = s.wind;
-    }
-    mesh.count = n;
-    mesh.instanceMatrix.needsUpdate = true;
-    geo.getAttribute('aWindVec').needsUpdate = true;
-    geo.getAttribute('aAnchorPos').needsUpdate = true;
-    geo.getAttribute('aPack').needsUpdate = true;
-    geo.getAttribute('aTanSpan').needsUpdate = true;
-    mesh.userData.windWeights = weights;
-    mesh.computeBoundingSphere();
+/**
+ * One opaque material for living, straw and grey leaves. The leaves light by their own faces: stiff, waxy, each its own
+ * way, which is what makes a head glitter in the sun; only what a shadow map cannot see, the dark between them, is
+ * painted in (aLeaf.y). Tints and the dryness dial are uniforms, so the app's pickers act at once.
+ */
+export function makeYuccaMaterial(assets, { instanced = false, tints = null } = {}) {
+  const map = assets.leafTexture ?? null;
+  const mat = new MeshSSSNodeMaterial({ map, normalMap: assets.leafNormal ?? null, roughnessMap: assets.leafRoughness ?? null, color: map ? 0xffffff : 0x6d7a52, roughness: assets.leafRoughness ? 1 : 0.7, metalness: 0, side: DoubleSide });
+  const { greenTint, dryTint, dryestTint, dryness } = tints ?? { greenTint: uniform(new Color(0xffffff)), dryTint: uniform(new Color(0xffffff)), dryestTint: uniform(new Color(0xffffff)), dryness: uniform(0) };
+  const leaf = attribute('aLeaf', 'vec4'), shade = varying(leaf.y), rnd = varying(leaf.z), stage = varying(leaf.w);
+  if (map) {
+    // Dryness takes living leaves over straw to grey, straw ones to grey. Two looks into the atlas: what a leaf is, and
+    // what it is turning into.
+    // (aLeaf.x holds how many columns on the next stage and the last one are, 16 added to each, the second times 64: a
+    // buffer of its own would be the ninth in the grove, and WebGPU guarantees eight.)
+    const last = floor(leaf.x.div(64)), turns = vec2(leaf.x.sub(last.mul(64)), last).sub(16).div(COLUMNS), late = step(0.5, dryness), green = step(0.25, leaf.w).oneMinus(), isGreen = step(0.25, stage).oneMinus(), isGrey = step(0.75, stage);
+    const from = varying(uv().add(vec2(turns.x.mul(late).mul(green), 0))), to = varying(uv().add(vec2(mix(turns.y, mix(turns.x, turns.y, late), green), 0)));
+    const turned = dryness.mul(2).sub(late), share = turned.mul(mix(late, float(1), isGreen)).mul(isGrey.oneMinus());
+    const a = texture(map, from).rgb.mul(mix(mix(dryTint, dryestTint, isGrey), greenTint, isGreen.mul(late.oneMinus())));
+    const b = texture(map, to).rgb.mul(mix(dryTint, dryestTint, mix(float(1), late, isGreen)));
+    // no two leaves the same: value, and a drift between warm and cool
+    const tone = rnd.sub(0.5).mul(0.34).add(1), drift = mix(vec3(1.05, 1, 0.93), vec3(0.95, 1, 1.05), rnd.mul(7.31).fract());
+    // (in the far picture the heart of a head lies in the shadow its leaves throw, which only the near rungs get from the light)
+    mat.colorNode = mix(a, b, share).mul(tone).mul(drift).mul(shade.mul(0.22).add(0.78)).mul(mix(float(1), mix(shade.mul(0.5).add(0.5), shade.mul(0.55).add(0.15), isGreen), inBake));
   }
-  return reuseGroup || group.children.length ? group : null;
+  mat.aoNode = clamp(shade.mul(0.6).add(0.4), 0, 1);
+  // Light through a leaf: thick and tough, only its thin pale margins glow. (Straw lets more through than green.)
+  const through = assets.leafTranslucency ? texture(assets.leafTranslucency).r : float(0.3), glow = mix(vec3(0.32, 0.36, 0.1), vec3(0.62, 0.46, 0.27), step(0.25, stage)); // green in the living, straw in the dead
+  mat.thicknessColorNode = glow.mul(through).mul(shade);
+  mat.userData.bakeThicknessNode = mat.thicknessColorNode.mul(0.3); // the impostor lights all foliage with a stronger, partly constant glow: as much less goes into its picture
+  mat.thicknessDistortionNode = float(0.25); mat.thicknessAmbientNode = float(0.03); mat.thicknessAttenuationNode = float(1);
+  mat.thicknessPowerNode = float(5); mat.thicknessScaleNode = float(1.6);
+  mat.positionNode = instanced ? instancedBarkWindPosition() : barkWindPosition();
+  if (!instanced) mat.userData.groveTwin = () => makeYuccaMaterial(assets, { instanced: true, tints: { greenTint, dryTint, dryestTint, dryness } }).material;
+  if (assets.leafTranslucency) mat.userData.gltfDiffuseTransmission = { factor: 0.25, color: [0.85, 0.9, 0.55], map: assets.leafTranslucency };
+  return { material: mat, greenTint, dryTint, dryestTint, dryness };
 }

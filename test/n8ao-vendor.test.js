@@ -67,6 +67,14 @@ test('N8AO runtime imports are local and card receivers remain explicitly masked
   assert.match(main, /configuration\.transparencyAware\s*=\s*false/);
   assert.match(main, /autoDetectTransparency\s*=\s*false/);
   assert.match(main, /mix\(scenePassColor,\s*aoPass\.getTextureNode\(\),\s*aoMask\.r\)/);
-  assert.match(branchCards, /mrt\(\{\s*output,\s*normal:\s*normalView,\s*aomask:\s*float\(0\)\s*\}\)/);
-  assert.match(impostor, /mrt\(\{\s*output,\s*normal:\s*normalView,\s*aomask:\s*float\(0\)\s*\}\)/);
+  // cards and impostors write their mask as 0 into a pass that has one, and into a single target their colour alone
+  for (const source of [branchCards, impostor]) assert.match(source, /mrtNode\s*=\s*cardOutputs\(\)/);
+  const { cardOutputs } = await import('../src/core/card-outputs.js');
+  const node = cardOutputs();
+  assert.ok(node.isMRTNode && node.has('output') && node.has('normal'));
+  assert.equal(node.get('aomask').value ?? node.get('aomask').node?.value, 0);
+  const builder = (mrt) => ({ renderer: { getMRT: () => mrt, getRenderTarget: () => ({ textures: [{ name: '' }] }) }, getNodeProperties: () => ({}) });
+  node.setup(builder(null));
+  assert.equal(node.members.length, 1);
+  assert.ok(node.members[0], 'a host without extra outputs gets the colour');
 });

@@ -14,7 +14,10 @@ dark cutouts, in Three.js WebGPU/TSL. Priority order below; steps 1–3 do ~80%.
 ## Fix priority
 1. **Fill light first** (cheapest, biggest win): `HemisphereLight` (sky/ground) + environment
    irradiance (PMREM/IBL). Resolves most "dark undersides." We already have HemisphereLight;
-   adding an env map would help further.
+   adding an env map would help further. Take its two colours from the scene, never from the plant:
+   sunlit sand throws back about a quarter of the sun, warm, snow nearly all of it, a forest floor
+   almost nothing. The app's desert reads them off its own sky dome and ground picture
+   (`buildEnvironment`'s `openLight`); a host does the same with its ground, and the plants follow.
 2. **Dome / spherical normals** (the flat-card fix) — SpeedTree "Global Smoothing" =
    `normalize(leafPos − treeCenter)`. In TSL: override `material.normalNode`:
    ```js
@@ -97,10 +100,9 @@ Two culprits: `thicknessAmbientNode` is a flat view-independent glow floor (the 
    equals level 0's — solved directly from the level's (1 − coverage) alpha quantile.
 
 Every alpha-cut foliage texture gets it: the species leaf / spray / needle / frond / spine
-atlases with their normal, roughness and translucency maps (weighted by the atlas's alpha) and a
-rosette's dry albedos (`main.js` loadSpeciesAssets, `api/seedthree.js` buildAssets), grass,
-desert scrub and ground-cover cards (in their builders), and every bake — branch cards, rosette
-cards, the billboard — at `BAKE_ALPHA_TEST` (impostor.js), built in the bake worker for the
+atlases with their normal, roughness and translucency maps, weighted by the atlas's alpha
+(`main.js` loadSpeciesAssets, `api/seedthree.js` buildAssets), grass, desert scrub and
+ground-cover cards (in their builders), and every bake — branch cards, the billboard — at `BAKE_ALPHA_TEST` (impostor.js), built in the bake worker for the
 billboard. The leaf atlas follows the live *Leaf alpha test* slider (re-solved on change).
 
 **How three takes it** (r184, WebGPU and WebGL2): with `generateMipmaps = false` and

@@ -5,9 +5,10 @@
 //
 // Material KIND is inferred from the geometry's attributes so we don't have to tag
 // meshes at build time:
-//   aStemCenter → 'bark'      (MeshStandardNodeMaterial tube)
+//   aStemCenter → 'bark'      (MeshStandardNodeMaterial tube), with aCover 'thatch' (bark under dead leaves)
 //   aThickness  → 'foliage'   (MeshSSSNodeMaterial leaf/cluster cards)
-//   aPack       → 'rosette'   (yucca/saguaro cones, MeshSSSNodeMaterial)
+//   aLeaf       → 'rosette'   (yucca leaves, one merged mesh, MeshSSSNodeMaterial)
+//   aBloom      → 'bloom'     (yucca flower and fruit clusters)
 //
 // The worker rebuilds the ACTUAL materials (makeBarkMaterial / makeFoliageMaterial /
 // makeYuccaMaterial) from transferred textures, so the impostor is WYSIWYG.
@@ -20,8 +21,9 @@ import {
 function matKindOf(geo) {
   const a = geo.attributes;
   if (a.aSpine) return 'spine'; // cactus spine cards (also carry aStemCenter — check first)
-  if (a.aStemCenter) return 'bark';
-  if (a.aPack) return 'rosette';
+  if (a.aLeaf) return 'rosette';   // (these carry the bark's wind attributes too)
+  if (a.aBloom) return 'bloom';
+  if (a.aStemCenter) return a.aCover ? 'thatch' : 'bark';
   if (a.aThickness) return 'foliage';
   // Fruit instances carry the foliage wind attrs but no aThickness (no SSS) —
   // without this they fell to 'bark' and the billboard baked bark-mapped apples.
@@ -67,7 +69,8 @@ export async function serializeSource(sourceGroup, assets, center) {
   const texKeys = ['barkTexture', 'barkNormal', 'barkRoughness',
     'leafTexture', 'leafNormal', 'leafRoughness', 'leafTranslucency',
     'leafDryTexture', 'leafDryestTexture', // rosette materials read the leaf* keys too
-    'fruitTexture', 'fruitNormal', 'fruitRoughness'];
+    'fruitTexture', 'fruitNormal', 'fruitRoughness',
+    'thatchTexture', 'thatchNormal', 'headTexture', 'headNormal', 'headRoughness', 'bloomTexture', 'bloomNormal', 'bloomRoughness'];
   const bitmaps = {};
   for (const k of texKeys) {
     const tex = assets?.[k];
@@ -125,7 +128,7 @@ export function bitmapsToTextures(bitmaps) {
     const t = new Texture(d.bitmap);
     t.colorSpace = d.colorSpace === 'srgb' ? SRGBColorSpace : 'srgb-linear';
     t.flipY = d.flipY ?? false;
-    t.wrapS = t.wrapT = k.includes('bark') ? RepeatWrapping : ClampToEdgeWrapping;
+    t.wrapS = t.wrapT = /bark|thatch|head/.test(k) ? RepeatWrapping : ClampToEdgeWrapping;
     t.minFilter = LinearFilter; t.magFilter = LinearFilter;
     t.needsUpdate = true;
     out[k] = t;

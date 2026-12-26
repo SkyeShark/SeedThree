@@ -104,8 +104,9 @@ async function leavesPrimitives(key, seed) {
   return json.meshes[node.mesh].primitives.length;
 }
 
-test('GLB pile merge is opt-in: Joshua tree keeps its per-pile leaves primitives; tamarisk writes one', async () => {
-  assert.equal(await leavesPrimitives('joshuaTree', 1), 17, 'Joshua tree (no opt-in) exports as before');
+test('GLB pile merge is opt-in: creosote keeps its per-pile leaves primitives; tamarisk writes one', async () => {
+  assert.equal(await leavesPrimitives('creosote', 1), 2, 'creosote (no opt-in) exports a primitive per pile');
+  assert.equal(await leavesPrimitives('joshuaTree', 1), 1, 'Joshua tree: its leaves are one mesh from the start');
   assert.equal(await leavesPrimitives('tamarisk', 1), 1, 'tamarisk (opted in) merges to one leaves primitive');
 });
 

@@ -1,0 +1,255 @@
+{
+  "asset": "joshua_panicles",
+  "source": "scripts/bake_joshua_panicles.py: modelled whole, light meshes drawn over it (no decimation), Cycles bake; pod skin from a CC0 photograph (iNaturalist observation 351334098)",
+  "units": "metres, Y up along the stalk, origin where the stalk leaves the leaf head, stalk to 0.08 below it",
+  "mapSize": 2048,
+  "clusters": {
+    "flowers_a": {
+      "lod0": {
+        "triangles": 1570,
+        "top": 0.344,
+        "radius": 0.1185,
+        "size": [
+          0.2268,
+          0.424,
+          0.2235
+        ],
+        "texelsPerMillimetre": 1.09
+      },
+      "lod1": {
+        "triangles": 599,
+        "top": 0.3421,
+        "radius": 0.1165,
+        "size": [
+          0.2247,
+          0.4221,
+          0.2156
+        ],
+        "texelsPerMillimetre": 0.38
+      },
+      "lod2": {
+        "triangles": 110,
+        "top": 0.3479,
+        "radius": 0.1162,
+        "size": [
+          0.2267,
+          0.4279,
+          0.2235
+        ],
+        "texelsPerMillimetre": 0.26
+      }
+    },
+    "flowers_b": {
+      "lod0": {
+        "triangles": 1582,
+        "top": 0.3988,
+        "radius": 0.1059,
+        "size": [
+          0.2004,
+          0.4788,
+          0.2084
+        ],
+        "texelsPerMillimetre": 1.1
+      },
+      "lod1": {
+        "triangles": 599,
+        "top": 0.4021,
+        "radius": 0.1086,
+        "size": [
+          0.2044,
+          0.4821,
+          0.2086
+        ],
+        "texelsPerMillimetre": 0.39
+      },
+      "lod2": {
+        "triangles": 110,
+        "top": 0.4095,
+        "radius": 0.1068,
+        "size": [
+          0.195,
+          0.4895,
+          0.2008
+        ],
+        "texelsPerMillimetre": 0.24
+      }
+    },
+    "fruit_a": {
+      "lod0": {
+        "triangles": 1598,
+        "top": 0.4083,
+        "radius": 0.1644,
+        "size": [
+          0.2834,
+          0.4884,
+          0.2767
+        ],
+        "texelsPerMillimetre": 0.89
+      },
+      "lod1": {
+        "triangles": 577,
+        "top": 0.4083,
+        "radius": 0.1644,
+        "size": [
+          0.2834,
+          0.4884,
+          0.2767
+        ],
+        "texelsPerMillimetre": 0.25
+      },
+      "lod2": {
+        "triangles": 110,
+        "top": 0.4219,
+        "radius": 0.126,
+        "size": [
+          0.2146,
+          0.5023,
+          0.2123
+        ],
+        "texelsPerMillimetre": 0.25
+      }
+    },
+    "fruit_b": {
+      "lod0": {
+        "triangles": 1598,
+        "top": 0.4641,
+        "radius": 0.1396,
+        "size": [
+          0.243,
+          0.5442,
+          0.247
+        ],
+        "texelsPerMillimetre": 0.94
+      },
+      "lod1": {
+        "triangles": 577,
+        "top": 0.463,
+        "radius": 0.1396,
+        "size": [
+          0.243,
+          0.5431,
+          0.247
+        ],
+        "texelsPerMillimetre": 0.29
+      },
+      "lod2": {
+        "triangles": 110,
+        "top": 0.4807,
+        "radius": 0.0969,
+        "size": [
+          0.175,
+          0.561,
+          0.1686
+        ],
+        "texelsPerMillimetre": 0.23
+      }
+    },
+    "both_a": {
+      "lod0": {
+        "triangles": 1571,
+        "top": 0.4017,
+        "radius": 0.137,
+        "size": [
+          0.2641,
+          0.4817,
+          0.242
+        ],
+        "texelsPerMillimetre": 0.95
+      },
+      "lod1": {
+        "triangles": 591,
+        "top": 0.4017,
+        "radius": 0.137,
+        "size": [
+          0.2641,
+          0.4817,
+          0.242
+        ],
+        "texelsPerMillimetre": 0.31
+      },
+      "lod2": {
+        "triangles": 110,
+        "top": 0.4044,
+        "radius": 0.1048,
+        "size": [
+          0.1884,
+          0.4846,
+          0.1809
+        ],
+        "texelsPerMillimetre": 0.21
+      }
+    },
+    "dry_a": {
+      "lod0": {
+        "triangles": 519,
+        "top": 0.3911,
+        "radius": 0.1202,
+        "size": [
+          0.1859,
+          0.4712,
+          0.1824
+        ],
+        "texelsPerMillimetre": 0.78
+      },
+      "lod1": {
+        "triangles": 200,
+        "top": 0.3937,
+        "radius": 0.1205,
+        "size": [
+          0.1868,
+          0.474,
+          0.1832
+        ],
+        "texelsPerMillimetre": 0.37
+      },
+      "lod2": {
+        "triangles": 60,
+        "top": 0.3909,
+        "radius": 0.129,
+        "size": [
+          0.1846,
+          0.4716,
+          0.1947
+        ],
+        "texelsPerMillimetre": 0.25
+      }
+    },
+    "dry_b": {
+      "lod0": {
+        "triangles": 519,
+        "top": 0.3669,
+        "radius": 0.1358,
+        "size": [
+          0.2053,
+          0.4471,
+          0.1239
+        ],
+        "texelsPerMillimetre": 0.83
+      },
+      "lod1": {
+        "triangles": 195,
+        "top": 0.3675,
+        "radius": 0.1358,
+        "size": [
+          0.2062,
+          0.4479,
+          0.1243
+        ],
+        "texelsPerMillimetre": 0.41
+      },
+      "lod2": {
+        "triangles": 60,
+        "top": 0.3667,
+        "radius": 0.1357,
+        "size": [
+          0.2112,
+          0.4475,
+          0.1298
+        ],
+        "texelsPerMillimetre": 0.28
+      }
+    }
+  },
+  "atlasFull": 0.639,
+  "bytes": 3866764
+}

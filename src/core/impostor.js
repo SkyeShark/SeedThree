@@ -43,7 +43,7 @@ import {
   RGBAFormat, UnsignedByteType, SRGBColorSpace, NoColorSpace, LinearFilter, NearestFilter, ClampToEdgeWrapping, DynamicDrawUsage,
 } from 'three/webgpu';
 import { texture, float, vec2, vec3, vec4, normalWorld, normalView, positionView, luminance, abs, max, materialNormal } from 'three/tsl';
-import { windStrength } from './wind.js';
+import { windStrength, inBake } from './wind.js';
 import { buildCoverageMips, mipChainTexture, readTexturePixels } from './coverage-mips.js';
 import {
   IMPOSTOR_DEFAULTS, frameList, frameBasis, frameDirection, cropFrame, hemiOctDecode, halfToFloat,
@@ -477,6 +477,7 @@ export async function bakeImpostorAtlas(renderer, sourceRoot, opts = {}) {
   try {
     renderer.setClearColor(0x000000, 0);
     windStrength.value = 0; // a still tree
+    inBake.value = 1;
     for (const [ch, rt] of [['albedo', rtAlbedo], ['nd', rtNd]]) {
       for (const m of meshes) m.material = ch === 'albedo' ? original.get(m) : captures.get(m);
       renderer.setRenderTarget(rt);
@@ -510,7 +511,7 @@ export async function bakeImpostorAtlas(renderer, sourceRoot, opts = {}) {
     renderer.autoClear = prev.autoClear;
     renderer.setRenderTarget(prev.rt);
     renderer.setClearColor(prev.color, prev.alpha);
-    windStrength.value = prev.wind;
+    windStrength.value = prev.wind; inBake.value = 0;
     rtAlbedo.dispose();
     rtNd.dispose();
     scene.remove(sourceRoot);
@@ -648,7 +649,7 @@ export function createImpostor(bake, opts = {}) {
   const roughness = opts.roughness ?? 0.85;
   const params = {
     grid, frameSize, center, radius, height, canopy: opts.canopy, transmit, roughness, windWeight: opts.windWeight,
-    selfShadowFloor: opts.selfShadowFloor,
+    selfShadowFloor: opts.selfShadowFloor, limbs: opts.limbs,
     opacity: bake.opacity ?? 0.5,
   };
   const { material, uniforms, nodes } = makeImpostorMaterial({ albedo, nd }, params);

@@ -8,10 +8,12 @@
 // vertex attributes instead, the path three takes past the uniform buffer's size, whose shader code meshes share.
 // (It costs a pipeline one vertex buffer; the forest's cards, the heaviest, already took this path at their counts.)
 
-import { InstanceNode } from 'three/webgpu';
+// (Newer three releases do not export the node any more; a host app that brings one keeps three's own way.)
 
-const proto = InstanceNode.prototype;
-if (typeof proto._createInstanceMatrixNode === 'function' && !proto._sharedInstanceMatrix) {
+import * as THREE from 'three/webgpu';
+
+const proto = THREE['InstanceNode']?.prototype;
+if (typeof proto?._createInstanceMatrixNode === 'function' && !proto._sharedInstanceMatrix) {
   const create = proto._createInstanceMatrixNode;
   proto._createInstanceMatrixNode = function createShared(assignBuffer, builder) {
     const own = Object.prototype.hasOwnProperty.call(builder, 'getUniformBufferLimit');

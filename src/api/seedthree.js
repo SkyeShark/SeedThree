@@ -37,6 +37,7 @@ import {
 import { makeFoliageMaterial } from '../core/leaf-cards.js';
 import { makeAtlasFruitGeometry, makeAtlasFruitGeometryLow } from '../core/fruit.js';
 import { makeYuccaMaterial } from '../core/yucca-leaves.js';
+import { prepareBlooms } from '../core/yucca-blooms.js';
 import { makeSpineMaterial } from '../core/cactus-spines.js';
 import { generateSkeleton } from '../core/weber-penn.js';
 import { generateDichotomous } from '../core/dichotomous.js';
@@ -45,6 +46,7 @@ import { bakeImpostor, impostorOf, meanFoliageRoughness, calibrateImpostorCovera
 import { IMPOSTOR_DEFAULTS, IMPOSTOR_GRIDS, IMPOSTOR_FRAME_SIZES, atlasBytes } from '../core/impostor-layout.js';
 import { Rng } from '../core/rng.js';
 import { windStrength, windSpeed } from '../core/wind.js';
+import { setSnow } from '../core/snow.js';
 import { FOREST_MIXES, DEFAULT_FOREST_MIX } from '../species/mixes.js';
 import { FOREST_BANDS, scatterForest, canopyField, sampleField, bandState } from '../core/forest-scatter.js';
 import { makeHorizonSampler, horizonGrids, HORIZON_TERRAIN } from '../core/horizon-terrain.js';
@@ -488,6 +490,10 @@ export function setWind({ strength, speed } = {}) {
   return { strength: windStrength.value, speed: windSpeed.value };
 }
 
+// Snow from a host's weather: the far things (impostors, the instanced grove and forest) whiten by it, and what a host
+// needs to lay snow on the near trees (docs/snow.md).
+export { setSnow };
+
 // ---- material composition ---------------------------------------------------
 
 // The material half of main.js loadSpeciesAssets: given a texture bag, build the
@@ -502,14 +508,12 @@ function composeMaterials(sp, assets, sunLight = null) {
     assets.barkLayers = barkLayersFor(sp);
     assets.barkMat = makeBarkMaterial(assets);
   }
-  if (sp.thatchBark && assets.thatchTexture) {
-    assets.thatchBarkMat = makeThatchBarkMaterial(assets);
-  }
   if (!sp.cactus && sp.foliageType === 'rosette') {
     const yucca = makeYuccaMaterial(assets, sp.foliage);
     assets.rosetteMat = yucca.material;
     assets.frondGreenTint = yucca.greenTint; assets.frondDryTint = yucca.dryTint;
     assets.frondDryestTint = yucca.dryestTint; assets.frondDryness = yucca.dryness;
+    if (sp.thatchBark && assets.thatchTexture) assets.thatchBarkMat = makeThatchBarkMaterial(assets); // (after the leaves: it shares their dials)
   } else if (!sp.cactus) {
     const directMode = (sp.foliage?.mode === 'willowCurtains' || sp.foliage?.mode === 'fronds')
       ? sp.foliage.mode : 'leaves';
@@ -564,7 +568,7 @@ export function placeholderAssets(speciesKey, { sunLight = null } = {}) {
   }
   if (sp.thatchBark) {
     assets.thatchTexture = px([158, 132, 88], true);
-    assets.thatchNormal = px(FLAT_NORMAL); assets.thatchRoughness = px(ROUGH);
+    assets.thatchNormal = px(FLAT_NORMAL);
   }
   return composeMaterials(sp, assets, sunLight);
 }
@@ -594,12 +598,14 @@ async function loadMaps(loadTexture, dir, sub, file, extraLinear = []) {
  * @param {object} o
  * @param {string} o.species
  * @param {(path:string, opts:{srgb:boolean}) => Promise<Texture|null>} o.loadTexture
+ * @param {(path:string) => Promise<GLTF>} [o.loadModel]  reads a .glb as three's GLTFLoader does; with it a Joshua tree
+ *        carries its flower and fruit clusters
  * @param {string} [o.assetsDir='assets']  root of the SeedThree assets/ tree
  * @param {object} [o.sunLight]            optional THREE light (cactus spine self-shadow)
  * @param {boolean} [o.coverageMips=true]  coverage-preserving foliage mips (see TEXTURE_OPTIONS);
  *        needs readable pixels: a DataTexture (eidoverse's loader) or a browser image
  */
-export async function buildAssets({ species, loadTexture, assetsDir = 'assets', sunLight = null, coverageMips = true } = {}) {
+export async function buildAssets({ species, loadTexture, loadModel = null, assetsDir = 'assets', sunLight = null, coverageMips = true } = {}) {
   const sp = speciesOrThrow(species);
   if (typeof loadTexture !== 'function') throw new Error('[seedthree] buildAssets needs a loadTexture(path,{srgb}) function');
   const bark = await loadMaps(loadTexture, assetsDir, 'bark', sp.bark);
@@ -622,9 +628,17 @@ export async function buildAssets({ species, loadTexture, assetsDir = 'assets', 
   }
   if (sp.thatchBark) {
     const th = await loadMaps(loadTexture, assetsDir, 'bark', sp.thatchBark);
-    assets.thatchTexture = th.albedo; assets.thatchNormal = th.normal; assets.thatchRoughness = th.roughness;
+    assets.thatchTexture = th.albedo; assets.thatchNormal = th.normal;
+    if (sp.headBark) {
+      const hd = await loadMaps(loadTexture, assetsDir, 'bark', sp.headBark);
+      assets.headTexture = hd.albedo; assets.headNormal = hd.normal; assets.headRoughness = hd.roughness;
+    }
   }
   composeMaterials(sp, assets, sunLight);
+  if (sp.bloomMesh && loadModel) {
+    const model = await loadModel(`${assetsDir}/fruits/${sp.bloomMesh}`).catch(() => null);
+    if (model) Object.assign(assets, prepareBlooms(model));
+  }
   // After the materials exist: the mips are solved for each map's real alphaTest.
   if (coverageMips) assets.coverageMips = applyFoliageAssetMips(assets);
   return assets;
@@ -637,9 +651,9 @@ export async function buildAssets({ species, loadTexture, assetsDir = 'assets', 
  * case for a hero plant — 'LOD0' is full detail). The foliage maps get
  * coverage-preserving mips unless `coverageMips: false` (see TEXTURE_OPTIONS).
  */
-export async function createTree({ species, seed = 1, controls = {}, lod = {}, loadTexture, assetsDir = 'assets', sunLight = null, level = null, coverageMips = true } = {}) {
+export async function createTree({ species, seed = 1, controls = {}, lod = {}, loadTexture, loadModel = null, assetsDir = 'assets', sunLight = null, level = null, coverageMips = true } = {}) {
   const assets = loadTexture
-    ? await buildAssets({ species, loadTexture, assetsDir, sunLight, coverageMips })
+    ? await buildAssets({ species, loadTexture, loadModel, assetsDir, sunLight, coverageMips })
     : placeholderAssets(species, { sunLight });
   const res = generate({ species, seed, controls, lod, assets });
   if (level) {
@@ -683,7 +697,7 @@ export async function bakeImpostorLevel({ renderer, group, assets = null, grid, 
   const level = await bakeImpostor(renderer, source, {
     name: group.userData.species ?? 'tree', lodName: `LOD${geomLevels.length}`,
     grid: grid ?? IMPOSTOR_DEFAULTS.grid, frameSize: frameSize ?? IMPOSTOR_DEFAULTS.frameSize, supersample: sp?.impostorSupersample,
-    transmit: sp?.foliage?.transmit, selfShadowFloor: sp?.foliage?.selfShadowFloor, roughness: meanFoliageRoughness(assets),
+    transmit: sp?.foliage?.transmit, limbs: sp?.impostorLimbs, selfShadowFloor: sp?.foliage?.selfShadowFloor, roughness: meanFoliageRoughness(assets),
     windWeight: group.userData.foliageWind, onProgress,
   });
   // the impostor's density matched to the rung it replaces (the last one before its
