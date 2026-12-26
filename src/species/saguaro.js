@@ -11,6 +11,7 @@ export const saguaro = {
   bark: 'saguaro_skin_albedo.png',   // waxy skin, without ribs or spines (scripts/texture/tile_from_patches.py)
   corkBark: 'saguaro_cork_albedo.png', // the dead bark of its oldest parts, with its height
   leaf: 'saguaro_areoles_albedo.png', // rows of areoles, from outside and in profile, young and old (scripts/bake_saguaro_areoles.py)
+  bloomMesh: 'saguaro_blooms.glb', // buds, flowers, fruit, woodpecker holes (scripts/bake_saguaro_blooms.py)
   biome: 'desert',
   impostorLimbs: 'bare', // few clear limbs without leaves: the far impostor follows each ray to them through its depth (impostor-material.js)
   impostorSupersample: 2, // ribs and rows of spines are finer than a bake texel: at 2x they land with their share

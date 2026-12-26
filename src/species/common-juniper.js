@@ -34,7 +34,7 @@ export const commonJuniper = {
     clusterSizeVar: 0.32,
     clusterQuads: 2,
     alphaTest: 0.48,
-    tint: 0xc4d4b6,
+    tint: 0x8da877,
     transmit: [0.18, 0.28, 0.16],
     downAngle: 24,
     downAngleV: 18,

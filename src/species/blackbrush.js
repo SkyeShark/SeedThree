@@ -56,7 +56,7 @@ export const blackbrush = {
     // neutral grey on the tan desert ground reads lavender beside it; so the
     // target sits warm of that measurement, at the warm end of the photos
     // (lit blue - red -8 to +3): (105,101,90).
-    tint: 0xbbc1ce,
+    tint: 0x7f889d,
     transmit: [0.20, 0.21, 0.19], // neutral — any green glow re-tints the grey
     downAngle: 32,
     downAngleV: 14,

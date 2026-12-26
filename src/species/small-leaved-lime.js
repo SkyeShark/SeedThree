@@ -24,7 +24,7 @@ export const smallLeavedLime = {
   fruit: { mesh: 'small_leaved_lime_bracts.glb', perBranch: 1, scale: 2.5, chance: 0.5, startFrac: 0.5, maxCount: 60, scaleVar: 0.15, tiltVar: 15 },
   foliage: {
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.1, clusterSizeVar: 0.3, clusterQuads: 2,
-    tint: 0xdfe8c8, leavesPerBranch: 18, size: 0.54, sizeVar: 0.18, downAngle: 62, bend: 0,
+    tint: 0xbcce93, leavesPerBranch: 18, size: 0.54, sizeVar: 0.18, downAngle: 62, bend: 0,
     level: 0.6,             // two flat ranks along the twig, held level: the layered lime spray
     trunkClearRadius: 0.8,
     lengthScaled: 1,   // leaves spaced evenly along every shoot: no pile on the short upper shoots

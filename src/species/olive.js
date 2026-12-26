@@ -35,7 +35,7 @@ export const olive = {
   },
   foliage: {
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.0, clusterSizeVar: 0.3, clusterQuads: 2,
-    tint: 0xc8d0c4,    // the silvery grey of olive foliage
+    tint: 0x93a18d,    // the silvery grey of olive foliage
     leavesPerBranch: 9, size: 0.8, sizeVar: 0.18, downAngle: 50, bend: 0,
     trunkClearRadius: 0.6,
     lengthScaled: 1,   // shoots spaced evenly along every twig: no pile on the short upper twigs

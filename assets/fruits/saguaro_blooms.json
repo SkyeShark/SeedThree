@@ -1,0 +1,298 @@
+{
+  "asset": "saguaro_blooms",
+  "source": "scripts/bake_saguaro_blooms.py: modelled whole, light meshes drawn from the same shapes (no decimation), Cycles bake",
+  "units": "metres, Y up and away from the skin, Z up the plant, origin where the piece sits; buds, flowers and fruit go on 0.006 below it, a hole 0.1",
+  "mapSize": 2048,
+  "pieces": {
+    "bud_a": {
+      "lod0": {
+        "triangles": 68,
+        "height": 0.0471,
+        "radius": 0.021,
+        "size": [
+          0.0382,
+          0.0528,
+          0.0388
+        ],
+        "texelsPerMillimetre": 4.47
+      },
+      "lod1": {
+        "triangles": 28,
+        "height": 0.048,
+        "radius": 0.0232,
+        "size": [
+          0.0367,
+          0.0534,
+          0.0382
+        ],
+        "texelsPerMillimetre": 2.22
+      },
+      "lod2": {
+        "triangles": 10,
+        "height": 0.0489,
+        "radius": 0.028,
+        "size": [
+          0.0388,
+          0.0549,
+          0.0442
+        ],
+        "texelsPerMillimetre": 1.98
+      }
+    },
+    "bud_b": {
+      "lod0": {
+        "triangles": 68,
+        "height": 0.0739,
+        "radius": 0.0304,
+        "size": [
+          0.0454,
+          0.0799,
+          0.0458
+        ],
+        "texelsPerMillimetre": 4.01
+      },
+      "lod1": {
+        "triangles": 28,
+        "height": 0.0749,
+        "radius": 0.0326,
+        "size": [
+          0.0473,
+          0.0805,
+          0.0483
+        ],
+        "texelsPerMillimetre": 1.48
+      },
+      "lod2": {
+        "triangles": 10,
+        "height": 0.0757,
+        "radius": 0.0359,
+        "size": [
+          0.0463,
+          0.0817,
+          0.0519
+        ],
+        "texelsPerMillimetre": 1.56
+      }
+    },
+    "flower_a": {
+      "lod0": {
+        "triangles": 419,
+        "height": 0.1186,
+        "radius": 0.0709,
+        "size": [
+          0.1051,
+          0.1246,
+          0.0972
+        ],
+        "texelsPerMillimetre": 3.25
+      },
+      "lod1": {
+        "triangles": 149,
+        "height": 0.1186,
+        "radius": 0.0709,
+        "size": [
+          0.1051,
+          0.1246,
+          0.0972
+        ],
+        "texelsPerMillimetre": 0.95
+      },
+      "lod2": {
+        "triangles": 32,
+        "height": 0.1089,
+        "radius": 0.0717,
+        "size": [
+          0.1089,
+          0.1149,
+          0.0995
+        ],
+        "texelsPerMillimetre": 0.85
+      }
+    },
+    "flower_b": {
+      "lod0": {
+        "triangles": 411,
+        "height": 0.0976,
+        "radius": 0.055,
+        "size": [
+          0.0974,
+          0.1036,
+          0.0984
+        ],
+        "texelsPerMillimetre": 3.19
+      },
+      "lod1": {
+        "triangles": 143,
+        "height": 0.0968,
+        "radius": 0.055,
+        "size": [
+          0.0974,
+          0.1027,
+          0.0977
+        ],
+        "texelsPerMillimetre": 0.96
+      },
+      "lod2": {
+        "triangles": 32,
+        "height": 0.0876,
+        "radius": 0.0597,
+        "size": [
+          0.1085,
+          0.0936,
+          0.1057
+        ],
+        "texelsPerMillimetre": 0.8
+      }
+    },
+    "fruit_a": {
+      "lod0": {
+        "triangles": 110,
+        "height": 0.113,
+        "radius": 0.0291,
+        "size": [
+          0.0396,
+          0.119,
+          0.0467
+        ],
+        "texelsPerMillimetre": 3.47
+      },
+      "lod1": {
+        "triangles": 40,
+        "height": 0.1128,
+        "radius": 0.029,
+        "size": [
+          0.0425,
+          0.1188,
+          0.0485
+        ],
+        "texelsPerMillimetre": 1.52
+      },
+      "lod2": {
+        "triangles": 12,
+        "height": 0.1158,
+        "radius": 0.0328,
+        "size": [
+          0.0596,
+          0.1218,
+          0.0617
+        ],
+        "texelsPerMillimetre": 1.22
+      }
+    },
+    "fruit_open": {
+      "lod0": {
+        "triangles": 208,
+        "height": 0.0819,
+        "radius": 0.0772,
+        "size": [
+          0.083,
+          0.0872,
+          0.1083
+        ],
+        "texelsPerMillimetre": 3.34
+      },
+      "lod1": {
+        "triangles": 89,
+        "height": 0.0789,
+        "radius": 0.0801,
+        "size": [
+          0.0883,
+          0.0843,
+          0.1066
+        ],
+        "texelsPerMillimetre": 1.16
+      },
+      "lod2": {
+        "triangles": 24,
+        "height": 0.0658,
+        "radius": 0.0457,
+        "size": [
+          0.0828,
+          0.073,
+          0.0762
+        ],
+        "texelsPerMillimetre": 0.78
+      }
+    },
+    "hole_a": {
+      "lod0": {
+        "triangles": 240,
+        "height": 0.0142,
+        "radius": 0.0973,
+        "size": [
+          0.1612,
+          0.1142,
+          0.1871
+        ],
+        "texelsPerMillimetre": 3.16
+      },
+      "lod1": {
+        "triangles": 96,
+        "height": 0.0147,
+        "radius": 0.0969,
+        "size": [
+          0.1622,
+          0.1147,
+          0.185
+        ],
+        "texelsPerMillimetre": 1.12
+      },
+      "lod2": {
+        "triangles": 30,
+        "height": 0.0142,
+        "radius": 0.0782,
+        "size": [
+          0.1412,
+          0.0692,
+          0.1339
+        ],
+        "texelsPerMillimetre": 0.65
+      },
+      "mouth": 0.0345,
+      "rim": 0.0721,
+      "depth": 0.1,
+      "bentToRadius": 0.3
+    },
+    "hole_b": {
+      "lod0": {
+        "triangles": 240,
+        "height": 0.0179,
+        "radius": 0.0886,
+        "size": [
+          0.1632,
+          0.1179,
+          0.1738
+        ],
+        "texelsPerMillimetre": 2.93
+      },
+      "lod1": {
+        "triangles": 96,
+        "height": 0.0173,
+        "radius": 0.0893,
+        "size": [
+          0.1581,
+          0.1173,
+          0.1773
+        ],
+        "texelsPerMillimetre": 1.16
+      },
+      "lod2": {
+        "triangles": 30,
+        "height": 0.0165,
+        "radius": 0.077,
+        "size": [
+          0.1372,
+          0.0715,
+          0.1308
+        ],
+        "texelsPerMillimetre": 0.65
+      },
+      "mouth": 0.0333,
+      "rim": 0.0709,
+      "depth": 0.1,
+      "bentToRadius": 0.3
+    }
+  },
+  "atlasFull": 0.52,
+  "bytes": 3875584
+}

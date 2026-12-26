@@ -56,11 +56,18 @@ export function hangFruit(geometry, material, hangs) {
   });
   geo.setAttribute('aWindVec', new InstancedBufferAttribute(windVec, 3));
   geo.setAttribute('aAnchorPos', new InstancedBufferAttribute(anchorPos, 3));
+  solidPerInstance(geo, anchorPos.length / 3);
   mesh.instanceMatrix.needsUpdate = true;
   mesh.computeBoundingSphere();
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   return mesh;
+}
+
+// Atlas fruit draws with the leaves' material and so with their pipeline, which reads aThickness once an INSTANCE. Kept per
+// vertex, as its geometry is made, more fruits than vertices (95 figs of 90) made the whole frame invalid: a black page.
+function solidPerInstance(geo, count) {
+  if (geo.attributes.aThickness) geo.setAttribute('aThickness', new InstancedBufferAttribute(new Float32Array(count), 1));
 }
 
 // Node-material twin of the GLB's baked PBR material with the foliage base
@@ -221,6 +228,7 @@ export function buildFruits(terminalStems, cfg, rng, geometry, material, obstacl
   if (idx === 0) return null;
   geo.setAttribute('aWindVec', new InstancedBufferAttribute(windVec, 3));
   geo.setAttribute('aAnchorPos', new InstancedBufferAttribute(anchorPos, 3));
+  solidPerInstance(geo, anchorPos.length / 3);
   mesh.count = idx;
   mesh.instanceMatrix.needsUpdate = true;
   mesh.computeBoundingSphere();
@@ -481,6 +489,7 @@ export function placeFruit(plan, geometry, material, { keep = 1, cards = null, s
   if (idx === 0) { geo.dispose(); return null; }
   geo.setAttribute('aWindVec', new InstancedBufferAttribute(windVec, 3));
   geo.setAttribute('aAnchorPos', new InstancedBufferAttribute(anchorPos, 3));
+  solidPerInstance(geo, anchorPos.length / 3);
   mesh.count = idx;
   mesh.instanceMatrix.needsUpdate = true;
   mesh.computeBoundingSphere();

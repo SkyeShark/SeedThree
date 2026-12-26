@@ -10,8 +10,9 @@
 // its foot stays where it is whatever the wind does. Higher up it swings a little farther, by its height above the foot
 // alone, so nothing within it can come apart.
 
-import { Mesh, BufferGeometry, BufferAttribute, MeshStandardNodeMaterial, Vector3, Quaternion, Vector2 } from 'three/webgpu';
+import { Mesh, BufferGeometry, BufferAttribute, MeshSSSNodeMaterial, Vector3, Quaternion, Vector2 } from 'three/webgpu';
 import { attribute, texture, float, vec3, varying, mix } from 'three/tsl';
+import { shineThrough } from './leaf-light.js';
 import { barkWindPosition, instancedBarkWindPosition } from './wind.js';
 
 const RUNGS = 3;
@@ -26,7 +27,8 @@ export function prepareBlooms(gltf) {
     const g = o.geometry.clone().applyMatrix4(o.matrixWorld), P = g.attributes.position;
     let height = 0, radius = 0;
     for (let i = 0; i < P.count; i++) { height = Math.max(height, P.getY(i)); radius = Math.max(radius, Math.hypot(P.getX(i), P.getZ(i))); }
-    (blooms[m[1]] ??= { lods: [], height, radius }).lods[+m[2]] = g;
+    let x = 0, z = 0, n = 0; for (let i = 0; i < P.count; i++) if (P.getY(i) > height * 0.75) { x += P.getX(i); z += P.getZ(i); n++; }
+    (blooms[m[1]] ??= { lods: [], height, radius, top: [x / Math.max(1, n), z / Math.max(1, n)] }).lods[+m[2]] = g;
     source ??= o.material;
   });
   for (const [name, b] of Object.entries(blooms)) if (!b.lods[0]) delete blooms[name]; else for (let i = 1; i < RUNGS; i++) b.lods[i] ??= b.lods[i - 1];
@@ -36,14 +38,19 @@ export function prepareBlooms(gltf) {
   return assets;
 }
 
-/** One material for all pieces: waxy petals, leathery pods, dry stalks, cork (glTF: roughness in green, occlusion in red). */
+/** One material for all pieces: waxy petals, leathery pods, dry stalks, cork (glTF: roughness in green, occlusion in red; in blue,
+ * where glTF keeps the metal none of them is, how much light passes: all of it through a white petal, none through a fruit). */
 export function makeBloomMaterial(assets, { instanced = false } = {}) {
-  const mat = new MeshStandardNodeMaterial({ map: assets.bloomTexture ?? null, normalMap: assets.bloomNormal ?? null, normalScale: new Vector2(1, assets.bloomNormal?.flipY === false ? -1 : 1), roughnessMap: assets.bloomRoughness ?? null, roughness: assets.bloomRoughness ? 1 : 0.7, metalness: 0, color: assets.bloomTexture ? 0xffffff : 0xd8d6b0 });
+  const mat = new MeshSSSNodeMaterial({ map: assets.bloomTexture ?? null, normalMap: assets.bloomNormal ?? null, normalScale: new Vector2(1, assets.bloomNormal?.flipY === false ? -1 : 1), roughnessMap: assets.bloomRoughness ?? null, roughness: assets.bloomRoughness ? 1 : 0.7, metalness: 0, color: assets.bloomTexture ? 0xffffff : 0xd8d6b0 });
   if (assets.bloomTexture) {
     const rnd = varying(attribute('aBloom', 'float')); // no two pieces quite the same
     mat.colorNode = texture(assets.bloomTexture).rgb.mul(mix(vec3(1.04, 1, 0.94), vec3(0.94, 0.97, 0.98), rnd));
   }
-  if (assets.bloomRoughness) mat.aoNode = texture(assets.bloomRoughness).r;
+  if (assets.bloomRoughness && assets.bloomTexture) {
+    const own = texture(assets.bloomRoughness); mat.aoNode = own.r;
+    mat.thicknessColorNode = texture(assets.bloomTexture).rgb.mul(own.b);
+    shineThrough(mat, { ambient: 0.05, distortion: 0.4, power: 1.3, scale: 0.28 });
+  }
   mat.metalnessNode = float(0);
   mat.positionNode = instanced ? instancedBarkWindPosition() : barkWindPosition();
   if (!instanced) mat.userData.groveTwin = () => makeBloomMaterial(assets, { instanced: true });
@@ -55,10 +62,10 @@ export function bloomSnowSeats(plan, blooms) {
   const out = [], p = new Vector3();
   for (const b of plan?.values() ?? []) {
     if (b.name.startsWith('dry') || b.hole) continue;
-    const { height, radius } = blooms[b.name], R = radius * 0.62, many = Math.max(5, Math.min(70, Math.round(7000 * R * R)));
+    const { height, radius, top: [x, z] } = blooms[b.name], R = radius * 0.62, many = Math.max(5, Math.min(70, Math.round(7000 * R * R)));
     for (let k = 0; k < many; k++) {
       const f = Math.sqrt((k + 0.5) / many), a = k * 2.39996;
-      p.set(Math.cos(a) * R * f, height * (0.97 - 0.2 * f * f), Math.sin(a) * R * f).applyMatrix4(b.matrix); out.push(p.x, p.y, p.z);
+      p.set(x + Math.cos(a) * R * f, height * (0.97 - 0.2 * f * f), z + Math.sin(a) * R * f).applyMatrix4(b.matrix); out.push(p.x, p.y, p.z);
     }
   }
   return new Float32Array(out);

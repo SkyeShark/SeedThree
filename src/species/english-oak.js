@@ -26,7 +26,7 @@ export const englishOak = {
   fruit: { mesh: 'english_oak_acorns.glb', perBranch: 1, scale: 2.5, chance: 0.5, startFrac: 0.55, maxCount: 60, scaleVar: 0.15, tiltVar: 15 },
   foliage: {
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.3, clusterSizeVar: 0.3, clusterQuads: 2,
-    tint: 0xdfe8c8, leavesPerBranch: 24, size: 0.64, sizeVar: 0.2, downAngle: 50, bend: 0,
+    tint: 0xbcce93, leavesPerBranch: 24, size: 0.64, sizeVar: 0.2, downAngle: 50, bend: 0,
     startFrac: 0.3,    // crowded toward the shoot tips
     trunkClearRadius: 1.0,
     lengthScaled: 1,   // leaves spaced evenly along every shoot: no pile on the short upper shoots

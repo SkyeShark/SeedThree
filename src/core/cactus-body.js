@@ -160,7 +160,7 @@ function pecked(plan, rng, many, pieces) {
     const at = trunk.centre(s).addScaledVector(trunk.away(s, a), r);
     if ((trunk.joints ?? []).some((j) => j.at.distanceTo(at) < 0.42) || trunk.holes.some((h) => Math.abs(h.s - s) < 0.4)) continue;
     if (plan.axes.some((o) => o !== trunk && o.table.some((row) => row.s > o.neck && row.c.distanceTo(at) < row.r + 0.3))) continue;
-    trunk.holes.push({ s, a, rib, r });
+    trunk.holes.push({ s, a, rib, r, size });
     // the piece: +y out of the skin, +z up the column
     const Y = trunk.away(s, a), Z = trunk.tangent(s).addScaledVector(Y, -trunk.tangent(s).dot(Y)).normalize().applyAxisAngle(Y, turn), X = new Vector3().crossVectors(Y, Z), sc = new Vector3().setScalar(size);
     plan.pieces.set(`hole${trunk.holes.length}`, { name, matrix: new Matrix4().makeBasis(X, Y, Z).scale(sc).setPosition(at.addScaledVector(Y, r * trunk.cut(s) * 0.35)), wind: trunk.wind(s), centre: trunk.centre(s), rnd, hole: true });
@@ -171,27 +171,29 @@ function pecked(plan, rng, many, pieces) {
 export const CROWNS = { None: 'none', Buds: 'buds', Flowers: 'flowers', 'Flowers and fruit': 'fruit' };
 const CROWN_MIX = {
   buds: [['bud_a', 0.55], ['bud_b', 0.45]],
-  flowers: [['bud_a', 0.32], ['bud_b', 0.26], ['flower_a', 0.24], ['flower_b', 0.18]],
-  fruit: [['bud_a', 0.2], ['bud_b', 0.14], ['flower_a', 0.17], ['flower_b', 0.13], ['fruit_a', 0.22], ['fruit_open', 0.14]],
+  flowers: [['bud_a', 0.2], ['bud_b', 0.5], ['flower_a', 0.17], ['flower_b', 0.13]],
+  fruit: [['bud_a', 0.12], ['bud_b', 0.3], ['flower_a', 0.12], ['flower_b', 0.09], ['fruit_a', 0.25], ['fruit_open', 0.12]],
 };
 
 // Buds, flowers and fruit stand on the youngest areoles, a wreath about each tip, more of them on its sunny side.
 function crowned(plan, rng, cfg, pieces) {
   const offered = (CROWN_MIX[cfg.blooms ?? 'fruit'] ?? []).filter(([n]) => pieces[n]), sum = offered.reduce((a, [, w]) => a + w, 0), Y = new Vector3(0, 1, 0);
   for (const axis of plan.axes) {
-    const wanted = rng.next(), many = Math.round(rng.range(0.55, 1.1) * (axis.parent < 0 ? 24 : 17)), sun = rng.range(0, TAU), taken = [];
+    const wanted = rng.next(), many = Math.round(rng.range(0.65, 1.1) * (axis.parent < 0 ? 44 : 34)), sun = rng.range(0, TAU), taken = [];
     if (!offered.length || wanted > (cfg.bloomShare ?? 0.8)) continue;
-    for (let i = 0; i < many * 3 && taken.length < many; i++) {
+    for (let i = 0; i < many * 8 && taken.length < many; i++) {
       const rib = rng.int(0, axis.ribs - 1), high = rng.next(), which = rng.next() * sum, spin = rng.range(0, TAU), size = rng.range(0.82, 1.15), lean = rng.range(-0.16, 0.16), side = rng.range(-0.16, 0.16), rnd = rng.next(), shy = rng.next();
-      const s = axis.length - axis.cap * 0.42 - high ** 1.4 * 0.24, a = angleOf(axis, rib, s);
+      const s = axis.length - axis.cap * 0.42 - high ** 1.3 * 0.14, a = angleOf(axis, rib, s);
       if (shy > 0.6 + 0.4 * Math.cos(a - sun)) continue;
       const u = axis.away(s, a), foot = axis.centre(s).addScaledVector(u, axis.radius(s) * (1 + axis.cut(s)) - 0.004);
       let left = which, name = offered[offered.length - 1][0]; for (const [n, w] of offered) { if (left < w) { name = n; break; } left -= w; }
       const room = (name.startsWith('flower') ? 0.05 : name === 'fruit_open' ? 0.042 : 0.024) * size;
-      if (taken.some((t) => t.foot.distanceTo(foot) < (t.room + room) * 0.9)) continue;
+      if (taken.some((t) => t.foot.distanceTo(foot) < (t.room + room) * 0.74)) continue;
       taken.push({ foot, room });
-      const up = axis.tangent(s), across = new Vector3().crossVectors(up, u), steep = 0.35 + 0.75 * clamp01((s - axis.straight) / axis.cap + 0.35), dir = u.clone().addScaledVector(up, steep + lean).addScaledVector(across, side).normalize();
-      plan.pieces.set(`${plan.axes.indexOf(axis)}:${taken.length}`, { name, matrix: new Matrix4().compose(foot, new Quaternion().setFromUnitVectors(Y, dir).multiply(new Quaternion().setFromAxisAngle(Y, spin)), new Vector3().setScalar(size)), wind: axis.wind(s), centre: axis.centre(s), rnd });
+      const up = axis.tangent(s), across = new Vector3().crossVectors(up, u), steep = 0.75 + 0.7 * clamp01((s - axis.straight) / axis.cap + 0.35), dir = u.clone().addScaledVector(up, steep + lean).addScaledVector(across, side).normalize();
+      // a piece's stalk bends towards its own +z: that is towards the tip, a little to either side
+      const Z = up.clone().addScaledVector(dir, -up.dot(dir)).normalize(), X = new Vector3().crossVectors(dir, Z), turn = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(X, dir, Z)).multiply(new Quaternion().setFromAxisAngle(Y, (spin / TAU - 0.5) * 1.1));
+      plan.pieces.set(`${plan.axes.indexOf(axis)}:${taken.length}`, { name, matrix: new Matrix4().compose(foot, turn, new Vector3().setScalar(size)), wind: axis.wind(s), centre: axis.centre(s), rnd });
     }
   }
 }
@@ -200,7 +202,7 @@ function crowned(plan, rng, cfg, pieces) {
 function rings(axis, rung) {
   const out = [axis.from], t0 = axis.tangent(axis.from), t = new Vector3(), must = []; let r0 = axis.radius(axis.from);
   if (axis.crown && rung.foot) must.push(...rung.foot);
-  if (rung.holes) for (const h of axis.holes) must.push(h.s - 0.12, h.s - 0.045, h.s + 0.045, h.s + 0.12);
+  if (rung.holes) for (const h of axis.holes) for (const d of rung.gap < 0.3 ? [0.045 * h.size, 0.08, 0.115, 0.16] : [0.045 * h.size, 0.12]) must.push(h.s - d, h.s + d);
   must.sort((a, b) => a - b); let next = 0;
   for (let s = axis.from + STEP; s < axis.straight - rung.gap * 0.3; s += STEP) {
     while (next < must.length && must[next] <= s) { out.push(must[next]); axis.tangent(must[next], t0); r0 = axis.radius(must[next]); next++; }
@@ -243,12 +245,15 @@ export function buildCactusBody(plan, rungNumber, material, reuse = null) {
         // cork: the foot of an old column, the neck of an arm and the skin about it
         let cork = axis.parent < 0 ? smooth(1 - s / Math.max(0.05, 2 * axis.corked(a))) : 1 - smooth((s - axis.neck - 0.02) / 0.2);
         for (const j of axis.joints ?? []) cork = Math.max(cork, 0.85 * (1 - smooth((p.distanceTo(j.at) - j.wide * 0.8) / 0.1)));
+        if (axis.holes.length) cork = Math.max(cork, 0.72 * (1 - smooth((holeNear(axis, s, a) - 0.06 - 0.018 * Math.sin(a * axis.ribs * 1.7 + s * 41)) / 0.075))); // (a hole has healed with cork)
         skin.push(rib, age, cork, across && across.length > 2 ? 0 : 1);
         // for hosts without the shader (an exported GLB): the shade in the folds, straw towards the tip, cork
         const shade = across ? mix(0.55, 1, ribProfile(u) ** 0.8) : 0.85; tint.push(shade * mix(mix(1, 0.94, age), 0.62, cork), shade * mix(1, 0.5, cork), shade * mix(mix(0.86, 1, age), 0.42, cork));
       }
     }
-    const open = (i, j) => rung.holes && axis.holes.some((h) => heights[i] >= h.s - 0.046 && heights[i + 1] <= h.s + 0.046 && Math.floor(j / across.length) === h.rib && across[j % across.length] >= 0.09 && j % across.length < across.length - 1);
+    // the skin is open behind a hole's rim: where its mouth is (3.5 cm to either side) and no farther than the rim hides (6.5 cm)
+    const beside = (j, h) => (Math.floor(j / across.length) + (across[j % across.length] || 0) - h.rib - 0.5) / axis.ribs * TAU * h.r / h.size;
+    const open = (i, j) => rung.holes && axis.holes.some((h) => { if (heights[i] < h.s - 0.046 * h.size || heights[i + 1] > h.s + 0.046 * h.size) return false; const l = Math.abs(beside(j, h)), r = Math.abs(beside(j + 1, h)); return Math.min(l, r) < 0.04 && Math.max(l, r) < 0.066; });
     for (let i = 0; i + 1 < heights.length; i++) for (let j = 0; j < columns; j++) {
       if (open(i, j)) continue;   // the mouth of a hole: its rim lies over the edge
       const a = first + i * (columns + 1) + j, b = a + 1, d = a + columns + 1, f = d + 1; index.push(a, b, d); if (i + 2 < heights.length) index.push(b, f, d);

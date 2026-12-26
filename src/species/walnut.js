@@ -20,7 +20,7 @@ export const walnut = {
   fruit: { mesh: 'walnut_husks.glb', perBranch: 1, scale: 2.5, chance: 0.45, startFrac: 0.75, maxCount: 50, scaleVar: 0.15, tiltVar: 12 },
   foliage: {
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.5, clusterSizeVar: 0.3, clusterQuads: 2,
-    tint: 0xdfe8c8, leavesPerBranch: 10, size: 1.05, sizeVar: 0.15, downAngle: 55, bend: 0,
+    tint: 0xbcce93, leavesPerBranch: 10, size: 1.05, sizeVar: 0.15, downAngle: 55, bend: 0,
     startFrac: 0.4,    // the big compound leaves crowd toward the shoot ends
     trunkClearRadius: 1.0,
     lengthScaled: 1,   // leaves spaced evenly along every shoot: no pile on the short upper shoots

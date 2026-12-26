@@ -45,7 +45,7 @@ export const sagebrush = {
     // A sagebrush stand is a silver-grey with only a hint of green, a little
     // darker than the soil it grows on; the untinted sheet rendered
     // frost-white. tint = target (127,131,125) / sheet mean (173,174,155).
-    tint: 0xbabecc,
+    tint: 0x7d839a,
     transmit: [0.32, 0.40, 0.20], // muted desert backlight (scrub.js twin)
     downAngle: 28,          // erect leafy shoots, their leaves fanned out all round:
     downAngleV: 16,         // a grey mass from the side and from above

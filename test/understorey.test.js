@@ -155,6 +155,8 @@ test('pomegranate + fig fruit hangs in the leaf slot; fruit toggle removes it', 
     assert.equal(fruit.material, leaves.material, `${key}: fruit shares the leaf material`);
     assert.ok(fruit.geometry.attributes.aThickness, 'fruit carries the solid-fruit marker');
     assert.ok([...fruit.geometry.attributes.aThickness.array].every((v) => v === 0));
+    // once an instance, as the leaves' pipeline, which it shares, reads it: with fewer than fruits the frame is invalid
+    assert.ok(fruit.geometry.attributes.aThickness.isInstancedBufferAttribute && fruit.geometry.attributes.aThickness.count >= fruit.count);
     // fruit UVs sample the atlas skin/calyx rects, never the leaf card
     const f = on.shaped.fruit;
     const rects = Object.values(f.atlas);
