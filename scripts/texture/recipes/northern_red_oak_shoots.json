@@ -1,0 +1,17 @@
+{
+  "name": "northern_red_oak",
+  "species": "Quercus rubra",
+  "leaves": [
+    { "of": "sources/northern_red_oak_twigs", "uv": [0.00781, 0.25781, 0.66406, 0.9375] }
+  ],
+  "size": 2048,
+  "pieces": [
+    { "slot": [0, 0, 1024, 1024], "seed": 4, "leaves": 5, "leaf": 0.39, "leaf_var": 0.12, "twig": 0.5, "bare": 0.12, "crowd": 0.1, "fan": [8, 22, 72] },
+    { "slot": [1024, 0, 1024, 1024], "seed": 9, "leaves": 4, "leaf": 0.4, "leaf_var": 0.12, "twig": 0.44, "bare": 0.12, "crowd": 0.1, "fan": [8, 25, 72] },
+    { "slot": [0, 1024, 1024, 1024], "seed": 15, "leaves": 6, "leaf": 0.38, "leaf_var": 0.12, "twig": 0.56, "bare": 0.12, "crowd": 0.1, "fan": [8, 20, 72] },
+    { "slot": [1024, 1024, 1024, 1024], "seed": 22, "leaves": 5, "leaf": 0.4, "leaf_var": 0.12, "twig": 0.48, "bare": 0.12, "crowd": 0.1, "fan": [8, 23, 72] }
+  ],
+  "bend": { "arch": 20, "fold": 6, "twist": 22, "face": 24, "wave": 0.0 },
+  "tone": { "vary": 0.14, "under": 1.15, "shade": 0.55 },
+  "twig": { "rgb": [0.11, 0.09, 0.075], "stalk_rgb": [0.15, 0.16, 0.07], "width": 0.007 }
+}

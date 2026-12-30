@@ -1,0 +1,22 @@
+{
+  "name": "northern_red_oak",
+  "species": "Quercus rubra",
+  "source": {
+    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/162798596/original.jpeg",
+    "file": "northern_red_oak_trunk_inat162798596.jpg",
+    "page": "https://www.inaturalist.org/observations/97850179",
+    "license": "CC0",
+    "note": "a sound trunk some 60 cm through in a wood in October, straight on from two steps away: long, smooth, grey, flat-topped ridges about 2 cm wide, running together and parting again between narrow dark furrows, here and there the red-brown inner bark at the bottom of one. The columns are the left part of the trunk, where the ridges are smoothest and the light falls square on it: on its right side every ridge has a lit and a shaded edge (bark_relief.py measures that: 0.02 sideways here, 0.35 further right; of the 0.26 it prints for the tile the rest runs up and down the ridges). The photo shows 27 cm of bark across and 80 cm up the trunk, quilted from large pieces out to 1.3 m at its true scale. The relief is bark_relief.py's: flat plates between furrows 6 mm deep, the ridges' skin smoother than the furrows, which gives them their dull shine"
+  },
+  "flat": { "cols": [540, 1000], "width_m": 0.27 },
+  "rows": [0, 1360],
+  "overlap": 0.12,
+  "light": { "sigma": 0.2, "strength": 0.95 },
+  "algae": { "margin": 1.0, "keep": 0.3 },
+  "grow_to_m": 1.3,
+  "quilt": { "patch": 0.75, "overlap": 0.4, "seed": 4, "tol": 0.12 },
+  "white_balance": [101, 101, 97],
+  "lum": 0.112,
+  "size": 1024,
+  "relief": { "metres": 1.28, "depth_mm": 6, "fissure": [8, 38], "plate_mm": 0.8, "tilt_deg": 3, "flake_mm": 0.9, "grain_mm": 0.15, "strength": 1.0, "steepest": 1.5, "rough": 0.78, "floor": 0.1, "seed": 5 }
+}
