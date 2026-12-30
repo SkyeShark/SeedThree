@@ -57,6 +57,7 @@ import { boxwood } from './boxwood.js';
 import { lavender } from './lavender.js';
 import { oleander } from './oleander.js';
 import { hibiscus } from './hibiscus.js';
+import { blackWalnut } from './black-walnut.js';
 
 export const SPECIES = {
   whiteOak,
@@ -72,6 +73,7 @@ export const SPECIES = {
   londonPlane,
   europeanAsh,
   walnut,
+  blackWalnut,
   tulipPoplar,
   sweetgum,
   americanBeech,

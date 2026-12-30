@@ -306,6 +306,32 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
 - **Flowers:** July, **hundreds of spikes, each alone on a long bare square stalk**: six to ten whorls of felted violet-grey cups, the lowest often set apart, small two-lipped violet flowers out of them. The dry grey cups stay on.
 - **Signature:** grey cushion, violet haze.
 
+### 43. Black Walnut — *Juglans nigra*
+- **Form:** 18–28 m; wood edges, old meadows, river flats. One straight, upright trunk, clear to about a quarter of the
+  height, that can be followed nearly to the top, or, on open ground, one that parts at a fifth of its height into a few
+  long limbs of nearly equal strength (the *Build* control; the preset has one leader). Crown **broad, round-topped and
+  broken: separate clouds of foliage at the limbs' ends with bays of sky between them**, 0.7–0.8 times as wide as the tree
+  is high (old trees in the open wider than high); in full leaf a fifth of the sky shows through it. Alternate.
+- **Branching:** **few, thick, crooked limbs, bare for their inner two fifths**, in short straight pieces with knees between
+  them; the low ones leave the trunk 50–80° from the upright, run out nearly level, then rise, and their outer ends hang;
+  the upper ones climb steeply and bow outward. Twigs few and stout. From below one looks into **an open hall of dark limbs
+  with the leaves as a shell outside**.
+  Built with one leader and 20 limbs (60 cm of trunk at 21 m), a bough every 39 cm from two fifths of a limb outward, a twig
+  of 70 cm every 34 cm along a bough; the other build has eight limbs of 13 m on a trunk of 8 m, and is as wide as it is high.
+- **Bark:** dark grey-brown; ridges about 3 cm wide that **part and join again round long, narrow, diamond-shaped furrows**,
+  cracked across into short blocks; the limbs furrowed far out, the twigs smooth and grey with large, shield-shaped leaf
+  scars.
+- **Foliage:** **feathered leaves of 25–50 cm, fifteen to nineteen narrow, finely toothed, long-pointed leaflets, the end
+  one small or missing**; gathered round the ends of the shoots, each arching over and hanging, its leaflets falling to both
+  sides, so that every cloud has a rounded top and a fringe below. Fresh yellowish green in June, clear yellow in early
+  October, among the first to fall. The leaf card is a shoot end of 70–80 cm with four or five whole leaves at life size
+  (`compose_shoots.py`), folded like a roof close by.
+- **Fruit:** round nuts in thick green husks **at the shoots' ends, almost without stalks, one to three together**: in June
+  2.5–3 cm, pale, rough with fine warts, drawn out into a beak that carries the dried flower; in September 5–6 cm,
+  yellowish green with brown blotches (the *Nuts* control, June's by default).
+- **Signature:** clouds of hanging feathers on bare, crooked limbs; a tall, straight, dark trunk; green balls at the
+  shoots' ends. Shoots, leaves (one atlas) and bark: `black_walnut_*`; nuts: `scripts/bake_tree_fruit.py black_walnut`.
+
 ### 14. Prickly Pear — *Opuntia* (bonus)
 - **Form:** Low spreading shrubby **clump of flattened oval paddle pads (cladodes) chained edge-to-edge**, essentially no woody trunk. Genus 3–20 ft tall × 3–15 ft wide. *O. engelmannii* dense clumps to 3.5 m; *O. humifusa* ground mat ~6–12 in.
 - **Growth:** **Chain-of-pads:** new pads bud from areoles along the **upper edge of older pads at varying angles** → branching chain (each pad a node). Params: from an old pad's top/edge areoles spawn 1–4 child pads, each rotated ±30–60° in/out of plane to fill volume; terminal *engelmannii* pads orient E–W to sun; pads pile/lean, mounding; oldest basal pads semi-woody. Pad sizes 10–40 cm × to 23 cm × ~2 cm.

@@ -26,10 +26,10 @@ export const rhododendron = {
   ],
   advancedControls: shrubAdvancedControls(),
   bloomStalks: {
-    map: 'rhododendron_flowers', columns: 8, parts: { petal: [0, 4], bud: [4, 1], faded: [5, 1], fruit: [5, 1], stalk: [6, 1], centre: [7, 1] }, kinds: 14, upright: 0.45, close: 0.86,
+    map: 'rhododendron_flowers', columns: 8, parts: { petal: [0, 4], bud: [4, 1], faded: [5, 1], fruit: [5, 1], stalk: [6, 1], centre: [7, 1] }, kinds: 14, upright: 0.45, close: 0.76,
     head: {
       form: 'dome', count: 13, radius: 0.03, flat: 1, span: 104, stalk: 0.03, thick: 0.0032, core: 0, tight: 0.22, jitter: 0.12, up: 0.12, pedicels: true, order: 'foot',
-      flower: { tube: { long: 0.016, wide: 0.021, foot: 0.32 }, layers: [{ n: 5, long: 0.026, wide: 0.027, open: [30, 84], cup: 0.14, outline: [[0, 0.6], [0.55, 1], [1, 0.5]] }], stamens: { n: 4, long: 0.034, out: 24, wide: 0.0016 } },
+      flower: { tube: { long: 0.016, wide: 0.021, foot: 0.32 }, layers: [{ n: 5, long: 0.026, wide: 0.027, open: [30, 84], cup: 0.14, outline: [[0, 0.6], [0.55, 1], [1, 0.5]] }], stamens: { n: 3, long: 0.034, out: 24, wide: 0.0016 } },
       bud: { long: 0.026, wide: 0.012 }, fruit: { long: 0.02, wide: 0.0065, nod: -0.2, sides: 5 }, spread: 0.2, fruitSet: 0.8,
     },
   },
@@ -42,7 +42,7 @@ export const rhododendron = {
     level: 0.55, roundFrom: 0, rotate: 137,
     downAngle: 76, downAngleEnd: 58, downAngleV: 14, droop: 10, droopV: 12, startFrac: 0.3, crowd: 1.3,
     parentSprays: 0.7, lengthScaled: 1,
-    bloomShare: 0.5, bloomStage: 0.46, colour: 0, colourMix: 0, fruitSet: 0.8,
+    bloomShare: 0.74, bloomStage: 0.46, colour: 0, colourMix: 0, fruitSet: 0.8,
   },
   params: {
     trunks: 7,

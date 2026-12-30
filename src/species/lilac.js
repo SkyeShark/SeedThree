@@ -24,7 +24,7 @@ export const lilac = {
     ...shrubControls({ forkGenerations: [2, 9], stems: [1, 16], stemSplay: [4, 32], armLength: [0.2, 0.7], sprayCount: [4, 24], spraySize: [0.05, 0.15] }),
     ...flowerControls({ colours: { Lilac: 0, Pink: 1, Purple: 2, White: 3 }, fruit: 'Capsules set', season: 'Season: bud, flower, capsule' }),
   ],
-  advancedControls: shrubAdvancedControls({ firstForkHeight: [0.2, 1.6] }),
+  advancedControls: shrubAdvancedControls({ firstForkHeight: [0.2, 1.6], whips: [0, 24] }),
   bloomStalks: {
     map: 'lilac_flowers', columns: 8, parts: { petal: [0, 4], bud: [4, 1], faded: [5, 1], fruit: [5, 1], stalk: [6, 1], centre: [7, 1] }, kinds: 16, upright: 0.4, perTwig: 1.6, fan: 0.55, close: 0.72,
     head: {
@@ -48,6 +48,7 @@ export const lilac = {
     crownFill: true,
     plantVary: { size: 0.22, stems: 0.4, girth: 0.14, splay: 0.25 },
     stemVary: 0.3,
+    whips: { count: 7, radius: 0.0065, height: 1.5, lean: 9, spread: 0.42 }, // leafy suckers round its bare feet
     trunkSplayDeg: 19,
     rootCrownRadius: 0.24,
     firstForkHeight: 0.72,

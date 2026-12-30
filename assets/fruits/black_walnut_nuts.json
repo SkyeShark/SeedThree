@@ -1,0 +1,31 @@
+{
+  "asset": "black_walnut_nuts",
+  "source": "scripts/bake_tree_fruit.py: procedural high, authored low (no decimation), Cycles bake",
+  "triangles": 220,
+  "dimensionsMeters": [
+    0.05078,
+    0.05007,
+    0.04045
+  ],
+  "otherForms": {
+    "september": {
+      "triangles": 170,
+      "dimensionsMeters": [
+        0.05423,
+        0.03692,
+        0.04747
+      ]
+    }
+  },
+  "maps": [
+    "base_color",
+    "normal",
+    "roughness"
+  ],
+  "mapSize": 512,
+  "bakeCoverage": {
+    "base_color": 0.716,
+    "normal": 0.716,
+    "roughness": 0.716
+  }
+}

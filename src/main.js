@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import './core/instancing.js'; // one shader program per material, not per instanced mesh (before any mesh is drawn)
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { prepareFruitGeometry, makeFruitMaterial, makeAtlasFruitGeometry, makeAtlasFruitGeometryLow } from './core/fruit.js';
+import { prepareFruitGeometry, keepFruitForms, makeFruitMaterial, makeAtlasFruitGeometry, makeAtlasFruitGeometryLow } from './core/fruit.js';
 import { fruitUrl } from './core/fruit-assets.js';
 import { buildTree, makeBarkMaterial, makeThatchBarkMaterial, forestBarkMaterial, barkLayersFor, MESHQ_DEFAULT } from './core/tree.js';
 import { makeFoliageMaterial } from './core/leaf-cards.js';
@@ -229,7 +229,7 @@ async function loadSpeciesAssets(species, sunLight = null) {
       if (src) {
         const geo = src.geometry.clone();
         geo.applyMatrix4(src.matrixWorld); // bake node transforms (rescale op)
-        if (species.fruit?.mesh) assets.fruitGeo = prepareFruitGeometry(geo);
+        if (species.fruit?.mesh) assets.fruitGeo = keepFruitForms(prepareFruitGeometry(geo), gltf.scene, src);
         else {
           geo.computeBoundingBox(); geo.computeBoundingSphere();
           geo.userData.hangLength = -geo.boundingBox.min.y;

@@ -23,6 +23,49 @@ export const FOREST_MIXES = {
       { key: 'loblolly', weight: 0.25 },
     ],
   },
+  // the woods of the eastern United States, on good soil
+  eastern: {
+    name: 'Eastern woodland',
+    biome: 'temperate',
+    species: [
+      { key: 'tulipPoplar', weight: 0.32 },
+      { key: 'americanBeech', weight: 0.26 },
+      { key: 'whiteOak', weight: 0.24 },
+      { key: 'redMaple', weight: 0.18 },
+    ],
+  },
+  // along a river, where the ground floods
+  riverside: {
+    name: 'Riverside wood',
+    biome: 'temperate',
+    species: [
+      { key: 'silverMaple', weight: 0.34 },
+      { key: 'americanSycamore', weight: 0.3 },
+      { key: 'blackWalnut', weight: 0.18 },
+      { key: 'redMaple', weight: 0.18 },
+    ],
+  },
+  // lowland Europe
+  european: {
+    name: 'European broadleaf wood',
+    biome: 'temperate',
+    species: [
+      { key: 'englishOak', weight: 0.34 },
+      { key: 'europeanAsh', weight: 0.26 },
+      { key: 'smallLeavedLime', weight: 0.2 },
+      { key: 'sycamoreMaple', weight: 0.2 },
+    ],
+  },
+  // the north, and land that burnt or was cut some decades ago
+  northern: {
+    name: 'Birch and aspen',
+    biome: 'temperate',
+    species: [
+      { key: 'paperBirch', weight: 0.42 },
+      { key: 'quakingAspen', weight: 0.36 },
+      { key: 'northernRedOak', weight: 0.22 },
+    ],
+  },
 };
 
 export const DEFAULT_FOREST_MIX = 'broadleaf';

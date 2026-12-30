@@ -1,0 +1,22 @@
+{
+  "name": "black_walnut",
+  "out": "black_walnut_shoots",
+  "species": "Juglans nigra",
+  "note": "three shoot ends with four or five whole leaves each and two single leaves, all from the photographed leaves of black_walnut_atlas (the long one listed twice, so that it stands on the shoots twice as often as the broad one). The leaves stand apart, so that from afar a shoot is seen as separate feathers and not as one large lobed leaf. Every leaf arches away from the eye and its two halves are folded, so that toward the tip the leaflets slant forward as they do on a hanging leaf. On the tree the cards hang and are folded like a roof along their middle line; the seeds are chosen so that one leaf runs along that line with its own midrib and the others stand left and right of it",
+  "leaves": [
+    { "of": "black_walnut_atlas", "uv": [0.00879, 0.00781, 0.33301, 0.78516] },
+    { "of": "black_walnut_atlas", "uv": [0.00879, 0.00781, 0.33301, 0.78516] },
+    { "of": "black_walnut_atlas", "uv": [0.69824, 0.00781, 0.99023, 0.60352] }
+  ],
+  "size": 2048,
+  "pieces": [
+    { "slot": [0, 0, 1024, 1024], "seed": 338, "leaves": 5, "leaf": 0.44, "leaf_var": 0.12, "twig": 0.36, "bare": 0.08, "crowd": 0, "fan": [0, 21, 66] },
+    { "slot": [1024, 0, 1024, 1024], "seed": 336, "leaves": 4, "leaf": 0.45, "leaf_var": 0.12, "twig": 0.27, "bare": 0.1, "crowd": 0, "fan": [0, 26, 62] },
+    { "slot": [0, 1024, 1024, 1024], "seed": 464, "leaves": 5, "leaf": 0.44, "leaf_var": 0.12, "twig": 0.36, "bare": 0.08, "crowd": 0, "fan": [0, 21, 66] },
+    { "slot": [1024, 1024, 512, 1024], "seed": 233, "leaves": 1, "leaf": 0.48, "leaf_var": 0, "twig": 0.02, "bare": 0, "crowd": 0, "fan": [0, 0, 0] },
+    { "slot": [1536, 1024, 512, 1024], "seed": 143, "leaves": 1, "leaf": 0.42, "leaf_var": 0, "twig": 0.02, "bare": 0, "crowd": 0, "fan": [0, 0, 0] }
+  ],
+  "bend": { "arch": 50, "fold": 24, "twist": 14, "wave": 0.012 },
+  "tone": { "vary": 0.17, "under": 1.45, "shade": 0.7 },
+  "twig": { "rgb": [0.11, 0.095, 0.075], "stalk_rgb": [0.16, 0.19, 0.07], "width": 0.007 }
+}

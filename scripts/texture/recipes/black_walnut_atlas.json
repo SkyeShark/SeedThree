@@ -1,0 +1,18 @@
+{
+  "name": "black_walnut_atlas",
+  "species": "Juglans nigra",
+  "note": "the leaf atlas: three whole feathered leaves of black walnut on their stalks, each cut from its own photograph by the recipe of its name and brought to one scale, 1850 pixels to the metre: 43, 25 and 33 cm from the foot of the stalk to the tip. The first two lengths are judged by the hands in their photographs; the third photograph holds no measure, so that leaf is sized by its leaflets, the longest about 9 cm as on the other two. All three have one colour (0.068 red, 0.122 green, 0.036 blue, linear, a yellowish mid green between the three photographs), so the species' leaf tint stays white. The commands are run in this order from the repository's root. The upper side has a satin shine, hence --gloss 0.6. compose-leaf-atlas.mjs prints each piece's rectangle and its width / length, which are the `uv` and `widthRatio` of the species' leaf pictures; the foot of each stalk stands at the bottom in the middle of its rectangle",
+  "commands": [
+    "python scripts/texture/leaf_card_from_photo.py scripts/texture/recipes/black_walnut_leaf_long.json",
+    "python scripts/texture/leaf_card_from_photo.py scripts/texture/recipes/black_walnut_leaf_open.json",
+    "python scripts/texture/leaf_card_from_photo.py scripts/texture/recipes/black_walnut_leaf_full.json",
+    "python scripts/texture/grade_leaf.py assets/leaves/sources/black_walnut_leaf_long_albedo.png 0.068 0.122 0.036",
+    "python scripts/texture/grade_leaf.py assets/leaves/sources/black_walnut_leaf_open_albedo.png 0.068 0.122 0.036",
+    "python scripts/texture/grade_leaf.py assets/leaves/sources/black_walnut_leaf_full_albedo.png 0.068 0.122 0.036",
+    "node scripts/texture/compose-leaf-atlas.mjs assets/leaves/black_walnut_atlas_albedo.png --size 1024 --piece long=assets/leaves/sources/black_walnut_leaf_long_albedo.png@0,212,349,812:fit --piece open=assets/leaves/sources/black_walnut_leaf_open_albedo.png@349,546,356,478:fit --piece full=assets/leaves/sources/black_walnut_leaf_full_albedo.png@705,398,319,626:fit",
+    "node scripts/texture/dilate-alpha.mjs assets/leaves/black_walnut_atlas_albedo.png --passes 6 --fill",
+    "node scripts/texture/derive-pbr.mjs assets/leaves/black_walnut_atlas_albedo.png --strength 2.2",
+    "node scripts/texture/derive-translucency.mjs assets/leaves/black_walnut_atlas_albedo.png",
+    "node scripts/texture/derive-leaf-roughness.mjs assets/leaves/black_walnut_atlas_albedo.png assets/leaves/black_walnut_atlas_translucency.png --gloss 0.6"
+  ]
+}

@@ -106,7 +106,7 @@ function bloom(S, u, k, rung, colour) {
   if (!rung && (k.detail === 1 || (k.count > 24 && u.face.y < -0.12))) rung = 1; // (small florets in their hundreds, and the under side of a full head)
   const f = k.flower, dead = u.part === 'faded', part = dead ? 'faded' : 'petal', pick = dead ? u.rnd : colour, a = u.look, [x] = across(a, u.spin), foot = u.at.clone(), r = new Vector3(), big = f.layers.reduce((m, l) => Math.max(m, l.long), 0) > 0.03;
   const size = u.size * (rung === 2 ? (k.detail === 1 ? (far ? 2 : 1.35) : k.count > 7 ? 1.5 : 1.12) : 1);
-  if (f.tube) { const t = f.tube; if (rung < 2 && k.detail !== 1) body(S, foot, a, t.long * size, t.wide * 0.5 * size * lerp(0.7, 1, u.open), rung ? [[0, t.foot ?? 0.4], [1, 1]] : [[0, 0], [0.1, t.foot ?? 0.4], [1, 1]], rung ? 3 : 5, u.spin, t.part ?? part, pick, u.shade * 0.82); foot.addScaledVector(a, t.long * size * 0.96); }
+  if (f.tube) { const t = f.tube; if (rung < 2 && k.detail !== 1) body(S, foot, a, t.long * size, t.wide * 0.5 * size * lerp(0.7, 1, u.open), rung || k.count > 12 ? [[0, t.foot ?? 0.4], [1, 1]] : [[0, 0], [0.1, t.foot ?? 0.4], [1, 1]], rung ? 3 : k.count > 12 ? 4 : 5, u.spin, t.part ?? part, pick, u.shade * 0.82); foot.addScaledVector(a, t.long * size * 0.96); }
   for (const [i, l] of f.layers.entries()) {
     if (rung && l.fine) continue; if (rung === 2 && i > 1) break;
     const n = rung === 2 ? Math.min(l.n, big ? 5 : 4) : l.n, own = l.part ?? part, rows = rung === 0 ? l.outline ?? ROUND : big && rung === 1 ? [[0, 0.1], [0.62, 1], [1, 0.5]] : [[0, 0], [0.84, 1]], shut = lerp(u.open, 1, l.part ? 1 : 0);
@@ -140,7 +140,7 @@ function drawHead(plan, map, rung) {
     if (thin) break;
     if (fewer > 1 && Math.floor(i / fewer) === Math.floor((i - 1) / fewer) && i) continue;
     const foot = dome ? hub : axis(clamp((u.at.y - k.stalk) / Math.max(1e-6, k.height) - 0.06));
-    if (k.pedicels && (rung === 0 || (rung === 1 && n < 7)) && (u.part || k.fruit)) tube(S, [foot, u.at.clone().addScaledVector(u.look, 0.001)], [k.thick * 0.42, k.thick * 0.36], 3, 'stalk', 0, u.shade * 0.85, 0);
+    if (k.pedicels && (rung === 0 || (rung === 1 && n < 7)) && (u.part || k.fruit) && !(n > 11 && u.part === 'flower')) tube(S, [foot, u.at.clone().addScaledVector(u.look, 0.001)], [k.thick * 0.42, k.thick * 0.36], 3, 'stalk', 0, u.shade * 0.85, 0);
     if (!u.part) continue;
     if (u.part === 'flower' || u.part === 'faded') { bloom(S, u, k, rung, colour); continue; }
     const b = u.part === 'bud' ? k.bud : k.fruit, nod = b.nod ?? 0, dir = u.look.clone().addScaledVector(new Vector3(0, -1, 0), nod * 1.6).normalize(), z = u.size * (rung === 2 ? 1.45 : 1), ripe = b.columns ? clamp(k.ripe ?? 1) * 0.999 : u.rnd;

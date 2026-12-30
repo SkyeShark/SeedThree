@@ -1,0 +1,24 @@
+{
+  "name": "black_walnut",
+  "species": "Juglans nigra",
+  "source": {
+    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/181726203/original.jpg",
+    "file": "black_walnut_trunk_inat181726203.jpg",
+    "page": "https://www.inaturalist.org/observations/107988503",
+    "license": "CC0",
+    "note": "a sound trunk in a wood in early March, straight on from about a step away, in soft light: dark grey bark in stout ridges, cracked across into short blocks, that part and run together again round long, narrow, diamond-shaped furrows. Nothing in the photo gives a measure: the trunk is taken as half a metre through, which makes the ridges about 3 cm wide. The rows are the lower three quarters of the photo, where the ridges fork most and the colour is even. At that size they show 46 cm of bark across and 72 cm up the trunk, quilted from pieces 31 cm wide out to 1.2 m. The photo is lit head-on (bark_relief.py's measure gives 0.05 sideways and 0.09 up and down for it, unrolled). For the finished tile the script prints 0.68 and its warning: 0.14 of that is sideways, the rest runs up and down and comes from the quilting, where a ridge ends against a level seam. The relief is bark_relief.py's, the furrows 12 mm deep. The camera saw this bark almost neutral grey; the tile is made darker and a little browner, between the greyest and the brownest of six photographed trunks"
+  },
+  "trunk": [262, 1302],
+  "rows": [540, 2040],
+  "trunk_radius_m": 0.25,
+  "band": 0.8,
+  "overlap": 0.12,
+  "light": { "sigma": 0.2, "strength": 0.95 },
+  "algae": { "margin": 1.0, "keep": 0.2 },
+  "grow_to_m": 1.22,
+  "quilt": { "patch": 0.68, "overlap": 0.35, "seed": 21, "tol": 0.25 },
+  "white_balance": [91, 85, 78],
+  "lum": 0.083,
+  "size": 1024,
+  "relief": { "metres": 1.2, "depth_mm": 12, "fissure": [10, 44], "plate_mm": 1.4, "tilt_deg": 5, "flake_mm": 1.4, "grain_mm": 0.2, "strength": 1.0, "steepest": 1.7, "rough": 0.92, "floor": 0.12, "seed": 5 }
+}

@@ -156,7 +156,7 @@ calibration, LOD chain and `exportGLB()`.
 
 ## A forest to the horizon
 
-A species mix (`FOREST_MIXES`: `broadleaf`, `conifer`) planted out to a rim kilometres
+A species mix (`FOREST_MIXES`: `broadleaf`, `conifer`, `eastern`, `riverside`, `european`, `northern`) planted out to a rim kilometres
 away and drawn in bands by distance from the camera: each species' LOD2 near, its
 impostor, a sparse widening subset, then a canopy shell on the terrain under the forest
 (raised to the canopy height, wearing crowns seen from above baked from the mix's own

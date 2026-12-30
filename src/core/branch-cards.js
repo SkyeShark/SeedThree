@@ -484,6 +484,23 @@ export async function bakeBranchCards(renderer, species, assets, opts = {}) {
   try { return await pictureTwigs(renderer, species, assets, opts); } finally { if (amount) amount.value = held; }
 }
 
+/**
+ * The box of a twig's cards, corner by corner. (Box3.setFromObject turns each pile's own box with the twig and takes the box of
+ * that: a twig filled a sixth of its picture, and every card in the grove was three times as large as what it shows.)
+ */
+function contentBox(root) {
+  const box = new Box3(), m = new Matrix4(), p = new Vector3();
+  root.updateMatrixWorld(true);
+  root.traverse((o) => {
+    const at = o.isMesh && o.geometry.attributes.position;
+    for (let i = 0; at && i < (o.isInstancedMesh ? o.count : 1); i++) {
+      if (o.isInstancedMesh) { o.getMatrixAt(i, m); m.premultiply(o.matrixWorld); } else m.copy(o.matrixWorld);
+      for (let k = 0; k < at.count; k++) box.expandByPoint(p.fromBufferAttribute(at, k).applyMatrix4(m));
+    }
+  });
+  return box;
+}
+
 async function pictureTwigs(renderer, species, assets, opts) {
   if (!assets.leafMat || !assets.barkMat) return null;
   const variantCount = opts.variants ?? 3;
@@ -690,11 +707,13 @@ async function pictureTwigs(renderer, species, assets, opts) {
       // A twig grown in place and pictured from 45 degrees above and below its profile
       // needs it as much: with a paper birch's own single blades its cards covered 0.64
       // of LOD0's crown up close and 0.42 at the LOD2 switch (two quads: 1.14 and 0.91).
+      // Bent leaves (foliage.blade) show from every side by themselves: a twig grown in place is pictured with its own, for the
+      // crossed flat ones made a star of every hanging shoot, and a black walnut's crown a maple's with leaves half a metre wide.
       // lengthRef: the exemplar carries the leaves its twig carries in the tree (lengthScaled against the whole
       // tree). Measured against itself, each lone exemplar counted as one of the tree's longest twigs and took the
       // full leavesPerBranch, up to twice what LOD0 hangs there: the cards denser than the twigs they stand for, a
       // pine's needle tufts merged into one solid fan.
-      ...(bakeMode === 'leaves' ? { quads: Math.max(2, species.foliage?.quads ?? 2), lengthRef } : {}),
+      ...(bakeMode === 'leaves' ? { quads: worldTwig && species.foliage?.blade && species.foliage.quads === 1 ? 1 : Math.max(2, species.foliage?.quads ?? 2), lengthRef } : {}),
       // A crossed pair displays two real views at once, unlike the source
       // geometry where one projection owns each pixel. Bake a stable, slightly
       // thinner willow subset so the pair preserves the airy gaps of the direct
@@ -725,7 +744,7 @@ async function pictureTwigs(renderer, species, assets, opts) {
     if (!group.children.length) continue; // foliage-only exemplar with no leaves → nothing to bake
 
     if (leaves) leaves.computeBoundingBox?.();
-    const box = new Box3().setFromObject(group);
+    const box = contentBox(group);
     const center = box.getCenter(new Vector3());
     const sz = box.getSize(new Vector3());
     // Each orthographic view frames its own screen-horizontal extent. Using the

@@ -45,7 +45,10 @@ Under forest the rock gives way to forest floor, on the hero plane too.
 ## The scatter, the field and the mixes
 
 **Mixes** (`species/mixes.js`): broadleaf = white oak 0.34, red maple 0.26, tulip poplar 0.2,
-sweetgum 0.2; conifer = Douglas fir 0.45, ponderosa pine 0.3, loblolly pine 0.25. Each species
+sweetgum 0.2; conifer = Douglas fir 0.45, ponderosa pine 0.3, loblolly pine 0.25; eastern = tulip
+poplar 0.32, American beech 0.26, white oak 0.24, red maple 0.18; riverside = silver maple 0.34, American
+sycamore 0.3, black walnut 0.18, red maple 0.18; european = English oak 0.34, European ash 0.26, small-leaved
+lime 0.2, sycamore maple 0.2; northern = paper birch 0.42, quaking aspen 0.36, northern red oak 0.22. Each species
 is grown from its defaults and baked once for the forest: its own branch cards (never the
 hero's cached set: a second tree placed from it would rewrite the hero's per-card wind
 buffers), its tree, its impostor (bake worker) calibrated against its LOD2 at the forest's

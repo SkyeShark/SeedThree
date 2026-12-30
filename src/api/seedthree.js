@@ -205,7 +205,7 @@ export const FOREST_OPTIONS = [
  * bakes); pause your render loop while it runs. Options: describe(species, 'forest').
  * @param {object} o
  * @param {object} o.renderer
- * @param {string} [o.mix]  a FOREST_MIXES key ('broadleaf' | 'conifer')
+ * @param {string} [o.mix]  a FOREST_MIXES key ('broadleaf' | 'conifer' | 'eastern' | 'riverside' | 'european' | 'northern')
  * @param {number} [o.seed=1]  terrain + forest seed
  * @param {Function} [o.loadTexture]  as createTree (without it the species use placeholder maps)
  * @param {string} [o.assetsDir='assets']

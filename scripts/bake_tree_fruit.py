@@ -32,6 +32,9 @@ Kinds:
 
 - eastern_redbud (Cercis canadensis): a bunch of eight flat, papery pods of 6-8 cm hanging from one spur, pale green
   flushed with pinkish tan, their two seams reddish-brown, a row of seeds showing through.
+- black_walnut (Juglans nigra): nuts in thick husks straight at the end of a stout shoot, in two months: June's three,
+  pale, warty and drawn out into a beak with the dried flower, 2.5-3 cm; September's two, round, yellowish green with
+  brown blotches, twice as large. Both skins lie side by side in one picture, each bunch is a mesh of its own.
 
 A cluster is built as bake units (one key, one acorn, a stalk...), each high and low baked in its own slot along X so
 no ray reaches a neighbour; copies of the baked units are then placed into the cluster, sharing their texels.
@@ -1350,6 +1353,175 @@ elif kind == 'eastern_redbud':
             (2, 60, 259, 21, 0.95), (1, 200, 305, 15, 1.0), (0, 140, 346, 29, 0.82)]
     assemble = make_assemble([(k, Matrix.Rotation(math.radians(yaw), 4, 'Z') @ Matrix.Rotation(math.radians(lean), 4, 'Y')
                                @ Matrix.Rotation(math.radians(turn), 4, 'Z') @ Matrix.Scale(size, 4)) for k, turn, yaw, lean, size in HANG])
+
+elif kind == 'black_walnut':
+    # Juglans nigra: one to three nuts straight at the end of a stout shoot, almost without stalks, each in its thick husk. In
+    # June the husks are fig-shaped, 2.5-3 cm long, drawn out into a beak that still carries the dried flower, pale green,
+    # dull, rough with fine warts; in September round, 5-6 cm, yellowish green and leathery, with brown blotches and black
+    # specks. Two skins in one picture: June's in its left half, September's in its right half, 0.5 further in u. The file's
+    # first mesh is June's bunch of three; its second, `september`, is September's pair, as large as June's and mapped to June's
+    # half too, so that one shift of the picture and one scale (BIG) fit both.
+    NAME = 'black_walnut_nuts'
+    SIZES = {'june': (0.0275, 0.0114), 'september': (0.0560, 0.0268)}   # length without the flower, half the width (m)
+    BIG, HALVES = 1.95, {'june': 0.0, 'september': 0.5}
+    A_UV, B_UV = (0.012, 0.565, 0.488, 0.990), (0.012, 0.125, 0.488, 0.550)
+    SHOOT_UV, STUB_UV, FLOWER_UV = (0.012, 0.012, 0.200, 0.108), (0.215, 0.012, 0.310, 0.108), (0.325, 0.012, 0.488, 0.108)
+
+    def half_of(uv, month):
+        return (uv[0] + HALVES[month], uv[1], uv[2] + HALVES[month], uv[3])
+
+    def outline(month, t):
+        """A husk's half-width at t (0 at the shoot, 1 at its end) against its widest."""
+        s = 2 * math.sqrt(max(0.0, t * (1 - t)))
+        if month == 'june':
+            return max(s ** 1.3 * (1 - 0.42 * t ** 2.5) / 0.937, 0.125 if 0.9 < t < 1 else 0.0)
+        return s ** (1.15 - 0.45 * t) * (1 - 0.04 * t) / 0.978
+
+    def lumps(month, t, a, seed):
+        """Out and in of the round, as a share of the half-width: June's nearly even, September's a little angular."""
+        k = 0.012 if month == 'june' else 0.022
+        return k * math.sin(math.pi * t) * (math.sin(2 * a + 5 * t + seed) + 0.7 * math.sin(3 * a - 4 * t + 2.3 * seed) + 0.4 * math.sin(5 * a + 9 * t + 1.7 * seed))
+
+    def nut(month, high, uv, seed):
+        """A husk hanging from the origin down -Z. high: painted with its two browns (red: round its end, green: round its foot)."""
+        L, R = SIZES[month]
+        seg, ts, wide = (200, [(1 - math.cos(math.pi * i / 150)) / 2 for i in range(151)], 1.0) if high else (8, [0, 0.085, 0.32, 0.62, 0.87, 1], 1.035)
+        o = lathe('nut', [(R * wide * outline(month, t) if 0 < t < 1 else 0.0, -L * t) for t in reversed(ts)], seg, half_of(uv, month))
+        for v in o.data.vertices:
+            t = min(1.0, max(0.0, -v.co.z / L)); k = 1 + lumps(month, t, math.atan2(v.co.y, v.co.x), seed)
+            v.co.x *= k; v.co.y *= k
+        o.data.update()
+        if high:
+            col = o.data.color_attributes.new('col', 'FLOAT_COLOR', 'POINT')
+            for v in o.data.vertices:
+                t = min(1.0, max(0.0, -v.co.z / L))
+                col.data[v.index].color = (max(0.0, (t - 0.95) / 0.05) * (1.0 if month == 'june' else 0.6), max(0.0, 1 - t / 0.10), 0.0, 1.0)
+            o.data.materials.append(SKIN[month])
+        return [o]
+
+    def husk_material(month):
+        m, nt, n, l, bs = principled(f'husk in {month}')
+        def over(below, colour, fac):
+            x = n.new('ShaderNodeMix'); x.data_type = 'RGBA'
+            l.new(fac, x.inputs['Factor']); l.new(below, x.inputs['A']); x.inputs['B'].default_value = (*colour, 1)
+            return x.outputs['Result']
+        def cells(scale):
+            """Points strewn `scale` a metre: how far the nearest lies (in cells), and that point's own lot (0 to 1)."""
+            v = object_space(n, l, n.new('ShaderNodeTexVoronoi')); v.inputs['Scale'].default_value = scale
+            sep = n.new('ShaderNodeSeparateColor'); l.new(v.outputs['Color'], sep.inputs['Color'])
+            return v.outputs['Distance'], sep.outputs['Red']
+        def reckon(op, a, b):
+            x = n.new('ShaderNodeMath'); x.operation = op
+            for k, y in enumerate((a, b)):
+                if isinstance(y, (int, float)): x.inputs[k].default_value = y
+                else: l.new(y, x.inputs[k])
+            return x.outputs['Value']
+        def spots(scale, reach, none, soft, most=1.0):
+            """Marks on a part of the cells: a point's lot decides how large its mark is (`reach` at most, in cells)."""
+            dist, lot = cells(scale)
+            ragged = reckon('MULTIPLY', reckon('SUBTRACT', object_space(n, l, noise(n, scale * 4.5, 3.0, 0.6)).outputs['Fac'], 0.5), 0.35 * reach)
+            size = reckon('MULTIPLY', reckon('SUBTRACT', lot, none), reach / (1 - none))
+            return ramp(n, l, reckon('DIVIDE', reckon('SUBTRACT', size, reckon('ADD', dist, ragged)), soft), [(0.0, (0, 0, 0)), (1.0, (most,) * 3)]).outputs['Color']
+        def relief(value, deep, on=None):
+            b = n.new('ShaderNodeBump'); b.inputs['Distance'].default_value = deep; l.new(value, b.inputs['Height'])
+            if on: l.new(on, b.inputs['Normal'])
+            return b.outputs['Normal']
+        attr = n.new('ShaderNodeVertexColor'); attr.layer_name = 'col'
+        sep = n.new('ShaderNodeSeparateColor'); l.new(attr.outputs['Color'], sep.inputs['Color'])
+        if month == 'june':
+            # warts closer than a millimetre, pale on a darker ground, some larger than others
+            dist, lot = cells(1250.0)
+            wart = ramp(n, l, reckon('ADD', dist, reckon('MULTIPLY', lot, 0.22)), [(0.26, (1, 1, 1)), (0.80, (0, 0, 0))]).outputs['Color']
+            ground = ramp(n, l, object_space(n, l, noise(n, 70.0, 4.0, 0.6)).outputs['Fac'], [(0.32, (0.182, 0.198, 0.066)), (0.68, (0.252, 0.262, 0.100))]).outputs['Color']
+            skin = over(ground, (0.440, 0.462, 0.225), wart)
+            skin = over(skin, (0.270, 0.140, 0.070), sep.outputs['Red'])
+            normal, rough = relief(wart, 0.00020), 0.88
+        else:
+            skin = ramp(n, l, object_space(n, l, noise(n, 38.0, 5.0, 0.6)).outputs['Fac'], [(0.30, (0.185, 0.215, 0.036)), (0.50, (0.235, 0.268, 0.042)), (0.70, (0.285, 0.310, 0.058))]).outputs['Color']
+            grain = object_space(n, l, noise(n, 1100.0, 3.0, 0.6)).outputs['Fac']
+            skin = over(skin, (0.330, 0.345, 0.085), ramp(n, l, grain, [(0.52, (0, 0, 0)), (0.74, (0.55, 0.55, 0.55))]).outputs['Color'])
+            skin = over(skin, (0.105, 0.086, 0.040), spots(150.0, 0.50, 0.35, 0.22, 0.66))
+            skin = over(skin, (0.022, 0.018, 0.012), spots(330.0, 0.26, 0.45, 0.05))
+            skin = over(skin, (0.110, 0.080, 0.040), sep.outputs['Red']); skin = over(skin, (0.150, 0.125, 0.055), sep.outputs['Green'])
+            normal, rough = relief(grain, 0.00016, on=relief(object_space(n, l, noise(n, 240.0, 3.0, 0.5)).outputs['Fac'], 0.0007)), 0.62
+        l.new(skin, bs.inputs['Base Color']); l.new(normal, bs.inputs['Normal']); bs.inputs['Roughness'].default_value = rough
+        return m
+    SKIN = {month: husk_material(month) for month in SIZES}
+
+    # the dried flower at the beak's end: brown in June, green at its foot; black crumbs in September
+    def flower_colour(month):
+        def colour(d):
+            if month == 'september':
+                return tuple(c * (0.8 + 0.5 * math.sin(9 * d.x + 7 * d.z) ** 2) for c in (0.040, 0.026, 0.017))
+            green = min(1.0, max(0.0, (d.z - 0.35) / 0.25)); shade = 0.75 + 0.5 * math.sin(8 * d.x + 11 * d.z + 1) * math.sin(9 * d.y - 6 * d.z)
+            return tuple(a * green + b * (1 - green) * shade for a, b in zip((0.150, 0.210, 0.050), (0.235, 0.108, 0.064)))
+        return colour
+    crumb_mat = vcol_material('dried flower', 0.9, var=0.2, scale=1500.0)
+    def flower(month, high):
+        o = blob('flower', 0.0018, 0.0015, 0.0030, 72 if high else 3, 54 if high else 2, high, half_of(FLOWER_UV, month),
+                 disp=(lambda d: 0.0007 * math.sin(7 * d.x + 3 * d.z + 1) * math.sin(8 * d.y - 5 * d.z + 2) + 0.0004 * math.sin(19 * d.x + 2) * math.sin(17 * d.y + 1) * math.sin(15 * d.z)) if high else None,
+                 color=flower_colour(month) if high else None)
+        if high: o.data.materials.append(crumb_mat)
+        return [o]
+
+    # the shoot's end, green-brown in June, grey-brown with pale pores in September; there it parts into two short stubs
+    WOOD = {'june': flat_m('shoot in June', (0.130, 0.125, 0.055), (0.215, 0.200, 0.095), 0.8, 420.0),
+            'september': dotted_material('shoot in September', (0.150, 0.108, 0.072), (0.340, 0.300, 0.240), 620.0, 0.16, 0.8)}
+    LONG, STUB = {'june': 0.021, 'september': 0.036}, 0.0120
+    def wood(name, month, high, pts, radii, uv):
+        o = tube(name, pts, radii, 16 if high else 4, half_of(uv, month))
+        if high: o.data.materials.append(WOOD[month])
+        return [o]
+    def shoot(month, high):
+        r = (0.0020, 0.0031) if month == 'june' else (0.0040, 0.0046)
+        return wood('shoot', month, high, [(0, 0, LONG[month]), (0, 0, -0.0015)], [r[0] + (0 if high else 0.0001), r[1]], SHOOT_UV)
+
+    def units(high):
+        out, k = [], 0
+        for month in SIZES:
+            for part in (nut(month, high, A_UV, 1.0), nut(month, high, B_UV, 4.2), shoot(month, high), flower(month, high)):
+                out += slot(part, k); k += 1
+        return out + slot(wood('stub', 'september', high, [(0, 0, 0.001), (0, 0, -STUB - 0.002)], [0.0034, 0.0042], STUB_UV), k)
+    high, low = join(units(True), NAME + '_high'), join(units(False), NAME)
+    EXTRUDE, RAY = 0.0035, 0.009
+
+    # how the nuts sit: (picture, toward, leaning out by, turned about its own length, size, seated how much higher)
+    THREE = [(0, 12, 61, 40, 1.0, 0.0), (1, 131, 70, 160, 0.97, 0.0018), (0, 254, 56, 250, 0.93, -0.0012)]
+    PAIR = [(0, 20, 46, 30, 1.0, 0.0), (1, 204, 41, 140, 0.95, 0.0)]
+    def outward(yaw, lean, up):
+        return Matrix.Translation((0, 0, up)) @ Matrix.Rotation(math.radians(yaw), 4, 'Z') @ Matrix.Rotation(math.radians(-lean), 4, 'Y')
+    def seat(yaw, lean, turn, size, up, off):
+        return outward(yaw, lean, up) @ Matrix.Translation((0, 0, -off)) @ Matrix.Rotation(math.radians(turn), 4, 'Z') @ Matrix.Scale(size, 4)
+    def bunch(o, month, nuts, off):
+        first, size = (0 if month == 'june' else 4), Matrix.Scale(1.0 if month == 'june' else 1 / BIG, 4)
+        L, R = SIZES[month]
+        seats = [(p[0], seat(*p[1:], off), p[4]) for p in nuts]
+        skin = [Vector((R * outline(month, t) * math.cos(a), R * outline(month, t) * math.sin(a), -L * t))
+                for t in (0.02 + 0.96 * i / 30 for i in range(31)) for a in (math.pi * j / 18 for j in range(36))]
+        for i in range(len(seats)):
+            for j in range(i):
+                near = [seats[j][1].inverted() @ (seats[i][1] @ p) for p in skin]
+                gap = np.linalg.norm(np.array(near)[:, None] - np.array(skin)[None], axis=2).min(1)
+                inside = [0 < -p.z < L and math.hypot(p.x, p.y) < R * outline(month, -p.z / L) for p in near]
+                print(f'[fruit] {NAME}: nuts {j} and {i} of {month}:', f'{gap[inside].max() * 1000:.1f} mm into each other' if any(inside) else f'{gap.min() * 1000:.1f} mm apart')
+        parts = [(first + k, size @ M) for k, M, _ in seats] + [(first + 3, size @ M @ Matrix.Translation((0, 0, -L - 0.0018))) for _, M, _ in seats] + [(first + 2, size)]
+        if month == 'september':
+            parts += [(8, size @ outward(yaw, lean, up)) for _, yaw, lean, _, _, up in nuts]
+        make_assemble(parts)(o)
+        # the whole is hung from the middle of its bounds: the shoot's upper end bends over to there
+        top = LONG[month] * size[2][2] - 0.0005; rest = [v.co for v in o.data.vertices if v.co.z < top]
+        for v in o.data.vertices:
+            if v.co.z >= top:
+                for i in (0, 1):
+                    v.co[i] += (min(p[i] for p in rest) + max(p[i] for p in rest)) / 2
+        o.data.update()
+        return o
+    def assemble(baked):
+        pair = baked.copy(); pair.data = baked.data.copy(); pair.name = pair.data.name = 'september'; bpy.context.scene.collection.objects.link(pair)
+        bunch(baked, 'june', THREE, 0.0026); bunch(pair, 'september', PAIR, STUB)
+        for uv in pair.data.uv_layers.active.data:
+            uv.uv.x -= HALVES['september']
+        return [baked, pair]
 
 else:
     raise SystemExit(f'unknown kind {kind}')

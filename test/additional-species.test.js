@@ -26,6 +26,7 @@ const ADDED_SPECIES = [
   'pawpaw',
   'sassafras',
   'spicebush',
+  'blackWalnut',
   'weepingWillow',
 ];
 

@@ -107,9 +107,20 @@ const DEFAULTS = {
                     // the fruiting twigs; above 0 the candidate places are ranked, this share by how little foliage lies
                     // between them and the outside, the rest by chance (planFruit)
   skin: null,       // [u, v]: another skin of the same fruit, so far along its picture (berries green in June, red in September)
+  form: null,       // another shape of the fruit, in another month: the name of its mesh in the same file (keepFruitForms)
   sockets: null,    // spray-cluster shrubs: [u, v] points on the twigs pictured on the spray card (u across the card,
                     // v up from its base on the stem); the fruit may hang from those points on every spray (planFruit)
 };
+
+// A file may hold the fruit in more shapes than one: its first mesh is the fruit, any other a form of it, under its own name.
+const FORMS = new WeakMap();
+export function keepFruitForms(geometry, scene, first) {
+  const forms = {};
+  scene.traverse((o) => { if (o.isMesh && o !== first) forms[o.name] = prepareFruitGeometry(o.geometry.clone().applyMatrix4(o.matrixWorld)); });
+  FORMS.set(geometry, forms);
+  return geometry;
+}
+const formOf = (geometry, form) => FORMS.get(geometry)?.[form] ?? geometry;
 
 // A build's own copy of the fruit: the per-instance attributes live on it, and it wears the skin asked for (cfg.skin).
 function ownGeometry(geometry, skin) {
@@ -134,6 +145,7 @@ function ownGeometry(geometry, skin) {
 export function buildFruits(terminalStems, cfg, rng, geometry, material, obstacles = null, foliage = null) {
   const c = { ...DEFAULTS, ...cfg };
   if (!terminalStems.length || c.perBranch <= 0) return null;
+  geometry = formOf(geometry, c.form);
   // (Card bakes keep the plain placement: their exemplar is one straightened twig with nothing round it.)
   if (c.outside > 0 && !c.bakeCard) {
     const plan = planFruit(terminalStems, c, rng, geometry, { foliage, obstacles });
@@ -377,6 +389,7 @@ const cardAnchor = (mesh, i, out) => {
  */
 export function planFruit(stems, cfg, rng, geometry, { foliage = null, obstacles = null, floor = -Infinity } = {}) {
   const c = { ...DEFAULTS, ...cfg };
+  geometry = formOf(geometry, c.form);
   const bb = geometry.boundingBox;
   const sc = c.scale;
   const bodyDrop = -bb.min.y * 0.55 * sc;
@@ -445,7 +458,7 @@ export function planFruit(stems, cfg, rng, geometry, { foliage = null, obstacles
       ...cd, yaw: rng.range(0, Math.PI * 2), tilt: (rng.vary(0, c.tiltVar) * Math.PI) / 180, s: sc * (1 + rng.vary(0, c.scaleVar)),
     });
   }
-  return { entries, skin: c.skin };
+  return { entries, skin: c.skin, form: c.form };
 }
 
 /**
@@ -459,7 +472,7 @@ export function placeFruit(plan, geometry, material, { keep = 1, cards = null, s
   const want = keep >= 1 ? plan.entries.length : Math.max(1, Math.round(plan.entries.length * keep));
   const meshes = foliageMeshes(cards);
   const allowed = stems ? new Set(stems) : null;
-  const geo = ownGeometry(geometry, plan.skin);
+  const geo = ownGeometry(formOf(geometry, plan.form), plan.skin);
   const windVec = new Float32Array(want * 3), anchorPos = new Float32Array(want * 3);
   const mesh = new InstancedMesh(geo, material, want);
   mesh.name = 'fruit';
