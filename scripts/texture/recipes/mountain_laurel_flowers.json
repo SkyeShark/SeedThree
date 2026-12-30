@@ -1,0 +1,292 @@
+{
+ "name": "mountain_laurel_flowers",
+ "species": "Kalmia latifolia",
+ "column": 128,
+ "height": 256,
+ "gutter": 3,
+ "seed": 83,
+ "photos": [
+  {
+   "page": "https://www.inaturalist.org/observations/162206431",
+   "license": "CC0",
+   "note": "white saucers with a purple ring and ten dark pockets, red stalks"
+  },
+  {
+   "page": "https://www.inaturalist.org/observations/166656194",
+   "license": "CC0",
+   "note": "pink buds, pleated like piped icing"
+  }
+ ],
+ "columns": [
+  {
+   "part": "petal",
+   "note": "white, a breath of pink",
+   "along": [
+    [
+     0,
+     [
+      226,
+      226,
+      206
+     ]
+    ],
+    [
+     0.3,
+     [
+      242,
+      238,
+      238
+     ]
+    ],
+    [
+     1,
+     [
+      246,
+      238,
+      240
+     ]
+    ]
+   ],
+   "margin": [
+    [
+     244,
+     222,
+     230
+    ],
+    0.6,
+    0.35
+   ],
+   "veins": {
+    "n": 5,
+    "tone": 0.955,
+    "width": 0.03,
+    "fork": 0.45
+   },
+   "marks": {
+    "at": [
+     [
+      -0.42,
+      0.6,
+      0.035
+     ],
+     [
+      0.42,
+      0.6,
+      0.035
+     ]
+    ],
+    "rgb": [
+     142,
+     34,
+     60
+    ]
+   },
+   "ring": {
+    "at": 0.24,
+    "wide": 0.035,
+    "rgb": [
+     196,
+     40,
+     92
+    ]
+   },
+   "cloud": 0.05,
+   "ruffle": 0.5,
+   "rough": 0.55,
+   "through": 0.85
+  },
+  {
+   "part": "petal",
+   "note": "pink",
+   "along": [
+    [
+     0,
+     [
+      232,
+      206,
+      206
+     ]
+    ],
+    [
+     0.3,
+     [
+      240,
+      196,
+      208
+     ]
+    ],
+    [
+     1,
+     [
+      236,
+      172,
+      192
+     ]
+    ]
+   ],
+   "margin": [
+    [
+     228,
+     146,
+     174
+    ],
+    0.6,
+    0.35
+   ],
+   "veins": {
+    "n": 5,
+    "tone": 0.955,
+    "width": 0.03,
+    "fork": 0.45
+   },
+   "marks": {
+    "at": [
+     [
+      -0.42,
+      0.6,
+      0.035
+     ],
+     [
+      0.42,
+      0.6,
+      0.035
+     ]
+    ],
+    "rgb": [
+     142,
+     34,
+     60
+    ]
+   },
+   "ring": {
+    "at": 0.24,
+    "wide": 0.035,
+    "rgb": [
+     196,
+     40,
+     92
+    ]
+   },
+   "cloud": 0.05,
+   "ruffle": 0.5,
+   "rough": 0.55,
+   "through": 0.85
+  },
+  {
+   "part": "bud",
+   "note": "pink, pleated",
+   "along": [
+    [
+     0,
+     [
+      176,
+      150,
+      118
+     ]
+    ],
+    [
+     0.25,
+     [
+      222,
+      128,
+      150
+     ]
+    ],
+    [
+     1,
+     [
+      206,
+      82,
+      116
+     ]
+    ]
+   ],
+   "streaks": 0.3,
+   "cloud": 0.05,
+   "ruffle": 0,
+   "relief": 1.5,
+   "rough": 0.5,
+   "through": 0.5
+  },
+  {
+   "part": "faded",
+   "note": "brown capsules and corollas",
+   "along": [
+    [
+     0,
+     [
+      104,
+      76,
+      52
+     ]
+    ],
+    [
+     1,
+     [
+      142,
+      98,
+      58
+     ]
+    ]
+   ],
+   "streaks": 0.12,
+   "cloud": 0.14,
+   "ruffle": 0.4,
+   "rough": 0.75,
+   "through": 0.2
+  },
+  {
+   "part": "stalk",
+   "note": "red, sticky stalks",
+   "along": [
+    [
+     0,
+     [
+      132,
+      116,
+      70
+     ]
+    ],
+    [
+     1,
+     [
+      168,
+      74,
+      72
+     ]
+    ]
+   ],
+   "streaks": 0.08,
+   "cloud": 0.05,
+   "ruffle": 0,
+   "rough": 0.5,
+   "through": 0.1
+  },
+  {
+   "part": "centre",
+   "note": "the green heart",
+   "along": [
+    [
+     0,
+     [
+      150,
+      170,
+      90
+     ]
+    ],
+    [
+     1,
+     [
+      206,
+      208,
+      150
+     ]
+    ]
+   ],
+   "cloud": 0.05,
+   "ruffle": 0,
+   "rough": 0.6,
+   "through": 0.4
+  }
+ ]
+}

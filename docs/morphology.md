@@ -366,6 +366,14 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
 - **Fruit:** a green, in August yellow, egg of 4–5 cm.
 - **Signature:** a low roof of umbrellas over the leaf litter.
 
+### 49. Mountain Laurel — *Kalmia latifolia*
+- **Form:** 2–4 m, dry stony slopes under oaks: **a few crooked, twisting stems, bare below**, a broad rounded crown on top; in the open dense to the ground.
+- **Foliage:** evergreen, alternate but crowded at the shoots' ends as if in whorls; long ovals of 5–11 cm, entire, stiff, dark and glossy, a pale midrib.
+- **Bark:** thin, reddish brown to grey, **shredding in long narrow strips**.
+- **Flowers:** late May to mid June, **domed heads of 8–14 cm, twenty to sixty five-sided saucers of 2–2.5 cm** on red sticky stalks: white to deep pink, a **jagged purple ring round the heart and ten dark pockets** that hold the
+  stamens bent like springs. **Buds pink, pleated like piped icing.** Small round brown capsules afterwards.
+- **Signature:** gnarled stems under evergreen leaves, and buds like icing.
+
 ### 14. Prickly Pear — *Opuntia* (bonus)
 - **Form:** Low spreading shrubby **clump of flattened oval paddle pads (cladodes) chained edge-to-edge**, essentially no woody trunk. Genus 3–20 ft tall × 3–15 ft wide. *O. engelmannii* dense clumps to 3.5 m; *O. humifusa* ground mat ~6–12 in.
 - **Growth:** **Chain-of-pads:** new pads bud from areoles along the **upper edge of older pads at varying angles** → branching chain (each pad a node). Params: from an old pad's top/edge areoles spawn 1–4 child pads, each rotated ±30–60° in/out of plane to fill volume; terminal *engelmannii* pads orient E–W to sun; pads pile/lean, mounding; oldest basal pads semi-woody. Pad sizes 10–40 cm × to 23 cm × ~2 cm.

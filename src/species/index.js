@@ -59,6 +59,7 @@ import { multifloraRose } from './multiflora-rose.js';
 import { wineberry } from './wineberry.js';
 import { christmasFern } from './christmas-fern.js';
 import { mayapple } from './mayapple.js';
+import { mountainLaurel } from './mountain-laurel.js';
 import { lavender } from './lavender.js';
 import { oleander } from './oleander.js';
 import { hibiscus } from './hibiscus.js';
@@ -95,6 +96,7 @@ export const SPECIES = {
   wineberry,
   multifloraRose,
   wildHydrangea,
+  mountainLaurel,
   christmasFern,
   mayapple,
   hydrangea,

@@ -1,0 +1,57 @@
+{
+ "name": "mountain_laurel",
+ "species": "Kalmia latifolia",
+ "source": {
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/257931664/original.jpg",
+  "file": "mountain_laurel_trunk_inat257931664.jpg",
+  "page": "https://www.inaturalist.org/observations/149665260",
+  "license": "CC0",
+  "note": "an old stem straight on from one step away, in soft winter light: thin bark in narrow, lifting strips, grey over reddish brown. The stem is taken as 11 cm through"
+ },
+ "trunk": [
+  330,
+  1330
+ ],
+ "rows": [
+  120,
+  1900
+ ],
+ "trunk_radius_m": 0.055,
+ "band": 0.72,
+ "overlap": 0.14,
+ "light": {
+  "sigma": 0.22,
+  "strength": 0.92
+ },
+ "grow_to_m": 0.42,
+ "quilt": {
+  "patch": 0.5,
+  "overlap": 0.28,
+  "seed": 16,
+  "tol": 0.9
+ },
+ "white_balance": [
+  111,
+  96,
+  86
+ ],
+ "lum": 0.108,
+ "size": 1024,
+ "relief": {
+  "metres": 0.41,
+  "depth_mm": 2.4,
+  "fissure": [
+   2,
+   10
+  ],
+  "plate_mm": 0.5,
+  "tilt_deg": 5,
+  "flake_mm": 0.5,
+  "grain_mm": 0.1,
+  "strength": 1.0,
+  "steepest": 1.7,
+  "rough": 0.92,
+  "floor": 0.12,
+  "seed": 5
+ }
+}

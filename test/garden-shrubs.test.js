@@ -9,7 +9,7 @@ import { planHeads, growHead } from '../src/core/flower-heads.js';
 import { skin, within } from '../src/core/topiary.js';
 import { Rng } from '../src/core/rng.js';
 
-const root = fileURLToPath(new URL('../', import.meta.url)), FLOWERING = ['hydrangea', 'rhododendron', 'lilac', 'rose', 'oleander', 'hibiscus', 'lavender', 'wildHydrangea', 'multifloraRose', 'wineberry'], ALL = [...FLOWERING, 'boxwood'];
+const root = fileURLToPath(new URL('../', import.meta.url)), FLOWERING = ['hydrangea', 'rhododendron', 'lilac', 'rose', 'oleander', 'hibiscus', 'lavender', 'wildHydrangea', 'multifloraRose', 'wineberry', 'mountainLaurel'], ALL = [...FLOWERING, 'boxwood'];
 const heads = (key, controls = {}, seed = 3) => { const S = SPECIES[key], { group } = generate({ species: key, seed, controls }), st = group.userData.stems; return [...planHeads(st.filter((s) => s.terminal), st, { ...S.foliage, ...controls }, new Rng(`${S.name}:${seed}:blooms`), S.bloomStalks).values()]; };
 const total = (list) => list.reduce((n, h) => { for (const [k, v] of Object.entries(h.piece.count)) n[k] = (n[k] ?? 0) + v; return n; }, {});
 
@@ -18,7 +18,7 @@ test('their pictures are there, the leaves from CC0 photographs, the petals in c
     const S = SPECIES[key], leaf = S.leaf.replace('_albedo.png', ''); for (const map of ['albedo', 'normal', 'roughness', 'translucency']) assert.ok(existsSync(`${root}assets/leaves/${leaf}_${map}.png`), `${leaf}_${map}`);
     if (S.bloomStalks) { for (const map of ['albedo', 'normal', 'orm']) assert.ok(existsSync(`${root}assets/leaves/${S.bloomStalks.map}_${map}.png`), S.bloomStalks.map); const r = JSON.parse(readFileSync(`${root}scripts/texture/recipes/${S.bloomStalks.map}.json`, 'utf8')); assert.ok(r.photos.length && r.photos.every((p) => p.license === 'CC0')); assert.equal(r.columns.length, S.bloomStalks.columns); }
   }
-  for (const leaf of ['hydrangea_single', 'rhododendron_single', 'lilac_single', 'rose_leaf', 'oleander_single', 'hibiscus_single', 'boxwood_single', 'wild_hydrangea_single', 'wineberry_leaf']) assert.equal(JSON.parse(readFileSync(`${root}scripts/texture/recipes/${leaf}.json`, 'utf8')).source.license, 'CC0', leaf);
+  for (const leaf of ['hydrangea_single', 'rhododendron_single', 'lilac_single', 'rose_leaf', 'oleander_single', 'hibiscus_single', 'boxwood_single', 'wild_hydrangea_single', 'wineberry_leaf', 'mountain_laurel_single', 'mountain_laurel_bark']) assert.equal(JSON.parse(readFileSync(`${root}scripts/texture/recipes/${leaf}.json`, 'utf8')).source.license, 'CC0', leaf);
 });
 
 test('the season runs from bud to flower to what comes after, and moves nothing else', () => {

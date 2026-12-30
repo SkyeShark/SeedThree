@@ -14,6 +14,8 @@ The recipe: "column", "height", "gutter" (texels), "photos" (where the colours w
   margin   [[r, g, b], how strongly (0..1), how far in (0..1)]: another colour toward the margins
   veins    { n, tone, width, fork }: so many run out of the foot, `tone` times as light as the petal (or `rgb`), and part again from `fork` on
   spots    { n, rgb, at: [from, to], wide, size }: freckles, those of a rhododendron's upper petal
+  marks    { at: [[u -1..1, v, size], ...], rgb }: marks at their own places, the ten pockets of a laurel's flower
+  ring     { at, wide, rgb }: a jagged ring round the flower's heart, so far up the petal
   beads    { across, along, dark: [r, g, b] }: a mass of small round buds, for the inside of a head: so many side by side, so dark between them
   streaks  fibres along a stalk, their strength; `cloud`, `grain`: soft patches and fine grain in lightness
   ruffle   how much the margins wave; `relief`: how deep the veins lie; `rough`: roughness; `through`: how much light passes (1 a white petal)
@@ -62,6 +64,12 @@ def column(c, w, h, seed):
         if 'rgb' in V: k = (vein * V.get('strong', 0.7))[..., None]; col = col * (1 - k) + lin(np.array(V['rgb']) / 255) * k
         else: light *= 1 + (V.get('tone', 0.92) - 1) * vein
         height -= 0.05 * c.get('relief', 1) * cv2.GaussianBlur(vein, (0, 0), 1.6)
+    if 'marks' in c:
+        k = np.zeros_like(u)
+        for x, y, r in c['marks']['at']: k = np.maximum(k, smooth(1.3, 0.7, np.hypot((u - x) * 0.5 * w / h * 1.6, v - y) / r * (1 + 0.2 * noise(rng, H, W, W * 0.02, W * 0.02))))
+        k = (k * c['marks'].get('strong', 0.85))[..., None]; col = col * (1 - k) + lin(np.array(c['marks']['rgb']) / 255) * k
+    if 'ring' in c:
+        q = c['ring']; k = (smooth(q['wide'], q['wide'] * 0.35, np.abs(v - q['at'] - 0.35 * q['wide'] * np.sign(np.sin(u * 21))) + 0.012 * noise(rng, H, W, 3, 3)) * q.get('strong', 0.75))[..., None]; col = col * (1 - k) + lin(np.array(q['rgb']) / 255) * k
     if 'beads' in c:
         b = c['beads']; X = (u * 0.5 + 0.5) * b['across']; Y = v * b['along']; far = np.full_like(u, 9.0); tone = np.zeros_like(u); gy, gx = np.floor(Y), np.floor(X)
         jx, jy, lot = (rng.uniform(-0.3, 0.3, (b['along'] + 3, b['across'] + 3)), rng.uniform(-0.3, 0.3, (b['along'] + 3, b['across'] + 3)), rng.uniform(-1, 1, (b['along'] + 3, b['across'] + 3)))
