@@ -142,6 +142,7 @@ def main():
     leaves = load(o.blades, R['name'], A, T['darkest'])
     straw, grey = [i for i, k in enumerate(dead) if k == 'straw'], [i for i, k in enumerate(dead) if k == 'grey']
     size, mm = T['size'], T['metres'] * 1000
+    shortest, longest, slimmest, broadest = T.get('limits', [150, 340, 7.5, 16])    # of a leaf (mm)
     n = size * SS
     px = n / mm
     rng = np.random.default_rng(T.get('seed', 3))
@@ -175,7 +176,7 @@ def main():
         lies = float(np.clip(rng.normal(0, 1), -2.2, 2.2))              # how far out: straw further in, silver further out
         kind = 'straw' if rng.uniform() < T['straw'] - 0.14 * lies else 'grey'
         broken = rng.uniform() < T['broken']
-        area += one(x, y, a, np.clip(rng.normal(*T['length_mm']), 150, 340), np.clip(rng.normal(*T['width_mm']), 7.5, 16), kind,
+        area += one(x, y, a, np.clip(rng.normal(*T['length_mm']), shortest, longest), np.clip(rng.normal(*T['width_mm']), slimmest, broadest), kind,
                     lies * T['depth_mm'] + (T['crossed_out'] if crossed else 0), rng.uniform(0.55, 0.92) if broken else 1.0, np.exp(-T['dirt'] * max(0.5 - lies, 0)))
     # loose fibres and slivers, split off old leaves
     for _ in range(T['slivers']):
@@ -185,8 +186,8 @@ def main():
     while (z < -1e8).any() and more < 400:
         by, bx = np.nonzero(z < -1e8)
         i = int(rng.integers(len(by)))
-        length = float(np.clip(rng.normal(*T['length_mm']), 180, 340))
-        one(bx[i] / px, by[i] / px - length * 0.35, np.radians(rng.normal(0, 3)), length, 16, 'straw' if rng.uniform() < 0.6 else 'grey', -T['rise_mm'] - 3 * T['depth_mm'], 1.0, np.exp(-2.4 * T['dirt']))
+        length = float(np.clip(rng.normal(*T['length_mm']), shortest + 30, longest))
+        one(bx[i] / px, by[i] / px - length * 0.35, np.radians(rng.normal(0, 3)), length, broadest, 'straw' if rng.uniform() < 0.6 else 'grey', -T['rise_mm'] - 3 * T['depth_mm'], 1.0, np.exp(-2.4 * T['dirt']))
         more += 1
     print(f"{count} leaves and {more} under the last gaps, {area / mm ** 2:.1f} layers on average, {int((z < -1e8).sum())} texels bare")
 

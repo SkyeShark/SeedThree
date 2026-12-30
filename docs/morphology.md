@@ -159,6 +159,7 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
 - **Signature:** Glowing fuzzy plush golden spine halo (backlighting essential); jointed tuberculate sausage-link chain; dark trunk vs pale crown; ring of detached joints.
 
 ### 12. Soaptree Yucca — *Yucca elata* (+ general yucca rosette)
+*(Counted on photographs for the preset: some five hundred leaves to a head, 1 cm wide; most trunks dressed to the ground; spires 1.5 to 2.5 m with a hundred to two hundred and fifty flowers.)*
 - **Form:** Arborescent yucca: slender woody trunk (single or forking into a few candelabra arms), each capped by a **dense spherical/hemispherical rosette of stiff radiating sword-leaves**; tall bare flower stalk in summer. 9–15 ft (to 30). Very slow (~1 in/yr). Young = trunkless basal rosette like coarse bunchgrass.
 - **Growth:** Brown cylindrical small-dia "pole" trunk, single or clumped 0.5–2.5 m. **Forks with age up to ~7 branches**, each with its own rosette head. **Rosette:** leaves in a tight phyllotactic spiral whorl at apex, radiating into a near-spherical ball — outer/lower blades droop, central up-and-out. ~50–100+ blades/head (modeling estimate). A 1–2 m flower stalk per rosette center. Params: 1–7 rosette-tipped arms, branch prob ∝ height, divergence ~15–40° off vertical. Shared yucca body plan.
 - **Surface/bark:** Shaggy **"petticoat" of dead downward-curved brown-gray leaves** cladding trunk (persist 3–5 yr); below, gray fibrous checked/furrowed bark. Prompt: *"dried, downward-hanging gray-brown grass-skirt of dead yucca leaves over a slender gray fibrous trunk."*
@@ -179,6 +180,14 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
 - **Spines:** 7–11 radial, 1–3 central, 1–3 cm, dark, greying; on **near-black cushions** 2–2.5 cm apart, so each rib carries a row of dark dots.
 - **Flowers:** pinkish white, 6–8 cm, near the tips, open at night, May to July (not modelled). Fruit red, the size of a tennis ball.
 - **Signature:** many equal green pipes side by side. Built from the saguaro's body (`cactus-body.js`), `params.crownFill`.
+
+### 30. Mojave Yucca — *Yucca schidigera*
+- **Form:** 1–3 m (to 5), stony slopes of the Mojave and Sonoran deserts. **One to six stout stems from one crown**, seldom divided, of very different ages:
+  trunkless heads beside tall ones. Each in a coarse grey-brown skirt of dead leaves to the ground.
+- **Leaves:** some hundred to a head, **broad stiff gutters**, 45–100 cm × 2.5–4 cm, yellow-green; margin a pale fibrous line with a red-brown one beside it,
+  splitting into **thick white threads** that wind up (10–20 cm). Dry brown point.
+- **Flowers:** March to May; a dense egg, 40–60 cm, **sitting in the leaves** on a dark, short stalk; bells 4–6 cm, cream, flushed maroon outside; buds maroon.
+- **Fruit:** fat green pods, 6–11 cm, often waisted, hanging. **Signature:** Joshua-tree neighbour with leaves three times as broad and as long, and curls.
 
 ### 14. Prickly Pear — *Opuntia* (bonus)
 - **Form:** Low spreading shrubby **clump of flattened oval paddle pads (cladodes) chained edge-to-edge**, essentially no woody trunk. Genus 3–20 ft tall × 3–15 ft wide. *O. engelmannii* dense clumps to 3.5 m; *O. humifusa* ground mat ~6–12 in.

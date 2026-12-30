@@ -16,6 +16,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument('--size', type=int, default=1024)
 ap.add_argument('--leaves', default='assets/leaves/joshua_blade')
 ap.add_argument('--out', default='assets/bark/joshua_head')
+ap.add_argument('--living', type=int, default=6, help='how many of the first columns are living leaves')
 a = ap.parse_args()
 
 S = a.size
@@ -47,7 +48,7 @@ yy, xx = np.mgrid[0:S, 0:S].astype(np.float32)
 
 for i in range(N):
     u0, v0 = (i * STEP / N) % 1, (i + 0.5) / N
-    c, turn, size, tone = rng.integers(0, 6), rng.normal(0, 0.05), rng.uniform(0.92, 1.08), rng.uniform(0.9, 1.1)
+    c, turn, size, tone = rng.integers(0, a.living), rng.normal(0, 0.05), rng.uniform(0.92, 1.08), rng.uniform(0.9, 1.1)
     # the texels this base can reach, on a tile without edges
     u = (xx + 0.5) / S - u0; u -= np.round(u)
     v = 1 - (yy + 0.5) / S - v0; v -= np.floor(v + 0.25)          # image rows run down, the shoot runs up

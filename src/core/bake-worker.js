@@ -63,10 +63,10 @@ self.onmessage = async (e) => {
 
       // Rebuild the ACTUAL materials from the transferred textures so the impostor
       // is WYSIWYG with what the viewer draws.
-      const buildMat = (kind /*, side */) => {
+      const buildMat = (kind, side) => {
         if (kind === 'bark') return makeBarkMaterial(assets);
         if (kind === 'thatch') return makeThatchBarkMaterial(assets);
-        if (kind === 'bloom') return makeBloomMaterial(assets);
+        if (kind === 'bloom') return makeBloomMaterial({ ...assets, bloomGrown: side === 2 }); // (grown stalks have open petals: DoubleSide)
         if (kind === 'cactusSkin') return makeCactusSkinMaterial(assets);
         if (kind === 'areoles') return makeAreoleMaterial(assets);
         if (kind === 'rosette') return makeYuccaMaterial(assets).material; // returns { material, tints… } — bake needs the material

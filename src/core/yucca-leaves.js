@@ -20,6 +20,9 @@
 //
 // Leaf maps: an atlas of 16 columns, one leaf in each, in the leaf's own coordinates (u across, v from base to tip):
 // 0-5 living, 6-10 freshly dead (straw), 11-15 weathered (grey). The mesh cuts the outline, there is no alpha.
+//
+// THREADS. The margins of many yuccas' leaves (soaptree, Mojave) split off in fibres that curl. Near by they are drawn too,
+// each a narrow ribbon that leaves its leaf's edge and winds on; their colour is the last living column (`threads`).
 
 import { Vector3, Quaternion, Color, Mesh, BufferGeometry, BufferAttribute, DoubleSide, MeshSSSNodeMaterial } from 'three/webgpu';
 import { texture, uv, attribute, mix, vec2, vec3, uniform, float, varying, step, clamp, floor } from 'three/tsl';
@@ -38,6 +41,11 @@ const DEFAULTS = {
   leafWidth: 0.047,      // of a leaf's length
   skirtPerMetre: 240,    // dead leaves per metre of a branch 20 cm thick (thicker wood carries more, thinner less)
   skirtReach: 1,         // 0..1: how far down the arms the dead leaves have stayed on
+  skirtFoot: null,       // a yucca dressed to the ground: the skirt ends at this share of each stem's own height (0: nothing bare)
+  fold: 0,               // how deep the gutter of a living leaf is near by, as a share of its width (broad leaves: 0.3)
+  rungs: null,           // what a rung draws instead of RUNGS' numbers: [{}, { live, liveWide, dead, deadWide }, ...] (few broad leaves can't be thinned as many narrow ones)
+  shag: 0,               // 0..1: how far the dead leaves stand off the stem: 0 folded down close, 1 a broad ragged skirt
+  threads: null,         // { each, length, width, curl, runs }: fibres on a leaf, how long and wide (m), how far they wind (deg), in how many runs of four pieces
 };
 
 const smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -124,6 +132,7 @@ export function planYuccaLeaves(terminals, stems, cfg, rng, blooms = null) {
   if (!terminals.length) return { data: new Float32Array(0), live: 0, count: 0 };
   const slim = headRadii(terminals, c), wood = new Wood(all, c.leafLen * 1.15, slim), at = { c: new Vector3(), t: new Vector3(), u: new Vector3(), v: new Vector3(), r: 0, w: 0 };
   const total = new Map(all.map((s) => [s, lengthOf(s)]));
+  const LIVING = c.threads ? [0, 5] : LIVE, dressed = c.skirtFoot != null, topOf = dressed ? stemTops(all) : null;
   const rows = [], path = new Float64Array(PATH * 3), face = new Float64Array(PATH * 3);
   const n = new Vector3(), dir = new Vector3(), want = new Vector3(), side = new Vector3(), p = new Vector3(), lift = new Vector3(), tip = new Vector3();
 
@@ -185,7 +194,7 @@ export function planYuccaLeaves(terminals, stems, cfg, rng, blooms = null) {
       }
       turnFaces((i, o) => o.copy(at.t).addScaledVector(n, -0.25), rng.vary(0, 0.22));      // its hollow side looks to the shoot's axis
       const dying = s > 0.93 && rng.next() < 0.45;
-      keep(L * c.leafWidth * (1 + rng.vary(0, 0.14)), dying ? STRAW : LIVE, dying ? GREY : STRAW, at.w, at.c, at.w, at.c, lerp(1, 0.72, smooth(0.45, 1, s)));
+      keep(L * c.leafWidth * (1 + rng.vary(0, 0.14)), dying ? STRAW : LIVING, dying ? GREY : STRAW, at.w, at.c, at.w, at.c, lerp(1, 0.72, smooth(0.45, 1, s)));
     }
   }
   const live = rows.length;
@@ -197,7 +206,7 @@ export function planYuccaLeaves(terminals, stems, cfg, rng, blooms = null) {
   for (const stem of all) {
     const len = total.get(stem), head = headOf.get(stem) ?? 0, green = reachGreen(stem);
     let end = len;                                            // (the trunk is bare below its crown)
-    const trunk = stem.level === 0 && !sapling;
+    const trunk = stem.level === 0 && !sapling && !dressed, bare = dressed ? topOf.get(stem) * c.skirtFoot * rng.range(0.6, 1.3) : 0;
     if (trunk) end = (stem.children?.length ?? 0) >= 2 || headOf.has(stem) ? Math.min(len, head + TRUNK_SKIRT) : 0;
     if (!(c.skirtPerMetre > 0)) continue;
     const turn = rng.range(0, Math.PI * 2);
@@ -207,7 +216,7 @@ export function planYuccaLeaves(terminals, stems, cfg, rng, blooms = null) {
       back += 1 / (c.skirtPerMetre * Math.max(0.7, Math.min(2.2, at.r / 0.1)) * lerp(1.7, 1, smooth(0, 0.5, far)));
       if (back >= end) break;
       placeOn(stem, back, at, slim.get(stem));
-      if (sapling && at.c.y < topY * 0.3) break;
+      if (dressed ? at.c.y < Math.max(0.03, bare) : sapling && at.c.y < topY * 0.3) break;
       if (trunk && rng.next() < smooth(0.1, 1, (back - head) / TRUNK_SKIRT)) continue;
       if (c.skirtReach < 1 && far > fallen(c) && rng.next() < 0.93) continue;
       const cell = Math.floor(back / 0.12); if (cell !== nearAt) { near = wood.near(at.c); nearAt = cell; }
@@ -225,7 +234,7 @@ export function planYuccaLeaves(terminals, stems, cfg, rng, blooms = null) {
         n.set(wood.gx, wood.gy, wood.gz); p.addScaledVector(n, -at.r * 0.1);
       }
       dir.copy(at.t).multiplyScalar(lerp(-1, 0.25, knee * 0.8)).addScaledVector(n, lerp(rng.range(0.08, 0.36) * lerp(1, 0.4, old) + shaggy * 0.35, 1, knee)).addScaledVector(side.crossVectors(at.t, n), rng.vary(0, 0.16) + rng.vary(0, 0.4) * shaggy).normalize();
-      layLeaf(wood, near, p, dir, L, path, { first: 0.006 + 0.012 * rng.next(), more: (0.05 + 0.09 * rng.next() + 0.10 * shaggy + 0.2 * (1 - smooth(0.05, 0.7, far))) * lerp(1, 0.8, old), heavy: lerp(0.24, 0.42, old) + 0.25 * shaggy, stiff: lerp(1.5, 0.8, knee) });
+      layLeaf(wood, near, p, dir, L, path, { first: 0.006 + 0.012 * rng.next(), more: (0.05 + 0.09 * rng.next() + 0.10 * shaggy + 0.2 * (1 - smooth(0.05, 0.7 + 0.8 * c.shag, far))) * lerp(1, 0.8, old) * (1 + 1.7 * c.shag * rng.next()), heavy: lerp(0.24, 0.42, old) + 0.25 * shaggy, stiff: lerp(1.5, 0.8, knee) });
       const e = (PATH - 1) * 3; wood.ask(path[e], path[e + 1], path[e + 2], near);
       const s = wood.piece, tipWind = lerp(s.wa, s.wb, wood.t); tip.set(s.a.x + s.x * wood.t, s.a.y + s.y * wood.t, s.a.z + s.z * wood.t);
       turnFaces((i, o) => { wood.ask(path[i * 3], path[i * 3 + 1], path[i * 3 + 2], near); o.set(wood.gx, wood.gy, wood.gz); }, rng.vary(0, lerp(0.35, 0.6, old)) + shaggy * rng.vary(0, 0.8));
@@ -234,9 +243,48 @@ export function planYuccaLeaves(terminals, stems, cfg, rng, blooms = null) {
       keep((torn ? -1 : 1) * c.leafLen * 0.8 * c.leafWidth * lerp(1.05, 0.95, old) * (1 + rng.vary(0, 0.2)), grey ? GREY : STRAW, GREY, at.w, at.c, tipWind, tip, lerp(1, 0.9, old));
     }
   }
+  const laid = rows.length;
+  if (c.threads) for (const [i, run] of planThreads(rows.slice(0, live), c.threads, rng).entries()) { run[AT.rnd] = (i * 0.618034) % 1; rows.push(run); }
   const data = new Float32Array(rows.length * STRIDE);
   rows.forEach((r, i) => data.set(r, i * STRIDE));
-  return { data, live, count: rows.length };
+  return { data, live, fallen: laid, count: rows.length, fold: c.fold, rungs: c.rungs, coils: c.threads?.runs > 1 }; // (the threads come last)
+}
+
+/** The height each stem's own top reaches: the highest point of what grows on from it. */
+function stemTops(stems) {
+  const known = new Map(), of = (s) => { if (known.has(s)) return known.get(s); let y = s.points[s.points.length - 1].y; for (const k of s.children ?? []) y = Math.max(y, of(k)); known.set(s, y); return y; };
+  for (const s of stems) of(s);
+  return known;
+}
+
+/** The fibres that curl off the living leaves' margins, as rows like a leaf's; a long one is several rows, end to end. */
+function planThreads(leaves, { each = 2, length = 0.1, width = 0.0012, curl = 260, runs = 1, column = 5 }, rng) {
+  const out = [], p = new Vector3(), d = new Vector3(), f = new Vector3(), s = new Vector3(), axis = new Vector3(), q = new Quaternion(), twist = new Quaternion();
+  for (const D of leaves) {
+    if (D[AT.column] >= 6) continue;                         // (a dying leaf has lost them)
+    const many = Math.floor(each * rng.range(0.3, 1.7) + rng.next()), long = Math.hypot(D[24] - D[0], D[25] - D[1], D[26] - D[2]);
+    for (let k = 0; k < many; k++) {
+      const t = 0.08 + 0.72 * rng.next() ** 1.4, side = rng.next() < 0.5 ? -1 : 1; let i = 0; while (i < PATH - 2 && LIVE_T[i + 1] < t) i++;
+      const g = (t - LIVE_T[i]) / (LIVE_T[i + 1] - LIVE_T[i]), a = i * 6, b = a + 6; p.set(lerp(D[a], D[b], g), lerp(D[a + 1], D[b + 1], g), lerp(D[a + 2], D[b + 2], g));
+      d.set(D[b] - D[a], D[b + 1] - D[a + 1], D[b + 2] - D[a + 2]).normalize(); f.set(D[a + 3], D[a + 4], D[a + 5]); s.crossVectors(f, d).multiplyScalar(side);
+      p.addScaledVector(s, Math.abs(D[AT.width]) * 0.47);
+      // it peels off forward and outward, and winds about a line that lies more or less across it
+      axis.copy(f).multiplyScalar(rng.vary(0, 1)).addScaledVector(d, rng.vary(0, 0.7)).addScaledVector(s, rng.vary(0, 0.5)); if (axis.lengthSq() < 0.05) axis.copy(f); axis.normalize();
+      d.multiplyScalar(rng.range(0.4, 1)).addScaledVector(s, rng.range(0.25, 0.9)).addScaledVector(f, rng.vary(0, 0.5)).normalize();
+      const L = Math.min(length * rng.range(0.4, 1.5), long * 0.5), steps = runs * (PATH - 1), h = L / steps, wound = (curl * rng.range(0.35, 1.5) * RAD) / steps, w = width * rng.range(0.7, 1.25), roll = rng.range(0, Math.PI);
+      for (let r = 0, n = 0; r < runs; r++) {
+        const row = new Float32Array(STRIDE);
+        for (let j = 0; j < PATH; j++) {
+          if (j) { q.setFromAxisAngle(axis, wound * (0.7 + (0.6 * n) / steps)); d.applyQuaternion(q); axis.applyQuaternion(twist.setFromAxisAngle(d, 0.12)); p.addScaledVector(d, h); n++; }
+          f.crossVectors(d, axis).normalize().applyAxisAngle(d, roll); row.set([p.x, p.y, p.z, f.x, f.y, f.z], j * 6);
+        }
+        row[AT.width] = w * (1 - 0.35 * (r / runs)); row[AT.column] = row[AT.next] = row[AT.last] = column; row[AT.shade] = lerp(0.75, 1, t);
+        for (let j = 0; j < 8; j++) row[AT.base + j] = D[AT.base + j];
+        out.push(row);
+      }
+    }
+  }
+  return out;
 }
 
 const TRUNK_SKIRT = 0.55;  // so far below its first fork the trunk still carries some (m)
@@ -258,11 +306,12 @@ function greenBelow(terminals, total) {
 /** (stem, metres from its tip) -> 0..1: how much of the bark lies under dead leaves there; 2: under living ones. */
 export function skirtCover(terminals, stems, cfg = {}) {
   const c = { ...DEFAULTS, ...cfg }, heads = new Set(terminals), sapling = terminals.length > 0 && terminals.every((s) => s.level === 0), len = new Map(stems.map((s) => [s, lengthOf(s)]));
-  const topY = terminals.length ? Math.max(...terminals.map((s) => s.points[s.points.length - 1].y)) : 1, at = { c: new Vector3(), t: new Vector3(), u: new Vector3(), v: new Vector3(), r: 0, w: 0 };
+  const tops = c.skirtFoot != null ? stemTops(stems) : null, topY = terminals.length ? Math.max(...terminals.map((s) => s.points[s.points.length - 1].y)) : 1, at = { c: new Vector3(), t: new Vector3(), u: new Vector3(), v: new Vector3(), r: 0, w: 0 };
   const green = greenBelow(terminals, len);
   return (stem, back) => {
     if (heads.has(stem) && back < Math.min(c.headLength, len.get(stem) * 0.85) * 0.96) return 2;
     if (!(c.skirtPerMetre > 0) || (c.skirtReach < 1 && green(stem) + back - (heads.has(stem) ? c.headLength : 0) > fallen(c) + 0.15)) return 0;
+    if (tops) { const top = tops.get(stem); return smooth(top * c.skirtFoot * 0.45, top * c.skirtFoot * 1.1 + 0.02, placeOn(stem, Math.min(back, len.get(stem) * 0.999), at).c.y); }
     if (stem.level > 0) return 1;
     if (sapling) return smooth(topY * 0.22, topY * 0.36, placeOn(stem, Math.min(back, len.get(stem) * 0.999), at).c.y);
     if (!heads.has(stem) && (stem.children?.length ?? 0) < 2) return 0;
@@ -354,9 +403,9 @@ export function snowSeats(terminals, stems, cfg = {}) {
 // living one, if it is straight and if it arches; a dead one gets a row only where it bends by more than deadBend metres: a straight one costs three triangles near by, one
 // folded over a fork seven; in the distance every leaf is a single triangle.
 const RUNGS = [
-  { live: 1, liveWide: 1, liveRows: [[0, 1, 3], [0, 1, 2, 3]], dead: 1, deadWide: 1, deadBend: 0.008 },
-  { live: 0.42, liveWide: 1.6, liveRows: [[0, 3], [0, 2]], dead: 0.36, deadWide: 1.8, deadBend: 0.03 },
-  { live: 0.36, liveWide: 1.85, liveRows: [[0], [0]], dead: 0.2, deadWide: 2.4, deadBend: Infinity },
+  { live: 1, liveWide: 1, liveRows: [[0, 1, 3], [0, 1, 2, 3]], dead: 1, deadWide: 1, deadBend: 0.008, thread: 1 },
+  { live: 0.42, liveWide: 1.6, liveRows: [[0, 3], [0, 2]], dead: 0.36, deadWide: 1.8, deadBend: 0.03, thread: 0 },
+  { live: 0.36, liveWide: 1.85, liveRows: [[0], [0]], dead: 0.2, deadWide: 2.4, deadBend: Infinity, thread: 0 },
 ];
 /** Whether a living leaf is off the straight line between its foot's end and its last row by more than a centimetre. */
 function arches(D, o) {
@@ -379,7 +428,7 @@ function rowsFor(D, o, bend) {
   return rows;
 }
 
-const LIVE_SHAPE = [1.7, 1.2, 1, 0.94, 0], DEAD_SHAPE = [0.35, 0.8, 1, 0.72, 0];
+const LIVE_SHAPE = [1.7, 1.2, 1, 0.94, 0], DEAD_SHAPE = [0.35, 0.8, 1, 0.72, 0], THREAD_SHAPE = [1, 1, 1, 0.95, 0.9], THREAD_ROWS = [0, 1, 3], COIL_ROWS = [0, 1, 2, 3];
 // (a dagger: broad foot, even blade, short point; of a dead leaf the foot is a wisp that comes out from under the others)
 
 /**
@@ -387,35 +436,38 @@ const LIVE_SHAPE = [1.7, 1.2, 1, 0.94, 0], DEAD_SHAPE = [0.35, 0.8, 1, 0.72, 0];
  * that WebGPU keeps its compiled pipeline.
  */
 export function buildYuccaLeaves(plan, material, { detail = 0, density = 1 } = {}, reuse = null) {
-  const rung = RUNGS[Math.min(RUNGS.length - 1, detail)], D = plan.data, shares = [Math.min(1, rung.live * density), Math.min(1, rung.dead * density)];
+  const near = Math.min(RUNGS.length - 1, detail), rung = { ...RUNGS[near], ...plan.rungs?.[near] }, gutter = near === 0 ? plan.fold ?? 0 : 0, D = plan.data, shares = [Math.min(1, rung.live * density), Math.min(1, rung.dead * density)];
   const wide = [rung.liveWide, rung.deadWide].map((w) => w * Math.pow(Math.max(0.05, Math.min(1, density)), -0.6)), chosen = [];
-  for (let i = 0; i < plan.count; i++) {
+  const threads = plan.fallen ?? plan.count; // (from here on)
+  if (rung.thread * density > 0.7) for (let i = threads; i < plan.count; i++) chosen.push(i);
+  for (let i = 0; i < threads; i++) {
     const dead = i >= plan.live ? 1 : 0, k = dead ? i - plan.live : i, f = shares[dead];
     if (f >= 1 || Math.floor((k + 1) * f) > Math.floor(k * f)) chosen.push(i);
   }
   const isCut = (i) => detail === 0 && D[i * STRIDE + AT.width] < 0;
   let verts = 0, tris = 0;
-  const rowsOf = chosen.map((i) => (i >= plan.live ? rowsFor(D, i * STRIDE, rung.deadBend) : rung.liveRows[arches(D, i * STRIDE) ? 1 : 0]));
+  const rowsOf = chosen.map((i) => (i >= threads ? (plan.coils ? COIL_ROWS : THREAD_ROWS) : i >= plan.live ? rowsFor(D, i * STRIDE, rung.deadBend) : rung.liveRows[arches(D, i * STRIDE) ? 1 : 0]));
   for (let n = 0; n < chosen.length; n++) {
-    const i = chosen[n], rows = rowsOf[n].length;
-    verts += rows * 2 + (isCut(i) ? 2 : 1); tris += (rows - 1) * 2 + (isCut(i) ? 2 : 1);
+    const i = chosen[n], rows = rowsOf[n].length, blunt = isCut(i) || i >= threads, deep = gutter > 0 && i < plan.live;
+    verts += rows * (deep ? 3 : 2) + (blunt ? 2 : 1); tris += ((rows - 1) * 2 + (blunt ? 2 : 1)) * (deep ? 2 : 1);
   }
   const pos = new Float32Array(verts * 3), nrm = new Float32Array(verts * 3), uvs = new Float32Array(verts * 2), wind = new Float32Array(verts), centre = new Float32Array(verts * 3), leaf = new Float32Array(verts * 4), tint = new Uint8Array(verts * 4).fill(255);
   const index = verts > 65535 ? new Uint32Array(tris * 3) : new Uint16Array(tris * 3), f = new Vector3(), d = new Vector3(), s = new Vector3(), m = new Vector3();
-  let v = 0, q = 0, o = 0, dead = false, width = 0, whole = false; // whole: the leaf is one triangle
-  const put = (row, across, u, tilt, wideHere) => {
+  let v = 0, q = 0, o = 0, dead = false, width = 0, whole = false, curls = false; // whole: the leaf is one triangle; curls: it is a thread
+  const put = (row, across, u, tilt, wideHere, rise = 0) => {
     const t = (dead ? DEAD_T : LIVE_T)[row], a = o + Math.max(0, row - 1) * 6, b = o + Math.min(PATH - 1, row + 1) * 6, r = o + row * 6;
     if (whole) { const e = o + (PATH - 1) * 6, h = o + 12; f.set(D[h + 3], D[h + 4], D[h + 5]); d.set(D[e] - D[o], D[e + 1] - D[o + 1], D[e + 2] - D[o + 2]).normalize(); f.addScaledVector(d, -f.dot(d)).normalize(); }
     else { f.set(D[r + 3], D[r + 4], D[r + 5]); d.set(D[b] - D[a], D[b + 1] - D[a + 1], D[b + 2] - D[a + 2]).normalize(); }
     s.crossVectors(f, d);
     const half = width * 0.5 * wideHere * across;
-    pos[v * 3] = D[r] + s.x * half; pos[v * 3 + 1] = D[r + 1] + s.y * half; pos[v * 3 + 2] = D[r + 2] + s.z * half;
+    const up = rise * width * wideHere;
+    pos[v * 3] = D[r] + s.x * half + f.x * up; pos[v * 3 + 1] = D[r + 1] + s.y * half + f.y * up; pos[v * 3 + 2] = D[r + 2] + s.z * half + f.z * up;
     m.copy(f).addScaledVector(s, tilt).normalize(); nrm[v * 3] = m.x; nrm[v * 3 + 1] = m.y; nrm[v * 3 + 2] = m.z;
     uvs[v * 2] = u; uvs[v * 2 + 1] = 0.004 + 0.992 * t;
     const along = dead ? t : 0;
     wind[v] = lerp(D[o + AT.baseWind], D[o + AT.endWind], along);
     for (let k = 0; k < 3; k++) centre[v * 3 + k] = lerp(D[o + AT.base + k], D[o + AT.end + k], along);
-    leaf[v * 4] = D[o + AT.next] - D[o + AT.column] + 16 + 64 * (D[o + AT.last] - D[o + AT.column] + 16); leaf[v * 4 + 1] = D[o + AT.shade] * (dead ? lerp(0.34, 1, smooth(0.18, 0.85, t)) : lerp(0.34, 1, smooth(0, 0.5, t)));
+    leaf[v * 4] = D[o + AT.next] - D[o + AT.column] + 16 + 64 * (D[o + AT.last] - D[o + AT.column] + 16); leaf[v * 4 + 1] = D[o + AT.shade] * (curls ? 1 : dead ? lerp(0.34, 1, smooth(0.18, 0.85, t)) : lerp(0.34, 1, smooth(0, 0.5, t)));
     leaf[v * 4 + 2] = D[o + AT.rnd]; leaf[v * 4 + 3] = D[o + AT.column] >= GREY[0] ? 1 : D[o + AT.column] >= STRAW[0] ? 0.5 : 0;
     // what this app's shader does with aLeaf, as plain vertex colours for a GLB. The occlusion in the heart of a head dims the
     // light of the sky alone, a vertex colour the sun's too: so only as much of it as is left where both shine.
@@ -425,17 +477,27 @@ export function buildYuccaLeaves(plan, material, { detail = 0, density = 1 } = {
   };
   const tri = (a, b, e) => { index[q++] = a; index[q++] = e; index[q++] = b; }; // (wound so that its front is the side its normals look to)
   for (let n = 0; n < chosen.length; n++) {
-    const i = chosen[n]; o = i * STRIDE; dead = i >= plan.live; width = Math.abs(D[o + AT.width]) * wide[dead ? 1 : 0];
-    const rows = rowsOf[n], shape = dead ? DEAD_SHAPE : LIVE_SHAPE, end = PATH - 1;
+    const i = chosen[n], thread = i >= threads; o = i * STRIDE; curls = thread; dead = i >= plan.live && !thread; width = Math.abs(D[o + AT.width]) * (thread ? 1 : wide[dead ? 1 : 0]);
+    const rows = rowsOf[n], shape = thread ? THREAD_SHAPE : dead ? DEAD_SHAPE : LIVE_SHAPE, end = PATH - 1;
     // a living leaf is a shallow trough, its margins look a little to the middle; a dead one is rolled the other way
     const u0 = (D[o + AT.column] + GUTTER) / COLUMNS, u1 = (D[o + AT.column] + 1 - GUTTER) / COLUMNS, um = (u0 + u1) / 2, bend = dead ? 0.35 : -0.25;
     let a = -1, b = -1; whole = rows.length === 1;
+    if (gutter && !dead && !thread) {                        // a broad leaf near by: its two halves rise to the margins
+      let k = -1;
+      for (const row of rows) {
+        const w = shape[row], c = put(row, -1, u0, 0.75, w, gutter * 0.5), e = put(row, 1, u1, -0.75, w, gutter * 0.5), g = put(row, 0, um, 0, w, -gutter * 0.5);
+        if (a >= 0) { tri(a, k, c); tri(c, k, g); tri(k, b, g); tri(g, b, e); }
+        a = c; b = e; k = g;
+      }
+      const p = put(end, 0, um, 0, 1); tri(a, k, p); tri(k, b, p); continue;
+    }
     for (const row of rows) {
       const w = whole ? 1.35 : shape[row], c = put(row, -1, u0, -bend, w), e = put(row, 1, u1, bend, w);
       if (a >= 0) { tri(a, b, c); tri(c, b, e); }
       a = c; b = e;
     }
-    if (isCut(i)) { const c = put(end, -1, u0, -0.2, 0.5), e = put(end, 1, u1, 0.2, 0.36); tri(a, b, c); tri(c, b, e); }
+    if (thread) { const c = put(end, -1, u0, -bend, shape[end]), e = put(end, 1, u1, bend, shape[end]); tri(a, b, c); tri(c, b, e); }
+    else if (isCut(i)) { const c = put(end, -1, u0, -0.2, 0.5), e = put(end, 1, u1, 0.2, 0.36); tri(a, b, c); tri(c, b, e); }
     else tri(a, b, put(end, 0, um, 0, 1));
   }
   const mesh = reuse ?? new Mesh(new BufferGeometry(), material), g = mesh.geometry;

@@ -19,6 +19,8 @@ import { commonHornbeam } from './common-hornbeam.js';
 import { joshuaTree } from './joshua-tree.js';
 import { saguaro } from './saguaro.js';
 import { organPipeCactus } from './organ-pipe-cactus.js';
+import { soaptreeYucca } from './soaptree-yucca.js';
+import { mojaveYucca } from './mojave-yucca.js';
 import { ocotillo } from './ocotillo.js';
 import { pine } from './pine.js';
 import { loblolly } from './loblolly.js';
@@ -80,6 +82,8 @@ export const SPECIES = {
   sassafras,
   weepingWillow,
   joshuaTree,
+  soaptreeYucca,
+  mojaveYucca,
   saguaro,
   organPipeCactus,
   ocotillo,

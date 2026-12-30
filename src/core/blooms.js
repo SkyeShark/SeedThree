@@ -10,8 +10,8 @@
 // its foot stays where it is whatever the wind does. Higher up it swings a little farther, by its height above the foot
 // alone, so nothing within it can come apart.
 
-import { Mesh, BufferGeometry, BufferAttribute, MeshSSSNodeMaterial, Vector3, Quaternion, Vector2 } from 'three/webgpu';
-import { attribute, texture, float, vec3, varying, mix } from 'three/tsl';
+import { Mesh, BufferGeometry, BufferAttribute, MeshSSSNodeMaterial, Vector3, Quaternion, Vector2, DoubleSide, FrontSide } from 'three/webgpu';
+import { attribute, texture, float, vec3, varying, mix, fract, floor } from 'three/tsl';
 import { shineThrough } from './leaf-light.js';
 import { barkWindPosition, instancedBarkWindPosition } from './wind.js';
 
@@ -38,17 +38,28 @@ export function prepareBlooms(gltf) {
   return assets;
 }
 
+/**
+ * The asset bag of flower stalks that every plant grows for itself (flower-stalk.js, placed by yucca-blooms.js) instead of
+ * modelled ones: a plan's entries bring their own `piece`. `maps`: the picture of their parts, { albedo, normal, orm }, each a texture or null.
+ */
+export function grownBlooms(spec, maps = {}) {
+  const assets = { blooms: { grown: spec }, bloomTexture: maps.albedo ?? null, bloomNormal: maps.normal ?? null, bloomRoughness: maps.orm ?? null, bloomGrown: true };
+  assets.bloomMat = makeBloomMaterial(assets);
+  return assets;
+}
+
 /** One material for all pieces: waxy petals, leathery pods, dry stalks, cork (glTF: roughness in green, occlusion in red; in blue,
  * where glTF keeps the metal none of them is, how much light passes: all of it through a white petal, none through a fruit). */
 export function makeBloomMaterial(assets, { instanced = false } = {}) {
-  const mat = new MeshSSSNodeMaterial({ map: assets.bloomTexture ?? null, normalMap: assets.bloomNormal ?? null, normalScale: new Vector2(1, assets.bloomNormal?.flipY === false ? -1 : 1), roughnessMap: assets.bloomRoughness ?? null, roughness: assets.bloomRoughness ? 1 : 0.7, metalness: 0, color: assets.bloomTexture ? 0xffffff : 0xd8d6b0 });
+  const mat = new MeshSSSNodeMaterial({ map: assets.bloomTexture ?? null, normalMap: assets.bloomNormal ?? null, side: assets.bloomGrown ? DoubleSide : FrontSide, normalScale: new Vector2(1, assets.bloomNormal?.flipY === false && !assets.bloomGrown ? -1 : 1), roughnessMap: assets.bloomRoughness ?? null, roughness: assets.bloomRoughness ? 1 : 0.7, metalness: 0, color: assets.bloomTexture ? 0xffffff : 0xd8d6b0 });
+  // no two pieces quite the same; and how much of the sky a flower sees past its neighbours (fifteen steps of it, before the point)
+  const kept = attribute('aBloom', 'float'), rnd = varying(fract(kept)), shade = varying(floor(kept).div(15));
   if (assets.bloomTexture) {
-    const rnd = varying(attribute('aBloom', 'float')); // no two pieces quite the same
-    mat.colorNode = texture(assets.bloomTexture).rgb.mul(mix(vec3(1.04, 1, 0.94), vec3(0.94, 0.97, 0.98), rnd));
+    mat.colorNode = texture(assets.bloomTexture).rgb.mul(mix(vec3(1.04, 1, 0.94), vec3(0.94, 0.97, 0.98), rnd)).mul(shade.mul(0.35).add(0.65));
   }
   if (assets.bloomRoughness && assets.bloomTexture) {
-    const own = texture(assets.bloomRoughness); mat.aoNode = own.r;
-    mat.thicknessColorNode = texture(assets.bloomTexture).rgb.mul(own.b);
+    const own = texture(assets.bloomRoughness); mat.aoNode = own.r.mul(shade.mul(0.6).add(0.4));
+    mat.thicknessColorNode = texture(assets.bloomTexture).rgb.mul(own.b).mul(shade);
     shineThrough(mat, { ambient: 0.05, distortion: 0.4, power: 1.3, scale: 0.28 }, null); // (petals and fruit in the round: normals of their own)
   }
   mat.metalnessNode = float(0);
@@ -61,7 +72,7 @@ export function makeBloomMaterial(assets, { instanced = false } = {}) {
 export function bloomSnowSeats(plan, blooms) {
   const out = [], p = new Vector3();
   for (const b of plan?.values() ?? []) {
-    if (b.name.startsWith('dry') || b.hole) continue;
+    if (b.name.startsWith('dry') || b.hole || b.piece) continue; // (nor a spire of hanging bells)
     const { height, radius, top: [x, z] } = blooms[b.name], R = radius * 0.62, many = Math.max(5, Math.min(70, Math.round(7000 * R * R)));
     for (let k = 0; k < many; k++) {
       const f = Math.sqrt((k + 0.5) / many), a = k * 2.39996;
@@ -76,25 +87,27 @@ export function buildBlooms(plan, blooms, material, rung = 0, reuse = null) {
   const all = [...(plan?.values() ?? [])];
   if (!all.length) { if (reuse) reuse.visible = false; return reuse; }
   let verts = 0, idx = 0;
-  for (const b of all) { const g = blooms[b.name].lods[rung]; verts += g.attributes.position.count; idx += g.index ? g.index.count : g.attributes.position.count; }
+  const pieceOf = (b) => b.piece ?? blooms[b.name];
+  for (const b of all) { const g = pieceOf(b).lods[rung]; verts += g.attributes.position.count; idx += g.index ? g.index.count : g.attributes.position.count; }
   const pos = new Float32Array(verts * 3), nrm = new Float32Array(verts * 3), uvs = new Float32Array(verts * 2), wind = new Float32Array(verts), centre = new Float32Array(verts * 3), own = new Float32Array(verts), index = verts > 65535 ? new Uint32Array(idx) : new Uint16Array(idx);
   const p = new Vector3(), n = new Vector3(), turn = new Quaternion(), at = new Vector3(), size = new Vector3();
-  let v = 0, q = 0;
+  let v = 0, q = 0, grey = null; // grey: that share of light as plain vertex colours, for a file
   for (const b of all) {
-    const g = blooms[b.name].lods[rung], P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, base = v;
+    const g = pieceOf(b).lods[rung], P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, A = g.attributes.aShade, base = v, sway = b.piece ? 0.12 : 0.35;
     b.matrix.decompose(at, turn, size);
     for (let i = 0; i < P.count; i++, v++) {
       const h = Math.max(0, P.getY(i)) * size.y;
       p.fromBufferAttribute(P, i).applyMatrix4(b.matrix); n.fromBufferAttribute(N, i).applyQuaternion(turn);
       pos[v * 3] = p.x; pos[v * 3 + 1] = p.y; pos[v * 3 + 2] = p.z; nrm[v * 3] = n.x; nrm[v * 3 + 1] = n.y; nrm[v * 3 + 2] = n.z;
       if (U) { uvs[v * 2] = U.getX(i); uvs[v * 2 + 1] = U.getY(i); }
-      wind[v] = b.wind * (1 + 0.35 * h * h); centre[v * 3] = b.centre.x; centre[v * 3 + 1] = b.centre.y; centre[v * 3 + 2] = b.centre.z; own[v] = b.rnd;
+      wind[v] = b.wind * (1 + sway * h * h); centre[v * 3] = b.centre.x; centre[v * 3 + 1] = b.centre.y; centre[v * 3 + 2] = b.centre.z; own[v] = Math.round(15 * (A ? A.getX(i) : 1)) + b.rnd * 0.999; if (A) { grey ??= new Uint8Array(verts * 4).fill(255); const c = Math.round(255 * (0.5 + 0.5 * A.getX(i))); grey[v * 4] = c; grey[v * 4 + 1] = c; grey[v * 4 + 2] = c; }
     }
     if (g.index) for (let i = 0; i < g.index.count; i++) index[q++] = base + g.index.getX(i); else for (let i = 0; i < P.count; i++) index[q++] = base + i;
   }
   const mesh = reuse ?? new Mesh(new BufferGeometry(), material), g = mesh.geometry;
   for (const [name, array, s] of [['position', pos, 3], ['normal', nrm, 3], ['uv', uvs, 2], ['aWind', wind, 1], ['aStemCenter', centre, 3], ['aBloom', own, 1]]) g.setAttribute(name, new BufferAttribute(array, s));
   g.setIndex(new BufferAttribute(index, 1)); g.userData.exportAttributes = ['position', 'normal', 'uv'];
+  if (grey) { g.setAttribute('color', new BufferAttribute(grey, 4, true)); g.userData.exportAttributes.push('color'); }
   g.computeBoundingSphere(); g.computeBoundingBox();
   if (!reuse) mesh.name = 'blooms';
   mesh.visible = true; mesh.castShadow = true; mesh.receiveShadow = true; mesh.userData.snowSoft = true; mesh.userData.snowSeats = () => bloomSnowSeats(plan, blooms);

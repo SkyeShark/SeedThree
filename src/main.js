@@ -8,7 +8,7 @@ import { buildTree, makeBarkMaterial, makeThatchBarkMaterial, forestBarkMaterial
 import { makeFoliageMaterial } from './core/leaf-cards.js';
 import { bakeFrondCards } from './core/frond-builder.js';
 import { makeYuccaMaterial } from './core/yucca-leaves.js';
-import { prepareBlooms } from './core/blooms.js';
+import { prepareBlooms, grownBlooms } from './core/blooms.js';
 import { makeCactusSkinMaterial, makeAreoleMaterial } from './core/cactus-material.js';
 import { buildEnvironment } from './core/environment.js';
 import { buildTerrainArrays, buildTerrainMaterial } from './core/terrain-material.js';
@@ -196,6 +196,11 @@ async function loadSpeciesAssets(species, sunLight = null) {
   // Flower, fruit and dry-stalk clusters (Joshua tree): one file, one material, a node per cluster and rung.
   if (species.bloomMesh) {
     try { Object.assign(assets, prepareBlooms(await new GLTFLoader().loadAsync(fruitUrl(species.bloomMesh)))); } catch (e) { console.warn('[SeedThree] flower clusters failed to load (the tree grows without):', e); renewIfOutdated(); }
+  }
+  // Flower stalks that grow here (yuccas: flower-stalk.js) over one picture of their parts.
+  if (species.bloomStalks) {
+    const map = (name, srgb) => opt(leafUrl(`${species.bloomStalks.map}_${name}.png`), srgb), [albedo, normal, orm] = await Promise.all([map('albedo', true), map('normal', false), map('orm', false)]);
+    Object.assign(assets, grownBlooms(species.bloomStalks, { albedo, normal, orm }));
   }
   // Coverage-preserving mips for the leaf / frond / spine maps, solved for the
   // alphaTest of the material that samples them (coverage-mips.js) — far foliage

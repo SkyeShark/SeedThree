@@ -88,6 +88,12 @@ Dead leaves hang **downward**, draping down **most of each branch**: straw
   leaf bases (`joshua_head_*.png`, `scripts/texture/joshua_leaf_bases.py`) inside
   a head, and the trunk's own bark where nothing hangs.
 
+**Yuccas.** The soaptree and the Mojave yucca use the same leaves with a few numbers more: `leafWidth`; `fold`, the depth of a broad leaf's gutter, drawn near by
+with a line of points down its middle; `skirtFoot`, for a trunk dressed to the ground (the skirt ends at that share of each stem's own height); `shag`, how far the
+dead leaves stand off; `rungs`, for a head of a hundred broad leaves, which cannot be thinned like one of five hundred narrow ones; and `threads: { each, length,
+width, curl, runs }`, the fibres that split off the margins: ribbons that leave their leaf's edge and wind on, on the near rung only, in the colour of the
+atlas's last living column.
+
 ## 5. Sliders — ALL map to THIS math
 
 Every control affects the dichotomous math, not oak params:
@@ -101,6 +107,10 @@ Multi-stem shrubs splay their stems by `trunkSplayDeg`, all from one point unles
 `rootCrownRadius` is set: then each stem rises from its own point on a ring that
 wide, on the side it leans toward, so the sheaf opens from a stool's rim (the
 coppiced hornbeam) instead of a single crotch.
+
+`plantVary: { size, stems, girth, splay }` gives every plant its own numbers about the species', drawn from its seed before anything grows: shares of the
+run length, the number of stems, their thickness and how far they lean. `unlike` (a dial, 1 by default) says how much of that is used. `stemAge` is the
+share of its height even the youngest of several stems has: 0.45 for a shrub, 0 for a yucca, whose youngest is a seedling beside the old ones.
 
 `crownFill` puts the stems all over the root crown instead of round its rim, the oldest and tallest upright in the middle, no two as tall (the organ pipe
 cactus, the ocotillo).
@@ -164,6 +174,12 @@ grass and in snow (`cactusSnowSeats` tells a host where snow would rest).
 Dials: ribs, rib depth, spine length, blooms (none, buds, flowers, flowers and
 fruit), tips in bloom, woodpecker holes, and those of the L-system.
 
+### Other ribbed cacti (organ pipe cactus)
+`cactusBody` also takes: `rungs`, a species' own numbers over the four rungs (`across` running from 0 to 1 itself gives each side of a fold its own
+point there: a sharp crease between round ribs; `neck: true` sets rings close together where an arm swells); `spineAge` (one age, or [below, at the
+tip]); `waists` (how often a winter drew a column in); `footHeight` (how far up an old foot has lost its ribs); `neck` (how narrow an arm begins). Its rows of
+thorns are its own picture, drawn from measurements by `scripts/texture/areole_rows.py` in the saguaro's layout; `spineLength` is the scale it is drawn for.
+
 ## 7. Direction: generalize to a shared L-system engine (all species)
 `dichotomous.js` is already, in essence, a specialized L-system interpreter —
 it applies `F → F[+F][-F]` stochastically via recursion instead of literal
@@ -191,6 +207,22 @@ rungs each, one material, one merged mesh per rung. A cluster stands on the tip
 of its shoot and takes the tip's wind, so its foot stays in the head; the leaves
 of that head lean out to make room; no cluster grows where it would reach into
 another branch.
+
+### Stalks that grow (soaptree and Mojave yucca: `flower-stalk.js`, `yucca-blooms.js` `planStalks`)
+A preset with `bloomStalks` carries no finished clusters. Each stalk is grown from its plant's seed, by the same kind of rule as the wood:
+- **Axis**: stout, `height` metres, bowed a little to its own side, bare below (`bare`) but for papery bracts.
+- **Side branches** on the golden-angle spiral, their length an envelope up the stalk (`reach`: the lowest, the longest, where that is, the topmost),
+  each with `each` flowers on little stalks of their own.
+- **Season**: a spire opens from below. `stage` (0 to 1) and `spread` give every flower its own age: a bud that swells, a bell that opens
+  wider, then a pod if the flower was one of those that set fruit (`fruitSet`), or nothing. Moving the dial changes the flowers' age only: each
+  draws the same random numbers whatever becomes of it, so the stalk itself stays as it was.
+- **Room**: the flowers push one another aside until they only touch, and none sits in the axis; those within get less of the sky's light.
+- **Old stalks** (`oldStalks` to a head) are stalks of other years: split husks (`husks`), or branches broken off to stubs.
+- **Rungs**: petals as blades near by, a flower as a small closed body farther off, two of five (larger) at last. One picture holds all parts, a column
+  for each (petals, buds, pods, husks, bark, bracts), cut from photographs by `leaf_blades_from_photos.py`.
+
+`planStalks` decides which heads bear one and varies each stalk's numbers about the species' (`bloomVary`); grown stalks are kept, so that an edit elsewhere
+on the plant does not grow them again.
 
 ## Build order (verify with the user between stages — I can't see the canvas)
 1. L-system skeleton + merged-tube mesh → check the **branching** reads right.

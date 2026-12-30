@@ -1,0 +1,1874 @@
+{
+ "name": "soaptree_blade",
+ "species": "Yucca elata",
+ "atlas": {
+  "column": 128,
+  "height": 1024,
+  "gutter": 3,
+  "width_mm": 7.8,
+  "length_mm": 620
+ },
+ "photos": {
+  "young": {
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/172904250/original.jpg",
+   "file": "yucca_172904250.jpg",
+   "page": "https://www.inaturalist.org/observations/103278296",
+   "license": "CC0",
+   "gain": [
+    1.08,
+    1.0,
+    0.93
+   ],
+   "note": "a head from above in open shade: pale-edged leaves, two young ones whole with their dry points, white threads"
+  },
+  "sun": {
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/622702502/original.jpg",
+   "file": "yucca_622702502.jpg",
+   "page": "https://www.inaturalist.org/observations/341995244",
+   "license": "CC0",
+   "gain": [
+    1,
+    1,
+    1
+   ],
+   "note": "leaves in the sun with their white margins"
+  },
+  "dune": {
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/350416890/original.jpeg",
+   "file": "yucca_350416890.jpeg",
+   "page": "https://www.inaturalist.org/observations/198774992",
+   "license": "CC0",
+   "gain": [
+    1,
+    1,
+    1
+   ],
+   "note": "the backs of old leaves on a dune, speckled"
+  },
+  "front": {
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/64958278/original.jpeg",
+   "file": "joshua_tree_leaves_front_inat64958278.jpg",
+   "page": "https://www.inaturalist.org/observations/40967611",
+   "license": "CC0",
+   "gain": [
+    1.32,
+    1,
+    0.563
+   ],
+   "note": "a crown at dusk, soft light without shadows: grey-green leaves with pale flecks, ageing olive ones, and behind them straw and weathered leaves up to 45 pixels wide"
+  },
+  "skirt2": {
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/359163191/original.jpeg",
+   "file": "joshua_tree_skirt_shade_inat359163191.jpg",
+   "page": "https://www.inaturalist.org/observations/203295620",
+   "license": "CC0",
+   "gain": [
+    0.97,
+    1,
+    1.08
+   ],
+   "note": "the skirt under a crown, mostly in open shade: smooth tan leaves, spotted ones, and grey ones whose papery skin breaks up in black ticks and flakes"
+  },
+  "skirt": {
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/64958231/original.jpeg",
+   "file": "joshua_tree_skirt_sun_inat64958231.jpg",
+   "page": "https://www.inaturalist.org/observations/40967611",
+   "license": "CC0",
+   "gain": [
+    0.78,
+    1,
+    1.33
+   ],
+   "note": "the skirt under a crown in low sun: cracked orange straw, crackled grey skin, whole leaves with their points"
+  }
+ },
+ "kinds": {
+  "living": {
+   "note": "pale: they reflect more than a Joshua tree's, and a white margin runs along both edges and splits off in threads",
+   "tip": 0.95,
+   "tip_colour": [
+    176,
+    146,
+    112
+   ],
+   "base_colour": [
+    178,
+    186,
+    150
+   ],
+   "margin_colour": [
+    222,
+    215,
+    182
+   ],
+   "light": {
+    "along": 0.05,
+    "across": 0.2,
+    "strength": 0.9,
+    "chroma": 0.7,
+    "profile": 0.85,
+    "floor": 0.08,
+    "ceiling": 3.5
+   },
+   "detail": {
+    "fray": 0.12,
+    "albedo": [
+     0.015,
+     0.022,
+     0.02,
+     0.02
+    ],
+    "splits": 0
+   },
+   "relief": {
+    "channel": 0.35,
+    "margin": 0.14,
+    "margin_at": 0.2,
+    "margin_width": 0.3,
+    "fibre": 0.002,
+    "strand": 0.005,
+    "rib": 0.012,
+    "grain": 0.0015,
+    "uneven": 0.02,
+    "seen": 0.05
+   },
+   "rough": {
+    "tissue": 0.48,
+    "margin": 0.62,
+    "tip": 0.82,
+    "fibre": 0.01,
+    "dark": 0.25
+   },
+   "light_through": {
+    "middle": 0.25,
+    "margin": 0.8,
+    "margin_mm": 2.6
+   },
+   "teeth": false,
+   "margin": 0.92,
+   "margin_mm": [
+    0.32,
+    0.62
+   ]
+  },
+  "straw": {
+   "tip": 1.0,
+   "dry": [
+    1.16,
+    0.76
+   ],
+   "light": {
+    "along": 0.12,
+    "across": 0.3,
+    "strength": 0.85,
+    "chroma": 0.5,
+    "profile": 0.7,
+    "floor": 0.15,
+    "ceiling": 1.9
+   },
+   "detail": {
+    "fray": 0.2,
+    "albedo": [
+     0.03,
+     0.04,
+     0.03,
+     0.025
+    ],
+    "splits": 4,
+    "split_length": [
+     0.05,
+     0.25
+    ],
+    "split_width": 0.05,
+    "split_dark": 0.45
+   },
+   "relief": {
+    "channel": 0.55,
+    "margin": 0.55,
+    "margin_at": 0.1,
+    "margin_width": 0.75,
+    "creases": 3,
+    "crease_depth": 0.35,
+    "fibre": 0.004,
+    "strand": 0.01,
+    "rib": 0.022,
+    "grain": 0.002,
+    "uneven": 0.05,
+    "split": 0.1,
+    "seen": 0.07
+   },
+   "rough": {
+    "tissue": 0.8,
+    "fibre": 0.02,
+    "dark": 0.12
+   },
+   "light_through": {
+    "middle": 0.48,
+    "margin": 0.62
+   }
+  },
+  "grey": {
+   "tip": 1.0,
+   "dry": [
+    1.0,
+    0.98
+   ],
+   "light": {
+    "along": 0.16,
+    "across": 0.35,
+    "strength": 0.8,
+    "chroma": 0.5,
+    "profile": 0.7,
+    "floor": 0.1,
+    "ceiling": 1.9
+   },
+   "detail": {
+    "fray": 0.2,
+    "albedo": [
+     0.045,
+     0.05,
+     0.035,
+     0.04
+    ],
+    "splits": 8,
+    "split_length": [
+     0.04,
+     0.2
+    ],
+    "split_width": 0.055,
+    "split_dark": 0.5
+   },
+   "relief": {
+    "channel": 0.4,
+    "margin": 0.6,
+    "margin_at": 0.1,
+    "margin_width": 0.8,
+    "creases": 4,
+    "crease_depth": 0.4,
+    "fibre": 0.006,
+    "strand": 0.014,
+    "rib": 0.028,
+    "grain": 0.003,
+    "uneven": 0.07,
+    "split": 0.14,
+    "seen": 0.12
+   },
+   "rough": {
+    "tissue": 0.92,
+    "fibre": 0.015,
+    "dark": 0.05
+   },
+   "light_through": {
+    "middle": 0.14,
+    "margin": 0.2
+   }
+  },
+  "thread": {
+   "tip": 1.0,
+   "dry": [
+    0,
+    9
+   ],
+   "light": {
+    "along": 0.12,
+    "across": 0.3,
+    "strength": 0.85,
+    "chroma": 0.5,
+    "profile": 0.7,
+    "floor": 0.15,
+    "ceiling": 1.9
+   },
+   "detail": {
+    "fray": 0.1,
+    "albedo": [
+     0.01,
+     0.015,
+     0.02,
+     0.01
+    ],
+    "splits": 0
+   },
+   "relief": {
+    "channel": 0.55,
+    "margin": 0.55,
+    "margin_at": 0.1,
+    "margin_width": 0.75,
+    "creases": 3,
+    "crease_depth": 0.35,
+    "fibre": 0.004,
+    "strand": 0.01,
+    "rib": 0.022,
+    "grain": 0.002,
+    "uneven": 0.05,
+    "split": 0.1,
+    "seen": 0.07
+   },
+   "rough": {
+    "tissue": 0.7
+   },
+   "light_through": {
+    "middle": 0.7,
+    "margin": 0.8
+   }
+  }
+ },
+ "columns": [
+  {
+   "kind": "living",
+   "note": "a whole young leaf",
+   "colour": [
+    146,
+    153,
+    108
+   ],
+   "tip": 0.945,
+   "parts": [
+    {
+     "photo": "young",
+     "line": [
+      [
+       408,
+       1052,
+       20
+      ],
+      [
+       473,
+       907,
+       26
+      ],
+      [
+       562,
+       742,
+       33
+      ],
+      [
+       652,
+       582,
+       37
+      ],
+      [
+       742,
+       422,
+       32
+      ],
+      [
+       821,
+       271,
+       21
+      ],
+      [
+       865,
+       165,
+       10,
+       0.945
+      ],
+      [
+       890,
+       95,
+       3
+      ]
+     ],
+     "inset": 0.1
+    }
+   ]
+  },
+  {
+   "kind": "living",
+   "note": "another, narrower",
+   "colour": [
+    139,
+    149,
+    108
+   ],
+   "tip": 0.95,
+   "parts": [
+    {
+     "photo": "young",
+     "line": [
+      [
+       526,
+       1274,
+       11
+      ],
+      [
+       627,
+       1209,
+       14
+      ],
+      [
+       746,
+       1140,
+       19
+      ],
+      [
+       864,
+       1068,
+       25
+      ],
+      [
+       983,
+       990,
+       28
+      ],
+      [
+       1082,
+       919,
+       25
+      ],
+      [
+       1161,
+       873,
+       17
+      ],
+      [
+       1220,
+       831,
+       8,
+       0.95
+      ],
+      [
+       1275,
+       800,
+       2
+      ]
+     ],
+     "inset": 0.1
+    }
+   ]
+  },
+  {
+   "kind": "living",
+   "note": "in the sun",
+   "colour": [
+    152,
+    156,
+    104
+   ],
+   "tip": 0.965,
+   "parts": [
+    {
+     "photo": "sun",
+     "line": [
+      [
+       1472,
+       720,
+       22
+      ],
+      [
+       1473,
+       900,
+       24
+      ],
+      [
+       1472,
+       1000,
+       23
+      ],
+      [
+       1469,
+       1100,
+       22
+      ],
+      [
+       1466,
+       1200,
+       18
+      ],
+      [
+       1464,
+       1280,
+       15
+      ]
+     ],
+     "inset": 0.1
+    }
+   ]
+  },
+  {
+   "kind": "living",
+   "note": "grey-green, a speckled back",
+   "colour": [
+    140,
+    147,
+    110
+   ],
+   "tip": 0.96,
+   "parts": [
+    {
+     "photo": "young",
+     "line": [
+      [
+       870,
+       620,
+       20
+      ],
+      [
+       960,
+       500,
+       27
+      ],
+      [
+       1060,
+       380,
+       30
+      ],
+      [
+       1170,
+       250,
+       33
+      ],
+      [
+       1290,
+       120,
+       38
+      ],
+      [
+       1370,
+       30,
+       42
+      ]
+     ],
+     "inset": 0.12
+    }
+   ]
+  },
+  {
+   "kind": "living",
+   "note": "an old one, yellower",
+   "colour": [
+    156,
+    153,
+    98
+   ],
+   "tip": 0.94,
+   "parts": [
+    {
+     "photo": "dune",
+     "line": [
+      [
+       1021,
+       1600,
+       37
+      ],
+      [
+       1031,
+       1300,
+       38
+      ],
+      [
+       1043,
+       1000,
+       39
+      ],
+      [
+       1052,
+       700,
+       40
+      ],
+      [
+       1068,
+       450,
+       41
+      ],
+      [
+       1082,
+       340,
+       43
+      ]
+     ],
+     "inset": 0.12,
+     "cover": [
+      [
+       0.09,
+       0.19,
+       0.3
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "thread",
+   "note": "the threads that curl off the margins",
+   "colour": [
+    226,
+    219,
+    198
+   ],
+   "tip": 1.0,
+   "parts": [
+    {
+     "photo": "dune",
+     "line": [
+      [
+       800,
+       1634,
+       12
+      ],
+      [
+       600,
+       1563,
+       13
+      ],
+      [
+       400,
+       1499,
+       12
+      ],
+      [
+       200,
+       1429,
+       13
+      ]
+     ],
+     "edges": false
+    }
+   ]
+  },
+  {
+   "kind": "straw",
+   "note": "pale at the base, dotted toward the point",
+   "colour": [
+    180,
+    154,
+    108
+   ],
+   "parts": [
+    {
+     "photo": "front",
+     "t": [
+      0,
+      0.82
+     ],
+     "cover": [
+      [
+       0.49,
+       0.54,
+       0.55
+      ],
+      [
+       0.275,
+       0.45,
+       0.465
+      ],
+      [
+       0.035,
+       0.235,
+       0.44
+      ]
+     ],
+     "line": [
+      [
+       1429,
+       862,
+       16.5
+      ],
+      [
+       1434.5,
+       880,
+       16.5
+      ],
+      [
+       1448,
+       940,
+       16.5
+      ],
+      [
+       1454,
+       960,
+       16.5
+      ],
+      [
+       1470,
+       1020,
+       17
+      ],
+      [
+       1474.5,
+       1040,
+       17
+      ],
+      [
+       1481,
+       1060,
+       17.5
+      ],
+      [
+       1486.5,
+       1080,
+       16.5
+      ],
+      [
+       1491,
+       1100,
+       16
+      ],
+      [
+       1496,
+       1120,
+       16
+      ],
+      [
+       1502,
+       1140,
+       16
+      ],
+      [
+       1507.5,
+       1160,
+       15.5
+      ],
+      [
+       1513.5,
+       1180,
+       15.5
+      ],
+      [
+       1519,
+       1200,
+       15
+      ]
+     ]
+    },
+    {
+     "photo": "skirt",
+     "t": [
+      0.8,
+      1
+     ],
+     "colour": [
+      172,
+      147,
+      97
+     ],
+     "line": [
+      [
+       678.5,
+       1389,
+       8.3
+      ],
+      [
+       678.5,
+       1400,
+       7.5
+      ],
+      [
+       677,
+       1420,
+       6
+      ],
+      [
+       675.5,
+       1440,
+       4.5
+      ],
+      [
+       674,
+       1460,
+       2.5
+      ],
+      [
+       673.5,
+       1474,
+       0.8
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "straw",
+   "note": "smooth tan, a few brown spots",
+   "colour": [
+    174,
+    146,
+    99
+   ],
+   "parts": [
+    {
+     "photo": "skirt2",
+     "t": [
+      0,
+      0.46
+     ],
+     "inset": [
+      0.12,
+      0.04
+     ],
+     "line": [
+      [
+       793,
+       1560,
+       10
+      ],
+      [
+       787,
+       1600,
+       12
+      ],
+      [
+       780,
+       1640,
+       14.5
+      ],
+      [
+       773,
+       1690,
+       14
+      ]
+     ]
+    },
+    {
+     "photo": "skirt",
+     "t": [
+      0.38,
+      0.86
+     ],
+     "inset": [
+      0.16,
+      0.16
+     ],
+     "light": {
+      "hue": 0.5
+     },
+     "line": [
+      [
+       963.5,
+       1000,
+       8
+      ],
+      [
+       962.5,
+       1040,
+       8.5
+      ],
+      [
+       962,
+       1080,
+       9
+      ],
+      [
+       961.5,
+       1100,
+       9.5
+      ],
+      [
+       961.5,
+       1130,
+       9.5
+      ],
+      [
+       960.5,
+       1160,
+       8.5
+      ]
+     ]
+    },
+    {
+     "photo": "skirt",
+     "t": [
+      0.82,
+      1
+     ],
+     "colour": [
+      167,
+      145,
+      101
+     ],
+     "light": {
+      "hue": 0.7
+     },
+     "line": [
+      [
+       712.5,
+       1337,
+       6.5
+      ],
+      [
+       712,
+       1355,
+       6
+      ],
+      [
+       711.5,
+       1368,
+       4.8
+      ],
+      [
+       711,
+       1380,
+       2.5
+      ],
+      [
+       710.5,
+       1388,
+       1
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "straw",
+   "note": "orange, cracked along the fibres",
+   "light": {
+    "hue": 0.75
+   },
+   "colour": [
+    171,
+    142,
+    94
+   ],
+   "parts": [
+    {
+     "photo": "front",
+     "t": [
+      0,
+      0.34
+     ],
+     "edges": false,
+     "inset": [
+      0.1,
+      0.04
+     ],
+     "line": [
+      [
+       806,
+       124,
+       11
+      ],
+      [
+       772,
+       80,
+       12.5
+      ],
+      [
+       741.5,
+       40,
+       12.5
+      ],
+      [
+       722,
+       14,
+       11.5
+      ]
+     ]
+    },
+    {
+     "photo": "skirt",
+     "t": [
+      0.26,
+      0.88
+     ],
+     "line": [
+      [
+       710,
+       1146,
+       10.7
+      ],
+      [
+       711.5,
+       1160,
+       11.5
+      ],
+      [
+       714.5,
+       1180,
+       12.5
+      ],
+      [
+       717,
+       1200,
+       13
+      ],
+      [
+       719.5,
+       1220,
+       13.5
+      ],
+      [
+       721.5,
+       1240,
+       13.5
+      ],
+      [
+       722,
+       1260,
+       13
+      ],
+      [
+       722,
+       1280,
+       12
+      ],
+      [
+       718,
+       1300,
+       11
+      ],
+      [
+       708,
+       1330,
+       8.8
+      ]
+     ]
+    },
+    {
+     "photo": "skirt",
+     "t": [
+      0.83,
+      1
+     ],
+     "colour": [
+      164,
+      141,
+      100
+     ],
+     "line": [
+      [
+       783.5,
+       1852,
+       7.5
+      ],
+      [
+       783.5,
+       1880,
+       6.5
+      ],
+      [
+       784.5,
+       1900,
+       5.5
+      ],
+      [
+       784.5,
+       1920,
+       3.5
+      ],
+      [
+       784,
+       1937,
+       1.6
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "straw",
+   "note": "pale below, rust-brown and blotched above",
+   "colour": [
+    174,
+    147,
+    95
+   ],
+   "parts": [
+    {
+     "photo": "front",
+     "t": [
+      0,
+      0.5
+     ],
+     "edges": false,
+     "flip": true,
+     "inset": [
+      0.1,
+      0.04
+     ],
+     "line": [
+      [
+       806,
+       124,
+       11
+      ],
+      [
+       772,
+       80,
+       12.5
+      ],
+      [
+       741.5,
+       40,
+       12.5
+      ],
+      [
+       722,
+       14,
+       11.5
+      ]
+     ]
+    },
+    {
+     "photo": "front",
+     "t": [
+      0.42,
+      1
+     ],
+     "inset": [
+      0.04,
+      0.27
+     ],
+     "colour": [
+      162,
+      125,
+      75
+     ],
+     "light": {
+      "chroma": 0.3,
+      "hue": 0.85
+     },
+     "line": [
+      [
+       888,
+       205,
+       12
+      ],
+      [
+       868,
+       180,
+       12.5
+      ],
+      [
+       842,
+       140,
+       12
+      ],
+      [
+       820,
+       102,
+       12
+      ],
+      [
+       802,
+       62,
+       10
+      ],
+      [
+       783,
+       33,
+       8
+      ],
+      [
+       768,
+       12,
+       5
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "straw",
+   "note": "pale base, the skin turning to grey paper",
+   "colour": [
+    177,
+    154,
+    113
+   ],
+   "dry": [
+    1.09,
+    0.84
+   ],
+   "parts": [
+    {
+     "photo": "front",
+     "t": [
+      0,
+      0.32
+     ],
+     "line": [
+      [
+       1481,
+       1060,
+       17.5
+      ],
+      [
+       1486.5,
+       1080,
+       16.5
+      ],
+      [
+       1491,
+       1100,
+       16
+      ]
+     ]
+    },
+    {
+     "photo": "skirt",
+     "t": [
+      0.26,
+      0.58
+     ],
+     "inset": [
+      0.05,
+      0.05
+     ],
+     "line": [
+      [
+       658,
+       1122,
+       12.5
+      ],
+      [
+       658,
+       1150,
+       11.5
+      ],
+      [
+       658,
+       1175,
+       10.5
+      ],
+      [
+       658,
+       1190,
+       10
+      ]
+     ]
+    },
+    {
+     "photo": "skirt",
+     "t": [
+      0.52,
+      0.84
+     ],
+     "inset": 0.06,
+     "line": [
+      [
+       653,
+       1265,
+       10
+      ],
+      [
+       649,
+       1290,
+       10
+      ],
+      [
+       645,
+       1320,
+       10
+      ],
+      [
+       640.5,
+       1339,
+       8.5
+      ]
+     ]
+    },
+    {
+     "photo": "skirt",
+     "t": [
+      0.78,
+      1
+     ],
+     "inset": [
+      0.05,
+      0.22
+     ],
+     "line": [
+      [
+       640.5,
+       1339,
+       8.5
+      ],
+      [
+       632,
+       1368,
+       5.5
+      ],
+      [
+       626.5,
+       1390,
+       3.5
+      ],
+      [
+       624.5,
+       1405,
+       1.5
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "grey",
+   "note": "brown below, white skin with ringed scars above",
+   "colour": [
+    149,
+    140,
+    124
+   ],
+   "parts": [
+    {
+     "photo": "front",
+     "line": [
+      [
+       1310.5,
+       668,
+       15.5
+      ],
+      [
+       1301,
+       700,
+       19
+      ],
+      [
+       1291.5,
+       740,
+       19
+      ],
+      [
+       1280,
+       780,
+       18
+      ],
+      [
+       1270.5,
+       820,
+       19
+      ],
+      [
+       1258.5,
+       860,
+       18
+      ],
+      [
+       1247.5,
+       900,
+       17
+      ],
+      [
+       1236.5,
+       940,
+       19.5
+      ],
+      [
+       1231.5,
+       960,
+       18
+      ],
+      [
+       1225.5,
+       980,
+       15
+      ],
+      [
+       1217.5,
+       1000,
+       13
+      ],
+      [
+       1210,
+       1020,
+       9.5
+      ],
+      [
+       1202,
+       1040,
+       6
+      ],
+      [
+       1200,
+       1050,
+       2
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "grey",
+   "note": "grey, a black band below the point",
+   "colour": [
+    150,
+    143,
+    131
+   ],
+   "parts": [
+    {
+     "photo": "front",
+     "t": [
+      0,
+      0.5
+     ],
+     "line": [
+      [
+       1421,
+       196,
+       18
+      ],
+      [
+       1443,
+       213,
+       19
+      ],
+      [
+       1470,
+       232,
+       20
+      ],
+      [
+       1500,
+       255,
+       20
+      ],
+      [
+       1524,
+       277,
+       20
+      ]
+     ]
+    },
+    {
+     "photo": "front",
+     "t": [
+      0.42,
+      1
+     ],
+     "line": [
+      [
+       1372,
+       412,
+       17
+      ],
+      [
+       1378,
+       440,
+       19
+      ],
+      [
+       1388,
+       480,
+       21
+      ],
+      [
+       1396,
+       500,
+       21
+      ],
+      [
+       1406,
+       520,
+       21
+      ],
+      [
+       1417,
+       540,
+       18
+      ],
+      [
+       1425,
+       560,
+       14
+      ],
+      [
+       1433,
+       580,
+       10
+      ],
+      [
+       1442,
+       600,
+       2
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "grey",
+   "note": "white with black specks",
+   "colour": [
+    168,
+    161,
+    146
+   ],
+   "parts": [
+    {
+     "photo": "front",
+     "t": [
+      0,
+      0.75
+     ],
+     "line": [
+      [
+       1066,
+       122,
+       21
+      ],
+      [
+       1055,
+       109,
+       20.5
+      ],
+      [
+       1035,
+       93,
+       20
+      ],
+      [
+       1013,
+       73,
+       18.5
+      ],
+      [
+       1000,
+       60,
+       18
+      ],
+      [
+       972,
+       30,
+       16
+      ],
+      [
+       960,
+       28,
+       15
+      ],
+      [
+       940,
+       10,
+       14
+      ]
+     ]
+    },
+    {
+     "photo": "skirt",
+     "t": [
+      0.66,
+      1
+     ],
+     "line": [
+      [
+       779.5,
+       1785,
+       4.5
+      ],
+      [
+       782.5,
+       1820,
+       7
+      ],
+      [
+       783.5,
+       1850,
+       7.5
+      ],
+      [
+       783.5,
+       1880,
+       6.5
+      ],
+      [
+       784.5,
+       1900,
+       5.5
+      ],
+      [
+       784.5,
+       1920,
+       3.5
+      ],
+      [
+       784,
+       1937,
+       1.6
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "grey",
+   "note": "torn papery flakes",
+   "colour": [
+    161,
+    154,
+    142
+   ],
+   "parts": [
+    {
+     "photo": "skirt2",
+     "t": [
+      0,
+      0.9
+     ],
+     "line": [
+      [
+       877,
+       1455,
+       5
+      ],
+      [
+       871.5,
+       1500,
+       8.5
+      ],
+      [
+       866,
+       1530,
+       8.5
+      ],
+      [
+       861.5,
+       1570,
+       8.5
+      ],
+      [
+       859.5,
+       1600,
+       9
+      ],
+      [
+       855,
+       1640,
+       8
+      ],
+      [
+       851.5,
+       1680,
+       7.5
+      ],
+      [
+       848,
+       1720,
+       7
+      ],
+      [
+       842.5,
+       1760,
+       5
+      ],
+      [
+       838,
+       1794,
+       4.2
+      ]
+     ]
+    },
+    {
+     "photo": "front",
+     "t": [
+      0.84,
+      1
+     ],
+     "colour": [
+      159,
+      151,
+      137
+     ],
+     "line": [
+      [
+       1310.5,
+       1078,
+       6.5
+      ],
+      [
+       1310,
+       1102,
+       6.3
+      ],
+      [
+       1308.7,
+       1130,
+       5.5
+      ],
+      [
+       1309,
+       1150,
+       4
+      ],
+      [
+       1309.7,
+       1170,
+       2.3
+      ],
+      [
+       1310.6,
+       1182,
+       1
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "grey",
+   "note": "crackled skin, a sooty patch above",
+   "colour": [
+    153,
+    144,
+    127
+   ],
+   "parts": [
+    {
+     "photo": "skirt2",
+     "t": [
+      0,
+      0.56
+     ],
+     "line": [
+      [
+       808.7,
+       1427,
+       11
+      ],
+      [
+       810.5,
+       1460,
+       10.5
+      ],
+      [
+       811.5,
+       1500,
+       9
+      ],
+      [
+       812.5,
+       1540,
+       8.5
+      ],
+      [
+       814,
+       1580,
+       8
+      ],
+      [
+       815.5,
+       1604,
+       7.5
+      ]
+     ]
+    },
+    {
+     "photo": "skirt2",
+     "t": [
+      0.46,
+      0.86
+     ],
+     "inset": 0.07,
+     "tissue": [
+      55,
+      95
+     ],
+     "light": {
+      "floor": 0.07,
+      "strength": 0.5
+     },
+     "line": [
+      [
+       704,
+       1629,
+       13.4
+      ],
+      [
+       697.5,
+       1652,
+       13.1
+      ],
+      [
+       692.6,
+       1674.5,
+       12.8
+      ],
+      [
+       687,
+       1697,
+       12.7
+      ],
+      [
+       679.5,
+       1720,
+       13.1
+      ],
+      [
+       673.8,
+       1743,
+       13.4
+      ],
+      [
+       670,
+       1757,
+       12.6
+      ]
+     ]
+    },
+    {
+     "photo": "front",
+     "t": [
+      0.8,
+      1
+     ],
+     "flip": true,
+     "line": [
+      [
+       1231.5,
+       960,
+       18
+      ],
+      [
+       1225.5,
+       980,
+       15
+      ],
+      [
+       1217.5,
+       1000,
+       13
+      ],
+      [
+       1210,
+       1020,
+       9.5
+      ],
+      [
+       1202,
+       1040,
+       6
+      ],
+      [
+       1200,
+       1049,
+       2.5
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "thatch": {
+  "name": "soaptree_thatch",
+  "metres": 0.8,
+  "size": 1024,
+  "seed": 3,
+  "leaves": 1900,
+  "straw": 0.52,
+  "length_mm": [
+   330,
+   45
+  ],
+  "width_mm": [
+   7.6,
+   0.9
+  ],
+  "spread_deg": 7.0,
+  "lean_deg": 5.5,
+  "crossed": 0.045,
+  "crossed_deg": 24,
+  "crossed_out": 0,
+  "broken": 0.2,
+  "bend_mm": 4,
+  "rise_mm": 14,
+  "depth_mm": 8,
+  "tuck_mm": 26,
+  "slivers": 110,
+  "tone_spread": 0.15,
+  "hue_spread": 0.025,
+  "dirt": 1.0,
+  "darkest": 0.3,
+  "occlusion": 0.33
+ }
+}

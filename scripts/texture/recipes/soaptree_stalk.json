@@ -1,0 +1,699 @@
+{
+ "name": "soaptree_stalk",
+ "species": "Yucca elata",
+ "orm": true,
+ "atlas": {
+  "column": 128,
+  "height": 512,
+  "gutter": 3,
+  "width_mm": 34,
+  "length_mm": 48
+ },
+ "photos": {
+  "spire": {
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/687386713/original.jpg",
+   "file": "yucca_687386713.jpg",
+   "page": "https://www.inaturalist.org/observations/375977726",
+   "license": "CC0",
+   "gain": [
+    1,
+    1,
+    1
+   ],
+   "note": "the lower flowers of a spire on their pale stalk, against the sky"
+  },
+  "open": {
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/687385009/original.jpg",
+   "file": "yucca_687385009.jpg",
+   "page": "https://www.inaturalist.org/observations/375977726",
+   "license": "CC0",
+   "gain": [
+    1,
+    1,
+    1
+   ],
+   "note": "one flower opened, its petals from within"
+  },
+  "pod": {
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/710839112/original.jpg",
+   "file": "yucca_710839112.jpg",
+   "page": "https://www.inaturalist.org/observations/388139661",
+   "license": "CC0",
+   "gain": [
+    1,
+    1,
+    1
+   ],
+   "note": "a green pod"
+  },
+  "husks": {
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/13564356/original.jpeg",
+   "file": "yucca_13564356.jpeg",
+   "page": "https://www.inaturalist.org/observations/9893702",
+   "license": "CC0",
+   "gain": [
+    1,
+    1,
+    1
+   ],
+   "note": "last year's stalk with its split pods, under a grey sky"
+  },
+  "split": {
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/350417459/original.jpeg",
+   "file": "yucca_350417459.jpeg",
+   "page": "https://www.inaturalist.org/observations/198775341",
+   "license": "CC0",
+   "gain": [
+    1,
+    1,
+    1
+   ],
+   "note": "a pod split in three, from within"
+  },
+  "dune": {
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/350416890/original.jpeg",
+   "file": "yucca_350416890.jpeg",
+   "page": "https://www.inaturalist.org/observations/198774992",
+   "license": "CC0",
+   "gain": [
+    1,
+    1,
+    1
+   ],
+   "note": "the backs of old leaves on a dune, speckled"
+  }
+ },
+ "kinds": {
+  "petal": {
+   "tip": 1.0,
+   "dry": [
+    0,
+    9
+   ],
+   "light": {
+    "along": 0.3,
+    "across": 0.5,
+    "strength": 0.6,
+    "chroma": 0.5,
+    "profile": 0.4,
+    "floor": 0.55,
+    "ceiling": 1.35
+   },
+   "detail": {
+    "fray": 0.0,
+    "albedo": [
+     0.004,
+     0.006,
+     0.008,
+     0.005
+    ],
+    "splits": 0
+   },
+   "relief": {
+    "channel": 0.0,
+    "margin": 0.0,
+    "margin_at": 0.1,
+    "margin_width": 0.5,
+    "fibre": 0.0006,
+    "strand": 0.002,
+    "rib": 0.01,
+    "grain": 0.0004,
+    "uneven": 0.03,
+    "seen": 0.12
+   },
+   "rough": {
+    "tissue": 0.52,
+    "fibre": 0.01,
+    "dark": 0.1
+   },
+   "light_through": {
+    "middle": 0.75,
+    "margin": 0.92,
+    "margin_mm": 6
+   }
+  },
+  "pod": {
+   "tip": 1.0,
+   "dry": [
+    0,
+    9
+   ],
+   "light": {
+    "along": 0.3,
+    "across": 0.5,
+    "strength": 0.7,
+    "chroma": 0.5,
+    "profile": 0.4,
+    "floor": 0.4,
+    "ceiling": 1.35
+   },
+   "detail": {
+    "fray": 0.0,
+    "albedo": [
+     0.004,
+     0.006,
+     0.008,
+     0.005
+    ],
+    "splits": 0
+   },
+   "relief": {
+    "channel": 0.0,
+    "margin": 0.0,
+    "margin_at": 0.1,
+    "margin_width": 0.5,
+    "fibre": 0.0006,
+    "strand": 0.002,
+    "rib": 0.01,
+    "grain": 0.0004,
+    "uneven": 0.08,
+    "seen": 0.25
+   },
+   "rough": {
+    "tissue": 0.6,
+    "fibre": 0.01,
+    "dark": 0.1
+   },
+   "light_through": {
+    "middle": 0.12,
+    "margin": 0.12,
+    "margin_mm": 6
+   }
+  },
+  "wood": {
+   "tip": 1.0,
+   "dry": [
+    0,
+    9
+   ],
+   "light": {
+    "along": 0.2,
+    "across": 0.5,
+    "strength": 0.8,
+    "chroma": 0.5,
+    "profile": 0.7,
+    "floor": 0.4,
+    "ceiling": 1.6
+   },
+   "detail": {
+    "fray": 0.0,
+    "albedo": [
+     0.02,
+     0.03,
+     0.03,
+     0.02
+    ],
+    "splits": 0
+   },
+   "relief": {
+    "channel": 0.0,
+    "margin": 0.0,
+    "margin_at": 0.1,
+    "margin_width": 0.5,
+    "fibre": 0.0006,
+    "strand": 0.02,
+    "rib": 0.05,
+    "grain": 0.0004,
+    "uneven": 0.03,
+    "seen": 0.3
+   },
+   "rough": {
+    "tissue": 0.78,
+    "fibre": 0.01,
+    "dark": 0.1
+   },
+   "light_through": {
+    "middle": 0.03,
+    "margin": 0.03,
+    "margin_mm": 6
+   }
+  }
+ },
+ "columns": [
+  {
+   "kind": "petal",
+   "note": "an outer petal",
+   "colour": [
+    240,
+    236,
+    216
+   ],
+   "parts": [
+    {
+     "photo": "spire",
+     "edges": false,
+     "line": [
+      [
+       1180,
+       1400,
+       22
+      ],
+      [
+       1150,
+       1455,
+       38
+      ],
+      [
+       1125,
+       1515,
+       40
+      ],
+      [
+       1098,
+       1570,
+       30
+      ],
+      [
+       1078,
+       1610,
+       16
+      ],
+      [
+       1062,
+       1643,
+       5
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "petal",
+   "note": "another",
+   "colour": [
+    237,
+    232,
+    208
+   ],
+   "parts": [
+    {
+     "photo": "spire",
+     "edges": false,
+     "line": [
+      [
+       850,
+       862,
+       40
+      ],
+      [
+       832,
+       925,
+       62
+      ],
+      [
+       815,
+       1000,
+       64
+      ],
+      [
+       803,
+       1055,
+       44
+      ],
+      [
+       795,
+       1090,
+       16
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "petal",
+   "note": "one from within, greenish at its heart",
+   "colour": [
+    238,
+    236,
+    206
+   ],
+   "parts": [
+    {
+     "photo": "open",
+     "edges": false,
+     "line": [
+      [
+       690,
+       860,
+       50
+      ],
+      [
+       640,
+       770,
+       95
+      ],
+      [
+       605,
+       650,
+       115
+      ],
+      [
+       592,
+       530,
+       95
+      ],
+      [
+       598,
+       430,
+       55
+      ],
+      [
+       604,
+       370,
+       15
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "petal",
+   "note": "a bud",
+   "colour": [
+    214,
+    220,
+    180
+   ],
+   "parts": [
+    {
+     "photo": "spire",
+     "edges": false,
+     "line": [
+      [
+       1080,
+       960,
+       13
+      ],
+      [
+       1086,
+       1000,
+       22
+      ],
+      [
+       1108,
+       1070,
+       30
+      ],
+      [
+       1130,
+       1118,
+       22
+      ],
+      [
+       1141,
+       1144,
+       8
+      ]
+     ]
+    }
+   ],
+   "light_through": {
+    "middle": 0.4,
+    "margin": 0.5
+   }
+  },
+  {
+   "kind": "pod",
+   "note": "a green pod",
+   "colour": [
+    150,
+    163,
+    118
+   ],
+   "parts": [
+    {
+     "photo": "pod",
+     "edges": false,
+     "line": [
+      [
+       1010,
+       850,
+       130
+      ],
+      [
+       900,
+       835,
+       185
+      ],
+      [
+       700,
+       800,
+       200
+      ],
+      [
+       500,
+       770,
+       175
+      ],
+      [
+       385,
+       755,
+       100
+      ],
+      [
+       350,
+       752,
+       28
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "wood",
+   "note": "the back of a split pod",
+   "colour": [
+    122,
+    94,
+    68
+   ],
+   "parts": [
+    {
+     "photo": "husks",
+     "edges": false,
+     "line": [
+      [
+       922,
+       675,
+       22
+      ],
+      [
+       980,
+       660,
+       33
+      ],
+      [
+       1050,
+       655,
+       38
+      ],
+      [
+       1110,
+       655,
+       38
+      ],
+      [
+       1160,
+       680,
+       26
+      ],
+      [
+       1200,
+       697,
+       10
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "wood",
+   "note": "its inside",
+   "colour": [
+    150,
+    98,
+    58
+   ],
+   "parts": [
+    {
+     "photo": "split",
+     "edges": false,
+     "line": [
+      [
+       690,
+       960,
+       20
+      ],
+      [
+       640,
+       850,
+       60
+      ],
+      [
+       600,
+       740,
+       85
+      ],
+      [
+       620,
+       600,
+       100
+      ],
+      [
+       640,
+       480,
+       70
+      ],
+      [
+       625,
+       400,
+       20
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "wood",
+   "note": "the living stalk",
+   "colour": [
+    164,
+    176,
+    136
+   ],
+   "rough": {
+    "tissue": 0.55
+   },
+   "parts": [
+    {
+     "photo": "spire",
+     "line": [
+      [
+       1115,
+       1322,
+       82
+      ],
+      [
+       1060,
+       1230,
+       82
+      ],
+      [
+       1010,
+       1150,
+       82
+      ],
+      [
+       940,
+       1030,
+       80
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "wood",
+   "note": "an old one, bone-dry",
+   "colour": [
+    196,
+    174,
+    138
+   ],
+   "parts": [
+    {
+     "photo": "husks",
+     "line": [
+      [
+       600,
+       880,
+       15
+      ],
+      [
+       605,
+       800,
+       14
+      ],
+      [
+       605,
+       700,
+       16
+      ],
+      [
+       603,
+       640,
+       16
+      ],
+      [
+       598,
+       580,
+       14
+      ],
+      [
+       604,
+       520,
+       14
+      ],
+      [
+       612,
+       460,
+       15
+      ],
+      [
+       617,
+       400,
+       16
+      ],
+      [
+       620,
+       340,
+       16
+      ]
+     ],
+     "edges": false
+    }
+   ]
+  },
+  {
+   "kind": "wood",
+   "note": "a papery bract",
+   "colour": [
+    208,
+    190,
+    150
+   ],
+   "parts": [
+    {
+     "photo": "dune",
+     "line": [
+      [
+       800,
+       1634,
+       12
+      ],
+      [
+       600,
+       1563,
+       13
+      ],
+      [
+       400,
+       1499,
+       12
+      ],
+      [
+       200,
+       1429,
+       13
+      ]
+     ],
+     "edges": false
+    }
+   ],
+   "light_through": {
+    "middle": 0.4,
+    "margin": 0.5
+   }
+  }
+ ]
+}

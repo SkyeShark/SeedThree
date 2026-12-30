@@ -37,7 +37,7 @@ import {
 import { makeFoliageMaterial } from '../core/leaf-cards.js';
 import { makeAtlasFruitGeometry, makeAtlasFruitGeometryLow } from '../core/fruit.js';
 import { makeYuccaMaterial } from '../core/yucca-leaves.js';
-import { prepareBlooms } from '../core/blooms.js';
+import { prepareBlooms, grownBlooms } from '../core/blooms.js';
 import { makeCactusSkinMaterial, makeAreoleMaterial } from '../core/cactus-material.js';
 import { generateSkeleton } from '../core/weber-penn.js';
 import { generateDichotomous } from '../core/dichotomous.js';
@@ -570,6 +570,7 @@ export function placeholderAssets(speciesKey, { sunLight = null } = {}) {
     assets.thatchTexture = px([158, 132, 88], true);
     assets.thatchNormal = px(FLAT_NORMAL);
   }
+  if (sp.bloomStalks) Object.assign(assets, grownBlooms(sp.bloomStalks)); // (their shapes need no file)
   return composeMaterials(sp, assets, sunLight);
 }
 
@@ -636,6 +637,10 @@ export async function buildAssets({ species, loadTexture, loadModel = null, asse
   if (sp.bloomMesh && loadModel) {
     const model = await loadModel(`${assetsDir}/fruits/${sp.bloomMesh}`).catch(() => null);
     if (model) Object.assign(assets, prepareBlooms(model));
+  }
+  if (sp.bloomStalks) { // flower stalks that grow here (flower-stalk.js) over one picture of their parts
+    const map = (name, srgb) => loadTexture(`${assetsDir}/leaves/${sp.bloomStalks.map}_${name}.png`, { srgb }).catch(() => null);
+    Object.assign(assets, grownBlooms(sp.bloomStalks, { albedo: await map('albedo', true), normal: await map('normal', false), orm: await map('orm', false) }));
   }
   // After the materials exist: the mips are solved for each map's real alphaTest.
   if (coverageMips) assets.coverageMips = applyFoliageAssetMips(assets);

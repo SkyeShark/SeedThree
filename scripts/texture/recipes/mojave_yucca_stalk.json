@@ -1,0 +1,736 @@
+{
+ "name": "mojave_yucca_stalk",
+ "species": "Yucca schidigera",
+ "orm": true,
+ "atlas": {
+  "column": 128,
+  "height": 512,
+  "gutter": 3,
+  "width_mm": 38,
+  "length_mm": 52
+ },
+ "photos": {
+  "bells": {
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/376017193/original.jpeg",
+   "file": "yucca_376017193.jpeg",
+   "page": "https://www.inaturalist.org/observations/212777014",
+   "license": "CC0",
+   "gain": [
+    1,
+    1,
+    1
+   ],
+   "note": "a panicle from near: cream petals flushed with maroon, dark buds, the dark stalk"
+  },
+  "crown": {
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/623436686/original.jpg",
+   "file": "yucca_623436686.jpg",
+   "page": "https://www.inaturalist.org/observations/342358065",
+   "license": "CC0",
+   "gain": [
+    1,
+    1,
+    1
+   ],
+   "note": "buds and petals from above, a papery bract"
+  },
+  "pods": {
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/288528979/original.jpeg",
+   "file": "yucca_288528979.jpeg",
+   "page": "https://www.inaturalist.org/observations/166608637",
+   "license": "CC0",
+   "gain": [
+    1,
+    1,
+    1
+   ],
+   "note": "green pods and withered flowers"
+  },
+  "husks": {
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/13564356/original.jpeg",
+   "file": "yucca_13564356.jpeg",
+   "page": "https://www.inaturalist.org/observations/9893702",
+   "license": "CC0",
+   "gain": [
+    1,
+    1,
+    1
+   ],
+   "note": "last year's stalk with its split pods, under a grey sky"
+  }
+ },
+ "kinds": {
+  "petal": {
+   "tip": 1.0,
+   "dry": [
+    0,
+    9
+   ],
+   "light": {
+    "along": 0.3,
+    "across": 0.5,
+    "strength": 0.6,
+    "chroma": 0.5,
+    "profile": 0.4,
+    "floor": 0.55,
+    "ceiling": 1.35
+   },
+   "detail": {
+    "fray": 0.0,
+    "albedo": [
+     0.004,
+     0.006,
+     0.008,
+     0.005
+    ],
+    "splits": 0
+   },
+   "relief": {
+    "channel": 0.0,
+    "margin": 0.0,
+    "margin_at": 0.1,
+    "margin_width": 0.5,
+    "fibre": 0.0006,
+    "strand": 0.002,
+    "rib": 0.01,
+    "grain": 0.0004,
+    "uneven": 0.03,
+    "seen": 0.12
+   },
+   "rough": {
+    "tissue": 0.52,
+    "fibre": 0.01,
+    "dark": 0.1
+   },
+   "light_through": {
+    "middle": 0.75,
+    "margin": 0.92,
+    "margin_mm": 6
+   }
+  },
+  "pod": {
+   "tip": 1.0,
+   "dry": [
+    0,
+    9
+   ],
+   "light": {
+    "along": 0.3,
+    "across": 0.5,
+    "strength": 0.7,
+    "chroma": 0.5,
+    "profile": 0.4,
+    "floor": 0.4,
+    "ceiling": 1.35
+   },
+   "detail": {
+    "fray": 0.0,
+    "albedo": [
+     0.004,
+     0.006,
+     0.008,
+     0.005
+    ],
+    "splits": 0
+   },
+   "relief": {
+    "channel": 0.0,
+    "margin": 0.0,
+    "margin_at": 0.1,
+    "margin_width": 0.5,
+    "fibre": 0.0006,
+    "strand": 0.002,
+    "rib": 0.01,
+    "grain": 0.0004,
+    "uneven": 0.08,
+    "seen": 0.25
+   },
+   "rough": {
+    "tissue": 0.6,
+    "fibre": 0.01,
+    "dark": 0.1
+   },
+   "light_through": {
+    "middle": 0.12,
+    "margin": 0.12,
+    "margin_mm": 6
+   }
+  },
+  "wood": {
+   "tip": 1.0,
+   "dry": [
+    0,
+    9
+   ],
+   "light": {
+    "along": 0.2,
+    "across": 0.5,
+    "strength": 0.8,
+    "chroma": 0.5,
+    "profile": 0.7,
+    "floor": 0.4,
+    "ceiling": 1.6
+   },
+   "detail": {
+    "fray": 0.0,
+    "albedo": [
+     0.02,
+     0.03,
+     0.03,
+     0.02
+    ],
+    "splits": 0
+   },
+   "relief": {
+    "channel": 0.0,
+    "margin": 0.0,
+    "margin_at": 0.1,
+    "margin_width": 0.5,
+    "fibre": 0.0006,
+    "strand": 0.02,
+    "rib": 0.05,
+    "grain": 0.0004,
+    "uneven": 0.03,
+    "seen": 0.3
+   },
+   "rough": {
+    "tissue": 0.78,
+    "fibre": 0.01,
+    "dark": 0.1
+   },
+   "light_through": {
+    "middle": 0.03,
+    "margin": 0.03,
+    "margin_mm": 6
+   }
+  }
+ },
+ "columns": [
+  {
+   "kind": "petal",
+   "note": "an inner petal with its maroon midrib",
+   "colour": [
+    226,
+    219,
+    170
+   ],
+   "parts": [
+    {
+     "photo": "bells",
+     "edges": false,
+     "line": [
+      [
+       735,
+       985,
+       62
+      ],
+      [
+       620,
+       1040,
+       108
+      ],
+      [
+       520,
+       1135,
+       122
+      ],
+      [
+       425,
+       1235,
+       108
+      ],
+      [
+       330,
+       1345,
+       66
+      ],
+      [
+       245,
+       1462,
+       12
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "petal",
+   "note": "another, maroon at one margin",
+   "colour": [
+    230,
+    224,
+    182
+   ],
+   "parts": [
+    {
+     "photo": "bells",
+     "edges": false,
+     "line": [
+      [
+       1370,
+       570,
+       42
+      ],
+      [
+       1300,
+       690,
+       92
+      ],
+      [
+       1215,
+       850,
+       108
+      ],
+      [
+       1150,
+       1000,
+       90
+      ],
+      [
+       1110,
+       1140,
+       52
+      ],
+      [
+       1086,
+       1272,
+       10
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "petal",
+   "note": "an outer petal, flushed",
+   "colour": [
+    186,
+    152,
+    122
+   ],
+   "parts": [
+    {
+     "photo": "bells",
+     "edges": false,
+     "line": [
+      [
+       730,
+       1612,
+       40
+      ],
+      [
+       692,
+       1700,
+       80
+      ],
+      [
+       640,
+       1800,
+       96
+      ],
+      [
+       592,
+       1920,
+       100
+      ],
+      [
+       552,
+       2040,
+       84
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "petal",
+   "note": "a maroon bud",
+   "colour": [
+    98,
+    52,
+    62
+   ],
+   "parts": [
+    {
+     "photo": "bells",
+     "edges": false,
+     "line": [
+      [
+       315,
+       778,
+       26
+      ],
+      [
+       300,
+       850,
+       50
+      ],
+      [
+       287,
+       980,
+       74
+      ],
+      [
+       262,
+       1090,
+       60
+      ],
+      [
+       240,
+       1190,
+       30
+      ],
+      [
+       229,
+       1228,
+       7
+      ]
+     ]
+    }
+   ],
+   "light_through": {
+    "middle": 0.2,
+    "margin": 0.25
+   }
+  },
+  {
+   "kind": "petal",
+   "note": "a green bud with a dark point",
+   "colour": [
+    198,
+    192,
+    128
+   ],
+   "parts": [
+    {
+     "photo": "crown",
+     "edges": false,
+     "line": [
+      [
+       985,
+       832,
+       50
+      ],
+      [
+       1080,
+       872,
+       98
+      ],
+      [
+       1200,
+       940,
+       102
+      ],
+      [
+       1300,
+       1008,
+       70
+      ],
+      [
+       1368,
+       1055,
+       24
+      ]
+     ]
+    }
+   ],
+   "light_through": {
+    "middle": 0.35,
+    "margin": 0.4
+   }
+  },
+  {
+   "kind": "pod",
+   "note": "a green pod",
+   "colour": [
+    148,
+    166,
+    134
+   ],
+   "parts": [
+    {
+     "photo": "pods",
+     "edges": false,
+     "line": [
+      [
+       700,
+       562,
+       80
+      ],
+      [
+       703,
+       650,
+       155
+      ],
+      [
+       700,
+       750,
+       174
+      ],
+      [
+       680,
+       900,
+       155
+      ],
+      [
+       662,
+       1030,
+       120
+      ],
+      [
+       660,
+       1150,
+       122
+      ],
+      [
+       670,
+       1230,
+       72
+      ],
+      [
+       684,
+       1270,
+       18
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "wood",
+   "note": "a withered flower",
+   "colour": [
+    186,
+    156,
+    96
+   ],
+   "parts": [
+    {
+     "photo": "pods",
+     "edges": false,
+     "line": [
+      [
+       1230,
+       728,
+       16
+      ],
+      [
+       1215,
+       800,
+       74
+      ],
+      [
+       1202,
+       880,
+       84
+      ],
+      [
+       1190,
+       948,
+       44
+      ]
+     ]
+    }
+   ],
+   "light_through": {
+    "middle": 0.3,
+    "margin": 0.4
+   }
+  },
+  {
+   "kind": "wood",
+   "note": "the back of a split pod",
+   "colour": [
+    116,
+    88,
+    64
+   ],
+   "parts": [
+    {
+     "photo": "husks",
+     "edges": false,
+     "line": [
+      [
+       922,
+       675,
+       22
+      ],
+      [
+       980,
+       660,
+       33
+      ],
+      [
+       1050,
+       655,
+       38
+      ],
+      [
+       1110,
+       655,
+       38
+      ],
+      [
+       1160,
+       680,
+       26
+      ],
+      [
+       1200,
+       697,
+       10
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "wood",
+   "note": "the living stalk, dark maroon",
+   "colour": [
+    116,
+    74,
+    60
+   ],
+   "rough": {
+    "tissue": 0.55
+   },
+   "parts": [
+    {
+     "photo": "bells",
+     "edges": false,
+     "line": [
+      [
+       1128,
+       620,
+       52
+      ],
+      [
+       1134,
+       420,
+       54
+      ],
+      [
+       1140,
+       220,
+       56
+      ],
+      [
+       1146,
+       20,
+       56
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "wood",
+   "note": "an old one",
+   "colour": [
+    172,
+    152,
+    124
+   ],
+   "parts": [
+    {
+     "photo": "husks",
+     "line": [
+      [
+       600,
+       880,
+       15
+      ],
+      [
+       605,
+       800,
+       14
+      ],
+      [
+       605,
+       700,
+       16
+      ],
+      [
+       603,
+       640,
+       16
+      ],
+      [
+       598,
+       580,
+       14
+      ],
+      [
+       604,
+       520,
+       14
+      ],
+      [
+       612,
+       460,
+       15
+      ],
+      [
+       617,
+       400,
+       16
+      ],
+      [
+       620,
+       340,
+       16
+      ]
+     ],
+     "edges": false
+    }
+   ]
+  },
+  {
+   "kind": "wood",
+   "note": "a papery bract",
+   "colour": [
+    206,
+    184,
+    172
+   ],
+   "parts": [
+    {
+     "photo": "crown",
+     "edges": false,
+     "line": [
+      [
+       40,
+       1950,
+       34
+      ],
+      [
+       150,
+       1912,
+       56
+      ],
+      [
+       300,
+       1888,
+       42
+      ],
+      [
+       400,
+       1880,
+       22
+      ],
+      [
+       470,
+       1873,
+       7
+      ]
+     ]
+    }
+   ],
+   "light_through": {
+    "middle": 0.4,
+    "margin": 0.5
+   }
+  }
+ ]
+}

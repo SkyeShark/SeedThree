@@ -28,8 +28,12 @@ The recipe names the photos (each with its licence and page) and, for every colu
   light   for a photo that needs it, other numbers than its kind's: how wide the measured light is (`along`, `across`), how
           much of it is taken out (`strength`, `chroma`, `profile`), the darkest and brightest its tissue may be (`floor`,
           `ceiling`), how much of each texel's own hue stays (`hue`)
-And for every column its `kind` (living, straw, grey: the numbers under `kinds`), its mean `colour` (sRGB, measured in several
-photos and freed of their casts), and where its dry `tip` begins.
+And for every column its `kind` (living, straw, grey: the numbers under `kinds`; or any other name, for parts of a flower
+stalk: petals, buds, pods, bark of the stalk, which take the photo's surface and none of a leaf's margins), its mean `colour` (sRGB, measured in several
+photos and freed of their casts), and where its dry `tip` begins. A living kind's margin: `margin_mm` (the pale line is whole
+to the first number of millimetres from the edge, gone at the second), `teeth: false` for leaves without them, `line`
+({colour, mm: [from, to]}) for a dark line beside the pale one.
+With "orm": true the last two maps are written as one, <name>_orm.png: red 1, green roughness, blue translucency.
 Steps:
 1. Straighten: the margins are found again beside the picked ones, as the strongest smooth edge, so the picks need not be
    exact; the strip between them is resampled to constant width.
@@ -407,10 +411,15 @@ def blade(c, K, photo, rows, cols, mm, long_mm, seed):
         near = blur(a @ LUM, 1.5 * px, 12 * py)[:, :, None]
         a = a * (1 - w[:, :, None]) + base * (lum / np.maximum(near, 1e-4)) ** 0.8 * w[:, :, None]
         # the margin: a pale yellow line about half a millimetre wide, set with fine teeth a good millimetre apart
-        m = (1 - smooth(0.22, 0.75, e + 0.05 * strand)) * (1 - dry) * (0.45 + 0.55 * smooth(0.04, 0.16, t)) * c.get('margin', 0.7)
+        if K.get('line'):                                     # (many yuccas: a thin red-brown line inside the pale one)
+            l0, l1 = K['line']['mm']
+            k = smooth(l0 * 0.8, l0, e + 0.06 * strand) * (1 - smooth(l1, l1 * 1.25, e + 0.06 * strand)) * (1 - dry) * smooth(0.02, 0.12, t) * K['line'].get('share', 0.8)
+            a = a * (1 - k[:, :, None]) + colour(K['line']['colour']) * np.exp(0.12 * strand)[:, :, None] * k[:, :, None]
+        m0, m1 = c.get('margin_mm', K.get('margin_mm', [0.22, 0.75]))
+        m = (1 - smooth(m0, m1, e + 0.05 * strand)) * (1 - dry) * (0.45 + 0.55 * smooth(0.04, 0.16, t)) * c.get('margin', K.get('margin', 0.7))
         edge = colour(c.get('margin_colour', K['margin_colour'])) * np.exp(0.10 * strand + 0.06 * grain)[:, :, None]
         a = a * (1 - m[:, :, None]) + edge * m[:, :, None]
-        for side in (0, 1):
+        for side in (0, 1) if K.get('teeth', True) else ():
             gaps, at = np.zeros(rows, np.float32), 0.0
             while at < rows:
                 n = rng.uniform(0.75, 1.9) * py
@@ -518,8 +527,11 @@ def main():
         stem = os.path.join(o.out, recipe['name'])
         save(stem + '_albedo.png', lin_to_srgb(maps[0]))
         save(stem + '_normal.png', maps[1] * 0.5 + 0.5)
-        save(stem + '_roughness.png', maps[2])
-        save(stem + '_translucency.png', maps[3])
+        if recipe.get('orm'):
+            save(stem + '_orm.png', np.concatenate([np.ones_like(maps[2]), maps[2], maps[3]], 2))
+        else:
+            save(stem + '_roughness.png', maps[2])
+            save(stem + '_translucency.png', maps[3])
     if o.sheet:
         rows = [lin_to_srgb(maps[0]), maps[1] * 0.5 + 0.5, np.repeat(maps[2], 3, 2), np.repeat(maps[3], 3, 2)]
         Image.fromarray((np.concatenate(rows, 1 if only and len(only) < 5 else 0) * 255).astype(np.uint8)).save(o.sheet, quality=93)
