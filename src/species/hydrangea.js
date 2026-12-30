@@ -22,17 +22,24 @@ export const hydrangea = {
   lodDistanceMultipliers: { lod1: 1.4, lod2: 3, billboard: 5.5 }, // large leaves and heads: the real ones show longer
   controls: [
     ...shrubControls({ stems: [4, 30], stemSplay: [8, 45], armLength: [0.14, 0.45], sprayCount: [2, 24], spraySize: [0.08, 0.24] }),
+    { key: 'headForm', name: 'Heads', dropdown: { Mophead: 0, Lacecap: 1 }, get: (s) => (s.foliage?.headForm ? 1 : 0), set: (s, v) => { if (s.foliage) s.foliage.headForm = Number(v) ? 'lacecap' : null; } },
     ...flowerControls({ colours: { Blue: 0, Violet: 1, Pink: 2, White: 3 } }),
   ],
   advancedControls: shrubAdvancedControls(),
   // Heads: `parts` are the columns of their picture.
   bloomStalks: {
-    map: 'hydrangea_flowers', columns: 8, parts: { petal: [0, 4], bud: [4, 1], faded: [5, 1], stalk: [6, 1], centre: [7, 1] }, kinds: 14, upright: 0.3, close: 0.82,
+    map: 'hydrangea_flowers', columns: 9, parts: { petal: [0, 4], bud: [4, 1], faded: [5, 1], stalk: [6, 1], centre: [7, 1], core: [8, 1] }, kinds: 14, upright: 0.3, close: 0.82,
     head: {
-      form: 'dome', count: 104, radius: 0.072, flat: 0.82, span: 132, stalk: 0.07, thick: 0.0036, core: 0.8, coreOf: 'stalk', tight: 0.45, jitter: 0.11, up: 0.12, pedicels: false, order: 'any',
+      form: 'dome', count: 104, radius: 0.072, flat: 0.82, span: 132, stalk: 0.07, thick: 0.0036, core: 0.86, coreOf: 'core', tight: 0.45, jitter: 0.11, up: 0.12, pedicels: false, order: 'any',
       flower: { layers: [{ n: 4, long: 0.019, wide: 0.022, open: [74, 96], cup: 0.16 }], centre: { long: 0.003, wide: 0.0042 } },
       bud: { long: 0.011, wide: 0.0135, young: 0.8 }, fade: true, spread: 0.12,
     },
+    // The lacecap: a flat head of small fertile flowers, and only round its rim a ring of the broad ones.
+    forms: { lacecap: {
+      count: 130, radius: 0.062, flat: 0.32, span: 78, core: 0.95, coreOf: 'core', detail: 1, spread: 0.5,
+      flower: { layers: [{ n: 4, long: 0.0042, wide: 0.0044, open: [50, 84], cup: 0.2 }] }, bud: { long: 0.0048, wide: 0.0052, young: 0.7 },
+      rim: { count: 9, reach: 1.3, flower: { layers: [{ n: 4, long: 0.019, wide: 0.022, open: [78, 94], cup: 0.14 }], centre: { long: 0.003, wide: 0.0042 } } },
+    } },
   },
   foliage: {
     // Every card is one leaf at life size, stalk and all, bent along and across.

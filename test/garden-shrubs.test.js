@@ -9,7 +9,7 @@ import { planHeads, growHead } from '../src/core/flower-heads.js';
 import { skin, within } from '../src/core/topiary.js';
 import { Rng } from '../src/core/rng.js';
 
-const root = fileURLToPath(new URL('../', import.meta.url)), FLOWERING = ['hydrangea', 'rhododendron', 'lilac', 'rose', 'oleander', 'hibiscus', 'lavender'], ALL = [...FLOWERING, 'boxwood'];
+const root = fileURLToPath(new URL('../', import.meta.url)), FLOWERING = ['hydrangea', 'rhododendron', 'lilac', 'rose', 'oleander', 'hibiscus', 'lavender', 'wildHydrangea', 'multifloraRose', 'wineberry'], ALL = [...FLOWERING, 'boxwood'];
 const heads = (key, controls = {}, seed = 3) => { const S = SPECIES[key], { group } = generate({ species: key, seed, controls }), st = group.userData.stems; return [...planHeads(st.filter((s) => s.terminal), st, { ...S.foliage, ...controls }, new Rng(`${S.name}:${seed}:blooms`), S.bloomStalks).values()]; };
 const total = (list) => list.reduce((n, h) => { for (const [k, v] of Object.entries(h.piece.count)) n[k] = (n[k] ?? 0) + v; return n; }, {});
 
@@ -18,7 +18,7 @@ test('their pictures are there, the leaves from CC0 photographs, the petals in c
     const S = SPECIES[key], leaf = S.leaf.replace('_albedo.png', ''); for (const map of ['albedo', 'normal', 'roughness', 'translucency']) assert.ok(existsSync(`${root}assets/leaves/${leaf}_${map}.png`), `${leaf}_${map}`);
     if (S.bloomStalks) { for (const map of ['albedo', 'normal', 'orm']) assert.ok(existsSync(`${root}assets/leaves/${S.bloomStalks.map}_${map}.png`), S.bloomStalks.map); const r = JSON.parse(readFileSync(`${root}scripts/texture/recipes/${S.bloomStalks.map}.json`, 'utf8')); assert.ok(r.photos.length && r.photos.every((p) => p.license === 'CC0')); assert.equal(r.columns.length, S.bloomStalks.columns); }
   }
-  for (const leaf of ['hydrangea_single', 'rhododendron_single', 'lilac_single', 'rose_leaf', 'oleander_single', 'hibiscus_single', 'boxwood_single']) assert.equal(JSON.parse(readFileSync(`${root}scripts/texture/recipes/${leaf}.json`, 'utf8')).source.license, 'CC0', leaf);
+  for (const leaf of ['hydrangea_single', 'rhododendron_single', 'lilac_single', 'rose_leaf', 'oleander_single', 'hibiscus_single', 'boxwood_single', 'wild_hydrangea_single', 'wineberry_leaf']) assert.equal(JSON.parse(readFileSync(`${root}scripts/texture/recipes/${leaf}.json`, 'utf8')).source.license, 'CC0', leaf);
 });
 
 test('the season runs from bud to flower to what comes after, and moves nothing else', () => {
@@ -35,7 +35,7 @@ test('fruit, colour, number and size answer their dials', () => {
     assert.equal(heads(key, { bloomShare: 0 }).length, 0, key); assert.ok(heads(key, { bloomShare: 1 }).length > heads(key, { bloomShare: 0.25 }).length * 1.4, key);
     const wide = (size) => { const h = heads(key, { headSize: size, bloomStage: 0.5 }); return h.reduce((s, x) => s + x.piece.radius, 0) / h.length; }; assert.ok(wide(1.5) > wide(0.6) * 1.4, key);
   }
-  const spec = SPECIES.hydrangea.bloomStalks, map = { columns: 8, gutter: 3 / 128, parts: spec.parts }, hue = (colour) => { const u = growHead({ ...spec.head, colour, core: 0 }, 5, map).lods[0].attributes.uv, n = [0, 0, 0, 0]; for (let i = 0; i < u.count; i++) if (u.getX(i) < 0.5) n[Math.floor(u.getX(i) * 8)]++; return n; };
+  const spec = SPECIES.hydrangea.bloomStalks, map = { columns: 9, gutter: 3 / 128, parts: spec.parts }, hue = (colour) => { const u = growHead({ ...spec.head, colour, core: 0 }, 5, map).lods[0].attributes.uv, n = [0, 0, 0, 0]; for (let i = 0; i < u.count; i++) if (u.getX(i) < 4 / 9) n[Math.floor(u.getX(i) * 9)]++; return n; };
   for (let c = 0; c < 4; c++) { const n = hue(c); assert.ok(n[c] > 500 && n.every((v, i) => i === c || v === 0), `${c}: ${n}`); }
 });
 
@@ -44,6 +44,13 @@ test('no two heads of a plant are quite alike, and none reaches into another', (
     const list = heads(key, { bloomShare: 1 }), kinds = new Set(list.map((h) => h.piece)); assert.ok(kinds.size > Math.min(9, list.length * 0.4), `${key}: ${kinds.size} kinds for ${list.length} heads`);
     const at = list.map((h) => h.piece.hub.clone().applyMatrix4(h.matrix)); for (let i = 0; i < at.length; i++) for (let j = 0; j < i; j++) assert.ok(at[i].distanceTo(at[j]) > (list[i].piece.radius + list[j].piece.radius) * 0.55, `${key}: heads ${i} and ${j}`);
   }
+});
+
+test('a flat head may wear a ring of showy florets, and the garden hydrangea is a mophead or a lacecap', () => {
+  const rim = (key, controls) => heads(key, { bloomStage: 0.5, ...controls }).map((h) => h.piece.count.flower + h.piece.count.bud + h.piece.count.faded); const none = rim('wildHydrangea', { rim: 0 }), many = rim('wildHydrangea', { rim: 12 }), mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+  assert.ok(mean(many) - mean(none) > 8 && mean(many) - mean(none) < 16, `${mean(none)} and ${mean(many)}`);
+  const S = SPECIES.hydrangea, lace = S.controls.find((c) => c.key === 'headForm'), shaped = { foliage: { ...S.foliage } }; lace.set(shaped, 1); const ball = heads('hydrangea', { bloomStage: 0.5 }), flat = heads('hydrangea', { bloomStage: 0.5, headForm: shaped.foliage.headForm });
+  const tall = (l) => l.reduce((n, h) => n + (h.piece.height - h.piece.hub.y) / h.piece.radius, 0) / l.length; assert.ok(tall(flat) < tall(ball) * 0.7, `${tall(ball)} and ${tall(flat)}`); assert.equal(lace.get({ foliage: shaped.foliage }), 1); assert.equal(lace.get(S), 0);
 });
 
 test('a rose may have five petals or a hundred', () => {

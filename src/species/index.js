@@ -54,6 +54,9 @@ import { rhododendron } from './rhododendron.js';
 import { lilac } from './lilac.js';
 import { rose } from './rose.js';
 import { boxwood } from './boxwood.js';
+import { wildHydrangea } from './wild-hydrangea.js';
+import { multifloraRose } from './multiflora-rose.js';
+import { wineberry } from './wineberry.js';
 import { lavender } from './lavender.js';
 import { oleander } from './oleander.js';
 import { hibiscus } from './hibiscus.js';
@@ -87,6 +90,9 @@ export const SPECIES = {
   bilberry,
   raspberry,
   spicebush,
+  wineberry,
+  multifloraRose,
+  wildHydrangea,
   hydrangea,
   rhododendron,
   lilac,

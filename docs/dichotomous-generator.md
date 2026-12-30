@@ -239,7 +239,8 @@ on the plant does not grow them again.
 `planHeads` gives a plant a dozen or two heads of its own, grown from its seed, and sets one of them on every twig that flowers, the outer twigs first, none into another. A head (`growHead`) is a list of flowers: all round a
 hub (`dome`; a single flower is a dome of one), up an axis (`cone`) or in whorls (`spike`), each with its place, its turn in the season and its share of light. One number, the stage, decides what each shows: a bud, a flower,
 then a fruit, a faded flower that stays (`fade`), or nothing; the head spreads as it opens (`tight`). A flower is rings of petals, each a strip bent out of the flower's foot (`open`: its angle at the foot and at the tip, `cup`,
-`twist`, `outline`), a tube, a centre, stamens. The middle level draws a petal with one triangle, the far one two of five florets as one leaf of colour each. All parts share one opaque picture, a column a part and a column a colour.
+`twist`, `outline`), a tube, a centre, stamens. A flat head may wear a `rim` of a few showy florets; `forms` are other heads of the same species (`foliage.headForm`: the lacecap); `core` is the inside of a dense head, dark,
+or a picture of massed buds. The middle level draws a petal with one triangle, the far one two of five florets as one leaf of colour each. All parts share one opaque picture, a column a part and a column a colour.
 
 ### Under the shears (`topiary.js`)
 

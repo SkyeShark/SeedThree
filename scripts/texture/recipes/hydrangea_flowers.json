@@ -413,6 +413,49 @@
    "ruffle": 0,
    "rough": 0.5,
    "through": 0.3
+  },
+  {
+   "part": "core",
+   "note": "the mass of green buds within a head",
+   "along": [
+    [
+     0,
+     [
+      98,
+      122,
+      62
+     ]
+    ],
+    [
+     0.5,
+     [
+      138,
+      158,
+      88
+     ]
+    ],
+    [
+     1,
+     [
+      160,
+      178,
+      112
+     ]
+    ]
+   ],
+   "beads": {
+    "across": 13,
+    "along": 15,
+    "dark": [
+     44,
+     58,
+     26
+    ]
+   },
+   "cloud": 0.05,
+   "ruffle": 0,
+   "rough": 0.65,
+   "through": 0.15
   }
  ]
 }

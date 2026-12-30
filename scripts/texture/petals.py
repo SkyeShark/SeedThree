@@ -14,6 +14,7 @@ The recipe: "column", "height", "gutter" (texels), "photos" (where the colours w
   margin   [[r, g, b], how strongly (0..1), how far in (0..1)]: another colour toward the margins
   veins    { n, tone, width, fork }: so many run out of the foot, `tone` times as light as the petal (or `rgb`), and part again from `fork` on
   spots    { n, rgb, at: [from, to], wide, size }: freckles, those of a rhododendron's upper petal
+  beads    { across, along, dark: [r, g, b] }: a mass of small round buds, for the inside of a head: so many side by side, so dark between them
   streaks  fibres along a stalk, their strength; `cloud`, `grain`: soft patches and fine grain in lightness
   ruffle   how much the margins wave; `relief`: how deep the veins lie; `rough`: roughness; `through`: how much light passes (1 a white petal)
 """
@@ -61,6 +62,13 @@ def column(c, w, h, seed):
         if 'rgb' in V: k = (vein * V.get('strong', 0.7))[..., None]; col = col * (1 - k) + lin(np.array(V['rgb']) / 255) * k
         else: light *= 1 + (V.get('tone', 0.92) - 1) * vein
         height -= 0.05 * c.get('relief', 1) * cv2.GaussianBlur(vein, (0, 0), 1.6)
+    if 'beads' in c:
+        b = c['beads']; X = (u * 0.5 + 0.5) * b['across']; Y = v * b['along']; far = np.full_like(u, 9.0); tone = np.zeros_like(u); gy, gx = np.floor(Y), np.floor(X)
+        jx, jy, lot = (rng.uniform(-0.3, 0.3, (b['along'] + 3, b['across'] + 3)), rng.uniform(-0.3, 0.3, (b['along'] + 3, b['across'] + 3)), rng.uniform(-1, 1, (b['along'] + 3, b['across'] + 3)))
+        for oy in (-1, 0, 1):
+            for ox in (-1, 0, 1):
+                r, q = (gy + oy + 1).astype(int).clip(0, b['along'] + 2), (gx + ox + 1).astype(int).clip(0, b['across'] + 2); d = np.hypot(X - (gx + ox + 0.5 + jx[r, q]), Y - (gy + oy + 0.5 + jy[r, q])); near = d < far; far = np.where(near, d, far); tone = np.where(near, lot[r, q], tone)
+        k = smooth(0.42, 0.66, far)[..., None]; col = col * (1 + 0.14 * tone[..., None]) * (1 - k) + lin(np.array(b['dark']) / 255) * k; height += 0.09 * np.sqrt(np.clip(1 - (far / 0.6) ** 2, 0, 1))
     if 'spots' in c:
         s = c['spots']; k = np.zeros_like(u)
         for _ in range(s['n']):

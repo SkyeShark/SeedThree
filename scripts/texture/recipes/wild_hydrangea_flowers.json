@@ -1,0 +1,273 @@
+{
+ "name": "wild_hydrangea_flowers",
+ "species": "Hydrangea arborescens",
+ "column": 128,
+ "height": 256,
+ "gutter": 3,
+ "seed": 61,
+ "photos": [
+  {
+   "page": "https://www.inaturalist.org/observations/218257586",
+   "license": "CC0",
+   "note": "cream-white buds and small flowers in a flat head"
+  },
+  {
+   "page": "https://www.inaturalist.org/observations/121941309",
+   "license": "CC0",
+   "note": "greenish buds, one white showy floret at the rim"
+  }
+ ],
+ "columns": [
+  {
+   "part": "petal",
+   "note": "white, the showy florets",
+   "along": [
+    [
+     0,
+     [
+      214,
+      222,
+      180
+     ]
+    ],
+    [
+     0.25,
+     [
+      234,
+      236,
+      220
+     ]
+    ],
+    [
+     1,
+     [
+      242,
+      242,
+      234
+     ]
+    ]
+   ],
+   "margin": [
+    [
+     244,
+     244,
+     238
+    ],
+    0.5,
+    0.5
+   ],
+   "veins": {
+    "n": 5,
+    "tone": 0.95,
+    "width": 0.03,
+    "fork": 0.45
+   },
+   "cloud": 0.05,
+   "ruffle": 0.35,
+   "rough": 0.6,
+   "through": 0.9
+  },
+  {
+   "part": "petal",
+   "note": "cream, the small flowers and their stamens",
+   "along": [
+    [
+     0,
+     [
+      196,
+      198,
+      140
+     ]
+    ],
+    [
+     0.4,
+     [
+      226,
+      224,
+      190
+     ]
+    ],
+    [
+     1,
+     [
+      240,
+      238,
+      218
+     ]
+    ]
+   ],
+   "cloud": 0.08,
+   "grain": 0.05,
+   "ruffle": 0,
+   "rough": 0.7,
+   "through": 0.8
+  },
+  {
+   "part": "bud",
+   "note": "green buds, paler as they swell",
+   "along": [
+    [
+     0,
+     [
+      140,
+      160,
+      88
+     ]
+    ],
+    [
+     0.6,
+     [
+      186,
+      200,
+      138
+     ]
+    ],
+    [
+     1,
+     [
+      212,
+      218,
+      172
+     ]
+    ]
+   ],
+   "cloud": 0.07,
+   "grain": 0.03,
+   "ruffle": 0,
+   "rough": 0.55,
+   "through": 0.4
+  },
+  {
+   "part": "faded",
+   "note": "dry capsules",
+   "along": [
+    [
+     0,
+     [
+      104,
+      82,
+      52
+     ]
+    ],
+    [
+     1,
+     [
+      140,
+      116,
+      80
+     ]
+    ]
+   ],
+   "cloud": 0.12,
+   "grain": 0.05,
+   "ruffle": 0.3,
+   "rough": 0.8,
+   "through": 0.15,
+   "beads": {
+    "across": 20,
+    "along": 13,
+    "dark": [
+     52,
+     38,
+     22
+    ]
+   }
+  },
+  {
+   "part": "stalk",
+   "note": "green stalks",
+   "along": [
+    [
+     0,
+     [
+      122,
+      146,
+      78
+     ]
+    ],
+    [
+     1,
+     [
+      146,
+      164,
+      100
+     ]
+    ]
+   ],
+   "streaks": 0.06,
+   "cloud": 0.05,
+   "ruffle": 0,
+   "rough": 0.6,
+   "through": 0.15
+  },
+  {
+   "part": "centre",
+   "note": "hearts",
+   "along": [
+    [
+     0,
+     [
+      170,
+      184,
+      110
+     ]
+    ],
+    [
+     1,
+     [
+      214,
+      214,
+      160
+     ]
+    ]
+   ],
+   "cloud": 0.05,
+   "ruffle": 0,
+   "rough": 0.6,
+   "through": 0.4
+  },
+  {
+   "part": "core",
+   "note": "the mass of small buds and flowers below the uppermost",
+   "along": [
+    [
+     0,
+     [
+      150,
+      168,
+      104
+     ]
+    ],
+    [
+     0.5,
+     [
+      196,
+      204,
+      152
+     ]
+    ],
+    [
+     1,
+     [
+      216,
+      218,
+      180
+     ]
+    ]
+   ],
+   "beads": {
+    "across": 24,
+    "along": 15,
+    "dark": [
+     74,
+     92,
+     44
+    ]
+   },
+   "cloud": 0.05,
+   "ruffle": 0,
+   "rough": 0.65,
+   "through": 0.2
+  }
+ ]
+}

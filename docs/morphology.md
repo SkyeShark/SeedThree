@@ -332,6 +332,26 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
 - **Signature:** clouds of hanging feathers on bare, crooked limbs; a tall, straight, dark trunk; green balls at the
   shoots' ends. Shoots, leaves (one atlas) and bark: `black_walnut_*`; nuts: `scripts/bake_tree_fruit.py black_walnut`.
 
+### 44. Wild Hydrangea — *Hydrangea arborescens*
+- **Form:** 1–1.8 m, shaded banks, ravines, rocky woods: a loose sheaf of slender, hardly branched canes, tan, the bark peeling in thin sheets.
+- **Foliage:** opposite pairs on long stalks, **broad hearts of 8–18 cm**, thin, toothed, a long point, held level one above the other.
+- **Flowers:** June, **flat to domed heads 5–14 cm wide of a hundred and more tiny cream-white flowers**, in several lumps, now and then one to six showy white florets at the rim; green in bud, brown and still there in winter.
+- **Signature:** level heart leaves with a cream plate over each sheaf.
+
+### 45. Multiflora Rose — *Rosa multiflora*
+- **Form:** 2–3.5 m, wood edges, old fields: a **fountain of long arching canes that touch the ground again**, dense enough to hide a deer, red-green stems with curved prickles (not modelled).
+- **Foliage:** five to nine toothed leaflets, 2–4 cm each, a fringed stipule at the foot of the stalk.
+- **Flowers:** early June, **pyramids of a dozen to fifty small white flowers**, 2–2.5 cm, five notched petals, golden stamens; sometimes pink.
+- **Fruit:** round red hips of 6–8 mm, many together, through the winter.
+- **Signature:** a white-flecked green fountain at the edge of a wood.
+
+### 46. Wineberry — *Rubus phoenicolasius*
+- **Form:** 1–2 m, arching canes up to 3 m long that root at their tips; along every path of the eastern woods. **Canes, stalks and buds furred with red hairs.**
+- **Foliage:** **three leaflets**, the end one broad and round or heart-shaped, 7–11 cm, the two others half as large; wrinkled, fresh green, silver-white felt beneath.
+- **Flowers:** late May and June, small, white, half hidden in long red hairy sepals.
+- **Fruit:** early July, **shining red berries of 1–1.3 cm, each on an open five-pointed star** of hairy sepals, eight or so to a cluster, ripening one after the other.
+- **Signature:** red fur, and berries on stars.
+
 ### 14. Prickly Pear — *Opuntia* (bonus)
 - **Form:** Low spreading shrubby **clump of flattened oval paddle pads (cladodes) chained edge-to-edge**, essentially no woody trunk. Genus 3–20 ft tall × 3–15 ft wide. *O. engelmannii* dense clumps to 3.5 m; *O. humifusa* ground mat ~6–12 in.
 - **Growth:** **Chain-of-pads:** new pads bud from areoles along the **upper edge of older pads at varying angles** → branching chain (each pad a node). Params: from an old pad's top/edge areoles spawn 1–4 child pads, each rotated ±30–60° in/out of plane to fill volume; terminal *engelmannii* pads orient E–W to sun; pads pile/lean, mounding; oldest basal pads semi-woody. Pad sizes 10–40 cm × to 23 cm × ~2 cm.
