@@ -1,0 +1,418 @@
+{
+ "name": "hydrangea_flowers",
+ "species": "Hydrangea macrophylla",
+ "column": 128,
+ "height": 256,
+ "gutter": 3,
+ "seed": 11,
+ "photos": [
+  {
+   "page": "https://www.inaturalist.org/observations/257462775",
+   "license": "CC0",
+   "note": "the blue sepals, violet at the heart"
+  },
+  {
+   "page": "https://www.inaturalist.org/observations/302909829",
+   "license": "CC0",
+   "note": "the violet ones"
+  },
+  {
+   "page": "https://www.inaturalist.org/observations/31603434",
+   "license": "CC0",
+   "note": "the pink ones"
+  },
+  {
+   "page": "https://www.inaturalist.org/observations/55876778",
+   "license": "CC0",
+   "note": "the white ones with a breath of blue, and their round blue hearts"
+  },
+  {
+   "page": "https://www.inaturalist.org/observations/413280393",
+   "license": "CC0",
+   "note": "green buds"
+  },
+  {
+   "page": "https://www.inaturalist.org/observations/234798448",
+   "license": "CC0",
+   "note": "last year's, papery"
+  }
+ ],
+ "columns": [
+  {
+   "part": "petal",
+   "note": "blue",
+   "along": [
+    [
+     0,
+     [
+      112,
+      92,
+      184
+     ]
+    ],
+    [
+     0.22,
+     [
+      118,
+      124,
+      212
+     ]
+    ],
+    [
+     0.6,
+     [
+      138,
+      156,
+      230
+     ]
+    ],
+    [
+     1,
+     [
+      160,
+      178,
+      238
+     ]
+    ]
+   ],
+   "margin": [
+    [
+     172,
+     188,
+     240
+    ],
+    0.45,
+    0.5
+   ],
+   "veins": {
+    "n": 7,
+    "tone": 0.93,
+    "width": 0.03,
+    "fork": 0.45
+   },
+   "cloud": 0.07,
+   "ruffle": 0.35,
+   "rough": 0.58,
+   "through": 0.8
+  },
+  {
+   "part": "petal",
+   "note": "violet",
+   "along": [
+    [
+     0,
+     [
+      128,
+      72,
+      164
+     ]
+    ],
+    [
+     0.22,
+     [
+      150,
+      110,
+      206
+     ]
+    ],
+    [
+     0.6,
+     [
+      172,
+      140,
+      224
+     ]
+    ],
+    [
+     1,
+     [
+      190,
+      160,
+      230
+     ]
+    ]
+   ],
+   "margin": [
+    [
+     200,
+     158,
+     216
+    ],
+    0.4,
+    0.5
+   ],
+   "veins": {
+    "n": 7,
+    "tone": 0.93,
+    "width": 0.03,
+    "fork": 0.45
+   },
+   "cloud": 0.08,
+   "ruffle": 0.35,
+   "rough": 0.58,
+   "through": 0.8
+  },
+  {
+   "part": "petal",
+   "note": "pink",
+   "along": [
+    [
+     0,
+     [
+      196,
+      120,
+      160
+     ]
+    ],
+    [
+     0.22,
+     [
+      222,
+      166,
+      182
+     ]
+    ],
+    [
+     0.6,
+     [
+      234,
+      192,
+      202
+     ]
+    ],
+    [
+     1,
+     [
+      240,
+      208,
+      212
+     ]
+    ]
+   ],
+   "margin": [
+    [
+     244,
+     216,
+     216
+    ],
+    0.5,
+    0.5
+   ],
+   "veins": {
+    "n": 7,
+    "tone": 0.95,
+    "width": 0.03,
+    "fork": 0.45
+   },
+   "cloud": 0.06,
+   "ruffle": 0.35,
+   "rough": 0.58,
+   "through": 0.85
+  },
+  {
+   "part": "petal",
+   "note": "white, a breath of blue",
+   "along": [
+    [
+     0,
+     [
+      186,
+      196,
+      226
+     ]
+    ],
+    [
+     0.22,
+     [
+      214,
+      222,
+      232
+     ]
+    ],
+    [
+     0.6,
+     [
+      230,
+      235,
+      234
+     ]
+    ],
+    [
+     1,
+     [
+      236,
+      240,
+      232
+     ]
+    ]
+   ],
+   "margin": [
+    [
+     240,
+     242,
+     232
+    ],
+    0.5,
+    0.5
+   ],
+   "veins": {
+    "n": 7,
+    "tone": 0.96,
+    "width": 0.03,
+    "fork": 0.45
+   },
+   "cloud": 0.05,
+   "ruffle": 0.35,
+   "rough": 0.58,
+   "through": 0.9
+  },
+  {
+   "part": "bud",
+   "note": "green buds and the sepals that begin to colour",
+   "along": [
+    [
+     0,
+     [
+      120,
+      142,
+      74
+     ]
+    ],
+    [
+     0.6,
+     [
+      162,
+      180,
+      108
+     ]
+    ],
+    [
+     1,
+     [
+      186,
+      200,
+      140
+     ]
+    ]
+   ],
+   "cloud": 0.08,
+   "grain": 0.03,
+   "ruffle": 0,
+   "rough": 0.6,
+   "through": 0.35
+  },
+  {
+   "part": "faded",
+   "note": "papery brown, its net of veins left standing",
+   "along": [
+    [
+     0,
+     [
+      116,
+      88,
+      58
+     ]
+    ],
+    [
+     0.4,
+     [
+      150,
+      120,
+      84
+     ]
+    ],
+    [
+     1,
+     [
+      172,
+      144,
+      106
+     ]
+    ]
+   ],
+   "margin": [
+    [
+     126,
+     96,
+     64
+    ],
+    0.5,
+    0.4
+   ],
+   "veins": {
+    "n": 9,
+    "tone": 0.72,
+    "width": 0.025,
+    "fork": 0.35
+   },
+   "cloud": 0.14,
+   "grain": 0.05,
+   "ruffle": 0.7,
+   "relief": 2,
+   "rough": 0.82,
+   "through": 0.45
+  },
+  {
+   "part": "stalk",
+   "note": "green stalks",
+   "along": [
+    [
+     0,
+     [
+      98,
+      122,
+      58
+     ]
+    ],
+    [
+     1,
+     [
+      118,
+      140,
+      72
+     ]
+    ]
+   ],
+   "streaks": 0.07,
+   "cloud": 0.05,
+   "ruffle": 0,
+   "rough": 0.55,
+   "through": 0.1
+  },
+  {
+   "part": "centre",
+   "note": "the round blue heart of a floret",
+   "along": [
+    [
+     0,
+     [
+      92,
+      118,
+      168
+     ]
+    ],
+    [
+     0.6,
+     [
+      128,
+      160,
+      196
+     ]
+    ],
+    [
+     1,
+     [
+      172,
+      192,
+      206
+     ]
+    ]
+   ],
+   "cloud": 0.08,
+   "grain": 0.05,
+   "ruffle": 0,
+   "rough": 0.5,
+   "through": 0.3
+  }
+ ]
+}

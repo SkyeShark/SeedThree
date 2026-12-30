@@ -49,6 +49,14 @@ import { fig } from './fig.js';
 import { olive } from './olive.js';
 import { tamarisk } from './tamarisk.js';
 import { spicebush } from './spicebush.js';
+import { hydrangea } from './hydrangea.js';
+import { rhododendron } from './rhododendron.js';
+import { lilac } from './lilac.js';
+import { rose } from './rose.js';
+import { boxwood } from './boxwood.js';
+import { lavender } from './lavender.js';
+import { oleander } from './oleander.js';
+import { hibiscus } from './hibiscus.js';
 
 export const SPECIES = {
   whiteOak,
@@ -77,6 +85,12 @@ export const SPECIES = {
   bilberry,
   raspberry,
   spicebush,
+  hydrangea,
+  rhododendron,
+  lilac,
+  rose,
+  boxwood,
+  hibiscus,
   paperBirch,
   quakingAspen,
   americanSycamore,
@@ -101,6 +115,8 @@ export const SPECIES = {
   fig,
   olive,
   tamarisk,
+  oleander,
+  lavender,
 };
 
 export const DEFAULT_SPECIES = 'whiteOak';

@@ -1,0 +1,432 @@
+{
+ "name": "rhododendron_flowers",
+ "species": "Rhododendron ponticum",
+ "column": 128,
+ "height": 256,
+ "gutter": 3,
+ "seed": 23,
+ "photos": [
+  {
+   "page": "https://www.inaturalist.org/observations/217151065",
+   "license": "CC0",
+   "note": "a truss in the light of a lamp: pink-violet lobes, darker at the margin, pale at the foot, ochre freckles"
+  },
+  {
+   "page": "https://www.inaturalist.org/observations/157297991",
+   "license": "CC0",
+   "note": "fat buds, green scales with red petals between them"
+  }
+ ],
+ "columns": [
+  {
+   "part": "petal",
+   "note": "violet",
+   "along": [
+    [
+     0,
+     [
+      226,
+      196,
+      226
+     ]
+    ],
+    [
+     0.35,
+     [
+      216,
+      160,
+      210
+     ]
+    ],
+    [
+     1,
+     [
+      204,
+      134,
+      202
+     ]
+    ]
+   ],
+   "margin": [
+    [
+     190,
+     104,
+     190
+    ],
+    0.55,
+    0.35
+   ],
+   "veins": {
+    "n": 7,
+    "tone": 0.93,
+    "width": 0.03,
+    "fork": 0.45
+   },
+   "spots": {
+    "n": 26,
+    "rgb": [
+     176,
+     128,
+     62
+    ],
+    "at": [
+     0.06,
+     0.5
+    ],
+    "wide": 0.9,
+    "size": 0.016,
+    "strong": 0.7
+   },
+   "cloud": 0.06,
+   "ruffle": 0.7,
+   "rough": 0.55,
+   "through": 0.85
+  },
+  {
+   "part": "petal",
+   "note": "pink",
+   "along": [
+    [
+     0,
+     [
+      246,
+      220,
+      222
+     ]
+    ],
+    [
+     0.35,
+     [
+      238,
+      176,
+      192
+     ]
+    ],
+    [
+     1,
+     [
+      232,
+      146,
+      174
+     ]
+    ]
+   ],
+   "margin": [
+    [
+     222,
+     112,
+     150
+    ],
+    0.5,
+    0.35
+   ],
+   "veins": {
+    "n": 7,
+    "tone": 0.94,
+    "width": 0.03,
+    "fork": 0.45
+   },
+   "spots": {
+    "n": 22,
+    "rgb": [
+     168,
+     60,
+     84
+    ],
+    "at": [
+     0.06,
+     0.45
+    ],
+    "wide": 0.9,
+    "size": 0.013,
+    "strong": 0.7
+   },
+   "cloud": 0.06,
+   "ruffle": 0.7,
+   "rough": 0.55,
+   "through": 0.85
+  },
+  {
+   "part": "petal",
+   "note": "red",
+   "along": [
+    [
+     0,
+     [
+      214,
+      84,
+      92
+     ]
+    ],
+    [
+     0.35,
+     [
+      204,
+      44,
+      66
+     ]
+    ],
+    [
+     1,
+     [
+      196,
+      36,
+      62
+     ]
+    ]
+   ],
+   "margin": [
+    [
+     176,
+     22,
+     52
+    ],
+    0.5,
+    0.35
+   ],
+   "veins": {
+    "n": 7,
+    "tone": 0.88,
+    "width": 0.03,
+    "fork": 0.45
+   },
+   "spots": {
+    "n": 26,
+    "rgb": [
+     90,
+     10,
+     26
+    ],
+    "at": [
+     0.06,
+     0.5
+    ],
+    "wide": 0.9,
+    "size": 0.013,
+    "strong": 0.7
+   },
+   "cloud": 0.07,
+   "ruffle": 0.7,
+   "rough": 0.55,
+   "through": 0.7
+  },
+  {
+   "part": "petal",
+   "note": "white",
+   "along": [
+    [
+     0,
+     [
+      230,
+      232,
+      206
+     ]
+    ],
+    [
+     0.35,
+     [
+      240,
+      238,
+      230
+     ]
+    ],
+    [
+     1,
+     [
+      244,
+      240,
+      238
+     ]
+    ]
+   ],
+   "margin": [
+    [
+     244,
+     236,
+     240
+    ],
+    0.5,
+    0.35
+   ],
+   "veins": {
+    "n": 7,
+    "tone": 0.96,
+    "width": 0.03,
+    "fork": 0.45
+   },
+   "spots": {
+    "n": 26,
+    "rgb": [
+     140,
+     146,
+     62
+    ],
+    "at": [
+     0.06,
+     0.5
+    ],
+    "wide": 0.9,
+    "size": 0.014,
+    "strong": 0.7
+   },
+   "cloud": 0.05,
+   "ruffle": 0.7,
+   "rough": 0.55,
+   "through": 0.9
+  },
+  {
+   "part": "bud",
+   "note": "green scales, colour at the tip",
+   "along": [
+    [
+     0,
+     [
+      132,
+      142,
+      72
+     ]
+    ],
+    [
+     0.5,
+     [
+      160,
+      156,
+      92
+     ]
+    ],
+    [
+     0.72,
+     [
+      190,
+      110,
+      122
+     ]
+    ],
+    [
+     1,
+     [
+      202,
+      92,
+      134
+     ]
+    ]
+   ],
+   "cloud": 0.08,
+   "grain": 0.03,
+   "ruffle": 0,
+   "rough": 0.5,
+   "through": 0.35
+  },
+  {
+   "part": "faded",
+   "note": "brown capsules and withered petals",
+   "along": [
+    [
+     0,
+     [
+      96,
+      78,
+      46
+     ]
+    ],
+    [
+     0.5,
+     [
+      118,
+      90,
+      58
+     ]
+    ],
+    [
+     1,
+     [
+      92,
+      66,
+      44
+     ]
+    ]
+   ],
+   "veins": {
+    "n": 5,
+    "tone": 0.72,
+    "width": 0.04,
+    "fork": 0.9
+   },
+   "cloud": 0.12,
+   "grain": 0.05,
+   "ruffle": 0.2,
+   "relief": 1.6,
+   "rough": 0.7,
+   "through": 0.15
+  },
+  {
+   "part": "stalk",
+   "note": "green stalks, reddish",
+   "along": [
+    [
+     0,
+     [
+      118,
+      132,
+      66
+     ]
+    ],
+    [
+     1,
+     [
+      142,
+      128,
+      76
+     ]
+    ]
+   ],
+   "streaks": 0.06,
+   "cloud": 0.05,
+   "ruffle": 0,
+   "rough": 0.5,
+   "through": 0.1
+  },
+  {
+   "part": "centre",
+   "note": "stamens, a dark anther at the end",
+   "along": [
+    [
+     0,
+     [
+      232,
+      196,
+      220
+     ]
+    ],
+    [
+     0.8,
+     [
+      214,
+      150,
+      194
+     ]
+    ],
+    [
+     0.88,
+     [
+      96,
+      60,
+      60
+     ]
+    ],
+    [
+     1,
+     [
+      84,
+      52,
+      48
+     ]
+    ]
+   ],
+   "cloud": 0.03,
+   "ruffle": 0,
+   "rough": 0.5,
+   "through": 0.6
+  }
+ ]
+}

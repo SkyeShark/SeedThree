@@ -55,7 +55,7 @@ export function makeBloomMaterial(assets, { instanced = false } = {}) {
   // no two pieces quite the same; and how much of the sky a flower sees past its neighbours (fifteen steps of it, before the point)
   const kept = attribute('aBloom', 'float'), rnd = varying(fract(kept)), shade = varying(floor(kept).div(15));
   if (assets.bloomTexture) {
-    mat.colorNode = texture(assets.bloomTexture).rgb.mul(mix(vec3(1.04, 1, 0.94), vec3(0.94, 0.97, 0.98), rnd)).mul(shade.mul(0.35).add(0.65));
+    mat.colorNode = texture(assets.bloomTexture).rgb.mul(mix(vec3(1.04, 1, 0.94), vec3(0.94, 0.97, 0.98), rnd)).mul(shade.mul(0.35).add(0.65)).mul(shade.mul(2).min(1).mul(0.7).add(0.3));
   }
   if (assets.bloomRoughness && assets.bloomTexture) {
     const own = texture(assets.bloomRoughness); mat.aoNode = own.r.mul(shade.mul(0.6).add(0.4));
@@ -100,7 +100,7 @@ export function buildBlooms(plan, blooms, material, rung = 0, reuse = null) {
       p.fromBufferAttribute(P, i).applyMatrix4(b.matrix); n.fromBufferAttribute(N, i).applyQuaternion(turn);
       pos[v * 3] = p.x; pos[v * 3 + 1] = p.y; pos[v * 3 + 2] = p.z; nrm[v * 3] = n.x; nrm[v * 3 + 1] = n.y; nrm[v * 3 + 2] = n.z;
       if (U) { uvs[v * 2] = U.getX(i); uvs[v * 2 + 1] = U.getY(i); }
-      wind[v] = b.wind * (1 + sway * h * h); centre[v * 3] = b.centre.x; centre[v * 3 + 1] = b.centre.y; centre[v * 3 + 2] = b.centre.z; own[v] = Math.round(15 * (A ? A.getX(i) : 1)) + b.rnd * 0.999; if (A) { grey ??= new Uint8Array(verts * 4).fill(255); const c = Math.round(255 * (0.5 + 0.5 * A.getX(i))); grey[v * 4] = c; grey[v * 4 + 1] = c; grey[v * 4 + 2] = c; }
+      wind[v] = b.wind * (1 + sway * h * h); centre[v * 3] = b.centre.x; centre[v * 3 + 1] = b.centre.y; centre[v * 3 + 2] = b.centre.z; own[v] = Math.round(15 * (A ? A.getX(i) : 1)) + b.rnd * 0.999; if (A) { grey ??= new Uint8Array(verts * 4).fill(255); const c = Math.round(255 * (0.5 + 0.5 * A.getX(i)) * (0.3 + 0.7 * Math.min(1, 2 * A.getX(i)))); grey[v * 4] = c; grey[v * 4 + 1] = c; grey[v * 4 + 2] = c; }
     }
     if (g.index) for (let i = 0; i < g.index.count; i++) index[q++] = base + g.index.getX(i); else for (let i = 0; i < P.count; i++) index[q++] = base + i;
   }

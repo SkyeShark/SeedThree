@@ -1,0 +1,197 @@
+{
+ "name": "oleander_single",
+ "species": "Nerium oleander",
+ "source": {
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/472497473/original.jpg",
+  "file": "oleander_single_inat472497473.jpg",
+  "page": "https://www.inaturalist.org/observations/263051719",
+  "license": "CC0",
+  "note": "one leaf of a whorl, seen from above: long, narrow, leathery, entire, a pale midrib and close straight side veins. Relief at --strength 1.6, roughness at --gloss 0.45. The picture carries the leaf's full colour, so the species' leaf tint stays white"
+ },
+ "green": {
+  "h": [
+   50,
+   200
+  ],
+  "s_min": 0.1,
+  "v_min": 0.1,
+  "close": 5
+ },
+ "inner": 16,
+ "smooth": 9,
+ "hull": [
+  [
+   786,
+   1086
+  ],
+  [
+   802,
+   1092
+  ],
+  [
+   882,
+   1068
+  ],
+  [
+   964,
+   1038
+  ],
+  [
+   1056,
+   988
+  ],
+  [
+   1136,
+   938
+  ],
+  [
+   1208,
+   878
+  ],
+  [
+   1290,
+   798
+  ],
+  [
+   1360,
+   716
+  ],
+  [
+   1421,
+   624
+  ],
+  [
+   1471,
+   542
+  ],
+  [
+   1515,
+   436
+  ],
+  [
+   1500,
+   434
+  ],
+  [
+   1456,
+   462
+  ],
+  [
+   1376,
+   487
+  ],
+  [
+   1286,
+   522
+  ],
+  [
+   1186,
+   572
+  ],
+  [
+   1094,
+   632
+  ],
+  [
+   1022,
+   692
+  ],
+  [
+   952,
+   762
+  ],
+  [
+   892,
+   832
+  ],
+  [
+   842,
+   912
+  ],
+  [
+   806,
+   996
+  ],
+  [
+   786,
+   1058
+  ]
+ ],
+ "fg": [
+  [
+   900,
+   960
+  ],
+  [
+   1050,
+   850
+  ],
+  [
+   1200,
+   720
+  ],
+  [
+   1350,
+   600
+  ],
+  [
+   1440,
+   520
+  ]
+ ],
+ "base": [
+  794,
+  1080
+ ],
+ "tip": [
+  1508,
+  441
+ ],
+ "clean": {
+  "specks": 1.4,
+  "dark": 0.65,
+  "max_area": 500
+ },
+ "rim": 4,
+ "petiole": {
+  "sample": [
+   [
+    900,
+    985
+   ],
+   [
+    960,
+    930
+   ],
+   [
+    1020,
+    875
+   ]
+  ],
+  "width": [
+   0.02,
+   0.016
+  ],
+  "curve": 0.0,
+  "gain": 1.6
+ },
+ "grade": {
+  "lum": 0.09,
+  "hue": 110,
+  "hue_pull": 0.6,
+  "sat": 0.8
+ },
+ "tint": "ffffff",
+ "light": {
+  "sigma": 0.12,
+  "strength": 0.85,
+  "chroma": 0.5
+ },
+ "card": {
+  "size": 1024,
+  "top": 0.012,
+  "side": 0.03,
+  "blade_bottom": 0.955,
+  "petiole_end": 0.992
+ }
+}

@@ -128,7 +128,7 @@ export function planStalk(k, rng) {
 
 // ---- the shapes --------------------------------------------------------------------------------------------------
 
-class Shape {
+export class Shape {
   constructor(map) { this.map = map; this.pos = []; this.nrm = []; this.uv = []; this.shade = []; this.idx = []; this.n = 0; }
   /** u of a place across a part's column (0..1): `pick` chooses among columns of its kind. */
   u(part, pick, across) { const [first, many] = this.map.parts[part], col = first + Math.min(many - 1, Math.floor(pick * many)), g = this.map.gutter; return (col + g + (1 - 2 * g) * across) / this.map.columns; }
@@ -141,14 +141,14 @@ class Shape {
 }
 
 /** Two ways across a direction, turned by `spin`. */
-function across(dir, spin) { const h = Math.abs(dir.y) < 0.9 ? new Vector3(0, 1, 0) : new Vector3(1, 0, 0), x = new Vector3().crossVectors(h, dir).normalize(), z = new Vector3().crossVectors(x, dir).normalize(); return [x.clone().multiplyScalar(Math.cos(spin)).addScaledVector(z, Math.sin(spin)), z.multiplyScalar(Math.cos(spin)).addScaledVector(x, -Math.sin(spin))]; }
+export function across(dir, spin) { const h = Math.abs(dir.y) < 0.9 ? new Vector3(0, 1, 0) : new Vector3(1, 0, 0), x = new Vector3().crossVectors(h, dir).normalize(), z = new Vector3().crossVectors(x, dir).normalize(); return [x.clone().multiplyScalar(Math.cos(spin)).addScaledVector(z, Math.sin(spin)), z.multiplyScalar(Math.cos(spin)).addScaledVector(x, -Math.sin(spin))]; }
 
 const _p = new Vector3(), _n = new Vector3();
 /**
  * A round body along `dir`: rows of [t along it, share of `wide`], `sides` round. It closes on its axis where a row's share is 0.
  * The picture runs across the column and back again, so it meets itself without a seam.
  */
-function body(S, at, dir, long, wide, rows, sides, spin, part, pick, shade) {
+export function body(S, at, dir, long, wide, rows, sides, spin, part, pick, shade) {
   const [x, z] = across(dir, spin); let before = null;
   for (let r = 0; r < rows.length; r++) {
     const [t, w] = rows[r], a = rows[Math.max(0, r - 1)], b = rows[Math.min(rows.length - 1, r + 1)], slope = ((a[1] - b[1]) * wide) / Math.max(1e-6, (b[0] - a[0]) * long), ring = [];
@@ -179,7 +179,7 @@ function blades(S, u, many, rows, part) {
   }
 }
 
-function tube(S, points, radii, sides, part, pick, shade, metres = 0.4) {
+export function tube(S, points, radii, sides, part, pick, shade, metres = 0.4) {
   const t = new Vector3(), x = new Vector3(), z = new Vector3(); let before = null, run = 0;
   for (let i = 0; i < points.length; i++) {
     t.subVectors(points[Math.min(points.length - 1, i + 1)], points[Math.max(0, i - 1)]).normalize(); if (i) run += points[i].distanceTo(points[i - 1]);

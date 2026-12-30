@@ -38,3 +38,13 @@ export function varietyControls(r = {}) {
     ...(r.whips ? [{ key: 'whips', name: 'Straight young shoots', ...range(r, 'whips', 0, 24, 1), get: (s) => s.params.whips.count, set: (s, v) => { s.params.whips = { ...s.params.whips, count: Math.round(v) }; } }] : []),
   ];
 }
+
+// A shrub cut to a form (core/topiary.js): as it grows, or a ball, a cone, a block of hedge; how large, and how long ago the last cut was.
+const CLIP = { form: null, width: 0.9, height: 0.85, depth: 0.6, sprouts: 0.12 }, FORMS = [null, 'ball', 'cone', 'block'];
+export function clipControls(r = {}) {
+  const part = (key, name, min, max, step, field) => ({ key, name, ...range(r, key, min, max, step), get: (s) => (s.params.clip ?? CLIP)[field], set: (s, v) => { s.params.clip = { ...CLIP, ...s.params.clip, [field]: v }; } });
+  return [
+    { key: 'clip', name: 'Clipped to', dropdown: { 'As it grows': 0, Ball: 1, Cone: 2, 'Block (hedge)': 3 }, get: (s) => Math.max(0, FORMS.indexOf(s.params.clip?.form ?? null)), set: (s, v) => { s.params.clip = { ...CLIP, ...s.params.clip, form: FORMS[Number(v)] }; } },
+    part('clipWidth', 'Clipped width (m)', 0.3, 4, 0.05, 'width'), part('clipHeight', 'Clipped height (m)', 0.2, 3, 0.05, 'height'), part('clipDepth', 'Depth of a block (m)', 0.2, 2, 0.05, 'depth'), part('sprouts', 'Since the last cut', 0, 1, 0.05, 'sprouts'),
+  ];
+}

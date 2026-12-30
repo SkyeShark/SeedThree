@@ -1,0 +1,129 @@
+{
+ "name": "boxwood",
+ "species": "Buxus sempervirens",
+ "note": "sprigs of common box with their leaves at life size, grown from one photographed leaf (boxwood_single.json)",
+ "leaves": [
+  {
+   "of": "boxwood_single",
+   "stalk": 0.03
+  }
+ ],
+ "size": 2048,
+ "pieces": [
+  {
+   "slot": [
+    0,
+    0,
+    1024,
+    1024
+   ],
+   "seed": 3,
+   "arrangement": "opposite",
+   "leaves": 21,
+   "leaf": 0.0143,
+   "leaf_var": 0.2,
+   "twig": 0.068,
+   "bare": 0.04,
+   "crowd": 0.15,
+   "fan": [
+    8,
+    8,
+    66
+   ]
+  },
+  {
+   "slot": [
+    1024,
+    0,
+    1024,
+    1024
+   ],
+   "seed": 6,
+   "arrangement": "opposite",
+   "leaves": 17,
+   "leaf": 0.015,
+   "leaf_var": 0.2,
+   "twig": 0.0544,
+   "bare": 0.05,
+   "crowd": 0.15,
+   "fan": [
+    10,
+    9,
+    64
+   ]
+  },
+  {
+   "slot": [
+    0,
+    1024,
+    1024,
+    1024
+   ],
+   "seed": 9,
+   "arrangement": "opposite",
+   "leaves": 25,
+   "leaf": 0.0136,
+   "leaf_var": 0.22,
+   "twig": 0.0816,
+   "bare": 0.04,
+   "crowd": 0.15,
+   "fan": [
+    8,
+    7,
+    68
+   ]
+  },
+  {
+   "slot": [
+    1024,
+    1024,
+    1024,
+    1024
+   ],
+   "seed": 14,
+   "arrangement": "opposite",
+   "leaves": 19,
+   "leaf": 0.0156,
+   "leaf_var": 0.22,
+   "twig": 0.0612,
+   "bare": 0.04,
+   "crowd": 0.15,
+   "fan": [
+    10,
+    8,
+    62
+   ]
+  }
+ ],
+ "bend": {
+  "arch": 22,
+  "fold": 16,
+  "twist": 26,
+  "wave": 0.0,
+  "turned": 0.08
+ },
+ "tone": {
+  "vary": 0.22,
+  "under": 1.5,
+  "shade": 0.45,
+  "mean": [
+   0.027,
+   0.06,
+   0.019
+  ],
+  "even": 0.6
+ },
+ "twig": {
+  "rgb": [
+   0.16,
+   0.17,
+   0.07
+  ],
+  "stalk_rgb": [
+   0.15,
+   0.19,
+   0.06
+  ],
+  "width": 0.0011
+ }
+}

@@ -301,6 +301,11 @@ def main():
             cv2.circle(spot, (int(x), int(y)), int(rad), 1, -1)
         img = cv2.inpaint(img, spot, 7, cv2.INPAINT_TELEA)
     mask = cut_out(img, r)
+    if r.get('inner'):  # a hull traced along the margin: whatever lies more than `inner` photo pixels inside it is leaf (a pale midrib and
+        # a shiny patch fail the colour test)
+        deep = np.zeros(mask.shape, np.uint8)
+        cv2.fillPoly(deep, [np.array(r['hull'], np.int32)], 1)
+        mask = mask | (cv2.distanceTransform(deep, cv2.DIST_L2, 5) > float(r['inner']))
     for poly in r.get('fill', []):  # an insect's bite or a tear in the margin: the polygon's texels are leaf, so the
         # card keeps the whole outline (on a card repeated over a crown, one bite becomes every leaf's); `clone` below
         # gives them the leaf's own texture
@@ -343,6 +348,8 @@ def main():
         local = cv2.medianBlur(img, 21)
         lv = cv2.cvtColor(local, cv2.COLOR_BGR2HSV).astype(np.float32)[:, :, 2]
         spot = mask & (v > lv * cl.get('specks', 1.35)) & (hsv[:, :, 1] < lv * 0 + 110)
+        if cl.get('dark'):  # ...and specks of soot: darker than this share of the leaf round them
+            spot |= mask & (v < lv * cl['dark'])
         spot = cv2.dilate(spot.astype(np.uint8), np.ones((5, 5), np.uint8))
         n, lab, st, _ = cv2.connectedComponentsWithStats(spot)
         keep = np.zeros_like(spot)

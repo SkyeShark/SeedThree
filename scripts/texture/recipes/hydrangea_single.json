@@ -1,0 +1,27 @@
+{
+  "name": "hydrangea_single",
+  "species": "Hydrangea macrophylla",
+  "source": {
+    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/89003235/original.jpeg",
+    "file": "hydrangea_leaf_inat89003235.jpeg",
+    "page": "https://www.inaturalist.org/observations/55876778",
+    "license": "CC0",
+    "note": "a whole leaf lying on a hand, upper side up, seen from the front: broad, toothed all round, drawn out to a short point, seven pairs of side veins that curve forward. The picture carries the leaf's full colour, so the species' leaf tint stays white. Derive its relief at --strength 2.5 and its roughness at --gloss 0.5"
+  },
+  "green": { "h": [62, 140], "s_min": 0.28, "v_min": 0.12, "close": 5 },
+  "hull": [[925, 440], [860, 478], [780, 512], [690, 540], [590, 580], [490, 630], [405, 690], [335, 760], [285, 835], [255, 915], [228, 1000], [220, 1080], [225, 1185], [238, 1285], [260, 1380], [285, 1470],
+    [325, 1570], [370, 1660], [415, 1750], [465, 1822], [505, 1885], [548, 1908], [585, 1880], [606, 1838], [655, 1812], [712, 1778], [775, 1732], [845, 1672], [915, 1612], [960, 1555], [1002, 1510],
+    [1038, 1450], [1082, 1380], [1122, 1298], [1158, 1205], [1178, 1112], [1186, 1000], [1176, 895], [1155, 800], [1115, 708], [1064, 628], [1000, 556], [960, 500], [950, 440]],
+  "inner": 34,
+  "fg": [[700, 900], [500, 1200], [900, 1000], [600, 1600], [850, 700], [1050, 1000], [400, 1000], [545, 1840]],
+  "base": [928, 458],
+  "tip": [547, 1892],
+  "clean": { "specks": 1.25, "dark": 0.72, "max_area": 1400 },
+  "clone": [[965, 1470, 26, -60, -30], [318, 1362, 22, 50, 10], [830, 1478, 16, 40, 20], [425, 855, 14, 30, 20], [460, 900, 14, 34, 20], [770, 1462, 12, -30, 20]],
+  "rim": 4,
+  "petiole": { "sample": [[960, 442], [985, 430], [1005, 424]], "width": [0.026, 0.022], "curve": 0.0 },
+  "tint": "ffffff",
+  "grade": { "lum": 0.095, "hue": 104, "hue_pull": 0.6, "sat": 0.72 },
+  "light": { "sigma": 0.12, "strength": 0.8, "chroma": 0.4 },
+  "card": { "size": 1024, "top": 0.015, "side": 0.03, "blade_bottom": 0.95, "petiole_end": 0.992 }
+}

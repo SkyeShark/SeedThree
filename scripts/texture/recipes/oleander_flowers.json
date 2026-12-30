@@ -1,0 +1,356 @@
+{
+ "name": "oleander_flowers",
+ "species": "Nerium oleander",
+ "column": 128,
+ "height": 256,
+ "gutter": 3,
+ "seed": 47,
+ "photos": [
+  {
+   "page": "https://www.inaturalist.org/observations/376576088",
+   "license": "CC0",
+   "note": "pink flowers, streaked at the throat"
+  },
+  {
+   "page": "https://www.inaturalist.org/observations/194747191",
+   "license": "CC0",
+   "note": "buds, deep pink, and the green cup under them"
+  },
+  {
+   "page": "https://www.inaturalist.org/observations/235197252",
+   "license": "CC0",
+   "note": "a green pod, ribbed, as long as a hand"
+  }
+ ],
+ "columns": [
+  {
+   "part": "petal",
+   "note": "pink",
+   "along": [
+    [
+     0,
+     [
+      214,
+      96,
+      150
+     ]
+    ],
+    [
+     0.25,
+     [
+      230,
+      150,
+      190
+     ]
+    ],
+    [
+     1,
+     [
+      236,
+      170,
+      206
+     ]
+    ]
+   ],
+   "margin": [
+    [
+     240,
+     182,
+     214
+    ],
+    0.5,
+    0.4
+   ],
+   "veins": {
+    "n": 5,
+    "tone": 0.9,
+    "width": 0.03,
+    "fork": 0.8
+   },
+   "cloud": 0.05,
+   "ruffle": 0.4,
+   "rough": 0.6,
+   "through": 0.8
+  },
+  {
+   "part": "petal",
+   "note": "white",
+   "along": [
+    [
+     0,
+     [
+      228,
+      224,
+      180
+     ]
+    ],
+    [
+     0.25,
+     [
+      240,
+      238,
+      230
+     ]
+    ],
+    [
+     1,
+     [
+      244,
+      242,
+      240
+     ]
+    ]
+   ],
+   "margin": [
+    [
+     246,
+     244,
+     242
+    ],
+    0.5,
+    0.4
+   ],
+   "veins": {
+    "n": 5,
+    "tone": 0.96,
+    "width": 0.03,
+    "fork": 0.8
+   },
+   "cloud": 0.04,
+   "ruffle": 0.4,
+   "rough": 0.6,
+   "through": 0.9
+  },
+  {
+   "part": "petal",
+   "note": "red",
+   "along": [
+    [
+     0,
+     [
+      150,
+      18,
+      50
+     ]
+    ],
+    [
+     0.25,
+     [
+      190,
+      30,
+      68
+     ]
+    ],
+    [
+     1,
+     [
+      206,
+      44,
+      82
+     ]
+    ]
+   ],
+   "margin": [
+    [
+     212,
+     58,
+     94
+    ],
+    0.5,
+    0.4
+   ],
+   "veins": {
+    "n": 5,
+    "tone": 0.86,
+    "width": 0.03,
+    "fork": 0.8
+   },
+   "cloud": 0.06,
+   "ruffle": 0.4,
+   "rough": 0.6,
+   "through": 0.6
+  },
+  {
+   "part": "petal",
+   "note": "apricot",
+   "along": [
+    [
+     0,
+     [
+      226,
+      150,
+      88
+     ]
+    ],
+    [
+     0.25,
+     [
+      238,
+      192,
+      146
+     ]
+    ],
+    [
+     1,
+     [
+      244,
+      212,
+      178
+     ]
+    ]
+   ],
+   "margin": [
+    [
+     246,
+     220,
+     192
+    ],
+    0.5,
+    0.4
+   ],
+   "veins": {
+    "n": 5,
+    "tone": 0.94,
+    "width": 0.03,
+    "fork": 0.8
+   },
+   "cloud": 0.05,
+   "ruffle": 0.4,
+   "rough": 0.6,
+   "through": 0.85
+  },
+  {
+   "part": "bud",
+   "note": "rolled buds in a small green cup",
+   "along": [
+    [
+     0,
+     [
+      112,
+      126,
+      66
+     ]
+    ],
+    [
+     0.2,
+     [
+      150,
+      96,
+      84
+     ]
+    ],
+    [
+     0.3,
+     [
+      196,
+      48,
+      88
+     ]
+    ],
+    [
+     1,
+     [
+      216,
+      78,
+      124
+     ]
+    ]
+   ],
+   "streaks": 0.05,
+   "cloud": 0.05,
+   "ruffle": 0,
+   "rough": 0.5,
+   "through": 0.35
+  },
+  {
+   "part": "fruit",
+   "note": "long pods, ribbed, green and brown",
+   "along": [
+    [
+     0,
+     [
+      104,
+      104,
+      54
+     ]
+    ],
+    [
+     0.5,
+     [
+      126,
+      122,
+      66
+     ]
+    ],
+    [
+     1,
+     [
+      112,
+      84,
+      52
+     ]
+    ]
+   ],
+   "streaks": 0.16,
+   "cloud": 0.08,
+   "ruffle": 0,
+   "relief": 1.5,
+   "rough": 0.6,
+   "through": 0.05
+  },
+  {
+   "part": "stalk",
+   "note": "stalks",
+   "along": [
+    [
+     0,
+     [
+      124,
+      132,
+      72
+     ]
+    ],
+    [
+     1,
+     [
+      142,
+      128,
+      82
+     ]
+    ]
+   ],
+   "streaks": 0.06,
+   "cloud": 0.05,
+   "ruffle": 0,
+   "rough": 0.55,
+   "through": 0.1
+  },
+  {
+   "part": "centre",
+   "note": "the fringe in the throat",
+   "along": [
+    [
+     0,
+     [
+      206,
+      84,
+      140
+     ]
+    ],
+    [
+     1,
+     [
+      244,
+      206,
+      226
+     ]
+    ]
+   ],
+   "streaks": 0.1,
+   "cloud": 0.05,
+   "ruffle": 0,
+   "rough": 0.6,
+   "through": 0.7
+  }
+ ]
+}

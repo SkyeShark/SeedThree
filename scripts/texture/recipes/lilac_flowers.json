@@ -1,0 +1,353 @@
+{
+ "name": "lilac_flowers",
+ "species": "Syringa vulgaris",
+ "column": 128,
+ "height": 256,
+ "gutter": 3,
+ "seed": 31,
+ "photos": [
+  {
+   "page": "https://www.inaturalist.org/observations/114011312",
+   "license": "CC0",
+   "note": "blue-violet lobes, buds pinker"
+  },
+  {
+   "page": "https://www.inaturalist.org/observations/206318580",
+   "license": "CC0",
+   "note": "pink-violet, pale at the heart, deep pink buds"
+  },
+  {
+   "page": "https://www.inaturalist.org/observations/62993175",
+   "license": "CC0",
+   "note": "dry capsules of the year before"
+  }
+ ],
+ "columns": [
+  {
+   "part": "petal",
+   "note": "lilac",
+   "along": [
+    [
+     0,
+     [
+      128,
+      104,
+      184
+     ]
+    ],
+    [
+     0.25,
+     [
+      160,
+      146,
+      214
+     ]
+    ],
+    [
+     1,
+     [
+      178,
+      164,
+      224
+     ]
+    ]
+   ],
+   "margin": [
+    [
+     190,
+     178,
+     230
+    ],
+    0.5,
+    0.4
+   ],
+   "veins": {
+    "n": 3,
+    "tone": 0.95,
+    "width": 0.03,
+    "fork": 0.45
+   },
+   "cloud": 0.06,
+   "ruffle": 0.3,
+   "rough": 0.55,
+   "through": 0.8
+  },
+  {
+   "part": "petal",
+   "note": "pink",
+   "along": [
+    [
+     0,
+     [
+      178,
+      116,
+      176
+     ]
+    ],
+    [
+     0.25,
+     [
+      212,
+      168,
+      214
+     ]
+    ],
+    [
+     1,
+     [
+      226,
+      192,
+      226
+     ]
+    ]
+   ],
+   "margin": [
+    [
+     232,
+     204,
+     230
+    ],
+    0.5,
+    0.4
+   ],
+   "veins": {
+    "n": 3,
+    "tone": 0.95,
+    "width": 0.03,
+    "fork": 0.45
+   },
+   "cloud": 0.06,
+   "ruffle": 0.3,
+   "rough": 0.55,
+   "through": 0.85
+  },
+  {
+   "part": "petal",
+   "note": "purple",
+   "along": [
+    [
+     0,
+     [
+      88,
+      34,
+      98
+     ]
+    ],
+    [
+     0.25,
+     [
+      122,
+      58,
+      132
+     ]
+    ],
+    [
+     1,
+     [
+      142,
+      76,
+      150
+     ]
+    ]
+   ],
+   "margin": [
+    [
+     158,
+     94,
+     162
+    ],
+    0.5,
+    0.4
+   ],
+   "veins": {
+    "n": 3,
+    "tone": 0.9,
+    "width": 0.03,
+    "fork": 0.45
+   },
+   "cloud": 0.07,
+   "ruffle": 0.3,
+   "rough": 0.55,
+   "through": 0.6
+  },
+  {
+   "part": "petal",
+   "note": "white",
+   "along": [
+    [
+     0,
+     [
+      214,
+      212,
+      178
+     ]
+    ],
+    [
+     0.25,
+     [
+      234,
+      232,
+      222
+     ]
+    ],
+    [
+     1,
+     [
+      242,
+      240,
+      236
+     ]
+    ]
+   ],
+   "margin": [
+    [
+     244,
+     242,
+     238
+    ],
+    0.5,
+    0.4
+   ],
+   "veins": {
+    "n": 3,
+    "tone": 0.96,
+    "width": 0.03,
+    "fork": 0.45
+   },
+   "cloud": 0.05,
+   "ruffle": 0.3,
+   "rough": 0.55,
+   "through": 0.9
+  },
+  {
+   "part": "bud",
+   "note": "buds, pinker and darker than the open flower",
+   "along": [
+    [
+     0,
+     [
+      132,
+      66,
+      122
+     ]
+    ],
+    [
+     0.5,
+     [
+      168,
+      96,
+      158
+     ]
+    ],
+    [
+     1,
+     [
+      186,
+      116,
+      176
+     ]
+    ]
+   ],
+   "cloud": 0.08,
+   "grain": 0.03,
+   "ruffle": 0,
+   "rough": 0.5,
+   "through": 0.45
+  },
+  {
+   "part": "faded",
+   "note": "brown capsules, split in two",
+   "along": [
+    [
+     0,
+     [
+      92,
+      66,
+      42
+     ]
+    ],
+    [
+     0.5,
+     [
+      116,
+      84,
+      54
+     ]
+    ],
+    [
+     1,
+     [
+      138,
+      104,
+      70
+     ]
+    ]
+   ],
+   "veins": {
+    "n": 3,
+    "tone": 0.7,
+    "width": 0.05,
+    "fork": 0.9
+   },
+   "cloud": 0.14,
+   "grain": 0.06,
+   "ruffle": 0.2,
+   "relief": 1.6,
+   "rough": 0.75,
+   "through": 0.05
+  },
+  {
+   "part": "stalk",
+   "note": "stalks",
+   "along": [
+    [
+     0,
+     [
+      110,
+      116,
+      72
+     ]
+    ],
+    [
+     1,
+     [
+      124,
+      104,
+      92
+     ]
+    ]
+   ],
+   "streaks": 0.06,
+   "cloud": 0.05,
+   "ruffle": 0,
+   "rough": 0.6,
+   "through": 0.1
+  },
+  {
+   "part": "centre",
+   "note": "the yellow heart",
+   "along": [
+    [
+     0,
+     [
+      214,
+      196,
+      110
+     ]
+    ],
+    [
+     1,
+     [
+      232,
+      218,
+      140
+     ]
+    ]
+   ],
+   "cloud": 0.05,
+   "ruffle": 0,
+   "rough": 0.6,
+   "through": 0.4
+  }
+ ]
+}

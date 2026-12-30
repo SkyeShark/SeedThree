@@ -1,0 +1,144 @@
+{
+ "name": "boxwood_single",
+ "species": "Buxus sempervirens",
+ "source": {
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/258978274/original.jpg",
+  "file": "boxwood_single_inat258978274.jpg",
+  "page": "https://www.inaturalist.org/observations/150218370",
+  "license": "CC0",
+  "note": "one leaf of a young shoot, seen from the front: a small thick oval, entire, its side veins hardly to be seen. Relief at --strength 1.2, roughness at --gloss 0.3. The picture carries the leaf's full colour, so the species' leaf tint stays white"
+ },
+ "green": {
+  "h": [
+   50,
+   140
+  ],
+  "s_min": 0.2,
+  "v_min": 0.2,
+  "close": 5
+ },
+ "inner": 16,
+ "smooth": 8,
+ "hull": [
+  [
+   586,
+   1550
+  ],
+  [
+   616,
+   1510
+  ],
+  [
+   678,
+   1490
+  ],
+  [
+   760,
+   1488
+  ],
+  [
+   844,
+   1505
+  ],
+  [
+   908,
+   1542
+  ],
+  [
+   950,
+   1596
+  ],
+  [
+   964,
+   1652
+  ],
+  [
+   944,
+   1698
+  ],
+  [
+   884,
+   1718
+  ],
+  [
+   800,
+   1720
+  ],
+  [
+   716,
+   1700
+  ],
+  [
+   644,
+   1665
+  ],
+  [
+   596,
+   1612
+  ]
+ ],
+ "fg": [
+  [
+   700,
+   1580
+  ],
+  [
+   800,
+   1620
+  ],
+  [
+   900,
+   1660
+  ]
+ ],
+ "base": [
+  597,
+  1566
+ ],
+ "tip": [
+  953,
+  1656
+ ],
+ "clean": {
+  "specks": 1.25,
+  "dark": 0.7,
+  "max_area": 700
+ },
+ "rim": 4,
+ "petiole": {
+  "sample": [
+   [
+    640,
+    1575
+   ],
+   [
+    660,
+    1580
+   ]
+  ],
+  "width": [
+   0.03,
+   0.026
+  ],
+  "curve": 0.0
+ },
+ "grade": {
+  "lum": 0.08,
+  "hue": 104,
+  "hue_pull": 0.5,
+  "sat": 0.9
+ },
+ "light": {
+  "sigma": 0.12,
+  "strength": 0.95,
+  "chroma": 0.6
+ },
+ "tint": "ffffff",
+ "card": {
+  "size": 1024,
+  "top": 0.012,
+  "side": 0.03,
+  "blade_bottom": 0.955,
+  "petiole_end": 0.992
+ }
+}

@@ -251,6 +251,61 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
 - **Signature:** mittens; flat clouds of drooping leaves on crooked limbs; deeply furrowed brown bark. Leaves (one
   atlas), shoots and bark: `sassafras_*`.
 
+### 35. Bigleaf Hydrangea — *Hydrangea macrophylla*
+- **Form:** 1–2 m, as wide or wider: a round bush of many stout canes from one foot, hardly branched, leafy from the knee up.
+- **Foliage:** opposite pairs, each across the one below; broad ovals of 10–20 cm, coarsely toothed, a short point, thick and slightly glossy, held level.
+- **Flowers:** June to September, **on the end of nearly every cane a ball or flat dome 12–20 cm wide** of about a hundred sterile florets, each four broad overlapping sepals, 3–4 cm across, round a bead. Green in bud, then
+  blue on acid soil, pink on chalk, violet between, or white; papery brown and still in place all winter.
+- **Signature:** big toothed leaves and balls of blue.
+
+### 36. Common Rhododendron — *Rhododendron ponticum*
+- **Form:** 2–5 m, a broad evergreen dome down to the ground, often wider than high; few thick, crooked stems within.
+- **Foliage:** **whorls of eight to twelve at the shoots' ends**, long ovals of 8–18 cm, leathery, dark and glossy above, entire, their margins turned under.
+- **Flowers:** May and June, **trusses of ten to twenty wide funnels**, 4–6 cm across, five lobes, freckled in the throat, long curved stamens; violet-pink, in gardens also pink, red, white. Fat pointed buds from autumn; brown
+  capsules on their stalks afterwards.
+- **Signature:** dark whorls, each with its truss.
+
+### 37. Common Lilac — *Syringa vulgaris*
+- **Form:** 3–5 m, several upright, slowly twisting stems and suckers from one root; leafy above, bare below.
+- **Foliage:** opposite, **heart-shaped**, 5–10 cm, entire, drawn to a point, on stalks of 2–3 cm, hanging a little.
+- **Flowers:** May, **two panicles side by side from the twin buds of a shoot**, 12–20 cm long, a hundred and more small tubes with four flat lobes, opening from the foot upward, the buds darker and pinker than the flowers;
+  lilac, pink-violet, purple, white. Brown capsules, split in two, stand into the next year.
+- **Bark:** grey-brown, shredding in long strips on old stems.
+- **Signature:** heart leaves under paired panicles.
+
+### 38. Shrub Rose — *Rosa × hybrida* (and the wild *Rosa canina*)
+- **Form:** 1–2.5 m, green canes from one foot that rise and arch over, side shoots all along them.
+- **Foliage:** alternate, **five or seven toothed leaflets** on one stalk, the leaf 8–12 cm.
+- **Flowers:** by ones, twos and threes at the ends of the side shoots, 5–9 cm: wild ones **five broad notched petals round a ring of golden stamens**, bred ones with 20–100 petals, the inner smaller and steeper; every colour but blue.
+- **Fruit:** hips, 1.5–2.5 cm, green, then scarlet, a dry crown at the end; few on double roses.
+- **Signature:** arching canes with a flower at every side shoot.
+
+### 39. Common Box — *Buxus sempervirens*
+- **Form:** clipped: ball, cone, hedge. Left alone 1–5 m, a dense irregular bush on several thin, hard stems.
+- **Foliage:** opposite, close on the twigs, **small thick ovals of 1–2.5 cm**, dark and glossy above, paler beneath; fresh yellow-green at the tips in May. On a clipped plant **a skin a hand thick, bare within**.
+- **Bark:** pale grey-brown, corky, cracked into small squares.
+- **Signature:** the finest-leaved evergreen that keeps a form.
+
+### 40. Chinese Hibiscus — *Hibiscus rosa-sinensis*
+- **Form:** 1.5–3 m (tropics, or a pot under glass), dense and round, many upright stems.
+- **Foliage:** alternate, egg-shaped, 7–10 cm, coarsely toothed in the outer half, dark and very glossy.
+- **Flowers:** all year, **one by one in the axils near the shoots' ends, 10–15 cm wide**: five broad, waved, overlapping petals with a dark heart, and a **column of stamens as long as the petals**, golden anthers toward its end; red, pink, white,
+  yellow. Each lasts a day.
+- **Signature:** a flower as wide as a hand with a long column.
+
+### 41. Oleander — *Nerium oleander*
+- **Form:** 2–4 m, a broad sheaf of many straight, upright, little-branched stems.
+- **Foliage:** **whorls of three**, narrow lances of 10–16 cm, leathery, dull dark green, a pale midrib, close straight side veins; evergreen.
+- **Flowers:** June to September, loose clusters at the shoots' ends, a few open at a time: **five petals turned like a propeller** on a narrow funnel, 4–5 cm; pink, white, red, apricot. Rolled, pointed buds, darker.
+- **Fruit:** ribbed pods as long as a hand, in pairs, few.
+- **Signature:** whorled lances, pink propellers, any dry roadside of the south.
+
+### 42. True Lavender — *Lavandula angustifolia*
+- **Form:** a knee-high round cushion, 40–60 cm of leaves on short woody stems, the flower stalks 20–30 cm above it.
+- **Foliage:** opposite with tufts in the axils, **narrow, 3–5 cm by 3–4 mm, margins rolled under, grey-felted**.
+- **Flowers:** July, **hundreds of spikes, each alone on a long bare square stalk**: six to ten whorls of felted violet-grey cups, the lowest often set apart, small two-lipped violet flowers out of them. The dry grey cups stay on.
+- **Signature:** grey cushion, violet haze.
+
 ### 14. Prickly Pear — *Opuntia* (bonus)
 - **Form:** Low spreading shrubby **clump of flattened oval paddle pads (cladodes) chained edge-to-edge**, essentially no woody trunk. Genus 3–20 ft tall × 3–15 ft wide. *O. engelmannii* dense clumps to 3.5 m; *O. humifusa* ground mat ~6–12 in.
 - **Growth:** **Chain-of-pads:** new pads bud from areoles along the **upper edge of older pads at varying angles** → branching chain (each pad a node). Params: from an old pad's top/edge areoles spawn 1–4 child pads, each rotated ±30–60° in/out of plane to fill volume; terminal *engelmannii* pads orient E–W to sun; pads pile/lean, mounding; oldest basal pads semi-woody. Pad sizes 10–40 cm × to 23 cm × ~2 cm.

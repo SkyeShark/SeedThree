@@ -15,6 +15,7 @@
 // ribbed cactus is clothed from the stems alone (cactus-body.js).
 
 import { Vector3, Quaternion, BufferGeometry, BufferAttribute } from 'three/webgpu';
+import { clipPlant } from './topiary.js';
 
 const UP = new Vector3(0, 1, 0);
 const Y = new Vector3(0, 1, 0);
@@ -57,6 +58,7 @@ const DEFAULTS = {
   stemAge: 0.45,          // the share of its runs even the youngest of several stems has grown (0: a young one is a seedling beside the old)
   whips: null,            // { count, radius, height, lean, spread }: that many thin straight shoots of this year and the last between the
                           // stems, so thick at the ground and so tall (m), leaning outward by about `lean` (deg), over `spread` metres
+  clip: null,             // { form: 'ball' | 'cone' | 'block', width, height, depth, every, shoot, sprouts }: cut to a form (topiary.js)
   arch: 0,                // how far every segment leans over outward, away from upright (deg): stems that hang over under their load
   fineEnds: 0,            // 0..1: how much of its thickness a stem loses over its last run, so that it ends as a twig does and not as a cut pole
   rootCrownRadius: 0,     // >0: multiple stems rise from a ring this wide (m) rather than one point (coppice stools, clumps)
@@ -177,8 +179,7 @@ export function generateDichotomous(userParams, rng) {
     const v = p.plantVary, own = (share = 0) => Math.max(0.2, 1 + rng.vary(0, share * p.unlike)); size = own(v.size);
     p.firstForkHeight *= size; p.armLength *= size; p.trunkRadius *= Math.sqrt(size) * own(v.girth); p.trunkSplayDeg *= own(v.splay); p.trunks = Math.max(1, Math.round(p.trunks * own(v.stems)));
   }
-  const stems = [];
-  const terminalStems = [];
+  let stems = [], terminalStems = [];
   // Expected column height (per-segment climb × segment count) — arms sprout above a
   // fraction of it, and AIM for ~its crown so the candelabra tips line up (trident).
   const expectedHeight = p.firstForkHeight * p.forkGenerations;
@@ -383,6 +384,8 @@ export function generateDichotomous(userParams, rng) {
     }
     p = own;
   }
+
+  if (p.clip?.form) ({ stems, terminalStems } = clipPlant(stems, p.clip, rng, (points, radii, level, wind, gain) => Object.assign(makeStem({ points, radii }, level, p.forkGenerations, wind, gain, p), { baseIsFork: true })));
 
   // Post-scale the wind field (bark aWind + foliage/fruit anchors all read
   // stem.winds). Applied after growth so the fork-continuity invariant — the
@@ -668,7 +671,7 @@ export function buildMergedMesh(stems, params, targetGeo = null) {
   const childSet = new Set();
   for (const s of stems) for (const c of s.children) childSet.add(c);
   for (const s of stems) {
-    if (childSet.has(s)) continue;
+    if (childSet.has(s) || s.unseen || (s.fine && p.ringMaxSpacing > 0)) continue; // (a twig hidden in a clipped shrub; the farther levels leave out all of them: topiary.js)
     const t0 = new Vector3().subVectors(s.points[1], s.points[0]).normalize();
     emitStem(s, perp(t0), 0);
   }

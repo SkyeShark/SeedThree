@@ -1,0 +1,174 @@
+{
+ "name": "lavender",
+ "out": "lavender_shoots",
+ "species": "Lavandula angustifolia",
+ "note": "leafy shoots of lavender drawn from measurements: grey-felted narrow leaves of 3 to 4 cm, 3.5 mm wide, their margins rolled under, in pairs with small tufts in every axil",
+ "size": 1024,
+ "needle": {
+  "length": 0.034,
+  "vary": 0.28,
+  "width": 0.0036,
+  "bend": [
+   6,
+   30
+  ],
+  "rgb": [
+   0.125,
+   0.165,
+   0.098
+  ],
+  "tone": 0.12,
+  "pale": [
+   0.35,
+   1.35
+  ],
+  "old": [
+   0.03,
+   [
+    0.2,
+    0.17,
+    0.11
+   ]
+  ],
+  "tip": [
+   0.13,
+   0.16,
+   0.1
+  ],
+  "inner": 0.5,
+  "rough": 0.85,
+  "through": 0.35
+ },
+ "twig": {
+  "rgb": [
+   0.15,
+   0.17,
+   0.1
+  ],
+  "old_rgb": [
+   0.16,
+   0.13,
+   0.1
+  ],
+  "width": 0.0022
+ },
+ "shade": 0.6,
+ "pieces": [
+  {
+   "slot": [
+    0,
+    0,
+    512,
+    512
+   ],
+   "seed": 5,
+   "twig": 0.1,
+   "bare": 0.02,
+   "per_cm": 5.5,
+   "lean": [
+    58,
+    16
+   ],
+   "flat": 0,
+   "sides": {
+    "count": 2,
+    "from": 0.15,
+    "length": [
+     0.045,
+     0.05,
+     0.03
+    ],
+    "lean": [
+     34,
+     28
+    ],
+    "vary": 0.3,
+    "rise": 20,
+    "fork": 0
+   }
+  },
+  {
+   "slot": [
+    512,
+    0,
+    512,
+    512
+   ],
+   "seed": 9,
+   "twig": 0.12,
+   "bare": 0.02,
+   "per_cm": 5,
+   "lean": [
+    54,
+    14
+   ],
+   "flat": 0,
+   "sides": {
+    "count": 3,
+    "from": 0.1,
+    "length": [
+     0.05,
+     0.05,
+     0.03
+    ],
+    "lean": [
+     36,
+     26
+    ],
+    "vary": 0.3,
+    "rise": 20,
+    "fork": 0
+   }
+  },
+  {
+   "slot": [
+    0,
+    512,
+    512,
+    512
+   ],
+   "seed": 14,
+   "twig": 0.08,
+   "bare": 0.02,
+   "per_cm": 6,
+   "lean": [
+    60,
+    18
+   ],
+   "flat": 0
+  },
+  {
+   "slot": [
+    512,
+    512,
+    512,
+    512
+   ],
+   "seed": 21,
+   "twig": 0.13,
+   "bare": 0.03,
+   "per_cm": 5,
+   "lean": [
+    56,
+    14
+   ],
+   "flat": 0,
+   "sides": {
+    "count": 4,
+    "from": 0.08,
+    "length": [
+     0.05,
+     0.055,
+     0.03
+    ],
+    "lean": [
+     36,
+     24
+    ],
+    "vary": 0.35,
+    "rise": 20,
+    "fork": 0
+   }
+  }
+ ]
+}

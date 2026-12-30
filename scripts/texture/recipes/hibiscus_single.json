@@ -1,0 +1,220 @@
+{
+ "name": "hibiscus_single",
+ "species": "Hibiscus rosa-sinensis",
+ "source": {
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/620035533/original.jpg",
+  "file": "hibiscus_single_inat620035533.jpg",
+  "page": "https://www.inaturalist.org/observations/340692127",
+  "license": "CC0",
+  "note": "one leaf hanging from its twig, seen from the front: egg-shaped, coarsely toothed in its outer half, drawn out to a point. Relief at --strength 2, roughness at --gloss 0.32. The picture carries the leaf's full colour, so the species' leaf tint stays white"
+ },
+ "green": {
+  "h": [
+   70,
+   230
+  ],
+  "s_min": 0.1,
+  "v_min": 0.05,
+  "close": 5
+ },
+ "inner": 18,
+ "hull": [
+  [
+   1140,
+   950
+  ],
+  [
+   1100,
+   950
+  ],
+  [
+   1000,
+   950
+  ],
+  [
+   896,
+   962
+  ],
+  [
+   794,
+   994
+  ],
+  [
+   730,
+   1036
+  ],
+  [
+   680,
+   1094
+  ],
+  [
+   648,
+   1158
+  ],
+  [
+   656,
+   1230
+  ],
+  [
+   652,
+   1300
+  ],
+  [
+   640,
+   1362
+  ],
+  [
+   628,
+   1436
+  ],
+  [
+   622,
+   1504
+  ],
+  [
+   602,
+   1590
+  ],
+  [
+   576,
+   1690
+  ],
+  [
+   590,
+   1692
+  ],
+  [
+   648,
+   1628
+  ],
+  [
+   708,
+   1570
+  ],
+  [
+   788,
+   1510
+  ],
+  [
+   878,
+   1450
+  ],
+  [
+   968,
+   1412
+  ],
+  [
+   1060,
+   1340
+  ],
+  [
+   1120,
+   1250
+  ],
+  [
+   1178,
+   1192
+  ],
+  [
+   1236,
+   1172
+  ],
+  [
+   1298,
+   1140
+  ],
+  [
+   1342,
+   1086
+  ],
+  [
+   1354,
+   1030
+  ],
+  [
+   1330,
+   975
+  ],
+  [
+   1276,
+   948
+  ],
+  [
+   1200,
+   944
+  ]
+ ],
+ "fg": [
+  [
+   900,
+   1100
+  ],
+  [
+   800,
+   1300
+  ],
+  [
+   1100,
+   1100
+  ],
+  [
+   1250,
+   1050
+  ],
+  [
+   700,
+   1450
+  ]
+ ],
+ "base": [
+  1140,
+  966
+ ],
+ "tip": [
+  584,
+  1682
+ ],
+ "clean": {
+  "specks": 1.35,
+  "dark": 0.65,
+  "max_area": 700
+ },
+ "rim": 5,
+ "petiole": {
+  "sample": [
+   [
+    1150,
+    948
+   ],
+   [
+    1160,
+    930
+   ]
+  ],
+  "width": [
+   0.02,
+   0.016
+  ],
+  "curve": 0.0,
+  "gain": 1.2
+ },
+ "grade": {
+  "lum": 0.09,
+  "hue": 108,
+  "hue_pull": 0.85,
+  "sat": 1.1
+ },
+ "light": {
+  "sigma": 0.1,
+  "strength": 0.95,
+  "chroma": 0.8
+ },
+ "tint": "ffffff",
+ "card": {
+  "size": 1024,
+  "top": 0.012,
+  "side": 0.03,
+  "blade_bottom": 0.955,
+  "petiole_end": 0.992
+ }
+}

@@ -234,6 +234,18 @@ A preset with `bloomStalks` carries no finished clusters. Each stalk is grown fr
 `planStalks` decides which heads bear one and varies each stalk's numbers about the species' (`bloomVary`); grown stalks are kept, so that an edit elsewhere
 on the plant does not grow them again.
 
+### Flower heads of shrubs (`flower-heads.js`)
+
+`planHeads` gives a plant a dozen or two heads of its own, grown from its seed, and sets one of them on every twig that flowers, the outer twigs first, none into another. A head (`growHead`) is a list of flowers: all round a
+hub (`dome`; a single flower is a dome of one), up an axis (`cone`) or in whorls (`spike`), each with its place, its turn in the season and its share of light. One number, the stage, decides what each shows: a bud, a flower,
+then a fruit, a faded flower that stays (`fade`), or nothing; the head spreads as it opens (`tight`). A flower is rings of petals, each a strip bent out of the flower's foot (`open`: its angle at the foot and at the tip, `cup`,
+`twist`, `outline`), a tube, a centre, stamens. The middle level draws a petal with one triangle, the far one two of five florets as one leaf of colour each. All parts share one opaque picture, a column a part and a column a colour.
+
+### Under the shears (`topiary.js`)
+
+`clip: { form, width, height, depth, every, shoot, sprouts }` grows the shrub as usual, cuts back whatever stands out of the form, and lets short leafy shoots sprout evenly all over the form's skin (`skin`), each from the nearest
+branch within. The leaves stand on those shoots alone. Twigs that the leaves hide are not drawn.
+
 ## Build order (verify with the user between stages — I can't see the canvas)
 1. L-system skeleton + merged-tube mesh → check the **branching** reads right.
 2. Heads that hide the tips + the hanging brown→gray skirt.

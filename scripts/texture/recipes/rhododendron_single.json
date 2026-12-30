@@ -1,0 +1,213 @@
+{
+ "name": "rhododendron_single",
+ "species": "Rhododendron ponticum",
+ "source": {
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/342380441/original.jpeg",
+  "file": "rhododendron_single_inat342380441.jpeg",
+  "page": "https://www.inaturalist.org/observations/194733573",
+  "license": "CC0",
+  "note": "one leaf of a whorl, seen from above: long, leathery, widest beyond its middle, entire, a pale midrib and fine side veins. Relief at --strength 1.6, roughness at --gloss 0.34. The picture carries the leaf's full colour, so the species' leaf tint stays white"
+ },
+ "green": {
+  "h": [
+   70,
+   175
+  ],
+  "s_min": 0.2,
+  "v_min": 0.16,
+  "close": 5
+ },
+ "inner": 22,
+ "smooth": 15,
+ "hull": [
+  [
+   948,
+   1012
+  ],
+  [
+   926,
+   1026
+  ],
+  [
+   876,
+   1090
+  ],
+  [
+   833,
+   1158
+  ],
+  [
+   794,
+   1228
+  ],
+  [
+   762,
+   1298
+  ],
+  [
+   732,
+   1368
+  ],
+  [
+   713,
+   1440
+  ],
+  [
+   700,
+   1510
+  ],
+  [
+   692,
+   1580
+  ],
+  [
+   694,
+   1645
+  ],
+  [
+   714,
+   1706
+  ],
+  [
+   750,
+   1766
+  ],
+  [
+   775,
+   1786
+  ],
+  [
+   806,
+   1768
+  ],
+  [
+   856,
+   1732
+  ],
+  [
+   907,
+   1686
+  ],
+  [
+   947,
+   1624
+  ],
+  [
+   978,
+   1552
+  ],
+  [
+   998,
+   1472
+  ],
+  [
+   1012,
+   1392
+  ],
+  [
+   1022,
+   1302
+  ],
+  [
+   1025,
+   1210
+  ],
+  [
+   1019,
+   1128
+  ],
+  [
+   1006,
+   1064
+  ],
+  [
+   984,
+   1024
+  ],
+  [
+   964,
+   1010
+  ]
+ ],
+ "fg": [
+  [
+   900,
+   1200
+  ],
+  [
+   780,
+   1500
+  ],
+  [
+   950,
+   1300
+  ],
+  [
+   780,
+   1700
+  ],
+  [
+   860,
+   1600
+  ]
+ ],
+ "base": [
+  955,
+  1022
+ ],
+ "tip": [
+  775,
+  1777
+ ],
+ "clean": {
+  "specks": 1.3,
+  "dark": 0.7,
+  "max_area": 900
+ },
+ "clone": [
+  [
+   893,
+   1590,
+   16,
+   -30,
+   20
+  ]
+ ],
+ "rim": 4,
+ "petiole": {
+  "sample": [
+   [
+    950,
+    1008
+   ],
+   [
+    956,
+    1000
+   ]
+  ],
+  "width": [
+   0.034,
+   0.028
+  ],
+  "curve": 0.0
+ },
+ "grade": {
+  "lum": 0.08,
+  "hue": 112,
+  "hue_pull": 0.6,
+  "sat": 0.75
+ },
+ "tint": "ffffff",
+ "light": {
+  "sigma": 0.12,
+  "strength": 0.85,
+  "chroma": 0.5
+ },
+ "card": {
+  "size": 1024,
+  "top": 0.012,
+  "side": 0.03,
+  "blade_bottom": 0.955,
+  "petiole_end": 0.992
+ }
+}

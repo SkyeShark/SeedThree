@@ -6,23 +6,24 @@ import { applySpeciesControls, controlsFromSpecies } from '../src/ui/controls.js
 
 const SHRUBS = Object.keys(SPECIES).filter((k) => SPECIES[k].foliageType === 'sprayClusters');
 const NEEDS_FRUIT = new Set(['berries', 'fruit']); // (a fruit's dial shows only where its model is loaded)
+const UNDER = { clipDepth: { clip: 3 }, parentSprays: { clip: 0 }, fruitSet: { bloomStage: 1 } };  // (a hedge's depth is seen on a hedge, fruit when the flowers are over)
 
 /** One number for everything the near rung draws: every point, every card. */
 function drawn({ group }) {
   let h = 7;
   const eat = (a, n = a.length) => { for (let i = 0; i < n; i++) h = (Math.imul(h, 31) + Math.round(a[i] * 1e5)) | 0; };
-  group.levels[0].object.traverse((o) => { if (!o.isMesh) return; eat(o.geometry.attributes.position.array); if (o.isInstancedMesh) eat(o.instanceMatrix.array, o.count * 16); });
+  group.levels[0].object.traverse((o) => { if (!o.isMesh) return; eat(o.geometry.attributes.position.array); if (o.geometry.attributes.aBloom) eat(o.geometry.attributes.uv.array); if (o.isInstancedMesh) eat(o.instanceMatrix.array, o.count * 16); });
   return h;
 }
 
 test('no dial of a shrub is dead: at one of its two ends the plant is another', () => {
   for (const species of SHRUBS) {
-    const S = SPECIES[species], base = drawn(generate({ species, seed: 4 })), dials = [...S.controls, ...(S.advancedControls ?? [])];
+    const S = SPECIES[species], grown = (controls) => drawn(generate({ species, seed: 4, controls })), plain = grown({}), dials = [...S.controls, ...(S.advancedControls ?? [])];
     assert.equal(new Set(dials.map((d) => d.key)).size, dials.length, `${species}: a dial is there twice`);
     for (const d of dials) {
       if (NEEDS_FRUIT.has(d.key)) continue;
       const now = d.get(S), ends = (d.dropdown ? Object.values(d.dropdown) : [d.max, d.min]).filter((v) => v !== now);
-      assert.ok(ends.some((v) => drawn(generate({ species, seed: 4, controls: { [d.key]: v } })) !== base), `${species}: "${d.name}" changes nothing`);
+      assert.ok(ends.some((v) => grown({ ...UNDER[d.key], [d.key]: v }) !== (UNDER[d.key] ? grown(UNDER[d.key]) : plain)), `${species}: "${d.name}" changes nothing`);
     }
   }
 });
@@ -33,7 +34,7 @@ test('a species\' own dial is not overruled by the general leaf slider that nobo
 });
 
 test('no two shrubs of a species stand alike', () => {
-  const spread = (species) => { const high = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => generate({ species, seed }).stats.summary.heightMeters); return (Math.max(...high) - Math.min(...high)) / (high.reduce((a, b) => a + b) / high.length); };
+  const spread = (species) => { const high = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => generate({ species, seed, controls: { clip: 0 } }).stats.summary.heightMeters); return (Math.max(...high) - Math.min(...high)) / (high.reduce((a, b) => a + b) / high.length); };
   for (const species of SHRUBS) { const wide = spread(species); assert.ok(wide > 0.14, `${species}: eight seeds differ by ${(wide * 100).toFixed(0)} % in height`); }
 });
 

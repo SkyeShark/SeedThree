@@ -1,0 +1,227 @@
+{
+ "name": "lilac_single",
+ "species": "Syringa vulgaris",
+ "source": {
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/750106383/original.jpg",
+  "file": "lilac_single_inat750106383.jpg",
+  "page": "https://www.inaturalist.org/observations/408112954",
+  "license": "CC0",
+  "note": "one leaf seen from the front in the light of a lamp: a heart drawn out to a point, entire, its side veins curved toward the tip. Relief at --strength 2, roughness at --gloss 0.5. The picture carries the leaf's full colour, so the species' leaf tint stays white"
+ },
+ "green": {
+  "h": [
+   60,
+   170
+  ],
+  "s_min": 0.12,
+  "v_min": 0.2,
+  "close": 5
+ },
+ "inner": 20,
+ "smooth": 12,
+ "hull": [
+  [
+   1262,
+   580
+  ],
+  [
+   1284,
+   534
+  ],
+  [
+   1314,
+   484
+  ],
+  [
+   1366,
+   447
+  ],
+  [
+   1430,
+   439
+  ],
+  [
+   1494,
+   447
+  ],
+  [
+   1551,
+   484
+  ],
+  [
+   1598,
+   546
+  ],
+  [
+   1613,
+   608
+  ],
+  [
+   1628,
+   678
+  ],
+  [
+   1643,
+   748
+  ],
+  [
+   1663,
+   828
+  ],
+  [
+   1683,
+   898
+  ],
+  [
+   1700,
+   958
+  ],
+  [
+   1638,
+   953
+  ],
+  [
+   1558,
+   943
+  ],
+  [
+   1478,
+   928
+  ],
+  [
+   1396,
+   913
+  ],
+  [
+   1326,
+   878
+  ],
+  [
+   1274,
+   836
+  ],
+  [
+   1233,
+   784
+  ],
+  [
+   1207,
+   722
+  ],
+  [
+   1197,
+   670
+  ],
+  [
+   1202,
+   620
+  ],
+  [
+   1230,
+   596
+  ]
+ ],
+ "fg": [
+  [
+   1400,
+   600
+  ],
+  [
+   1500,
+   700
+  ],
+  [
+   1350,
+   750
+  ],
+  [
+   1550,
+   850
+  ],
+  [
+   1600,
+   900
+  ],
+  [
+   1300,
+   660
+  ]
+ ],
+ "base": [
+  1272,
+  588
+ ],
+ "tip": [
+  1691,
+  951
+ ],
+ "clean": {
+  "specks": 1.25,
+  "dark": 0.7,
+  "max_area": 900
+ },
+ "clone": [
+  [
+   1360,
+   822,
+   26,
+   50,
+   -30
+  ],
+  [
+   1258,
+   606,
+   14,
+   26,
+   24
+  ],
+  [
+   1366,
+   607,
+   10,
+   20,
+   12
+  ]
+ ],
+ "rim": 4,
+ "petiole": {
+  "sample": [
+   [
+    1215,
+    548
+   ],
+   [
+    1235,
+    560
+   ],
+   [
+    1250,
+    570
+   ]
+  ],
+  "width": [
+   0.03,
+   0.026
+  ],
+  "curve": 0.0
+ },
+ "grade": {
+  "lum": 0.09,
+  "hue": 104,
+  "hue_pull": 0.7,
+  "sat": 0.8
+ },
+ "tint": "ffffff",
+ "light": {
+  "sigma": 0.12,
+  "strength": 0.85,
+  "chroma": 0.5
+ },
+ "card": {
+  "size": 1024,
+  "top": 0.012,
+  "side": 0.03,
+  "blade_bottom": 0.955,
+  "petiole_end": 0.992
+ }
+}

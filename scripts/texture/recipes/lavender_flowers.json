@@ -1,0 +1,306 @@
+{
+ "name": "lavender_flowers",
+ "species": "Lavandula angustifolia",
+ "column": 128,
+ "height": 256,
+ "gutter": 3,
+ "seed": 59,
+ "photos": [
+  {
+   "page": "https://www.inaturalist.org/observations/191105779",
+   "license": "CC0",
+   "note": "small violet flowers out of dark cups"
+  },
+  {
+   "page": "https://www.inaturalist.org/observations/49712048",
+   "license": "CC0",
+   "note": "a spike close by: grey-violet felted cups, deep violet flowers"
+  },
+  {
+   "page": "https://www.inaturalist.org/observations/399286903",
+   "license": "CC0",
+   "note": "blue-violet flowers"
+  }
+ ],
+ "columns": [
+  {
+   "part": "petal",
+   "note": "violet",
+   "along": [
+    [
+     0,
+     [
+      104,
+      72,
+      170
+     ]
+    ],
+    [
+     0.5,
+     [
+      132,
+      102,
+      204
+     ]
+    ],
+    [
+     1,
+     [
+      150,
+      122,
+      218
+     ]
+    ]
+   ],
+   "margin": [
+    [
+     162,
+     138,
+     224
+    ],
+    0.5,
+    0.4
+   ],
+   "veins": {
+    "n": 3,
+    "tone": 0.92,
+    "width": 0.03,
+    "fork": 0.45
+   },
+   "cloud": 0.07,
+   "ruffle": 0.4,
+   "rough": 0.65,
+   "through": 0.7
+  },
+  {
+   "part": "petal",
+   "note": "deep violet",
+   "along": [
+    [
+     0,
+     [
+      70,
+      38,
+      130
+     ]
+    ],
+    [
+     0.5,
+     [
+      92,
+      56,
+      162
+     ]
+    ],
+    [
+     1,
+     [
+      108,
+      72,
+      178
+     ]
+    ]
+   ],
+   "margin": [
+    [
+     118,
+     84,
+     186
+    ],
+    0.5,
+    0.4
+   ],
+   "veins": {
+    "n": 3,
+    "tone": 0.9,
+    "width": 0.03,
+    "fork": 0.45
+   },
+   "cloud": 0.07,
+   "ruffle": 0.4,
+   "rough": 0.65,
+   "through": 0.55
+  },
+  {
+   "part": "petal",
+   "note": "white",
+   "along": [
+    [
+     0,
+     [
+      218,
+      220,
+      208
+     ]
+    ],
+    [
+     1,
+     [
+      242,
+      242,
+      240
+     ]
+    ]
+   ],
+   "veins": {
+    "n": 3,
+    "tone": 0.96,
+    "width": 0.03,
+    "fork": 0.45
+   },
+   "cloud": 0.05,
+   "ruffle": 0.4,
+   "rough": 0.65,
+   "through": 0.85
+  },
+  {
+   "part": "petal",
+   "note": "pink",
+   "along": [
+    [
+     0,
+     [
+      204,
+      150,
+      180
+     ]
+    ],
+    [
+     1,
+     [
+      226,
+      184,
+      206
+     ]
+    ]
+   ],
+   "veins": {
+    "n": 3,
+    "tone": 0.95,
+    "width": 0.03,
+    "fork": 0.45
+   },
+   "cloud": 0.05,
+   "ruffle": 0.4,
+   "rough": 0.65,
+   "through": 0.8
+  },
+  {
+   "part": "bud",
+   "note": "felted cups, grey-green at the foot, violet above",
+   "along": [
+    [
+     0,
+     [
+      112,
+      112,
+      104
+     ]
+    ],
+    [
+     0.45,
+     [
+      96,
+      82,
+      122
+     ]
+    ],
+    [
+     1,
+     [
+      84,
+      62,
+      128
+     ]
+    ]
+   ],
+   "streaks": 0.14,
+   "cloud": 0.08,
+   "grain": 0.05,
+   "ruffle": 0,
+   "rough": 0.9,
+   "through": 0.15
+  },
+  {
+   "part": "faded",
+   "note": "dry cups",
+   "along": [
+    [
+     0,
+     [
+      116,
+      106,
+      88
+     ]
+    ],
+    [
+     1,
+     [
+      138,
+      124,
+      110
+     ]
+    ]
+   ],
+   "streaks": 0.14,
+   "cloud": 0.1,
+   "grain": 0.05,
+   "ruffle": 0,
+   "rough": 0.9,
+   "through": 0.1
+  },
+  {
+   "part": "stalk",
+   "note": "stalks",
+   "along": [
+    [
+     0,
+     [
+      118,
+      130,
+      92
+     ]
+    ],
+    [
+     1,
+     [
+      128,
+      136,
+      108
+     ]
+    ]
+   ],
+   "streaks": 0.06,
+   "cloud": 0.05,
+   "ruffle": 0,
+   "rough": 0.55,
+   "through": 0.1
+  },
+  {
+   "part": "centre",
+   "note": "the dark throat",
+   "along": [
+    [
+     0,
+     [
+      60,
+      34,
+      96
+     ]
+    ],
+    [
+     1,
+     [
+      84,
+      54,
+      130
+     ]
+    ]
+   ],
+   "cloud": 0.05,
+   "ruffle": 0,
+   "rough": 0.7,
+   "through": 0.3
+  }
+ ]
+}

@@ -1,0 +1,210 @@
+{
+ "name": "rose_leaf",
+ "species": "Rosa canina",
+ "source": {
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/419543733/original.jpeg",
+  "file": "rose_leaf_inat419543733.jpeg",
+  "page": "https://www.inaturalist.org/observations/235879753",
+  "license": "CC0",
+  "note": "a leaf of seven leaflets, put together from one of them, photographed in the light of a lamp before a dark wood: oval, sharply toothed all round. Relief at --strength 2, roughness at --gloss 0.45. The picture carries the leaf's full colour, so the species' leaf tint stays white"
+ },
+ "green": {
+  "h": [
+   60,
+   170
+  ],
+  "s_min": 0.16,
+  "v_min": 0.27,
+  "close": 5
+ },
+ "inner": 20,
+ "hull": [
+  [
+   755,
+   916
+  ],
+  [
+   744,
+   942
+  ],
+  [
+   740,
+   975
+  ],
+  [
+   743,
+   1007
+  ],
+  [
+   752,
+   1038
+  ],
+  [
+   767,
+   1069
+  ],
+  [
+   785,
+   1095
+  ],
+  [
+   808,
+   1117
+  ],
+  [
+   834,
+   1138
+  ],
+  [
+   857,
+   1154
+  ],
+  [
+   872,
+   1172
+  ],
+  [
+   886,
+   1137
+  ],
+  [
+   891,
+   1107
+  ],
+  [
+   902,
+   1082
+  ],
+  [
+   911,
+   1052
+  ],
+  [
+   914,
+   1015
+  ],
+  [
+   913,
+   985
+  ],
+  [
+   907,
+   956
+  ],
+  [
+   894,
+   935
+  ],
+  [
+   870,
+   924
+  ],
+  [
+   840,
+   918
+  ],
+  [
+   800,
+   913
+  ],
+  [
+   770,
+   912
+  ]
+ ],
+ "fg": [
+  [
+   800,
+   980
+  ],
+  [
+   850,
+   1050
+  ],
+  [
+   880,
+   1000
+  ],
+  [
+   800,
+   1060
+  ]
+ ],
+ "base": [
+  760,
+  922
+ ],
+ "tip": [
+  871,
+  1160
+ ],
+ "clean": {
+  "specks": 1.25,
+  "dark": 0.7,
+  "max_area": 120
+ },
+ "rim": 5,
+ "compound": {
+  "terminal": 0.29,
+  "top": 0.012,
+  "pairs": [
+   {
+    "gap": 0.1,
+    "scale": 0.94,
+    "angle": 58
+   },
+   {
+    "gap": 0.2,
+    "scale": 0.86,
+    "angle": 64
+   },
+   {
+    "gap": 0.18,
+    "scale": 0.7,
+    "angle": 68
+   }
+  ],
+  "rachis_width": [
+   0.014,
+   0.008
+  ],
+  "petiole_end": 0.99
+ },
+ "petiole": {
+  "sample": [
+   [
+    790,
+    960
+   ],
+   [
+    815,
+    1010
+   ]
+  ],
+  "width": [
+   0.02,
+   0.016
+  ],
+  "curve": 0.0,
+  "gain": 1.15
+ },
+ "grade": {
+  "lum": 0.09,
+  "hue": 106,
+  "hue_pull": 0.7,
+  "sat": 0.8
+ },
+ "tint": "ffffff",
+ "light": {
+  "sigma": 0.12,
+  "strength": 0.85,
+  "chroma": 0.5
+ },
+ "card": {
+  "size": 1024,
+  "top": 0.012,
+  "side": 0.03,
+  "blade_bottom": 0.955,
+  "petiole_end": 0.992
+ }
+}

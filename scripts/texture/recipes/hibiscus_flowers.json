@@ -1,0 +1,457 @@
+{
+ "name": "hibiscus_flowers",
+ "species": "Hibiscus rosa-sinensis",
+ "column": 128,
+ "height": 256,
+ "gutter": 3,
+ "seed": 53,
+ "photos": [
+  {
+   "page": "https://www.inaturalist.org/observations/293397176",
+   "license": "CC0",
+   "note": "red petals, almost black at the heart, the column of stamens with its yellow anthers"
+  },
+  {
+   "page": "https://www.inaturalist.org/observations/139721218",
+   "license": "CC0",
+   "note": "white with a dark red eye"
+  }
+ ],
+ "columns": [
+  {
+   "part": "petal",
+   "note": "red",
+   "along": [
+    [
+     0,
+     [
+      104,
+      6,
+      20
+     ]
+    ],
+    [
+     0.16,
+     [
+      150,
+      14,
+      30
+     ]
+    ],
+    [
+     0.34,
+     [
+      206,
+      32,
+      46
+     ]
+    ],
+    [
+     0.7,
+     [
+      222,
+      46,
+      60
+     ]
+    ],
+    [
+     1,
+     [
+      226,
+      62,
+      76
+     ]
+    ]
+   ],
+   "margin": [
+    [
+     230,
+     78,
+     92
+    ],
+    0.45,
+    0.4
+   ],
+   "veins": {
+    "n": 9,
+    "tone": 0.86,
+    "width": 0.03,
+    "fork": 0.45
+   },
+   "cloud": 0.07,
+   "ruffle": 1,
+   "relief": 1.6,
+   "rough": 0.5,
+   "through": 0.7
+  },
+  {
+   "part": "petal",
+   "note": "pink",
+   "along": [
+    [
+     0,
+     [
+      140,
+      10,
+      40
+     ]
+    ],
+    [
+     0.16,
+     [
+      190,
+      40,
+      80
+     ]
+    ],
+    [
+     0.34,
+     [
+      230,
+      120,
+      146
+     ]
+    ],
+    [
+     0.7,
+     [
+      238,
+      148,
+      168
+     ]
+    ],
+    [
+     1,
+     [
+      240,
+      164,
+      180
+     ]
+    ]
+   ],
+   "margin": [
+    [
+     244,
+     178,
+     190
+    ],
+    0.45,
+    0.4
+   ],
+   "veins": {
+    "n": 9,
+    "tone": 0.92,
+    "width": 0.03,
+    "fork": 0.45
+   },
+   "cloud": 0.06,
+   "ruffle": 1,
+   "relief": 1.6,
+   "rough": 0.5,
+   "through": 0.8
+  },
+  {
+   "part": "petal",
+   "note": "white, a dark red eye",
+   "along": [
+    [
+     0,
+     [
+      120,
+      4,
+      26
+     ]
+    ],
+    [
+     0.15,
+     [
+      146,
+      10,
+      34
+     ]
+    ],
+    [
+     0.27,
+     [
+      222,
+      168,
+      176
+     ]
+    ],
+    [
+     0.36,
+     [
+      240,
+      234,
+      232
+     ]
+    ],
+    [
+     1,
+     [
+      244,
+      242,
+      240
+     ]
+    ]
+   ],
+   "margin": [
+    [
+     246,
+     244,
+     242
+    ],
+    0.45,
+    0.4
+   ],
+   "veins": {
+    "n": 9,
+    "tone": 0.95,
+    "width": 0.03,
+    "fork": 0.45
+   },
+   "cloud": 0.04,
+   "ruffle": 1,
+   "relief": 1.6,
+   "rough": 0.5,
+   "through": 0.9
+  },
+  {
+   "part": "petal",
+   "note": "yellow, a red eye",
+   "along": [
+    [
+     0,
+     [
+      136,
+      12,
+      26
+     ]
+    ],
+    [
+     0.14,
+     [
+      172,
+      40,
+      34
+     ]
+    ],
+    [
+     0.28,
+     [
+      234,
+      176,
+      70
+     ]
+    ],
+    [
+     0.7,
+     [
+      242,
+      206,
+      96
+     ]
+    ],
+    [
+     1,
+     [
+      244,
+      214,
+      120
+     ]
+    ]
+   ],
+   "margin": [
+    [
+     246,
+     220,
+     134
+    ],
+    0.45,
+    0.4
+   ],
+   "veins": {
+    "n": 9,
+    "tone": 0.94,
+    "width": 0.03,
+    "fork": 0.45
+   },
+   "cloud": 0.05,
+   "ruffle": 1,
+   "relief": 1.6,
+   "rough": 0.5,
+   "through": 0.8
+  },
+  {
+   "part": "bud",
+   "note": "a green cup, the rolled petals above it",
+   "along": [
+    [
+     0,
+     [
+      98,
+      128,
+      58
+     ]
+    ],
+    [
+     0.42,
+     [
+      118,
+      146,
+      70
+     ]
+    ],
+    [
+     0.55,
+     [
+      176,
+      70,
+      66
+     ]
+    ],
+    [
+     1,
+     [
+      206,
+      44,
+      60
+     ]
+    ]
+   ],
+   "streaks": 0.05,
+   "cloud": 0.06,
+   "ruffle": 0,
+   "rough": 0.5,
+   "through": 0.3
+  },
+  {
+   "part": "faded",
+   "note": "withered, rolled up",
+   "along": [
+    [
+     0,
+     [
+      90,
+      60,
+      52
+     ]
+    ],
+    [
+     1,
+     [
+      128,
+      62,
+      72
+     ]
+    ]
+   ],
+   "streaks": 0.12,
+   "cloud": 0.12,
+   "ruffle": 0.4,
+   "rough": 0.75,
+   "through": 0.25
+  },
+  {
+   "part": "stalk",
+   "note": "stalks",
+   "along": [
+    [
+     0,
+     [
+      92,
+      124,
+      56
+     ]
+    ],
+    [
+     1,
+     [
+      108,
+      138,
+      66
+     ]
+    ]
+   ],
+   "streaks": 0.06,
+   "cloud": 0.05,
+   "ruffle": 0,
+   "rough": 0.55,
+   "through": 0.1
+  },
+  {
+   "part": "centre",
+   "note": "the column of stamens: red, golden anthers toward its end",
+   "along": [
+    [
+     0,
+     [
+      176,
+      26,
+      40
+     ]
+    ],
+    [
+     0.55,
+     [
+      214,
+      62,
+      70
+     ]
+    ],
+    [
+     0.7,
+     [
+      226,
+      130,
+      62
+     ]
+    ],
+    [
+     0.8,
+     [
+      240,
+      196,
+      62
+     ]
+    ],
+    [
+     0.94,
+     [
+      240,
+      200,
+      70
+     ]
+    ],
+    [
+     1,
+     [
+      190,
+      24,
+      42
+     ]
+    ]
+   ],
+   "spots": {
+    "n": 50,
+    "rgb": [
+     250,
+     218,
+     96
+    ],
+    "at": [
+     0.58,
+     0.95
+    ],
+    "wide": 1.6,
+    "size": 0.03,
+    "strong": 0.9
+   },
+   "cloud": 0.08,
+   "grain": 0.08,
+   "ruffle": 0,
+   "rough": 0.6,
+   "through": 0.4
+  }
+ ]
+}

@@ -11,6 +11,7 @@ import { buildFoliage, keepSpraySubset, keepStemLeaves, buildAccentCards, splitP
 import { buildCardFoliage, stableStemSubset, crossedTwigCards } from './branch-cards.js';
 import { planYuccaLeaves, buildYuccaLeaves, skirtCover, shootTaper, snowSeats } from './yucca-leaves.js';
 import { planBlooms } from './yucca-blooms.js';
+import { planHeads } from './flower-heads.js';
 import { weather, deadLayers } from './deadwood.js';
 import { planAgaveLeaves, buildAgaveLeaves, agaveSnowSeats, sizeOffsets } from './agave-leaves.js';
 import { buildBlooms } from './blooms.js';
@@ -171,6 +172,8 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
   const yucca = species.foliageType === 'rosette' && !species.cactus && species.foliage !== false && !!assets.rosetteMat;
   const bloomPlan = yucca && assets.blooms ? planBlooms(terminalStems, stems, species.foliage, new Rng(`${species.name}:${seed}:blooms`), assets.blooms) : null;
   const leafPlan = yucca ? (agave ? planAgaveLeaves : planYuccaLeaves)(...(agave ? [terminalStems, { ...species.foliage, ground: species.plantSink }] : [terminalStems, stems, species.foliage]), new Rng(`${species.name}:${seed}:leaves`), bloomPlan) : null;
+  // The flower heads of a shrub, grown from its own seed (flower-heads.js): planned once, each rung draws them with fewer triangles.
+  const headPlan = species.foliageType === 'sprayClusters' && species.foliage !== false && assets.blooms?.grown?.head ? planHeads(terminalStems, stems, species.foliage, new Rng(`${species.name}:${seed}:blooms`), assets.blooms.grown) : null;
   const taperOf = leafPlan && !agave ? shootTaper(terminalStems, stems, species.foliage) : null;
   const coverOf = species.thatchBark ? (species.foliage === false ? () => 0 : skirtCover(terminalStems, stems, species.foliage)) : null;
 
@@ -399,6 +402,12 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
       // by the preceding build.
       removeTransientGroup(level, 'cardGroup');
       removeTransientGroup(level, 'folGroup');
+    }
+
+    if (headPlan) {
+      const kept = level.userData.bloomMesh ?? null, heads = buildBlooms(headPlan, assets.blooms, assets.bloomMat, Math.min(2, i), kept);
+      if (heads && !kept) { heads.name = `${level.name}_blooms`; level.userData.bloomMesh = heads; }
+      if (heads) stand(level, heads);
     }
 
     // Fruiting shrubs share the same real GLB fruit path as orchard trees. Keep
