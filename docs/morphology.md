@@ -494,6 +494,8 @@ cut from CC0 photographs of the real trees (`scripts/texture/recipes/`), their f
 - **Bark:** grey-brown, breaking into **scaly plates** that curl and flake on old trunks.
 - **Foliage:** very large **palmate** leaves: **five to seven obovate, toothed leaflets** fanned from the top of a long
   stalk, crowded toward the shoot tips.
+- **Flowers:** May: **upright candles of 20–30 cm at the tips of the leafy shoots, all over the outside of the crown**: fifty to a hundred frilled white
+  flowers with long stamens, opening from below, **yellow at heart when young, crimson when older** (*Season*).
 - **Fruit:** a leathery **green husk with short stout spines**, 5–6 cm, round one or two conkers; one or two hang from
   the old flower candle.
 - **Signature:** the dense dome of big hand-shaped leaves; spiny husks. Leaf, bark and husks: `horse_chestnut_*`.

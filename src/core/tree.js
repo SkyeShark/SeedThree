@@ -11,7 +11,7 @@ import { buildFoliage, keepSpraySubset, keepStemLeaves, buildAccentCards, splitP
 import { buildCardFoliage, stableStemSubset, crossedTwigCards } from './branch-cards.js';
 import { planYuccaLeaves, buildYuccaLeaves, skirtCover, shootTaper, snowSeats } from './yucca-leaves.js';
 import { planBlooms } from './yucca-blooms.js';
-import { planHeads } from './flower-heads.js';
+import { planHeads, shootTips } from './flower-heads.js';
 import { weather, deadLayers } from './deadwood.js';
 import { planAgaveLeaves, buildAgaveLeaves, agaveSnowSeats, sizeOffsets } from './agave-leaves.js';
 import { buildBlooms } from './blooms.js';
@@ -1158,7 +1158,9 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
 
   const leavesOn = species.foliage !== false && (species.foliage?.leavesPerBranch ?? 1) > 0;
   // Flower heads that grow with the tree, as on the shrubs (flower-heads.js): one plan for every rung. They stand on bare twigs too: many trees flower before their leaves.
-  const headPlan = species.bloomStalks && assets.blooms?.grown?.head && species.foliage !== false ? planHeads(terminalStems, stems, species.foliage ?? {}, new Rng(`${species.name}:${seed}:blooms`), assets.blooms.grown) : null;
+  // Where the leaves' pictures carry the shoots on past the twigs (at: 'shoots'), they stand at the tips of those: planned on the near rung, once its leaves are there.
+  const heads = species.bloomStalks && assets.blooms?.grown?.head && species.foliage !== false ? assets.blooms.grown : null, planned = (bearers) => planHeads(bearers, stems, species.foliage ?? {}, new Rng(`${species.name}:${seed}:blooms`), heads);
+  let headPlan = heads && heads.at !== 'shoots' ? planned(terminalStems) : null;
   const guideLevel = species.guideLevel ?? (species.terminalStemsAreGuides ? maxLevel : null);
   const geoTris = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
   let total0 = 0; // LOD0 triangle count — the reference the percent budgets solve against
@@ -1513,6 +1515,7 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
         ringStride: solved.ringStride,
       };
     }
+    if (i === 0 && heads?.at === 'shoots' && foliage?.isInstancedMesh) headPlan = planned(shootTips(foliage, terminalStems));
     for (const m of splitPictures(foliage)) level.add(m); // (a pile of several leaf pictures: a mesh each, now that it is final)
     const geo = buildBranchGeometry(meshStems, solvedOpts);
     geo.computeBoundingBox();
@@ -1522,7 +1525,7 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
     branches.receiveShadow = true;
     level.add(branches);
     if (i === 0) total0 = geoTris(geo) + folTris; // budget reference for LOD1+
-    if (headPlan) { const heads = buildBlooms(headPlan, assets.blooms, assets.bloomMat, Math.min(2, i)); if (heads?.visible) { heads.name = `${level.name}_blooms`; level.add(heads); } } // (beside the budget: a head has fewer triangles on each rung of itself)
+    if (headPlan) { const blooms = buildBlooms(headPlan, assets.blooms, assets.bloomMat, Math.min(2, i)); if (blooms?.visible) { blooms.name = `${level.name}_blooms`; level.add(blooms); } } // (beside the budget: a head has fewer triangles on each rung of itself)
 
     lod.addLevel(level, lv.distance, 0.05); // 5% hysteresis against boundary flicker
     levelStats.push({ name: lv.name, distance: lv.distance, leafInstances });

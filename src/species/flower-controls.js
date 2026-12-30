@@ -4,7 +4,7 @@ const dial = (key, name, r, min, max, step, usual) => ({ key, name, ...range(r, 
 
 /**
  * @param {object} r  ranges by key, as in shrub-controls.js; and `colours`: { name: column } of its picture, `fruit`: how the dial for it is called (left out:
- *                    the shrub shows none), `petals`: true for a rose, whose flowers may be single or double; `rim`: [least, most] showy florets round a flat head
+ *                    the shrub shows none), `tree`: for a tree, whose heads high up are drawn more simply, the height (m) up to which they are not; `petals`: true for a rose, whose flowers may be single or double; `rim`: [least, most] showy florets round a flat head
  */
 export function flowerControls(r = {}) {
   return [
@@ -17,5 +17,6 @@ export function flowerControls(r = {}) {
     ...(r.rim ? [dial('rim', 'Showy florets at the rim', r, 0, 16, 1, 5)] : []),
     ...(r.fruit ? [dial('fruitSet', r.fruit, r, 0, 1, 0.05, 0.4)] : []),
     dial('bloomVary', 'How unlike the heads are', r, 0, 1, 0.05, 0.3),
+    ...(r.tree ? [dial('bloomNear', 'Flowers in full detail up to (m)', r, 0, 40, 0.2, r.tree)] : []),
   ];
 }

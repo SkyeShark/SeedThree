@@ -17,10 +17,10 @@ const season = {
   get: (s) => (s.foliage?.leavesPerBranch > 0 ? 1 : (s.foliage?.bloomStage ?? 1) < 0.8 ? 0 : 2),
   set: (s, v) => {
     if (Number(v) === 1 || !s.foliage) return; const f = s.foliage;
-    Object.assign(f, { leavesPerBranch: 0, ...(Number(v) ? { bloomStage: 1, bloomShare: Math.min(1, f.bloomShare * 1.4) } : { bloomStage: 0.44, bloomShare: Math.min(1, f.bloomShare * 5.5) }) });
+    Object.assign(f, { leavesPerBranch: 0, ...(Number(v) ? { bloomStage: 1, bloomShare: Math.min(1, f.bloomShare * 1.4) } : { bloomStage: 0.44, bloomShare: Math.min(1, f.bloomShare * 8) }) });
   },
 };
-const panicles = flowerControls({ twigs: 'Twigs with a panicle', fruit: 'Capsules set', bloomShare: [0, 0.4] }).filter((c) => c.key !== 'bloomStage');
+const panicles = flowerControls({ twigs: 'Twigs with a panicle', fruit: 'Capsules set', bloomShare: [0, 0.4], tree: 3.2 }).filter((c) => c.key !== 'bloomStage');
 const RANGES = { height: { min: 4, max: 20 }, branchDensity: { min: 5, max: 30 }, leafSize: { name: 'Leaf size, with its stalk (m)', min: 0.15, max: 0.6 }, leavesPerBranch: { max: 20 } };
 
 export const princessTree = {

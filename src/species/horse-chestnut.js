@@ -2,10 +2,12 @@
 // under a tall, broad, rounded dome; the limbs climb, the lower branches sweep down and turn up again at their tips.
 // Branching and leaves opposite. Leaves very large and palmate: five to seven obovate, toothed leaflets fanned from
 // the top of a long stalk, crowded toward the shoot tips. Bark grey-brown, breaking into scaly plates that flake on
-// old trunks. Fruit a spiny green husk round one or two conkers. Textures made from photographs of the real tree
-// (scripts/texture/recipes/horse_chestnut_*.json).
+// old trunks. In May a white candle stands upright on every other twig's end, its flowers blotched yellow when young and crimson
+// later (core/flower-heads.js, each grown from the tree's seed); by autumn a spiny green husk or two hang there, round one or two
+// conkers. Textures made from photographs of the real tree (scripts/texture/recipes/horse_chestnut_*.json).
 
 import { shootControls } from './broadleaf-controls.js';
+import { flowerControls } from './flower-controls.js';
 
 // Four leafy shoots at their real size, 52 to 56 cm long with six to eight leaves of five to seven leaflets, 30 cm with the stalk,
 // built from a photographed leaf (scripts/texture/compose_shoots.py, recipes/horse_chestnut_shoots.json): [u0, v0, u1, v1] in the
@@ -16,6 +18,15 @@ const SHOOTS = [
   [[0.00488, 0.00488, 0.49512, 0.47412], 1.045, 1.201, 0.287], [[0.51758, 0.00488, 0.98193, 0.49512], 0.9476, 1.038, 0.315],
 ].map(([uv, widthRatio, length, cover]) => ({ uv, widthRatio, size: length / SIZE, cover }));
 
+// The hand-built husks (scripts/bake_tree_fruit.py horse_chestnut): two spiny ones from the old flower candle.
+const HUSKS = { mesh: 'horse_chestnut_husks.glb', perBranch: 1, scale: 1.15, chance: 0.5, startFrac: 0.7, maxCount: 150, scaleVar: 0.15, tiltVar: 12 };
+const season = {
+  key: 'season', name: 'Season', dropdown: { 'May: candles': 0, Summer: 1, 'September: conkers': 2 },
+  get: (s) => (!s.foliage?.bloomOff ? 0 : s.fruit?.maxCount > 0 ? 2 : 1),
+  set: (s, v) => { if (s.foliage) s.foliage.bloomOff = Number(v) !== 0; s.fruit = Number(v) === 2 ? HUSKS : { ...HUSKS, chance: 0, maxCount: 0 }; },
+};
+const candles = flowerControls({ twigs: 'Shoots with a candle', tree: 2.4 }).filter((c) => c.key !== 'bloomStage');
+
 export const horseChestnut = {
   name: 'Horse Chestnut',
   latin: 'Aesculus hippocastanum',
@@ -23,9 +34,16 @@ export const horseChestnut = {
   leaf: 'horse_chestnut_atlas_albedo.png',
   biome: 'temperate',
   tileWorldSize: 1.18,  // the bark tile covers 1.18 m of real bark at its true scale (bark_tile_from_photo.py)
-  controls: shootControls,
-  // Hand-built husks (scripts/bake_tree_fruit.py horse_chestnut): two spiny husks from the old flower candle.
-  fruit: { mesh: 'horse_chestnut_husks.glb', perBranch: 1, scale: 1.15, chance: 0.5, startFrac: 0.7, maxCount: 150, scaleVar: 0.15, tiltVar: 12 },
+  controls: [...shootControls, ...candles, season],
+  fruit: HUSKS,
+  bloomStalks: {
+    map: 'horse_chestnut_flowers', columns: 8, parts: { petal: [0, 3], bud: [3, 1], faded: [4, 1], fruit: [5, 1], stalk: [6, 1], centre: [7, 1] }, kinds: 16, at: 'shoots', share: 0.95, upright: 0.9, close: 0.6, above: 2.4,
+    head: {
+      form: 'cone', count: 72, radius: 0.043, height: 0.25, widest: 0.14, foot: 0.8, tip: 0.24, stalk: 0.075, thick: 0.0036, core: 0.32, coreOf: 'stalk', tight: 0.6, jitter: 0.2, up: 0.1, order: 'foot', mixed: true,
+      flower: { layers: [{ n: 4, long: 0.017, wide: 0.0195, open: [24, 78], cup: 0.35 }], stamens: { n: 2, long: 0.02, wide: 0.0014, out: 30 } },
+      bud: { long: 0.0085, wide: 0.0065, young: 0.5 }, spread: 0.34, fruitSet: 0,
+    },
+  },
   foliage: {
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.6, clusterSizeVar: 0.3, clusterQuads: 2,
     // Every card is a side shoot with its leaves at life size, one plane each, half turned to the sky. No tint: the picture
@@ -36,6 +54,7 @@ export const horseChestnut = {
     whorlSize: 2, rotate: 90, rotateV: 12,   // opposite, decussate
     trunkClearRadius: 1.0,
     lengthScaled: 1,   // shoots spaced evenly along every twig: no pile on the short upper ones
+    bloomOff: true, bloomShare: 0.6, bloomStage: 0.46, // (the candles, for the dial Season)
   },
   params: {
     scale: 20, scaleV: 3, levels: 4, ratio: 0.036, ratioPower: 1.3,

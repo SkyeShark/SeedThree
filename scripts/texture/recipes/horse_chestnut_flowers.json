@@ -1,0 +1,377 @@
+{
+ "name": "horse_chestnut_flowers",
+ "species": "Aesculus hippocastanum",
+ "column": 128,
+ "height": 256,
+ "gutter": 3,
+ "seed": 29,
+ "photos": [
+  {
+   "page": "https://www.inaturalist.org/observations/161607453",
+   "license": "CC0",
+   "note": "flowers from a hand's breadth: frilled white petals, the young ones blotched yellow, the older ones crimson; long white stamens with orange heads"
+  },
+  {
+   "page": "https://www.inaturalist.org/observations/113355584",
+   "license": "CC0",
+   "note": "two candles in the shade of the crown"
+  }
+ ],
+ "columns": [
+  {
+   "part": "petal",
+   "note": "young: a yellow blotch",
+   "along": [
+    [
+     0,
+     [
+      226,
+      200,
+      84
+     ]
+    ],
+    [
+     0.3,
+     [
+      226,
+      200,
+      84
+     ]
+    ],
+    [
+     0.46,
+     [
+      238,
+      226,
+      170
+     ]
+    ],
+    [
+     0.6,
+     [
+      240,
+      234,
+      226
+     ]
+    ],
+    [
+     1,
+     [
+      244,
+      240,
+      234
+     ]
+    ]
+   ],
+   "margin": [
+    [
+     242,
+     232,
+     228
+    ],
+    0.5,
+    0.3
+   ],
+   "veins": {
+    "n": 5,
+    "tone": 0.95,
+    "width": 0.03,
+    "fork": 0.45
+   },
+   "cloud": 0.06,
+   "ruffle": 1,
+   "rough": 0.6,
+   "through": 0.85
+  },
+  {
+   "part": "petal",
+   "note": "older: a crimson one",
+   "along": [
+    [
+     0,
+     [
+      204,
+      68,
+      104
+     ]
+    ],
+    [
+     0.3,
+     [
+      204,
+      68,
+      104
+     ]
+    ],
+    [
+     0.46,
+     [
+      232,
+      190,
+      196
+     ]
+    ],
+    [
+     0.6,
+     [
+      240,
+      234,
+      226
+     ]
+    ],
+    [
+     1,
+     [
+      244,
+      240,
+      234
+     ]
+    ]
+   ],
+   "margin": [
+    [
+     242,
+     232,
+     228
+    ],
+    0.5,
+    0.3
+   ],
+   "veins": {
+    "n": 5,
+    "tone": 0.95,
+    "width": 0.03,
+    "fork": 0.45
+   },
+   "cloud": 0.06,
+   "ruffle": 1,
+   "rough": 0.6,
+   "through": 0.85
+  },
+  {
+   "part": "petal",
+   "note": "between the two",
+   "along": [
+    [
+     0,
+     [
+      226,
+      150,
+      110
+     ]
+    ],
+    [
+     0.3,
+     [
+      226,
+      150,
+      110
+     ]
+    ],
+    [
+     0.46,
+     [
+      238,
+      212,
+      192
+     ]
+    ],
+    [
+     0.6,
+     [
+      240,
+      234,
+      226
+     ]
+    ],
+    [
+     1,
+     [
+      244,
+      240,
+      234
+     ]
+    ]
+   ],
+   "margin": [
+    [
+     242,
+     232,
+     228
+    ],
+    0.5,
+    0.3
+   ],
+   "veins": {
+    "n": 5,
+    "tone": 0.95,
+    "width": 0.03,
+    "fork": 0.45
+   },
+   "cloud": 0.06,
+   "ruffle": 1,
+   "rough": 0.6,
+   "through": 0.85
+  },
+  {
+   "part": "bud",
+   "note": "cream, in a green cup",
+   "along": [
+    [
+     0,
+     [
+      128,
+      142,
+      74
+     ]
+    ],
+    [
+     0.3,
+     [
+      186,
+      184,
+      122
+     ]
+    ],
+    [
+     1,
+     [
+      232,
+      224,
+      192
+     ]
+    ]
+   ],
+   "streaks": 0.05,
+   "cloud": 0.06,
+   "ruffle": 0,
+   "rough": 0.7,
+   "through": 0.4
+  },
+  {
+   "part": "faded",
+   "note": "fallen in",
+   "along": [
+    [
+     0,
+     [
+      150,
+      130,
+      80
+     ]
+    ],
+    [
+     1,
+     [
+      176,
+      140,
+      104
+     ]
+    ]
+   ],
+   "streaks": 0.12,
+   "cloud": 0.12,
+   "ruffle": 0.4,
+   "rough": 0.8,
+   "through": 0.3
+  },
+  {
+   "part": "fruit",
+   "note": "small green husks",
+   "along": [
+    [
+     0,
+     [
+      112,
+      130,
+      58
+     ]
+    ],
+    [
+     1,
+     [
+      132,
+      148,
+      70
+     ]
+    ]
+   ],
+   "streaks": 0.05,
+   "cloud": 0.1,
+   "grain": 0.14,
+   "ruffle": 0,
+   "relief": 1.6,
+   "rough": 0.7,
+   "through": 0.05
+  },
+  {
+   "part": "stalk",
+   "note": "green, brownish",
+   "along": [
+    [
+     0,
+     [
+      116,
+      120,
+      62
+     ]
+    ],
+    [
+     1,
+     [
+      140,
+      150,
+      84
+     ]
+    ]
+   ],
+   "streaks": 0.06,
+   "cloud": 0.06,
+   "ruffle": 0,
+   "rough": 0.65,
+   "through": 0.15
+  },
+  {
+   "part": "centre",
+   "note": "white stamens, orange heads",
+   "along": [
+    [
+     0,
+     [
+      236,
+      230,
+      212
+     ]
+    ],
+    [
+     0.82,
+     [
+      240,
+      236,
+      226
+     ]
+    ],
+    [
+     0.88,
+     [
+      196,
+      104,
+      52
+     ]
+    ],
+    [
+     1,
+     [
+      206,
+      116,
+      58
+     ]
+    ]
+   ],
+   "cloud": 0.03,
+   "ruffle": 0,
+   "rough": 0.6,
+   "through": 0.5
+  }
+ ]
+}

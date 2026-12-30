@@ -39,6 +39,7 @@ export const HEAD = {
   rim: null,              // a few showy flowers round the edge of a flat head: { count, flower, reach (x the radius), colour (which column; else the head's) }
   bud: { long: 0.007, wide: 0.0055 }, fruit: null, // { long, wide, nod, part }; a bud: `young`, how large it is to begin with, against the day it opens
   detail: 0,              // 1: even close by a petal is one triangle, and what hides behind it is left out
+  mixed: false,           // true: every flower of a head has a colour of its own among those of the picture (a chestnut's, yellow and then crimson at heart)
   fade: false,            // true: what is over stays, faded; false: it falls
   stage: 0.45, spread: 0.3, fruitSet: 0.4, colour: 0,
 };
@@ -113,7 +114,7 @@ const OVAL = [[0, 0], [0.22, 0.72], [0.55, 1], [0.85, 0.62], [1, 0]], DROP = [[0
 function bloom(S, u, k, rung, colour) {
   const far = rung === 2; if (rung === 1 && k.detail === 1) rung = 2;
   if (!rung && (k.detail === 1 || (k.count > 24 && u.face.y < -0.12))) rung = 1; // (small florets in their hundreds, and the under side of a full head)
-  const f = k.flower, dead = u.part === 'faded', part = dead ? 'faded' : 'petal', pick = dead ? u.rnd : colour, a = u.look, [x] = across(a, u.spin), foot = u.at.clone(), r = new Vector3(), big = f.layers.reduce((m, l) => Math.max(m, l.long), 0) > 0.03;
+  const f = k.flower, dead = u.part === 'faded', part = dead ? 'faded' : 'petal', pick = dead || k.mixed ? (u.rnd * 7.3) % 1 : colour, a = u.look, [x] = across(a, u.spin), foot = u.at.clone(), r = new Vector3(), big = f.layers.reduce((m, l) => Math.max(m, l.long), 0) > 0.03;
   const size = u.size * (rung === 2 ? (k.detail === 1 ? (far ? 2 : 1.35) : k.count > 7 ? 1.5 : 1.12) : rung && k.loft && k.count > 12 ? 1.36 : 1);
   if (f.tube) { const t = f.tube; if (rung < 2 && k.detail !== 1) body(S, foot, a, t.long * size, t.wide * 0.5 * size * lerp(0.7, 1, u.open), rung || k.count > 12 ? [[0, t.foot ?? 0.4], [1, 1]] : [[0, 0], [0.1, t.foot ?? 0.4], [1, 1]], rung ? 3 : k.count > 12 ? 4 : 5, u.spin, t.part ?? part, pick, u.shade * 0.82); foot.addScaledVector(a, t.long * size * 0.96); }
   if (f.cup && rung < (k.loft && k.count > 12 ? 1 : 2)) { // a calyx: a cup round the bell's foot, at close quarters with its lobes
@@ -156,7 +157,7 @@ function drawHead(plan, map, rung) {
     else if (k.form === 'spike' && !rung) for (let w = 0; w < k.whorls; w++) { const t = w ? lerp(k.lone, 1, w / Math.max(1, k.whorls - 1)) : 0, h = Math.min(0.011, k.height / k.whorls * 1.25), up = new Vector3(0, 1, 0); body(S, axis(t).addScaledVector(up, -h * 0.6), up, h * 1.5, k.radius * k.core * wide(t), [[0, 0.3], [0.5, 1], [1, 0.42]], 4, w * 1.3, inside, 0.5, 0.72); }
     else body(S, axis(0.02), axis(0.98).sub(axis(0.02)).normalize(), k.height * 0.94, k.radius * k.core * (rung === 2 && k.form === 'spike' ? 1.45 : 1), (rung ? [0, 0.3, 1] : [0, 0.2, 0.5, 0.8, 1]).map((t, i, a) => [t, i === 0 || i === a.length - 1 ? 0 : wide(t)]), [6, 5, 4][rung], 0, rung === 2 && k.form === 'spike' && !over && !shut ? 'petal' : inside, colour, rung === 2 ? (k.form === 'spike' ? 0.8 : 0.55) : 0.16);
   }
-  const fewer = n > 7 && rung ? (rung === 2 ? (k.detail === 1 ? 5 : 2.4) : k.detail === 1 ? 1.7 : k.loft && n > 12 ? 1.8 : 1) : 1, thin = rung === 2 && k.form === 'spike'; // (from far off a spike is one body of colour)
+  const fewer = n > 7 && rung ? (rung === 2 ? (k.detail === 1 ? 5 : 2.4) : k.detail === 1 ? 1.7 : k.loft && n > 12 ? (n > 50 ? 2.2 : 1.8) : 1) : 1, thin = rung === 2 && k.form === 'spike'; // (from far off a spike is one body of colour)
   for (const [i, u] of units.entries()) {
     if (thin) break;
     if (fewer > 1 && !u.rim && Math.floor(i / fewer) === Math.floor((i - 1) / fewer) && i) continue;
@@ -185,16 +186,19 @@ function headOf(k, seed, map) {
  * Which twigs of a shrub flower, and with which of its heads (species.foliage):
  *   bloomShare  how many twigs     bloomStage  the season: 0 bud, 0.45 full flower, 1 over     bloomCount  x: flowers on a head
  *   headSize    x                  fruitSet    the share that sets fruit                       bloomVary   how unlike the heads are
+ *   bloomOff    true: none at all just now, whatever bloomShare says (a dial for the season)
+ *   bloomNear   up to what height (m) the heads of a tree are drawn in full (else spec.above); above it they are simpler, and from 3.6 times that height simpler again
  *   headForm    another kind of head the species has (spec.forms, by its name)
  *   rim         how many showy florets stand round a flat head
  *   colour      which petals (a column of the picture), colourMix: how many heads have the next colour instead     petals  x: petals of a double flower
  * spec: { map, columns, gutter, parts, head: {...}, kinds, upright, perTwig, along: [from, to] on the twig's length (else at its end), fan: how far several lean apart, close,
- *         at: 'forks' where a stem parts instead of at its end, nod: how far down they look there,
- *         above: heads higher than this (m) are out of a walker's reach, and drawn as from a few steps away on the near rung too }
+ *         at: 'forks' where a stem parts instead of at its end, nod: how far down they look there; 'shoots' at the tips of the shoots its leaf cards show (trees),
+        share: that many of them at the most,
+ *         above: heads higher than this (m) are out of a walker's reach, and drawn as from a few steps away on the near rung too (bloomNear) }
  * @returns {Map} for blooms.js buildBlooms
  */
 export function planHeads(terminals, stems, cfg, rng, spec) {
-  const plan = new Map(), vary = cfg.bloomVary ?? 0.3, share = cfg.bloomShare ?? 0.6, kinds = spec.kinds ?? 14, own = rng.next(), map = { columns: spec.columns ?? 8, gutter: spec.gutter ?? 3 / 128, parts: spec.parts }, base = { ...HEAD, ...spec.head, ...spec.forms?.[cfg.headForm] }, colours = map.parts.petal[1], size = cfg.headSize ?? 1;
+  const plan = new Map(), vary = cfg.bloomVary ?? 0.3, share = cfg.bloomOff ? 0 : (cfg.bloomShare ?? 0.6) * (spec.share ?? 1), near = cfg.bloomNear ?? spec.above ?? Infinity, kinds = spec.kinds ?? 14, own = rng.next(), map = { columns: spec.columns ?? 8, gutter: spec.gutter ?? 3 / 128, parts: spec.parts }, base = { ...HEAD, ...spec.head, ...spec.forms?.[cfg.headForm] }, colours = map.parts.petal[1], size = cfg.headSize ?? 1;
   const Y = new Vector3(0, 1, 0), dir = new Vector3(), foot = new Vector3(), middle = new Vector3(), q = new Quaternion(), one = new Vector3(1, 1, 1), set = [], made = [];
   const kind = (n) => (made[n] ??= (() => {
     const r = new Rng(`head:${own}:${n}`), v = (a) => 1 + r.vary(0, vary * a), rich = v(0.9), z = size * v(0.45), late = r.vary(0, 0.3 * vary), next = r.next(), seed = r.next(), f = base.flower, round = Math.max(0.35, (cfg.bloomCount ?? 1) * rich), wider = base.count > 3 ? Math.sqrt(round) : 1;
@@ -205,9 +209,12 @@ export function planHeads(terminals, stems, cfg, rng, spec) {
       rim: base.rim && (cfg.rim ?? base.rim.count) > 0 ? { ...base.rim, count: Math.max(0, Math.round((cfg.rim ?? base.rim.count) * v(0.8))), flower: { ...base.rim.flower, layers: base.rim.flower.layers.map((l) => ({ ...l, long: l.long * z, wide: l.wide * z })), centre: sized(base.rim.flower.centre) } } : null }, seed, map);
   })());
   const tips = terminals.map((s) => s.points[s.points.length - 1]), heart = tips.reduce((a, p) => a.addScaledVector(p, 1 / Math.max(1, tips.length)), new Vector3()); heart.y *= 0.75; const wideOut = tips.reduce((m, p) => Math.max(m, p.distanceTo(heart)), 1e-6);
+  // (a tree flowers on its outside: how far out a twig ends, against the farthest that ends in the same direction)
+  const mid = tips.reduce((a, p) => a.addScaledVector(p, 1 / Math.max(1, tips.length)), new Vector3()), bin = (p) => Math.floor((Math.atan2(p.z - mid.z, p.x - mid.x) / TAU + 0.5) * 11.999) * 6 + Math.floor(((p.y - mid.y) / Math.max(1e-6, p.distanceTo(mid)) * 0.5 + 0.5) * 5.999), rim = new Float32Array(72);
+  if (spec.above) for (const p of tips) { const b = bin(p); rim[b] = Math.max(rim[b], p.distanceTo(mid)); }
   const bearers = spec.at === 'forks' ? stems.filter((s) => s.children.length > 1) : terminals;
   for (const stem of bearers) {
-    const outer = lerp(0.35, 1.25, smooth(0.35, 0.8, stem.points[stem.points.length - 1].distanceTo(heart) / wideOut));   // (deep in the crown few twigs flower)
+    const end = stem.points[stem.points.length - 1], outer = spec.above ? lerp(0.04, 1.3, smooth(spec.at === 'shoots' ? 0.78 : 0.62, spec.at === 'shoots' ? 0.96 : 0.92, end.distanceTo(mid) / Math.max(1e-6, rim[bin(end)]))) : lerp(0.35, 1.25, smooth(0.35, 0.8, end.distanceTo(heart) / wideOut));   // (deep in the crown few twigs flower)
     const P = stem.points, many = Math.floor((spec.perTwig ?? 1) + rng.next() * 0.999), wind = stem.winds?.[stem.winds.length - 1] ?? 0.5, first = rng.range(0, TAU);
     for (let i = 0; i < Math.max(many, 3); i++) {              // (three draws at least, so that a dial for one leaves the others as they are)
       const wanted = rng.next(), which = rng.next(), spin = rng.range(0, TAU), rnd = rng.next(), e = rng.next(), az = rng.range(0, TAU), tilt = rng.next(); if (i >= many || !(share > 0)) continue;
@@ -220,10 +227,17 @@ export function planHeads(terminals, stems, cfg, rng, spec) {
       middle.copy(foot).addScaledVector(dir, base.form === 'dome' ? piece.hub.y : piece.height * 0.6);
       if (set.some((o) => o.at.distanceTo(middle) < (o.wide + wide) * (spec.close ?? 0.8))) continue;                     // no head reaches into another
       set.push({ at: middle.clone(), wide }); foot.addScaledVector(dir, -Math.min(r, 0.004));
-      q.setFromUnitVectors(Y, dir).multiply(new Quaternion().setFromAxisAngle(Y, spin)); plan.set({ stem, i }, { name: 'head', piece, matrix: new Matrix4().compose(foot, q, one), wind, centre: foot.clone(), clear: 0, rnd, coarser: foot.y > (spec.above ?? Infinity) ? 1 : 0 });
+      q.setFromUnitVectors(Y, dir).multiply(new Quaternion().setFromAxisAngle(Y, spin)); plan.set({ stem, i }, { name: 'head', piece, matrix: new Matrix4().compose(foot, q, one), wind, centre: foot.clone(), clear: 0, rnd, coarser: foot.y > near * 3.6 ? 2 : foot.y > near ? 1 : 0 });
     }
   }
   return plan;
+}
+
+/** The shoots that a tree's leaf cards show, as stems from their foot to their tip (planHeads takes them for its bearers). */
+export function shootTips(foliage, terminals) {
+  const M = foliage.instanceMatrix.array, of = foliage.geometry.userData.stemOf, out = [];
+  for (let i = 0; i < foliage.count; i++) { const e = i * 16, a = new Vector3(M[e + 12], M[e + 13], M[e + 14]); out.push({ points: [a, a.clone().add(new Vector3(M[e + 4], M[e + 5], M[e + 6]))], radii: [0.004, 0.003], winds: [terminals[of?.[i]]?.winds?.at(-1) ?? 0.9], children: [] }); }
+  return out;
 }
 
 /** A rose's petals: { rows: [single, full] } rings of n, more and more of them with the dial (0 a wild rose's five, 1 as bred, 2 a cabbage), each ring smaller and steeper than the one round it. */
