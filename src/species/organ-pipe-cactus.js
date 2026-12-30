@@ -5,26 +5,33 @@
 
 import { saguaro } from './saguaro.js';
 
-const { controls, advancedControls } = saguaro, dial = (key) => controls.find((c) => c.key === key);
+const { controls } = saguaro, dial = (key) => controls.find((c) => c.key === key);
 
 export const organPipeCactus = {
   ...saguaro,
   name: 'Organ Pipe Cactus',
   latin: 'Stenocereus thurberi',
   bark: 'organ_pipe_skin_albedo.png', // the saguaro's waxy skin in this plant's livelier green
+  leaf: 'organ_pipe_areoles_albedo.png', // its rows of dark felt cushions with their stars of spines (scripts/texture/areole_rows.py)
   lodDistanceMultipliers: { lod1: 1.2, lod2: 2.4, billboard: 7 },
   plantSink: 0.06,
   cactusBody: {
     ribs: 15,
-    ribDepth: 0.1,
-    spineLength: 0.42,
+    ribDepth: 0.155,
+    spineLength: 0.62,    // (the scale its picture is drawn for)
     blooms: 'none',
     bloomShare: 0.5,
     holes: 0,
     waists: [2, 5],       // a column is drawn in where a winter stopped it
-    spineAge: 0.95,       // short dark spines on black cushions from foot to tip
-    // slender columns, many of them: fewer rings and points than one stout saguaro
-    rungs: [{ gap: 0.5, bend: 11, across: [0, 0.24, 0.5, 0.76], dome: [0.4, 0.72, 0.92, 1], out: 1, foot: [0.12, 0.3, 0.6] }, { gap: 0.8, bend: 17, across: [0, 0.5], dome: [0.5, 0.85, 1], foot: [0.15, 0.5] }, { gap: 1.3, bend: 26 }],
+    footHeight: 0.3,      // its ribs run down nearly to the ground
+    neck: 0.62,
+    spineAge: [0.95, 0.5], // grey and black below, browner at the growing tips
+    rungs: [
+      { gap: 0.9, bend: 10, across: [0, 0.15, 0.5, 0.85, 1], dome: [0.36, 0.7, 0.92, 1], out: 1, foot: [0.18, 0.45], neck: true },
+      { gap: 1.1, bend: 15, across: [0, 0.5], dome: [0.5, 0.85, 1], over: true, out: 0, foot: [0.3], flat: 0.6 },
+      { gap: 1.4, bend: 22, across: null, sides: 10, dome: [0.65, 1], over: false, out: 0, foot: [] }, // (its ribs and rows are shaded)
+      { gap: 1.8, bend: 28, sides: 7 },
+    ],
   },
   barkDamage: 0.22,
   controls: [
@@ -42,23 +49,31 @@ export const organPipeCactus = {
     { ...dial('blooms') },
     { ...dial('bloomShare') },
   ],
-  advancedControls,
+  advancedControls: [
+    { key: 'unlike', name: 'How unlike the plants are', min: 0, max: 1.5, step: 0.05, get: (s) => s.params.unlike ?? 1, set: (s, v) => { s.params.unlike = v; } },
+    { key: 'stemVary', name: 'How unlike the columns are', min: 0, max: 0.8, step: 0.02, get: (s) => s.params.stemVary, set: (s, v) => { s.params.stemVary = v; } },
+    { key: 'waists', name: 'Winters that drew them in', min: 0, max: 10, step: 1, get: (s) => s.cactusBody.waists[1], set: (s, v) => { s.cactusBody.waists = [Math.floor(v / 2), Math.round(v)]; } },
+    { key: 'gnarliness', name: 'Waver', min: 0, max: 14, step: 1, get: (s) => s.params.gnarliness, set: (s, v) => { s.params.gnarliness = v; } },
+    { key: 'spineAge', name: 'Age of the thorns', min: 0, max: 1, step: 0.05, get: (s) => s.cactusBody.spineAge[0], set: (s, v) => { s.cactusBody.spineAge = [v, v * 0.53]; } },
+    { key: 'trunkSegRes', name: 'Bends in a run', min: 2, max: 12, step: 1, get: (s) => s.params.trunkSegRes, set: (s, v) => { s.params.trunkSegRes = Math.round(v); } },
+  ],
   params: {
     ...saguaro.params,
-    trunks: 21,
+    trunks: 26,
     crownFill: true,        // columns all over the root crown, those in the middle upright
-    rootCrownRadius: 0.42,
-    trunkSplayDeg: 82,
+    rootCrownRadius: 0.5,
+    trunkSplayDeg: 80,
+    plantVary: { size: 0.24, stems: 0.45, girth: 0.1, splay: 0.12 }, // ten pipes or thirty
     stemVary: 0.36,         // tall old columns beside young ones
     firstForkHeight: 0.5,
     forkGenerations: 8,     // up to four or five metres
-    curlUp: 0.5,            // out along the ground, upright within a metre or so
-    branchiness: 0.05,      // now and then a column divides
+    curlUp: 0.6,            // out along the ground, upright within a metre
+    branchiness: 0,         // it divides at the ground alone (a frost that kills a tip makes a column branch)
     forkTriChance: 0,
     armMinHeightFrac: 0.15,
     armLength: 0.5,
     forkSpread: 80,
-    trunkRadius: 0.082,
+    trunkRadius: 0.081,
     trunkPinch: 0.22,
     trunkSegRes: 5,
     gnarliness: 4,

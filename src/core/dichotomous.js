@@ -52,6 +52,9 @@ const DEFAULTS = {
   trunks: 1,              // multi-trunk is rare
   trunkSplayDeg: 14,
   stemVary: 0,            // 0..0.6: how much several stems differ in thickness, and the thin ones are younger: fewer forks
+  plantVary: null,        // { size, stems, girth, splay }: how far one plant's own numbers may lie from the species' (shares of them), from its seed
+  unlike: 1,              // ...and how much of that is used (a dial)
+  stemAge: 0.45,          // the share of its runs even the youngest of several stems has grown (0: a young one is a seedling beside the old)
   whips: null,            // { count, radius, height, lean, spread }: that many thin straight shoots of this year and the last between the
                           // stems, so thick at the ground and so tall (m), leaning outward by about `lean` (deg), over `spread` metres
   arch: 0,                // how far every segment leans over outward, away from upright (deg): stems that hang over under their load
@@ -170,6 +173,10 @@ function makeStem(seg, level, maxLevel, windBase, flexGain, p) {
  */
 export function generateDichotomous(userParams, rng) {
   let p = { ...DEFAULTS, ...userParams };
+  if (p.plantVary) {                                     // no two plants of a species alike: this one's own size, stems and spread
+    const v = p.plantVary, own = (share = 0) => Math.max(0.2, 1 + rng.vary(0, share * p.unlike)), size = own(v.size);
+    p.firstForkHeight *= size; p.armLength *= size; p.trunkRadius *= Math.sqrt(size) * own(v.girth); p.trunkSplayDeg *= own(v.splay); p.trunks = Math.max(1, Math.round(p.trunks * own(v.stems)));
+  }
   const stems = [];
   const terminalStems = [];
   // Expected column height (per-segment climb × segment count) — arms sprout above a
@@ -363,7 +370,7 @@ export function generateDichotomous(userParams, rng) {
     // trunk slide laterally against the ground plane in the wind — invisible
     // on a fat Joshua trunk, an obvious "broken ankle" on 2 cm shrub stems.
     const age = nTrunks > 1 && p.stemVary > 0 ? 1 + rng.vary(0, p.stemVary) - (p.crownFill ? 0.55 * place - 0.2 : 0) : 1;
-    grow(base, dir, p.trunkRadius * (p.crownFill ? Math.sqrt(Math.max(0.3, age)) : age), trunkLen * (p.crownFill ? 1 + rng.vary(0, 0.16) : 1), Math.max(1, Math.min(p.forkGenerations, Math.round(p.forkGenerations * (0.45 + 0.55 * age)))), 0, 0, 0, false, true);
+    grow(base, dir, p.trunkRadius * (p.crownFill ? Math.sqrt(Math.max(0.3, age)) : age), trunkLen * (p.crownFill ? 1 + rng.vary(0, 0.16) : 1), Math.max(1, Math.min(p.forkGenerations, Math.round(p.forkGenerations * (p.stemAge + (1 - p.stemAge) * age)))), 0, 0, 0, false, true);
   }
   if (p.whips?.count > 0) {
     const { count, radius = 0.004, height = 1, lean = 10, spread = Math.max(0.08, p.rootCrownRadius) } = p.whips, own = p;

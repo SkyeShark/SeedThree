@@ -13,6 +13,9 @@ const WANDS = [
 ].map(([uv, widthRatio, length]) => ({ uv, widthRatio, size: length / SIZE }));
 const SPIKES = { bud: [[0.18359, 0.00488, 0.31641, 0.49512], 0.2705], flower: [[0.62695, 0.00488, 0.87256, 0.49512], 0.5015] };
 
+// so many of the canes bear a spike, and so far on in the season so many of those are open
+const spikes = ({ foliage: f }) => { const [open, bud] = f.accents, of = f.flowering * f.season; open.chance = of; bud.from = of; bud.chance = f.flowering - of; };
+
 const leafy = (s) => s.foliage.clustersPerBranch > 0, WHEN = { 'After rain': true, 'Dry season (bare)': false };
 
 export const ocotillo = {
@@ -30,7 +33,11 @@ export const ocotillo = {
   controls: [
     ...shrubControls({ stems: [8, 60], armLength: [0.1, 0.8] }).map((c) => (c.key === 'branchiness' ? { ...c, min: 0, max: 0.5, step: 0.02 } : c)),
     { key: 'leaves', name: 'Leaves', dropdown: WHEN, get: leafy, set: (s, v) => { s.foliage.clustersPerBranch = v ? s.foliage.clustersPerBranch || 6 : 0; } },
-    { key: 'flowers', name: 'Flowers', min: 0, max: 1, step: 0.05, get: (s) => s.foliage.accents[0].chance, set: (s, v) => { for (const a of s.foliage.accents) a.chance = v; } },
+    { key: 'flowers', name: 'Canes in flower', min: 0, max: 1, step: 0.05, get: (s) => s.foliage.flowering, set: (s, v) => { s.foliage.flowering = v; spikes(s); } },
+    { key: 'season', name: 'Season: bud to flower', min: 0, max: 1, step: 0.05, get: (s) => s.foliage.season, set: (s, v) => { s.foliage.season = v; spikes(s); } },
+    { key: 'spikeSize', name: 'Flower spikes (m)', min: 0.08, max: 0.4, step: 0.01, get: (s) => s.foliage.accents[0].size, set: (s, v) => { s.foliage.accents[1].size = v * 0.86; s.foliage.accents[0].size = v; } },
+    { key: 'unlike', name: 'How unlike the plants are', min: 0, max: 1.5, step: 0.05, get: (s) => s.params.unlike ?? 1, set: (s, v) => { s.params.unlike = v; } },
+    { key: 'stemVary', name: 'How unlike the canes are', min: 0, max: 0.6, step: 0.05, get: (s) => s.params.stemVary, set: (s, v) => { s.params.stemVary = v; } },
   ],
   advancedControls: shrubAdvancedControls(),
   foliage: {
@@ -40,10 +47,11 @@ export const ocotillo = {
     alphaTest: 0.4, tint: 0xffffff,
     downAngle: 3, downAngleV: 4, droop: 0, startFrac: 0.0,
     parentSprays: 1, fromTheFoot: true, lengthScaled: 1, rotate: 137,
-    // the spikes on the tips: some in bud, some in flower
+    // the spikes on the tips: some in bud, some in flower (the dials set their shares)
+    flowering: 0.75, season: 0.6,
     accents: [
-      { uv: SPIKES.flower[0], chance: 0.55, perBranch: 1, size: 0.21, sizeVar: 0.25, widthRatio: SPIKES.flower[1], quads: 2, slim: true, startFrac: 0.985, downAngle: 6, downAngleV: 8, droop: 4, enabled: true },
-      { uv: SPIKES.bud[0], chance: 0.55, perBranch: 1, size: 0.18, sizeVar: 0.25, widthRatio: SPIKES.bud[1], quads: 2, slim: true, startFrac: 0.985, downAngle: 14, downAngleV: 10, droop: 4, enabled: true },
+      { group: 'spike', uv: SPIKES.flower[0], chance: 0.45, perBranch: 1, size: 0.21, sizeVar: 0.25, widthRatio: SPIKES.flower[1], quads: 2, slim: true, startFrac: 0.985, downAngle: 6, downAngleV: 8, droop: 4, enabled: true },
+      { group: 'spike', from: 0.45, uv: SPIKES.bud[0], chance: 0.3, perBranch: 1, size: 0.18, sizeVar: 0.25, widthRatio: SPIKES.bud[1], quads: 2, slim: true, startFrac: 0.985, downAngle: 14, downAngleV: 10, droop: 4, enabled: true },
     ],
   },
   params: {
@@ -51,6 +59,7 @@ export const ocotillo = {
     crownFill: true,        // canes all over the crown, the tall old ones upright in the middle
     rootCrownRadius: 0.2,
     trunkSplayDeg: 27,
+    plantVary: { size: 0.22, stems: 0.4, girth: 0.12, splay: 0.3 }, // a slim young one or a broad old one
     stemVary: 0.3,
     firstForkHeight: 0.78,  // one run of cane between two bends
     forkGenerations: 6,     // canes of 3.5 to 5 m

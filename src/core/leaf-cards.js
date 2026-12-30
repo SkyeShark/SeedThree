@@ -794,13 +794,15 @@ export function splitPictures(mesh) {
 // An accent with `wood` { radius: [from, to], every } sits on the bark of wood that thick instead (on-wood.js), `perBranch`
 // cards at a `chance` share of its places. `tree` says which wood: { stems: all of the tree's, drawn: the ids this rung draws
 // (all if left out), tag: its seed, rung }. Every rung has the same places: single cards from LOD1 on, half of them at LOD2.
+// Accents with one `group` share the twigs' lots: a twig in [from, from + chance) carries this one, so no twig carries two (a spike in bud or one in flower).
 export function buildAccentCards(stems, foliageCfg, rng, material, tree = null) {
-  const out = [];
+  const out = [], shared = new Map();
   for (const [ai, a] of (foliageCfg?.accents ?? []).entries()) {
     if (!a || a.enabled === false || !a.uv) continue;
     if (a.wood && !tree) continue;
     const own = a.wood ? new Rng(`${tree.tag}:wood${ai}`) : rng, rung = a.wood ? tree.rung ?? 0 : 0;
-    const lots = new Map((a.wood ? woodPieces(tree.stems, a.wood) : stems).map((stem) => [stem, own.next()])), chosen = [...lots.keys()].filter((stem) => lots.get(stem) < (a.chance ?? 0.3));
+    const from = a.group ? a.from ?? 0 : 0, lots = shared.get(a.group) ?? new Map((a.wood ? woodPieces(tree.stems, a.wood) : stems).map((stem) => [stem, own.next()])), chosen = [...lots.keys()].filter((stem) => lots.get(stem) >= from && lots.get(stem) - from < (a.chance ?? 0.3));
+    if (a.group) shared.set(a.group, lots);
     if (!chosen.length) continue;
     const cfg = {
       ...foliageCfg, mode: 'leaves', leafUV: a.uv, pictures: null, crowd: a.crowd ?? 0, trunkClearRadius: 0,
@@ -814,7 +816,7 @@ export function buildAccentCards(stems, foliageCfg, rng, material, tree = null) 
     const mesh = buildFoliage(chosen, cfg, own, material, null);
     if (mesh && a.wood) keepStemLeaves(mesh, chosen.map((p, i) => (!tree.drawn || tree.drawn.has(p.of.id)) && (rung < 2 || i % 2 === 0)));
     // (a farther rung grows the near one's and drops some whole: none moves at the switch)
-    else if (mesh && tree?.rung) keepStemLeaves(mesh, chosen.map((stem) => lots.get(stem) < (a.chance ?? 0.3) * 0.5 && (!tree.twigs || tree.twigs.has(stem))));
+    else if (mesh && tree?.rung) keepStemLeaves(mesh, chosen.map((stem) => lots.get(stem) - from < (a.chance ?? 0.3) * 0.5 && (!tree.twigs || tree.twigs.has(stem))));
     if (mesh?.count) { mesh.name = `accent${ai}`; out.push(mesh); }
   }
   return out;

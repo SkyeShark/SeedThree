@@ -29,6 +29,7 @@ const along = (keys, x) => { let i = 0; while (i < keys.length - 2 && x > keys[i
 /** What each rung draws. gap: metres between rings; bend: degrees it may turn between two; across: where the points stand
  *  across a rib; dome: rings that close a tip; rows: which ribbons (over the crest, how many standing out). */
 export const CACTUS_RUNGS = [
+  // (across from 0 to 1 itself: each side of a fold has a point of its own there, and the fold is a sharp crease; neck: rings close together where an arm swells)
   { gap: 0.2, bend: 7, across: [0, 0.1, 0.28, 0.5, 0.72, 0.9], dome: [0.35, 0.62, 0.82, 0.94, 1], over: true, out: 2, holes: true, foot: [0.07, 0.15, 0.25, 0.37, 0.52, 0.7] },
   { gap: 0.42, bend: 12, across: [0, 0.22, 0.5, 0.78], dome: [0.45, 0.8, 1], over: true, out: 1, holes: true, foot: [0.1, 0.25, 0.5] },
   { gap: 0.9, bend: 18, across: [0, 0.5], dome: [0.45, 0.8, 1], over: false, out: 1, holes: false, foot: [0.15, 0.5], flat: 0.55 }, // (two sides to a rib shade half of it: flatter, they look like the round ones)
@@ -91,8 +92,9 @@ function chains(stems) {
 /**
  * @param {object} cfg  species.cactusBody: ribs (on the column; an arm carries fewer, by its girth), ribDepth (half the
  *                      height from fold to crest, as a share of the radius), spineLength, blooms, bloomShare, holes; and
- *                      spineAge (0..1: spines of one age from foot to tip), waists [fewest, most] on a column, rungs (its own
- *                      numbers over CACTUS_RUNGS)
+ *                      spineAge (0..1: spines of one age from foot to tip; [foot, tip]: from the one to the other), waists
+ *                      [fewest, most] on a column, footHeight (how far up an old foot has lost its ribs, m), neck (how narrow
+ *                      an arm begins, share of its girth), rungs (its own numbers over CACTUS_RUNGS)
  * @param {Rng} rng     decides everything the L-system leaves open; its own seed, so the plant's shape never depends on it
  */
 export function planCactus(stems, cfg = {}, rng, pieces = null) {
@@ -116,11 +118,11 @@ export function planCactus(stems, cfg = {}, rng, pieces = null) {
     /** Radius of the axis at s before the ribs, and how deep they are cut there (a share of it). */
     axis.radius = (s) => {
       const foot = axis.neck ?? 0; let r = axis.grown(s) * axis.swell(Math.min(s, axis.straight)) * along(axis.neck === null ? COLUMN : ARM, clamp01((s - foot) / (axis.straight - foot)));
-      if (axis.neck !== null) r *= mix(0.5, 1, smooth((s - axis.neck + 0.03) / 0.42));
+      if (axis.neck !== null) r *= mix(cfg.neck ?? 0.5, 1, smooth((s - axis.neck + 0.03) / 0.42));
       if (s > axis.straight) r *= Math.max(0, 1 - ((s - axis.straight) / axis.cap) ** 2.1) ** (1 / 2.1);
       return r;
     };
-    axis.cut = (s) => axis.depth * mix(1.25, 0.72, smooth((axis.length - s) / 5)) * (axis.neck === null ? mix(0.3, 1, smooth((s - 0.1) / 1.1)) : mix(0.35, 1, smooth((s - axis.neck) / 0.4))); // (under the cork of an old foot, and in a neck, they fade)
+    axis.cut = (s) => axis.depth * mix(1.25, 0.72, smooth((axis.length - s) / 5)) * (axis.neck === null ? mix(0.3, 1, smooth((s - 0.1 * (cfg.footHeight ?? 1.1)) / (cfg.footHeight ?? 1.1))) : mix(0.35, 1, smooth((s - axis.neck) / 0.4))); // (under the cork of an old foot, and in a neck, they fade)
     /** How old the skin is there: 0 at the growing tip, near 1 at the foot of a tall column. */
     axis.age = (s) => 1 - Math.exp(-Math.max(0, axis.length - s) / 2.8);
   }
@@ -206,6 +208,7 @@ function crowned(plan, rng, cfg, pieces) {
 function rings(axis, rung) {
   const out = [axis.from], t0 = axis.tangent(axis.from), t = new Vector3(), must = []; let r0 = axis.radius(axis.from);
   if (axis.crown && rung.foot) must.push(...rung.foot);
+  if (axis.neck !== null && rung.neck) must.push(...[0.01, 0.06, 0.12, 0.2, 0.3, 0.42].map((d) => axis.neck + d));
   if (rung.holes) for (const h of axis.holes) for (const d of rung.gap < 0.3 ? [0.045 * h.size, 0.08, 0.115, 0.16] : [0.045 * h.size, 0.12]) must.push(h.s - d, h.s + d);
   must.sort((a, b) => a - b); let next = 0;
   for (let s = axis.from + STEP; s < axis.straight - rung.gap * 0.3; s += STEP) {
@@ -241,15 +244,15 @@ export function foldShade(u) {
 export function buildCactusBody(plan, rungNumber, material, reuse = null) {
   const rung = rungOf(plan, rungNumber), pos = [], nrm = [], uvs = [], wind = [], centre = [], skin = [], tint = [], index = [], e = new Vector3(), side = new Vector3(), t = new Vector3(), c = new Vector3(), p = new Vector3(), n = new Vector3();
   for (const axis of plan.axes) {
-    const heights = rings(axis, rung), across = rung.across, columns = across ? axis.ribs * across.length : rung.sides, wraps = Math.max(1, Math.round(TAU * axis.grown(axis.straight * 0.5) * 1.3 / 0.6)) /* (measured over crest and fold) */, first = pos.length / 3;
+    const heights = rings(axis, rung), across = rung.across, crease = across?.at(-1) === 1, columns = across ? axis.ribs * across.length : rung.sides, wraps = Math.max(1, Math.round(TAU * axis.grown(axis.straight * 0.5) * 1.3 / 0.6)) /* (measured over crest and fold) */, first = pos.length / 3;
     for (const s of heights) {
       const r = axis.radius(s), cut = axis.cut(s) * (rung.flat ?? 1), w = axis.wind(s), age = axis.age(s), turn = axis.waver(s); axis.centre(s, c); axis.tangent(s, t);
       for (let j = 0; j <= columns; j++) {
-        const rib = across ? Math.floor(j / across.length) + across[j % across.length] : j / columns * axis.ribs, u = rib - Math.floor(rib), a = rib / axis.ribs * TAU + turn;
+        const rib = across ? Math.floor(j / across.length) + across[j % across.length] : j / columns * axis.ribs, u = crease ? across[j % across.length] : rib - Math.floor(rib), a = rib / axis.ribs * TAU + turn;
         axis.away(s, a, e); side.crossVectors(t, e);
         const R = across ? skinAt(axis, s, a, u, cut, r) : r; p.copy(c).addScaledVector(e, R); pos.push(p.x, p.y, p.z);
         // the slope of the skin: about the axis and along it (measured either side; in a fold both sides cancel out)
-        const da = 0.05 / axis.ribs * TAU, ds = 0.02, slope = across && across.length > 2 && R > 0.01 ? (skinAt(axis, s, a + da, (u + 0.05) % 1, cut, r) - skinAt(axis, s, a - da, (u + 0.95) % 1, cut, r)) / (2 * da * R) : 0;
+        const da = 0.05 / axis.ribs * TAU, ds = 0.02, ahead = crease && u === 1 ? 0 : 1, behind = crease && u === 0 ? 0 : 1, slope = across && across.length > 2 && R > 0.01 ? (skinAt(axis, s, a + da * ahead, crease ? Math.min(1, u + 0.05) : (u + 0.05) % 1, cut, r) - skinAt(axis, s, a - da * behind, crease ? Math.max(0, u - 0.05) : (u + 0.95) % 1, cut, r)) / ((ahead + behind) * da * R) : 0;
         const low = Math.max(axis.from, s - ds), high = Math.min(axis.length, s + ds), rise = s >= axis.length - 1e-4 ? -1e3 : (axis.crown && across && s < 1 ? skinAt(axis, high, a, u) - skinAt(axis, low, a, u) : axis.radius(high) - axis.radius(low)) / (high - low);
         n.copy(e).addScaledVector(side, -slope).addScaledVector(t, -rise).normalize(); nrm.push(n.x, n.y, n.z);
         uvs.push(rib / axis.ribs * wraps, s / 0.6); wind.push(w); centre.push(c.x, c.y, c.z);
@@ -266,6 +269,7 @@ export function buildCactusBody(plan, rungNumber, material, reuse = null) {
     const beside = (j, h) => (Math.floor(j / across.length) + (across[j % across.length] || 0) - h.rib - 0.5) / axis.ribs * TAU * h.r / h.size;
     const open = (i, j) => rung.holes && axis.holes.some((h) => { if (heights[i] < h.s - 0.046 * h.size || heights[i + 1] > h.s + 0.046 * h.size) return false; const l = Math.abs(beside(j, h)), r = Math.abs(beside(j + 1, h)); return Math.min(l, r) < 0.04 && Math.max(l, r) < 0.066; });
     for (let i = 0; i + 1 < heights.length; i++) for (let j = 0; j < columns; j++) {
+      if (crease && j % across.length === across.length - 1) continue; // (from one rib to the next there is only the fold)
       if (open(i, j)) continue;   // the mouth of a hole: its rim lies over the edge
       const a = first + i * (columns + 1) + j, b = a + 1, d = a + columns + 1, f = d + 1; index.push(a, b, d); if (i + 2 < heights.length) index.push(b, f, d);
     }
@@ -331,7 +335,7 @@ export function buildAreoleRows(plan, rungNumber, rng, material, reuse = null) {
           const a = angleOf(axis, rib, s), hidden = s < start || s < bare || (axis.holes.length && holeNear(axis, s, a) < 0.1) || s >= axis.length - 1e-4;
           if (hidden) { before = null; continue; }
           axis.centre(s, c); axis.tangent(s, t); axis.away(s, a, e); side.crossVectors(t, e);
-          const R = skinAt(axis, s, a, 0.5, axis.cut(s) * (rung.flat ?? 1)), w = axis.wind(s), age = plan.cfg.spineAge ?? axis.age(s), v = s / TALL + phase;
+          const R = skinAt(axis, s, a, 0.5, axis.cut(s) * (rung.flat ?? 1)), w = axis.wind(s), age = Array.isArray(plan.cfg.spineAge) ? mix(plan.cfg.spineAge[0], plan.cfg.spineAge[1], smooth(1 - (axis.length - s) / 0.8)) : plan.cfg.spineAge ?? axis.age(s), v = s / TALL + phase;
           // over the dome the crest runs inwards: there "out" turns towards the tip with the skin
           const rise = (axis.radius(Math.min(axis.length, s + 0.02)) - axis.radius(s - 0.02)) / 0.04; n.copy(e).addScaledVector(t, -Math.max(-3, Math.min(0, rise))).normalize();
           p.copy(c).addScaledVector(e, R);
