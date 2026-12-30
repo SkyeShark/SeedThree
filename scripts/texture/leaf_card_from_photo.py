@@ -445,6 +445,8 @@ def finish(r, card, alpha, S, preview):
     card = push_out(card, leaf)
     out = np.dstack([lin_to_srgb(card), np.clip(alpha, 0, 1)])
     dst = os.path.join(ROOT, 'assets', 'leaves', r['name'] + '_albedo.png')
+    if os.path.exists(os.path.join(ROOT, 'assets', 'leaves', 'parts', os.path.basename(dst))):  # (a leaf no plant wears by itself: it only serves to make others)
+        dst = os.path.join(ROOT, 'assets', 'leaves', 'parts', os.path.basename(dst))
     Image.fromarray((out * 255 + 0.5).astype(np.uint8), 'RGBA').save(dst)
     t = int(r['tint'], 16)
     tint = srgb_to_lin(np.array([(t >> 16) & 255, (t >> 8) & 255, t & 255], np.float32) / 255)

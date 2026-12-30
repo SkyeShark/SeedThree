@@ -38,7 +38,7 @@ def cloud(rng, h, w, size):
 
 def leaf_of(name):
     """The leaf's maps, cropped to it with its foot in the middle."""
-    read = lambda m: np.asarray(Image.open(os.path.join(LEAVES, f'{name}_{m}.png')).convert('RGBA' if m == 'albedo' else 'RGB')).astype(np.float32) / 255
+    at = lambda f: f if os.path.exists(f) else os.path.join(LEAVES, 'parts', os.path.basename(f)); read = lambda m: np.asarray(Image.open(at(os.path.join(LEAVES, f'{name}_{m}.png'))).convert('RGBA' if m == 'albedo' else 'RGB')).astype(np.float32) / 255
     a, n, r, t = (read(m) for m in ('albedo', 'normal', 'roughness', 'translucency')); h, w = a.shape[:2]
     n_, lab, stat, _ = cv2.connectedComponentsWithStats((a[..., 3] > 0.4).astype(np.uint8)); blade = lab == 1 + int(np.argmax(stat[1:, cv2.CC_STAT_AREA])); a = a.copy(); a[..., 3] *= cv2.dilate(blade.astype(np.uint8), np.ones((3, 3), np.uint8)); ys, xs = np.nonzero(blade)   # (a loose end of the stalk stays behind)
     half = min(w // 2, int(max(w / 2 - xs.min(), xs.max() - w / 2)) + 6); y0, y1, x0, x1 = max(0, ys.min() - 5), min(h, ys.max() + 6), w // 2 - half, w // 2 + half

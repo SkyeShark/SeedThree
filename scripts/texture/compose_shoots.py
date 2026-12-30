@@ -14,7 +14,7 @@ and, printed, each piece's rectangle for the preset (three.js UV, v up), its wid
 Needs Python 3 with numpy, opencv-python and pillow. The recipe:
 
     { "name": "white_oak",                  (or "out": "white_oak_shoots", if the files are to be named otherwise)
-      "leaves": ["white_oak_single"],       single leaves with their maps in assets/leaves (leaf_card_from_photo.py), or
+      "leaves": ["white_oak_single"],       single leaves with their maps in assets/leaves or assets/leaves/parts (leaf_card_from_photo.py), or
                                              { "of": "red_maple_single", "stalk": 0.2 }: the lower fifth of the picture is
                                              the photographed stalk, left out here for one of our own; with "uv": [u0, v0,
                                              u1, v1] one piece of an atlas ("of": "american_persimmon_atlas"); with
@@ -52,6 +52,13 @@ from PIL import Image
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 LEAVES = os.path.join(ROOT, 'assets', 'leaves')
+
+
+def picture_of(name):
+    """Where a leaf's picture lies: with those the plants wear, or in parts/, with those that only serve to make others."""
+    path = os.path.join(LEAVES, name + '.png')
+    return path if os.path.exists(path) else os.path.join(LEAVES, 'parts', name + '.png')
+
 OVER = 3        # samples a pixel, each way
 WOOD = 1000     # ids from here on: the twig and the stalks
 
@@ -82,7 +89,7 @@ class Leaf:
         u0, v0, u1, v1 = (0, 0, 1, 1) if isinstance(which, str) else which.get('uv', (0, 0, 1, 1))
 
         def read(kind, mode, like=None):
-            im = Image.open(os.path.join(LEAVES, f'{stem}_{kind}.png')).convert(mode)
+            im = Image.open(picture_of(f'{stem}_{kind}')).convert(mode)
             im = im.crop([round(u0 * im.width), round((1 - v1) * im.height), round(u1 * im.width), round((1 - v0) * im.height)])
             if like is not None and im.size != like.shape[1::-1]:        # (gloss and translucency are kept at half the size)
                 im = im.resize(like.shape[1::-1], Image.BILINEAR)

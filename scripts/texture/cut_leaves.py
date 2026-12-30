@@ -3,7 +3,7 @@
     python scripts/texture/cut_leaves.py scripts/texture/recipes/<name>_single.json
 
 Reads assets/leaves/<from>_{albedo,normal,roughness,translucency}.png and writes up to four leaves, two by two, stalk below and tip
-above, as assets/leaves/<name>_single_*.png. The normals turn with the leaf. The recipe:
+above, as assets/leaves/parts/<name>_single_*.png. The normals turn with the leaf. The recipe:
 
     { "name": "common_hornbeam", "from": "sources/hornbeam_spray",
       "grid": 620,                               the picture's width in the unit the places below are given in
@@ -56,7 +56,7 @@ def upright(maps, foot, tip, wide):
 
 def main():
     recipe = json.load(open(sys.argv[1], encoding='utf-8'))
-    maps = {k: np.asarray(Image.open(os.path.join(LEAVES, f"{recipe['from']}_{k}.png")).convert(m), np.float32)
+    maps = {k: np.asarray(Image.open(next(p for p in (os.path.join(LEAVES, d, f"{recipe['from']}_{k}.png") for d in ('', 'parts')) if os.path.exists(p))).convert(m), np.float32)
             for k, m in (('albedo', 'RGBA'), ('normal', 'RGB'), ('roughness', 'L'), ('translucency', 'L'))}
     scale, n = maps['albedo'].shape[1] / recipe['grid'], SIDE
     out = {k: np.zeros((2 * n, 2 * n) + m.shape[2:], np.float32) for k, m in maps.items()}
@@ -66,7 +66,7 @@ def main():
         for k, m in upright(maps, np.float32(foot) * scale, np.float32(tip) * scale, recipe.get('wide', 0.46)).items():
             out[k][y:y + n, x:x + n] = m
     for k, m in out.items():
-        Image.fromarray(np.clip(m + 0.5, 0, 255).astype(np.uint8)).save(os.path.join(LEAVES, f"{recipe['name']}_single_{k}.png"), optimize=True)
+        Image.fromarray(np.clip(m + 0.5, 0, 255).astype(np.uint8)).save(os.path.join(LEAVES, 'parts', f"{recipe['name']}_single_{k}.png"), optimize=True)
 
 
 if __name__ == '__main__':
