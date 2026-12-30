@@ -1,0 +1,23 @@
+{
+  "name": "sassafras",
+  "species": "Sassafras albidum",
+  "source": {
+    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/37242465/original.jpeg",
+    "file": "sassafras_trunk_inat37242465.jpg",
+    "page": "https://www.inaturalist.org/observations/24090453",
+    "license": "CC0",
+    "note": "a sound old trunk in an April wood, straight on from two steps away, in soft light: flat-topped ridges about 3 cm wide, broken across into blocks a hand long, that part and run together again between deep, dark furrows. Nothing in the photo gives a measure: the trunk is taken as 41 cm through, which makes the ridges 3 cm wide. The trunk's edges lie at 655 and 1432 in the middle of the rows; the band is set a little left of its middle, where the light from both sides balances (of the 0.25 bark_relief.py prints for the tile 0.03 runs sideways, the rest is daylight from above). At that size the photo shows 33 cm of bark across and 64 cm up the trunk, quilted from pieces 16 cm wide, freely chosen (quilt.tol), out to 1.1 m; of the raw, orange scars where a piece has just fallen the seed's pieces hold a centimetre. The camera saw this bark a cool grey; the tile has the warmer brown of the sassafras trunks photographed in the sun. The relief is bark_relief.py's, the furrows 12 mm deep"
+  },
+  "trunk": [603, 1380],
+  "rows": [330, 1536],
+  "trunk_radius_m": 0.205,
+  "band": 0.72,
+  "overlap": 0.14,
+  "light": { "sigma": 0.22, "strength": 0.92 },
+  "grow_to_m": 1.1,
+  "quilt": { "patch": 0.5, "overlap": 0.28, "seed": 16, "tol": 0.9 },
+  "white_balance": [111, 96, 86],
+  "lum": 0.108,
+  "size": 1024,
+  "relief": { "metres": 1.08, "depth_mm": 12, "fissure": [8, 40], "plate_mm": 1.6, "tilt_deg": 5, "flake_mm": 1.3, "grain_mm": 0.2, "strength": 1.0, "steepest": 1.7, "rough": 0.92, "floor": 0.12, "seed": 5 }
+}

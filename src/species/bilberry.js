@@ -49,6 +49,7 @@ export const bilberry = {
     // a low thicket: many green shoots rise close together from the creeping rhizome, upright, no two of an age, and fork at acute angles,
     // their branches ascending: leafy from near the ground to an even top
     trunks: 15,
+    plantVary: { size: 0.24, stems: 0.35, girth: 0.12, splay: 0.3 }, // ankle-high on a dry bank, knee-high in the shade
     trunkSplayDeg: 13,
     rootCrownRadius: 0.15,   // the shoots come up a few centimetres apart along the rhizome
     stemVary: 0.3,

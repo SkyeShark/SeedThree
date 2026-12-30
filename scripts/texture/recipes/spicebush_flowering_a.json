@@ -1,0 +1,15 @@
+{
+  "name": "spicebush_flowering_a",
+  "out": "sources/spicebush_flowering_a",
+  "species": "Lindera benzoin",
+  "note": "a twig of last year as it stands in April, bare but for its flowers: clusters 10 to 14 mm across in pairs at every bud, a bud every 2 to 4 cm (compose_shoots.py, from the two photographed clusters). A piece of the leaf atlas (spicebush_atlas.json, the Flowers control)",
+  "leaves": [ { "of": "sources/spicebush_flowers_a" }, { "of": "sources/spicebush_flowers_b" } ],
+  "size": 1024,
+  "margin": 4,
+  "pieces": [
+    { "slot": [0, 0, 220, 1024], "seed": 4, "arrangement": "opposite", "leaves": 15, "leaf": 0.014, "leaf_var": 0.2, "twig": 0.215, "bare": 0.07, "crowd": 0.12, "fan": [38, 40, 84] }
+  ],
+  "bend": { "arch": 10, "fold": 3, "twist": 16, "wave": 0 },
+  "tone": { "vary": 0.1, "under": 1, "shade": 0.35 },
+  "twig": { "rgb": [0.115, 0.088, 0.064], "stalk_rgb": [0.2, 0.17, 0.08], "width": 0.003 }
+}

@@ -1,0 +1,57 @@
+{
+  "name": "sources/spicebush_flowers_a",
+  "species": "Lindera benzoin",
+  "source": {
+    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/181725991/original.jpg",
+    "file": "spicebush_flowers_a_inat181725991.jpg",
+    "page": "https://www.inaturalist.org/observations/107988363",
+    "license": "CC0",
+    "note": "a cluster of male flowers at the end of a twig, about 13 mm across, in the sun against a blurred wood: pale sepals, orange-yellow anthers. The hull runs a few pixels outside the flowers and leaves out an ant that sits on them; inside it the colour test finds the flowers, and the twig falls out (the plant's own stands in its place). One of the two pictures of flowers in the leaf atlas (spicebush_atlas.json, the Flowers control)"
+  },
+  "cut": "colour",
+  "green": {
+    "h": [40, 96],
+    "s_min": 0.2,
+    "v_min": 0.34,
+    "close": 7
+  },
+  "min_area": 900,
+  "hull": [
+    [62, 600], [96, 500], [150, 462], [205, 474], [246, 424], [300, 468], [400, 480], [470, 480], [562, 474], [548, 430],
+    [534, 392], [470, 372], [440, 330], [448, 280], [500, 252], [560, 296], [636, 250], [656, 196], [742, 200], [776, 290],
+    [738, 366], [744, 440], [798, 418], [806, 330], [848, 312], [900, 362], [896, 266], [1000, 254], [1040, 246], [1098, 276],
+    [1094, 380], [1064, 408], [1110, 432], [1130, 386], [1214, 386], [1218, 430], [1174, 480], [1240, 450], [1270, 500], [1244, 566],
+    [1330, 576], [1356, 620], [1384, 720], [1360, 800], [1296, 880], [1236, 918], [1326, 926], [1334, 1010], [1310, 1110], [1190, 1222],
+    [1120, 1196], [1050, 1106], [1004, 1066], [966, 1122], [1006, 1200], [966, 1270], [944, 1338], [876, 1338], [844, 1260], [862, 1162],
+    [800, 1148], [720, 1130], [700, 1200], [640, 1246], [584, 1216], [612, 1130], [628, 1100], [560, 1084], [470, 1084], [424, 1010],
+    [386, 976], [346, 966], [338, 1060], [318, 1144], [250, 1162], [192, 1122], [222, 1050], [166, 1064], [124, 1032], [140, 960],
+    [84, 934], [104, 870], [62, 820], [82, 752], [176, 742], [232, 690], [166, 688], [96, 622]
+  ],
+  "smooth": 1.5,
+  "rim": 2,
+  "base": [650, 1130],
+  "tip": [755, 205],
+  "petiole": {
+    "sample": [],
+    "width": [0.001, 0.001],
+    "curve": 0.0
+  },
+  "tint": "ffffff",
+  "grade": {
+    "lum": 0.4,
+    "hue": 57,
+    "hue_pull": 0.35,
+    "sat": 1.0
+  },
+  "light": {
+    "sigma": 0.2,
+    "strength": 0.35
+  },
+  "card": {
+    "size": 1024,
+    "top": 0.015,
+    "side": 0.02,
+    "blade_bottom": 0.985,
+    "petiole_end": 0.3
+  }
+}

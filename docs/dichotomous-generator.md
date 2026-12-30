@@ -109,7 +109,8 @@ wide, on the side it leans toward, so the sheaf opens from a stool's rim (the
 coppiced hornbeam) instead of a single crotch.
 
 `plantVary: { size, stems, girth, splay }` gives every plant its own numbers about the species', drawn from its seed before anything grows: shares of the
-run length, the number of stems, their thickness and how far they lean. `unlike` (a dial, 1 by default) says how much of that is used. `stemAge` is the
+run length, the number of stems, their thickness and how far they lean. `unlike` (a dial, 1 by default) says how much of that is used. The sprays on a twig go with the
+square of the size, so that a small plant stands as dense as a large one, and `whips` grow in proportion. `stemAge` is the
 share of its height even the youngest of several stems has: 0.45 for a shrub, 0 for a yucca, whose youngest is a seedling beside the old ones.
 
 `crownFill` puts the stems all over the root crown instead of round its rim, the oldest and tallest upright in the middle, no two as tall (the organ pipe

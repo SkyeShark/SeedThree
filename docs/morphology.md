@@ -206,6 +206,51 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
 - **Cones:** 6–10 cm, purple-brown when young, a bristle on every scale (not modelled).
 - **Signature:** a twisted ruin of golden wood with one green branch.
 
+### 33. Northern Spicebush — *Lindera benzoin*
+- **Form:** the common tall shrub of moist woods and stream banks, 1.7–3 m; free-standing **1.6 times as wide as high**: a
+  loose, low dome on a fan of slender stems out of one foot 25–35 cm across, **bare inside and below**, its underside almost
+  flat at a metre from the ground. In the shade lower, thinner and lopsided. Alternate.
+- **Branching:** five to eight old stems, 4–6 cm thick at the ground, with thin upright whips between them; they fork every
+  30–50 cm, nearly straight from fork to fork, and lean further out as they climb, **the outer limbs until they run level
+  and nod**.
+  Built with ten stems, thick and thin (`stemVary`), and a dozen straight whips between them (`whips`); the stems part by 29°
+  to either side against a slight pull upward; the leafy shoots stand on the last two joints of every limb, all thicker wood
+  is bare. For a shrub in the shade: 4 stems, segments of 0.38 m, 6 sprays a twig.
+- **Bark:** thin and **smooth at any age**, brown-grey, set evenly with **pale raised pores** a little over a millimetre
+  wide; very low relief (`derive-pbr.mjs --strength 0.6`).
+- **Foliage:** oval, widest at or beyond the middle, entire, short-pointed, 7–12 cm; six to nine on a shoot of 20–29 cm,
+  left and right of it, the smallest at its foot; **every blade turned to the sky, in thin, level layers with air between
+  them**. Fresh light green in June, clear yellow in October. The leaf cards are three whole photographed shoots and two
+  single leaves, at life size.
+- **Flowers:** March and April, **before the leaves: small yellow clusters in pairs at every bud of the bare twigs** (the
+  *Flowers* control: last year's twigs in place of the leafy shoots, grown from two photographed clusters by
+  `compose_shoots.py`).
+- **Fruit:** on female shrubs, about every second one: **glossy ovals of 8–10 mm, one to five together along last year's
+  twig, under the leaves**; green in June, red in September (the *Berries* control).
+- **Signature:** a wide, see-through fan of dark stems under level layers of light green; a yellow haze in early spring; red
+  berries. Leaves and flowers (one atlas, `spicebush_atlas.json`) and bark: `spicebush_*`; berries:
+  `scripts/bake_shrub_fruit.py spicebush`.
+
+### 34. Sassafras — *Sassafras albidum*
+- **Form:** 9–18 m, slender (40–50 times as high as its trunk is thick); wood edges, old fields and clearings, **often
+  several stems from one root**. A crooked but upright trunk, first limb at a seventh to a quarter of the height; crown a
+  column or a broad, uneven dome, half to three quarters as wide as the tree is high, never pointed. Alternate.
+- **Branching:** **few, stout, wavy limbs in loose tiers**, a third to three quarters as thick as the trunk where they
+  leave it, rising 30–55° at first and then running out nearly level, their inner third bare; at their ends a fan of
+  short twigs, all turned up. So each limb carries **one flat, cloudy layer of leaves, and light shows between the
+  layers**.
+  Built with 34 limbs (28 cm of trunk at 12 m), boughs left and right of each and twigs of 25 cm that turn up; with
+  more than one trunk (the *Trunks* control) a group stands about the tallest.
+- **Bark:** thick; **flat-topped ridges 2–3 cm wide, broken across into blocks**, between deep, dark furrows; grey-brown
+  to reddish brown, raw orange where a piece has just fallen. Twigs smooth and olive green.
+- **Foliage:** **three shapes on one shoot: an oval, a mitten with one thumb, one with three lobes**, 11–16 cm long with
+  the stalk, entire, thin, dull, pale beneath; most are ovals on a grown tree. So close toward the shoot's end that they
+  stand like a whorl, and **droop on all sides of it like an umbrella**. Orange, red and yellow in autumn. The leaf card is
+  a whole shoot of eight to eleven leaves at life size (`compose_shoots.py`), bent like a roof close by.
+- **Fruit:** small, dark blue, on red, club-shaped stalks in September, on female trees (not modelled).
+- **Signature:** mittens; flat clouds of drooping leaves on crooked limbs; deeply furrowed brown bark. Leaves (one
+  atlas), shoots and bark: `sassafras_*`.
+
 ### 14. Prickly Pear — *Opuntia* (bonus)
 - **Form:** Low spreading shrubby **clump of flattened oval paddle pads (cladodes) chained edge-to-edge**, essentially no woody trunk. Genus 3–20 ft tall × 3–15 ft wide. *O. engelmannii* dense clumps to 3.5 m; *O. humifusa* ground mat ~6–12 in.
 - **Growth:** **Chain-of-pads:** new pads bud from areoles along the **upper edge of older pads at varying angles** → branching chain (each pad a node). Params: from an old pad's top/edge areoles spawn 1–4 child pads, each rotated ±30–60° in/out of plane to fill volume; terminal *engelmannii* pads orient E–W to sun; pads pile/lean, mounding; oldest basal pads semi-woody. Pad sizes 10–40 cm × to 23 cm × ~2 cm.

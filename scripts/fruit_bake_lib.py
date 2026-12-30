@@ -270,9 +270,10 @@ def bake_and_export(high, low, name, size, extrude, ray, out_dir, source, before
     """Bake base colour, normal and roughness from `high` onto `low` (selected-to-active), fill the texels the low
     doesn't cover from the ones it does, and export `low` as <out_dir>/<name>.glb with the maps embedded, plus
     <name>.json. `before_export(low)` may rebuild the baked low first (copies of a baked part sharing its UVs: a fruit
-    cluster). ao = {'distance': m, 'power': p}: also bake the high's ambient occlusion within that distance and multiply
-    it (raised to p) into the base colour, so a cluster baked onto one surface keeps the crevices between its pieces.
-    Returns the report."""
+    cluster); it returns the object to export, or a list: the fruit and its other forms, each a mesh of its own.
+    ao = {'distance': m, 'power': p}: also bake the high's ambient occlusion within that distance and multiply it (raised
+    to p) into the base colour, so a cluster baked onto one surface keeps the crevices between its pieces. Returns the
+    report."""
     SIZE, NAME, EXTRUDE, RAY, OUT = size, name, extrude, ray, out_dir
     COVER = uv_mask(low, SIZE)
     mat = bpy.data.materials.new(NAME + '_baked')
@@ -351,11 +352,12 @@ def bake_and_export(high, low, name, size, extrude, ray, out_dir, source, before
               f'{missed.mean() * 100:.2f}%; those and the rest filled from the hits')
 
     high.hide_render = True
-    if before_export:
-        low = before_export(low)
+    made = before_export(low) if before_export else low
+    low, *forms = made if isinstance(made, (list, tuple)) else (made,)
     tris = sum(len(p.vertices) - 2 for p in low.data.polygons)
     bpy.ops.object.select_all(action='DESELECT')
-    low.select_set(True)
+    for o in (low, *forms):
+        o.select_set(True)
     bpy.context.view_layer.objects.active = low
     bpy.ops.export_scene.gltf(filepath=str(OUT / (NAME + '.glb')), export_format='GLB', use_selection=True,
                               export_normals=True, export_texcoords=True, export_yup=True, export_materials='EXPORT')
@@ -364,6 +366,8 @@ def bake_and_export(high, low, name, size, extrude, ray, out_dir, source, before
         'source': source,
         'triangles': tris,
         'dimensionsMeters': [round(x, 5) for x in low.dimensions],
+        **({'otherForms': {o.name: {'triangles': sum(len(p.vertices) - 2 for p in o.data.polygons), 'dimensionsMeters': [round(x, 5) for x in o.dimensions]}
+                           for o in forms}} if forms else {}),
         'maps': list(images), 'mapSize': SIZE,
         'bakeCoverage': {k: round(v, 3) for k, v in images.items()},
     }

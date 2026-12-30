@@ -25,7 +25,7 @@ test('common hornbeam coppiced shrub is a registered, upright coppiced shrub', (
 });
 
 test('rootCrownRadius spreads the stem bases over a ring; without it they share one point', () => {
-  const bases = (extra) => generateDichotomous({ ...commonHornbeam.params, whips: null, ...extra }, new Rng('stool'))
+  const bases = (extra) => generateDichotomous({ ...commonHornbeam.params, whips: null, plantVary: null, ...extra }, new Rng('stool'))
     .stems.filter((s) => s.points[0].y === 0).map((s) => Math.hypot(s.points[0].x, s.points[0].z));
   const ring = bases({});
   assert.equal(ring.length, commonHornbeam.params.trunks);

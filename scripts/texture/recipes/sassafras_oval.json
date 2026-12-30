@@ -1,0 +1,66 @@
+{
+  "name": "sources/sassafras_oval",
+  "species": "Sassafras albidum",
+  "source": {
+    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/528387046/original.jpg",
+    "file": "sassafras_oval_inat528387046.jpg",
+    "page": "https://www.inaturalist.org/observations/293565421",
+    "license": "CC0",
+    "note": "the slender oval: a whole June leaf without lobes, still on its shoot, laid on white paper, seen flat from the front: oval, entire, narrowed to its stalk, three main veins from near the base, the lower pair running along the margin. A few black specks and a small scar are painted over with the leaf's own texture (clone). The hull is traced along its margin, so the cut is the hull itself (cut: colour, the colour test left open). The picture carries the leaf's full colour: after the cut, grade_leaf.py brings it to 0.066 0.124 0.036 (red, green, blue, linear), and the species' leaf tint stays white. A piece of the leaf atlas (sassafras_atlas.json)"
+  },
+  "cut": "colour",
+  "green": {
+    "h": [0, 360],
+    "s_min": 0.0,
+    "v_min": 0.02
+  },
+  "min_area": 400,
+  "hull": [
+    [847, 200], [824, 224], [776, 302], [757, 350], [721, 432], [695, 477], [663, 520], [633, 565], [605, 601],
+    [585, 633], [565, 670], [537, 733], [520, 776], [506, 803], [493, 838], [487, 865], [477, 893], [465, 939],
+    [455, 1000], [455, 1020], [452, 1042], [452, 1146], [448, 1180], [448, 1294], [445, 1323], [445, 1361],
+    [449, 1403], [449, 1420], [454, 1462], [459, 1487], [462, 1527], [462, 1553], [467, 1594], [469, 1632],
+    [475, 1657], [487, 1692], [495, 1710], [504, 1742], [511, 1758], [517, 1779], [537, 1826], [555, 1860],
+    [562, 1884], [584, 1926], [603, 1967], [614, 1981], [629, 1992], [639, 1996], [649, 1996], [656, 1999],
+    [662, 1999], [667, 2002], [687, 2002], [697, 1999], [707, 1993], [719, 1983], [743, 1969], [757, 1955],
+    [793, 1928], [809, 1913], [832, 1888], [845, 1871], [873, 1842], [885, 1826], [907, 1803], [923, 1781],
+    [950, 1752], [990, 1696], [1001, 1675], [1019, 1649], [1024, 1638], [1042, 1610], [1077, 1543], [1096, 1499],
+    [1104, 1468], [1113, 1446], [1131, 1375], [1144, 1336], [1165, 1241], [1166, 1218], [1175, 1171], [1176, 1141],
+    [1182, 1104], [1184, 1077], [1184, 987], [1181, 971], [1180, 951], [1168, 894], [1158, 864], [1143, 804],
+    [1128, 761], [1085, 654], [1073, 631], [1065, 611], [1027, 543], [1002, 492], [980, 431], [976, 415], [961, 379],
+    [955, 358], [922, 286], [903, 259], [894, 249], [875, 219], [849, 208]
+  ],
+  "smooth": 2,
+  "clone": [
+    [933, 1272, 14, 36, 24], [920, 1147, 20, 34, -34], [836, 1400, 20, -44, -10], [958, 1196, 16, 40, 30],
+    [655, 1994, 12, 10, -26]
+  ],
+  "base": [861, 216],
+  "tip": [656, 1999],
+  "petiole": {
+    "sample": [[868, 120], [866, 150], [864, 175]],
+    "width": [0.0165, 0.014],
+    "curve": 0.01,
+    "gain": 0.9
+  },
+  "tint": "ffffff",
+  "grade": {
+    "lum": 0.105,
+    "hue": 96,
+    "hue_pull": 0.5,
+    "sat": 0.72
+  },
+  "light": {
+    "sigma": 0.12,
+    "strength": 0.7,
+    "chroma": 0.3
+  },
+  "card": {
+    "size": 1024,
+    "top": 0.012,
+    "side": 0.02,
+    "blade_bottom": 0.8,
+    "petiole_end": 0.988
+  },
+  "rim": 2
+}

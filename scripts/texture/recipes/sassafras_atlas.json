@@ -1,0 +1,26 @@
+{
+  "name": "sassafras_atlas",
+  "species": "Sassafras albidum",
+  "note": "the shapes of leaf that stand on one sassafras twig, side by side at one scale, each on its stalk and cut from its own photograph by the recipe of its name: two ovals (the broad one of the grown crown, a slender one), the mitten with one thumb and the leaf with three lobes. All are brought to one colour, the fresh green of June, so the species' leaf tint stays white. The plant's cards do not wear these pieces themselves: compose_shoots.py grows its leafy shoots from them (sassafras_shoots.json). The commands are run in this order from the repository's root",
+  "pieces": {
+    "oval": { "uv": [0.00977, 0.00781, 0.16309, 0.47656], "aspect": 0.3271 },
+    "broad": { "uv": [0.17969, 0.00781, 0.38477, 0.46484], "aspect": 0.4487 },
+    "mitten": { "uv": [0.40137, 0.00781, 0.65527, 0.47656], "aspect": 0.5417 },
+    "trident": { "uv": [0.67383, 0.00781, 0.95996, 0.47656], "aspect": 0.6104 }
+  },
+  "commands": [
+    "python scripts/texture/leaf_card_from_photo.py scripts/texture/recipes/sassafras_oval.json",
+    "python scripts/texture/leaf_card_from_photo.py scripts/texture/recipes/sassafras_broad.json",
+    "python scripts/texture/leaf_card_from_photo.py scripts/texture/recipes/sassafras_mitten.json",
+    "python scripts/texture/leaf_card_from_photo.py scripts/texture/recipes/sassafras_trident.json",
+    "python scripts/texture/grade_leaf.py assets/leaves/sources/sassafras_oval_albedo.png 0.066 0.124 0.036",
+    "python scripts/texture/grade_leaf.py assets/leaves/sources/sassafras_broad_albedo.png 0.068 0.126 0.037",
+    "python scripts/texture/grade_leaf.py assets/leaves/sources/sassafras_mitten_albedo.png 0.069 0.128 0.037",
+    "python scripts/texture/grade_leaf.py assets/leaves/sources/sassafras_trident_albedo.png 0.072 0.131 0.038",
+    "node scripts/texture/compose-leaf-atlas.mjs assets/leaves/sassafras_atlas_albedo.png --size 1024 --piece oval=assets/leaves/sources/sassafras_oval_albedo.png@0,528,176,496:fit --piece broad=assets/leaves/sources/sassafras_broad_albedo.png@176,528,226,496:fit --piece mitten=assets/leaves/sources/sassafras_mitten_albedo.png@402,528,278,496:fit --piece trident=assets/leaves/sources/sassafras_trident_albedo.png@680,528,312,496:fit",
+    "node scripts/texture/dilate-alpha.mjs assets/leaves/sassafras_atlas_albedo.png --passes 6 --fill",
+    "node scripts/texture/derive-pbr.mjs assets/leaves/sassafras_atlas_albedo.png --strength 2.5",
+    "node scripts/texture/derive-translucency.mjs assets/leaves/sassafras_atlas_albedo.png",
+    "node scripts/texture/derive-leaf-roughness.mjs assets/leaves/sassafras_atlas_albedo.png assets/leaves/sassafras_atlas_translucency.png --gloss 0.6"
+  ]
+}

@@ -169,12 +169,12 @@ function makeStem(seg, level, maxLevel, windBase, flexGain, p) {
 }
 
 /**
- * @returns {{ stems, terminalStems, geometry }}
+ * @returns {{ stems, terminalStems, geometry, size }} size: how large this plant is against the species' middle one (plantVary)
  */
 export function generateDichotomous(userParams, rng) {
-  let p = { ...DEFAULTS, ...userParams };
+  let p = { ...DEFAULTS, ...userParams }, size = 1;
   if (p.plantVary) {                                     // no two plants of a species alike: this one's own size, stems and spread
-    const v = p.plantVary, own = (share = 0) => Math.max(0.2, 1 + rng.vary(0, share * p.unlike)), size = own(v.size);
+    const v = p.plantVary, own = (share = 0) => Math.max(0.2, 1 + rng.vary(0, share * p.unlike)); size = own(v.size);
     p.firstForkHeight *= size; p.armLength *= size; p.trunkRadius *= Math.sqrt(size) * own(v.girth); p.trunkSplayDeg *= own(v.splay); p.trunks = Math.max(1, Math.round(p.trunks * own(v.stems)));
   }
   const stems = [];
@@ -373,7 +373,8 @@ export function generateDichotomous(userParams, rng) {
     grow(base, dir, p.trunkRadius * (p.crownFill ? Math.sqrt(Math.max(0.3, age)) : age), trunkLen * (p.crownFill ? 1 + rng.vary(0, 0.16) : 1), Math.max(1, Math.min(p.forkGenerations, Math.round(p.forkGenerations * (p.stemAge + (1 - p.stemAge) * age)))), 0, 0, 0, false, true);
   }
   if (p.whips?.count > 0) {
-    const { count, radius = 0.004, height = 1, lean = 10, spread = Math.max(0.08, p.rootCrownRadius) } = p.whips, own = p;
+    const { radius = 0.004, lean = 10, spread = Math.max(0.08, p.rootCrownRadius) } = p.whips, own = p, height = (p.whips.height ?? 1) * size;
+    const count = p.plantVary ? Math.max(1, Math.round(p.whips.count * Math.max(0.2, 1 + rng.vary(0, (p.plantVary.stems ?? 0) * p.unlike)))) : p.whips.count; // (drawn here, last: more or fewer of them leave the old stems as they are)
     p = { ...p, branchiness: 0.12, gnarliness: 3, armBend: 2, continuationKink: 3, curlUp: 0.05, minRadius: Math.min(p.minRadius, radius * 0.5), trunkSegRes: 2, segRadiusKeep: 0.82, trunkFlare: 0.3 };
     for (let w = 0; w < count; w++) {
       const az = rng.range(0, Math.PI * 2), r = spread * Math.sqrt(rng.next()), tall = height * rng.range(0.6, 1.25);
@@ -395,7 +396,7 @@ export function generateDichotomous(userParams, rng) {
   }
 
   const geometry = buildMergedMesh(stems, p);
-  return { stems, terminalStems, geometry };
+  return { stems, terminalStems, geometry, size };
 }
 
 // RING DECIMATION (reduced/mobile LODs): the skeleton's ring cadence is

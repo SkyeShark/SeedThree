@@ -34,7 +34,7 @@ test('an ocotillo is a funnel of canes, leafy from foot to tip after rain and ba
   const stems = grown(s, 3); assert.ok(within(feet(stems).length, s.params), `${feet(stems).length} canes`); assert.ok(stems.filter((q) => q.level > 0 && q.baseIsFork).length < s.params.trunks * 0.6, 'hardly a branch');
   const piles = (controls) => { const n = { leaves: 0, flowers: 0, low: 0 }; generate({ species: 'ocotillo', seed: 3, controls }).group.levels[0].object.traverse((o) => { if (!o.isInstancedMesh) return; if (/^foliage/.test(o.name)) { n.leaves += o.count; for (let i = 0; i < o.count; i++) if (o.instanceMatrix.array[i * 16 + 13] < 0.8) n.low++; } if (/^accent/.test(o.name)) n.flowers += o.count; }); return n; };
   const wet = piles({}), dry = piles({ leaves: false });
-  assert.ok(wet.leaves > 700 && wet.low > 40, `${wet.leaves} stretches of leaves, ${wet.low} of them near the ground`); assert.equal(dry.leaves, 0); assert.ok(dry.flowers > 10 && dry.flowers === wet.flowers, `${dry.flowers} and ${wet.flowers} spikes`);
+  assert.ok(wet.leaves > 500 && wet.low > 40, `${wet.leaves} stretches of leaves, ${wet.low} of them near the ground`); assert.equal(dry.leaves, 0); assert.ok(dry.flowers > 10 && dry.flowers === wet.flowers, `${dry.flowers} and ${wet.flowers} spikes`);
 });
 
 test('every plane of a crossed card with a picture of its own keeps the picture\'s shape', () => {

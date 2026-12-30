@@ -1,0 +1,21 @@
+{
+  "asset": "spicebush_berries",
+  "source": "scripts/bake_shrub_fruit.py: procedural high, authored lathe low (no decimation), Cycles bake",
+  "triangles": 152,
+  "dimensionsMeters": [
+    0.02015,
+    0.01833,
+    0.01154
+  ],
+  "maps": [
+    "base_color",
+    "normal",
+    "roughness"
+  ],
+  "mapSize": 512,
+  "bakeCoverage": {
+    "base_color": 0.733,
+    "normal": 0.734,
+    "roughness": 0.733
+  }
+}

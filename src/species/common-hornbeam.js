@@ -20,7 +20,7 @@ export const commonHornbeam = {
   plantSink: 0.018,
   foliageType: 'sprayClusters',
   controls: shrubControls({ stemSplay: [6, 40], armLength: [0.1, 0.5], spraySize: [0.1, 0.45] }),
-  advancedControls: shrubAdvancedControls(),
+  advancedControls: shrubAdvancedControls({ armFalloff: false, whips: [0, 20, 1] }),
   foliage: {
     // Every card is a leafy shoot with its leaves at life size, one plane each. No tint: the picture has the leaf's own colour.
     pictures: SHOOTS, leafUV: SHOOTS[0].uv, widthRatio: SHOOTS[0].widthRatio,
@@ -34,6 +34,7 @@ export const commonHornbeam = {
     // A cut stool grows back as a thicket of straight rods from its rim, finger-thick at most, side shoots all along them, and between them
     // this year's rods, unbranched.
     trunks: 15,
+    plantVary: { size: 0.16, stems: 0.3, girth: 0.12, splay: 0.25 },
     trunkSplayDeg: 13,
     rootCrownRadius: 0.2,
     firstForkHeight: 0.2,

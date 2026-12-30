@@ -7,7 +7,7 @@ import { placeholderAssets } from '../src/api/seedthree.js';
 import { Rng } from '../src/core/rng.js';
 import { SPECIES } from '../src/species/index.js';
 
-const params = { ...SPECIES.raspberry.params, trunks: 6, armBend: 22, stemVary: 0, whips: null, arch: 0, fineEnds: 0 }, grow = (more = {}, seed = 'shrub') => generateDichotomous({ ...params, ...more }, new Rng(seed));
+const params = { ...SPECIES.raspberry.params, trunks: 6, armBend: 22, stemVary: 0, whips: null, arch: 0, fineEnds: 0, plantVary: null }, grow = (more = {}, seed = 'shrub') => generateDichotomous({ ...params, ...more }, new Rng(seed));
 const feet = (plant) => plant.stems.filter((s) => s.level === 0 && s.points[0].y === 0);
 
 test('without the new settings a shrub grows as it always did', () => {

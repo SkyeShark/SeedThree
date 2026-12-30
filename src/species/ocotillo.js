@@ -36,10 +36,8 @@ export const ocotillo = {
     { key: 'flowers', name: 'Canes in flower', min: 0, max: 1, step: 0.05, get: (s) => s.foliage.flowering, set: (s, v) => { s.foliage.flowering = v; spikes(s); } },
     { key: 'season', name: 'Season: bud to flower', min: 0, max: 1, step: 0.05, get: (s) => s.foliage.season, set: (s, v) => { s.foliage.season = v; spikes(s); } },
     { key: 'spikeSize', name: 'Flower spikes (m)', min: 0.08, max: 0.4, step: 0.01, get: (s) => s.foliage.accents[0].size, set: (s, v) => { s.foliage.accents[1].size = v * 0.86; s.foliage.accents[0].size = v; } },
-    { key: 'unlike', name: 'How unlike the plants are', min: 0, max: 1.5, step: 0.05, get: (s) => s.params.unlike ?? 1, set: (s, v) => { s.params.unlike = v; } },
-    { key: 'stemVary', name: 'How unlike the canes are', min: 0, max: 0.6, step: 0.05, get: (s) => s.params.stemVary, set: (s, v) => { s.params.stemVary = v; } },
   ],
-  advancedControls: shrubAdvancedControls(),
+  advancedControls: shrubAdvancedControls({ armFalloff: false }),
   foliage: {
     // Every card is a stretch of cane clothed in its leaves at life size; it lies along the real one. No tint: the picture has the leaf's own colour.
     pictures: WANDS, leafUV: WANDS[0].uv, widthRatio: WANDS[0].widthRatio,

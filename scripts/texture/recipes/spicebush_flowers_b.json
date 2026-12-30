@@ -1,0 +1,52 @@
+{
+  "name": "sources/spicebush_flowers_b",
+  "species": "Lindera benzoin",
+  "source": {
+    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/120805823/original.jpg",
+    "file": "spicebush_flowers_b_inat120805823.jpg",
+    "page": "https://www.inaturalist.org/observations/73946890",
+    "license": "CC0",
+    "note": "a cluster of male flowers on one side of a twig, about 14 mm along it, in soft light: pale sepals, thin filaments with yellow anthers all round. The hull runs a few pixels outside the flowers and follows the twig, from which the card stands off. One of the two pictures of flowers in the leaf atlas (spicebush_atlas.json, the Flowers control)"
+  },
+  "cut": "colour",
+  "green": {
+    "h": [40, 96],
+    "s_min": 0.25,
+    "v_min": 0.45,
+    "close": 7
+  },
+  "min_area": 900,
+  "hull": [
+    [612, 700], [700, 800], [790, 880], [866, 966], [884, 1040], [870, 1130], [838, 1160], [790, 1120], [760, 1190], [700, 1200],
+    [668, 1256], [606, 1244], [560, 1222], [500, 1200], [500, 1150], [480, 1120], [420, 1130], [396, 1090], [350, 1070], [346, 1030],
+    [310, 960], [340, 920], [340, 870], [330, 790], [386, 790], [384, 750], [322, 720], [326, 690], [396, 700], [388, 634],
+    [420, 640], [476, 650], [486, 710], [540, 700]
+  ],
+  "smooth": 1.5,
+  "rim": 2,
+  "base": [742, 838],
+  "tip": [330, 1214],
+  "petiole": {
+    "sample": [],
+    "width": [0.001, 0.001],
+    "curve": 0.0
+  },
+  "tint": "ffffff",
+  "grade": {
+    "lum": 0.4,
+    "hue": 56,
+    "hue_pull": 0.4,
+    "sat": 1.05
+  },
+  "light": {
+    "sigma": 0.2,
+    "strength": 0.35
+  },
+  "card": {
+    "size": 1024,
+    "top": 0.015,
+    "side": 0.02,
+    "blade_bottom": 0.985,
+    "petiole_end": 0.3
+  }
+}

@@ -4,6 +4,8 @@
 // covers the sides down to the lowest fifth, where the bare stems show.
 // Bark: its own grey-brown set, shredding in long fibres as the real stems do.
 
+import { varietyControls } from './shrub-controls.js';
+
 export const sagebrush = {
   name: 'Big Sagebrush',
   latin: 'Artemisia tridentata',
@@ -31,6 +33,7 @@ export const sagebrush = {
     { key: 'gnarliness', name: 'Gnarliness', min: 4, max: 20, step: 1, get: (s) => s.params.gnarliness ?? 10, set: (s, v) => { s.params.gnarliness = v; } },
     { key: 'trunkFlare', name: 'Stem base flare', min: 1, max: 2.2, step: 0.05, get: (s) => s.params.trunkFlare ?? 1.5, set: (s, v) => { s.params.trunkFlare = v; } },
     { key: 'startFrac', name: 'Foliage start', min: 0, max: 0.6, step: 0.05, get: (s) => s.foliage.startFrac ?? 0.15, set: (s, v) => { s.foliage.startFrac = v; } },
+    ...varietyControls(),
   ],
   foliage: {
     // The leaves are 1-4 cm wedges crowded on short shoots all along the outer
@@ -60,6 +63,7 @@ export const sagebrush = {
     // spread and climb, so the grey mantle reaches well down the sides and
     // only the base of the clump shows wood.
     trunks: 5,
+    plantVary: { size: 0.22, stems: 0.3, girth: 0.15, splay: 0.25 },
     trunkSplayDeg: 30,
     firstForkHeight: 0.05,
     armLength: 0.42,

@@ -160,7 +160,7 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
   // Crown clearance tracks the (live) rosette radius so bigger rosettes push
   // branches further apart automatically.
   const skParams = { ...species.params, tipClearance: (species.foliage?.leafLen ?? species.foliage?.clusterSize ?? 0.5) * 0.9 };
-  const { stems, terminalStems } = generateDichotomous(skParams, skRng), agave = species.foliage?.kind === 'agave'; // (thick leaves, bodies of their own: agave-leaves.js)
+  const { stems, terminalStems, size } = generateDichotomous(skParams, skRng), agave = species.foliage?.kind === 'agave'; // (thick leaves, bodies of their own: agave-leaves.js)
   if (agave) sizeOffsets(terminalStems, species.foliage, new Rng(`${species.name}:${seed}:offsets`), species.plantSink);
   // A ribbed cactus is planned once: one smooth body, its rows of spines, what stands on its tips and what has been pecked
   // into it (cactus-body.js); each rung draws its share.
@@ -345,7 +345,7 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
       // every spray at each switch: the silhouette jumped even when coverage matched.)
       const frng = new Rng(`${species.name}:${seed}:sprays0`);
       const sprayDensity = lv.rosetteDensity ?? 1;
-      const fullCount = species.foliage.clustersPerBranch ?? 2;
+      const sprays = species.foliage.clustersPerBranch ?? 2, fullCount = sprays > 0 ? Math.max(1, Math.round(sprays * size * size)) : 0; // (a small plant and a large one stand equally dense: their crowns' surface goes with the square of their size)
       const sprayKeep = Math.max(1, Math.round(fullCount * sprayDensity)) / fullCount;   // the rung's budget, as before
       const cfg = { ...species.foliage, mode: 'clusters', clustersPerBranch: fullCount, bladeFlat: lv.name !== 'LOD0' };
       // Anchor sprays on the SAME decimated stem view the tube mesher renders

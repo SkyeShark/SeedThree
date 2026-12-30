@@ -1,0 +1,52 @@
+{
+  "name": "sources/spicebush_leaf",
+  "species": "Lindera benzoin",
+  "source": {
+    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/321931345/original.jpeg",
+    "file": "spicebush_inat321931345.jpeg",
+    "page": "https://www.inaturalist.org/observations/184429713",
+    "license": "CC0",
+    "note": "a whole, broad leaf at the end of a September twig, seen flat from above in soft light: oval, narrowed to its short stalk, widest at its middle, drawn into a short point, entire, the midrib and five pairs of side veins a little sunken, the lower ones long and curved forward. The hull is traced along its margin, so the cut is the hull itself (cut: colour, the colour test left open). A brown spot, a yellow one, small holes and scars are painted over with the leaf's own texture (clone), pale and dark specks filled (inpaint). After the cut, grade_leaf.py brings the leaf to 0.072 red, 0.136 green, 0.044 blue (linear), and the species' leaf tint stays white. A piece of the leaf atlas (spicebush_atlas.json)"
+  },
+  "cut": "colour",
+  "green": { "h": [0, 360], "s_min": 0.0, "v_min": 0.0 },
+  "min_area": 400,
+  "hull": [[711, 688], [717, 689], [722, 693], [756, 722], [781, 735], [794, 746], [816, 774], [870, 829], [900, 867], [906, 879], [913, 888], [942, 925], [951, 938], [973, 990], [983, 1025], [992, 1083], [995, 1158], [991, 1188],
+           [971, 1252], [958, 1283], [943, 1312], [936, 1327], [925, 1348], [916, 1362], [898, 1384], [888, 1394], [872, 1406], [833, 1433], [824, 1440], [804, 1466], [785, 1497], [773, 1513], [758, 1527], [738, 1537], [726, 1549],
+           [715, 1562], [676, 1622], [671, 1626], [658, 1581], [654, 1572], [629, 1539], [602, 1513], [595, 1504], [583, 1487], [563, 1455], [544, 1429], [533, 1417], [513, 1398], [502, 1390], [468, 1369], [441, 1350], [434, 1343],
+           [428, 1333], [404, 1283], [398, 1263], [394, 1244], [380, 1208], [372, 1174], [369, 1158], [367, 1139], [367, 1076], [373, 1034], [382, 1006], [385, 983], [393, 960], [400, 946], [430, 900], [452, 878], [467, 853], [484, 834],
+           [509, 811], [527, 792], [542, 782], [569, 774], [588, 763], [598, 754], [605, 744], [613, 735], [637, 716], [668, 703], [696, 689]],
+  "smooth": 2.5,
+  "base": [704, 690],
+  "tip": [671, 1626],
+  "inpaint": [[576, 802, 11], [590, 819, 6], [554, 886, 4], [587, 915, 6], [567, 951, 6], [512, 968, 9], [582, 992, 7], [474, 1110, 7], [371, 1171, 5], [390, 976, 5], [718, 1036, 6], [780, 1047, 7], [786, 1060, 6], [794, 1074, 6],
+              [833, 1081, 7], [796, 754, 8], [830, 790, 8], [840, 800, 7], [484, 1228, 11], [511, 1214, 9], [444, 1193, 5], [515, 1295, 5], [587, 1352, 7], [798, 1296, 7], [809, 1270, 4], [845, 1254, 5], [601, 1173, 5], [792, 1462, 6],
+              [636, 980, 5], [629, 979, 4], [729, 853, 4]],
+  "clone": [[622, 1056, 44, -60, 72], [758, 1006, 48, -10, -56], [778, 1024, 28, -18, -72], [829, 1104, 16, 32, -12], [578, 1280, 22, 38, -12], [668, 1326, 10, -30, -6], [592, 1374, 20, -34, 0], [756, 1320, 17, 38, -8],
+            [758, 1354, 25, 46, -6], [830, 1382, 15, 32, -18], [748, 1416, 28, -36, 12], [800, 1390, 17, -8, -38], [778, 1412, 20, -52, 30], [660, 1578, 9, 14, 4]],
+  "rim": 3,
+  "petiole": {
+    "sample": [[704, 683], [707, 676], [709, 670]],
+    "width": [0.0135, 0.0125],
+    "curve": 0.0
+  },
+  "tint": "ffffff",
+  "grade": {
+    "lum": 0.108,
+    "hue": 100,
+    "hue_pull": 0.35,
+    "sat": 1.0
+  },
+  "light": {
+    "sigma": 0.12,
+    "strength": 0.75,
+    "chroma": 0.4
+  },
+  "card": {
+    "size": 1400,
+    "top": 0.01,
+    "side": 0.01,
+    "blade_bottom": 0.9,
+    "petiole_end": 0.985
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "name": "spicebush_atlas",
+  "species": "Lindera benzoin",
+  "note": "the leaf atlas: three whole shoots of nine, six and eight leaves, two single leaves, a broad and a narrow one, on their stalks, each cut from its photograph by the recipe of its name, all at one scale (4000 texels are a metre: the longest leaf of each shoot, 12.5 cm, takes 500) and brought to one colour (0.072 red, 0.136 green, 0.044 blue, linear, the light green of a thin summer leaf), so the species' leaf tint stays white; and in the lower left corner, well away from the leaves, for the Flowers control, two bare twigs set with flowers, 23 and 20 cm long, and the two clusters of a male shrub they are grown from (compose_shoots.py). The commands are run in this order from the repository's root. The leaves are thin and dull, their veins a little sunken, hence --strength 3 and --gloss 0.6; the last command takes the flowers' side of the translucency map down, for what comes through a card takes the leaf's green. compose-leaf-atlas.mjs prints each piece's rectangle and its width / length, which are the `uv` and `widthRatio` of the species' leaf pictures",
+  "commands": [
+    "python scripts/texture/leaf_card_from_photo.py scripts/texture/recipes/spicebush_shoot_a.json",
+    "python scripts/texture/leaf_card_from_photo.py scripts/texture/recipes/spicebush_shoot_b.json",
+    "python scripts/texture/leaf_card_from_photo.py scripts/texture/recipes/spicebush_shoot_c.json",
+    "python scripts/texture/leaf_card_from_photo.py scripts/texture/recipes/spicebush_leaf.json",
+    "python scripts/texture/leaf_card_from_photo.py scripts/texture/recipes/spicebush_leaf_b.json",
+    "python scripts/texture/leaf_card_from_photo.py scripts/texture/recipes/spicebush_flowers_a.json",
+    "python scripts/texture/leaf_card_from_photo.py scripts/texture/recipes/spicebush_flowers_b.json",
+    "node scripts/texture/derive-pbr.mjs assets/leaves/sources/spicebush_flowers_a_albedo.png --strength 2",
+    "node scripts/texture/derive-translucency.mjs assets/leaves/sources/spicebush_flowers_a_albedo.png",
+    "node scripts/texture/derive-leaf-roughness.mjs assets/leaves/sources/spicebush_flowers_a_albedo.png assets/leaves/sources/spicebush_flowers_a_translucency.png --gloss 0.4",
+    "node scripts/texture/derive-pbr.mjs assets/leaves/sources/spicebush_flowers_b_albedo.png --strength 2",
+    "node scripts/texture/derive-translucency.mjs assets/leaves/sources/spicebush_flowers_b_albedo.png",
+    "node scripts/texture/derive-leaf-roughness.mjs assets/leaves/sources/spicebush_flowers_b_albedo.png assets/leaves/sources/spicebush_flowers_b_translucency.png --gloss 0.4",
+    "python scripts/texture/compose_shoots.py scripts/texture/recipes/spicebush_flowering_a.json",
+    "python scripts/texture/compose_shoots.py scripts/texture/recipes/spicebush_flowering_b.json",
+    "python scripts/texture/grade_leaf.py assets/leaves/sources/spicebush_shoot_a_albedo.png 0.072 0.136 0.044",
+    "python scripts/texture/grade_leaf.py assets/leaves/sources/spicebush_shoot_b_albedo.png 0.072 0.136 0.044",
+    "python scripts/texture/grade_leaf.py assets/leaves/sources/spicebush_shoot_c_albedo.png 0.072 0.136 0.044",
+    "python scripts/texture/grade_leaf.py assets/leaves/sources/spicebush_leaf_albedo.png 0.072 0.136 0.044",
+    "python scripts/texture/grade_leaf.py assets/leaves/sources/spicebush_leaf_b_albedo.png 0.072 0.136 0.044",
+    "node scripts/texture/compose-leaf-atlas.mjs assets/leaves/spicebush_atlas_albedo.png --size 2048 --piece shootA=assets/leaves/sources/spicebush_shoot_a_albedo.png@0,0,724,1145:fit --piece shootB=assets/leaves/sources/spicebush_shoot_b_albedo.png@724,0,668,995:fit --piece shootC=assets/leaves/sources/spicebush_shoot_c_albedo.png@1392,0,656,1159:fit --piece leaf=assets/leaves/sources/spicebush_leaf_albedo.png@756,1056,300,479:fit --piece leafB=assets/leaves/sources/spicebush_leaf_b_albedo.png@1084,1056,252,557:fit --piece floweringA=assets/leaves/sources/spicebush_flowering_a_albedo.png@8,1216,160,826:fit --piece floweringB=assets/leaves/sources/spicebush_flowering_b_albedo.png@172,1216,196,826:fit --piece flowersA=assets/leaves/sources/spicebush_flowers_a_albedo.png@380,1330,200,186:fit --piece flowersB=assets/leaves/sources/spicebush_flowers_b_albedo.png@380,1530,200,150:fit",
+    "node scripts/texture/dilate-alpha.mjs assets/leaves/spicebush_atlas_albedo.png --passes 6 --fill",
+    "node scripts/texture/derive-pbr.mjs assets/leaves/spicebush_atlas_albedo.png --strength 3",
+    "node scripts/texture/derive-translucency.mjs assets/leaves/spicebush_atlas_albedo.png",
+    "node scripts/texture/derive-leaf-roughness.mjs assets/leaves/spicebush_atlas_albedo.png assets/leaves/spicebush_atlas_translucency.png --gloss 0.6",
+    "node scripts/texture/grade-atlas-rect.mjs assets/leaves/spicebush_atlas_translucency.png --rect 0,0,0.29,0.41 --pull 0 --gamma 1 --gain 0.35"
+  ]
+}

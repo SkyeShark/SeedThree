@@ -1,0 +1,23 @@
+{
+  "name": "spicebush",
+  "species": "Lindera benzoin",
+  "source": {
+    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/15926806/original.jpg",
+    "file": "spicebush_stem_inat15926806.jpg",
+    "page": "https://www.inaturalist.org/observations/11224842",
+    "license": "CC0",
+    "note": "four old stems of one shrub rising from the leaf litter, seen from a step away in the soft shade of an April wood: smooth, thin, brown-grey bark set evenly with small, pale, raised pores a little over a millimetre wide. The middle stem, about 4 cm through; the rows lie between two twigs' shadows, and the narrow band keeps clear of the stem's shaded right edge, toward which it leans. They show some 8 cm of bark, quilted out to a third of a metre at its true scale: the pores are so even that no patch is known again. The light is evened finely (light.sigma). The picture is a little bluish; white_balance sets the brown-grey that other photographs of the bark show in neutral light (red to green 1.04 to 1.18, blue to green 0.75 to 0.96, linear). The bark is smooth but for its pores: derive its relief at --strength 0.6"
+  },
+  "trunk": [820, 996],
+  "rows": [630, 966],
+  "trunk_radius_m": 0.02,
+  "band": 0.55,
+  "overlap": 0.14,
+  "light": { "sigma": 0.15, "strength": 1.0 },
+  "algae": { "margin": 1.0, "keep": 0.2 },
+  "grow_to_m": 0.35,
+  "quilt": { "patch": 0.92, "overlap": 0.42, "seed": 3, "tol": 0.5 },
+  "white_balance": [129, 120, 110],
+  "lum": 0.175,
+  "size": 1024
+}

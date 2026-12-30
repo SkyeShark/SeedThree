@@ -116,16 +116,16 @@ export function applySpeciesControls(species, c) {
   // Tint/alphaTest are MATERIAL props applied live (cached material), not here.
   if (s.foliage) {
     const isCurtain = s.foliage.mode === 'hangingSprays' || s.foliage.mode === 'willowCurtains';
+    // A slider left where the species has it writes nothing over what one of the species' own dials has set (a shrub's "Foliage start").
+    const lay = (key, v, usual) => { if (v !== undefined && (s.foliage[key] === undefined || v !== (species.foliage[key] ?? usual))) s.foliage[key] = v; };
     if (!isCurtain) {
-      if (c.leafAngle !== undefined) s.foliage.downAngle = c.leafAngle;
-      if (c.leafStart !== undefined) s.foliage.startFrac = c.leafStart;
-      if (c.leafSizeVar !== undefined) s.foliage.sizeVar = c.leafSizeVar;
+      lay('downAngle', c.leafAngle, 52); lay('startFrac', c.leafStart, 0.1); lay('sizeVar', c.leafSizeVar, 0.3);
     } else {
       // Curtain length variation is authored into the floor-clipped guides.
       // Scaling cards afterward can put their hem underground.
       s.foliage.sizeVar = 0;
     }
-    if (c.leafQuads !== undefined) s.foliage.quads = c.leafQuads;
+    lay('quads', c.leafQuads, 2);
   }
   if (c.showLeaves === false) s.foliage = false;
   if (s.foliage) s.foliage = filled(s); // (after every dial: as many leaves as fill the crown they make)

@@ -13,7 +13,7 @@ export const raspberry = {
   plantSink: 0.012,
   foliageType: 'sprayClusters',
   controls: shrubControls({ stems: [3, 16], armLength: [0.1, 0.6] }),
-  advancedControls: shrubAdvancedControls(),
+  advancedControls: shrubAdvancedControls({ armFalloff: false, whips: [0, 16, 1] }),
   fruit: {
     mesh: 'raspberry_cluster.glb',
     perBranch: 4,
@@ -45,6 +45,7 @@ export const raspberry = {
     // along its upper two thirds (a cane never splits into a Y), so the clump is leafy from a third of its
     // height to the top
     trunks: 8,
+    plantVary: { size: 0.16, stems: 0.35, girth: 0.12, splay: 0.15 },
     trunkSplayDeg: 14,
     rootCrownRadius: 0.16,
     firstForkHeight: 0.3,   // one run of cane between laterals

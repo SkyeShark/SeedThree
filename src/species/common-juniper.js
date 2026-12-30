@@ -45,6 +45,7 @@ export const commonJuniper = {
   },
   params: {
     trunks: 6,
+    plantVary: { size: 0.22, stems: 0.35, girth: 0.15, splay: 0.32 }, // a low spreading one or a tall narrow one
     trunkSplayDeg: 42,
     firstForkHeight: 0.09,
     armLength: 0.33,

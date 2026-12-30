@@ -1,0 +1,23 @@
+{
+  "name": "sassafras",
+  "out": "sassafras_shoots",
+  "species": "Sassafras albidum",
+  "leaves": [
+    { "of": "sassafras_atlas", "uv": [0.17969, 0.0937, 0.38477, 0.46484] },
+    { "of": "sassafras_atlas", "uv": [0.17969, 0.0937, 0.38477, 0.46484] },
+    { "of": "sassafras_atlas", "uv": [0.17969, 0.0937, 0.38477, 0.46484] },
+    { "of": "sassafras_atlas", "uv": [0.00977, 0.0965, 0.16309, 0.47656] },
+    { "of": "sassafras_atlas", "uv": [0.40137, 0.0965, 0.65527, 0.47656] },
+    { "of": "sassafras_atlas", "uv": [0.67383, 0.0965, 0.95996, 0.47656] }
+  ],
+  "size": 2048,
+  "pieces": [
+    { "slot": [0, 0, 1024, 1024], "seed": 2, "leaves": 10, "leaf": 0.112, "leaf_var": 0.2, "stalk": 0.026, "twig": 0.17, "bare": 0.4, "crowd": 1.4, "fan": [14, 18, 150] },
+    { "slot": [1024, 0, 1024, 1024], "seed": 4, "leaves": 9, "leaf": 0.116, "leaf_var": 0.2, "stalk": 0.026, "twig": 0.15, "bare": 0.45, "crowd": 1.2, "fan": [16, 21, 146] },
+    { "slot": [0, 1024, 1024, 1024], "seed": 1, "leaves": 11, "leaf": 0.108, "leaf_var": 0.22, "stalk": 0.026, "twig": 0.2, "bare": 0.36, "crowd": 1.3, "fan": [12, 16, 150] },
+    { "slot": [1024, 1024, 1024, 1024], "seed": 3, "leaves": 8, "leaf": 0.12, "leaf_var": 0.18, "stalk": 0.028, "twig": 0.13, "bare": 0.45, "crowd": 1.0, "fan": [18, 24, 140] }
+  ],
+  "bend": { "arch": 46, "fold": 16, "twist": 16, "wave": 0.018 },
+  "tone": { "vary": 0.12, "under": 1.6, "shade": 0.6 },
+  "twig": { "rgb": [0.12, 0.13, 0.055], "stalk_rgb": [0.26, 0.2, 0.09], "width": 0.0046 }
+}

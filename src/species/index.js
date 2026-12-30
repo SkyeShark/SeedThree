@@ -48,6 +48,7 @@ import { pomegranate } from './pomegranate.js';
 import { fig } from './fig.js';
 import { olive } from './olive.js';
 import { tamarisk } from './tamarisk.js';
+import { spicebush } from './spicebush.js';
 
 export const SPECIES = {
   whiteOak,
@@ -75,6 +76,7 @@ export const SPECIES = {
   commonJuniper,
   bilberry,
   raspberry,
+  spicebush,
   paperBirch,
   quakingAspen,
   americanSycamore,

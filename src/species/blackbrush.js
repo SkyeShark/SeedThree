@@ -3,6 +3,8 @@
 // thicket habit — with small spray cards dense through the canopy (its sheet
 // is a fine-twig spray, so more, smaller cards than creosote's open vase).
 
+import { varietyControls } from './shrub-controls.js';
+
 export const blackbrush = {
   name: 'Blackbrush',
   latin: 'Coleogyne ramosissima',
@@ -31,6 +33,7 @@ export const blackbrush = {
     { key: 'forkSpread', name: 'Fork spread (°)', min: 18, max: 45, step: 1, get: (s) => s.params.forkSpread ?? 30, set: (s, v) => { s.params.forkSpread = v; } },
     { key: 'forkRadiusKeep', name: 'Twig thickness keep', min: 0.6, max: 1, step: 0.02, get: (s) => s.params.forkRadiusKeep ?? 0.8, set: (s, v) => { s.params.forkRadiusKeep = v; } },
     { key: 'branchRepel', name: 'Branch repel', min: 0, max: 1.5, step: 0.05, get: (s) => s.params.branchRepel ?? 0.5, set: (s, v) => { s.params.branchRepel = v; } },
+    ...varietyControls(),
   ],
   foliage: {
     // Eidoverse SHRUB_GEN.blackbrush grammar, re-weighted for THIS sheet: the
@@ -70,6 +73,7 @@ export const blackbrush = {
     // shrub has no few main limbs: a dozen-odd pencil-thin stems leave a woody
     // root crown and fork at once, so the mound is a mass of fine stems.
     trunks: 10,
+    plantVary: { size: 0.22, stems: 0.3, girth: 0.12, splay: 0.15 },
     rootCrownRadius: 0.05,
     trunkSplayDeg: 50,       // outer stems lean far out: about twice as wide as tall
     firstForkHeight: 0.08,

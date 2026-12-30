@@ -4,6 +4,8 @@
 // terminal stems (foliageType 'sprayClusters' — leaf-cards' cluster grammar on
 // the dichotomous skeleton). Not a small tree: no leader, no clear trunk.
 
+import { varietyControls } from './shrub-controls.js';
+
 export const creosote = {
   name: 'Creosote Bush',
   latin: 'Larrea tridentata',
@@ -32,6 +34,7 @@ export const creosote = {
     { key: 'forkRadiusKeep', name: 'Twig thickness keep', min: 0.6, max: 1, step: 0.02, get: (s) => s.params.forkRadiusKeep ?? 0.82, set: (s, v) => { s.params.forkRadiusKeep = v; } },
     { key: 'curlUp', name: 'Curl-up', min: 0, max: 0.7, step: 0.05, get: (s) => s.params.curlUp ?? 0.3, set: (s, v) => { s.params.curlUp = v; } },
     { key: 'branchRepel', name: 'Branch repel', min: 0, max: 1.5, step: 0.05, get: (s) => s.params.branchRepel ?? 0.6, set: (s, v) => { s.params.branchRepel = v; } },
+    ...varietyControls(),
   ],
   foliage: {
     // The leaves are small (leaflets about a centimetre), paired at the nodes
@@ -60,6 +63,7 @@ export const creosote = {
     // they fork at narrow angles and keep climbing, so bare grey stems show
     // through the lower third and the leaves sit on the upper two thirds.
     trunks: 6,
+    plantVary: { size: 0.22, stems: 0.3, girth: 0.12, splay: 0.3 },
     trunkSplayDeg: 22,
     rootCrownRadius: 0.06,
     firstForkHeight: 0.28,  // each stem runs a span unbranched above the crown

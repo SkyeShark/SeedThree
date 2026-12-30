@@ -24,6 +24,8 @@ const ADDED_SPECIES = [
   'floweringDogwood',
   'easternRedbud',
   'pawpaw',
+  'sassafras',
+  'spicebush',
   'weepingWillow',
 ];
 
