@@ -17,7 +17,7 @@ const piles = (level) => { const out = []; level.object.traverse((object) => { i
 
 test('sassafras is registered and owns its shoots, leaves and bark, all from free photographs', () => {
   assert.equal(SPECIES.sassafras, sassafras);
-  for (const sheet of ['shoots', 'atlas']) for (const map of ['albedo', 'normal', 'roughness', 'translucency']) assert.ok(existsSync(`${root}assets/leaves/sassafras_${sheet}_${map}.png`), `${sheet} ${map}`);
+  for (const sheet of ['shoots', 'atlas']) for (const map of ['albedo', 'normal', 'roughness', 'translucency']) assert.ok(existsSync(`${root}assets/leaves/${sheet === 'atlas' ? 'parts/' : ''}sassafras_${sheet}_${map}.png`), `${sheet} ${map}`);
   for (const map of ['albedo', 'normal', 'roughness']) assert.ok(existsSync(`${root}assets/bark/sassafras_${map}.png`), map);
   for (const piece of ['broad', 'oval', 'mitten', 'trident', 'bark']) {
     assert.equal(recipe(piece).species, 'Sassafras albidum', piece);

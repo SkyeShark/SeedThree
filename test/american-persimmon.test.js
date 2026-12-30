@@ -31,7 +31,7 @@ function shape(seed, stand) {
 
 test('American persimmon is registered and owns its sprays, leaves, bark and fruit, the pictures from free photographs', () => {
   assert.equal(SPECIES.americanPersimmon, americanPersimmon);
-  for (const sheet of ['shoots', 'atlas']) for (const map of ['albedo', 'normal', 'roughness', 'translucency']) assert.ok(existsSync(`${root}assets/leaves/american_persimmon_${sheet}_${map}.png`), `${sheet} ${map}`);
+  for (const sheet of ['shoots', 'atlas']) for (const map of ['albedo', 'normal', 'roughness', 'translucency']) assert.ok(existsSync(`${root}assets/leaves/${sheet === 'atlas' ? 'parts/' : ''}american_persimmon_${sheet}_${map}.png`), `${sheet} ${map}`);
   for (const map of ['albedo', 'normal', 'roughness']) assert.ok(existsSync(`${root}assets/bark/american_persimmon_${map}.png`), map);
   for (const piece of ['leaf_long', 'leaf_pointed', 'leaf_round', 'shoot', 'bark']) {
     assert.equal(recipe(piece).species, 'Diospyros virginiana', piece);

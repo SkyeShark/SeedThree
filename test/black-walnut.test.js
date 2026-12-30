@@ -26,7 +26,7 @@ const forms = json.nodes.filter((n) => n.mesh !== undefined).map((n) => {
 
 test('black walnut is registered and owns its shoots, leaves, bark and nuts, all pictures from free photographs', () => {
   assert.equal(SPECIES.blackWalnut, blackWalnut);
-  for (const sheet of ['shoots', 'atlas']) for (const map of ['albedo', 'normal', 'roughness', 'translucency']) assert.ok(existsSync(`${root}assets/leaves/black_walnut_${sheet}_${map}.png`), `${sheet} ${map}`);
+  for (const sheet of ['shoots', 'atlas']) for (const map of ['albedo', 'normal', 'roughness', 'translucency']) assert.ok(existsSync(`${root}assets/leaves/${sheet === 'atlas' ? 'parts/' : ''}black_walnut_${sheet}_${map}.png`), `${sheet} ${map}`);
   for (const map of ['albedo', 'normal', 'roughness']) assert.ok(existsSync(`${root}assets/bark/black_walnut_${map}.png`), map);
   for (const piece of ['leaf_long', 'leaf_open', 'leaf_full', 'bark']) {
     assert.equal(recipe(piece).species, 'Juglans nigra', piece);
