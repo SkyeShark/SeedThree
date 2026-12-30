@@ -1,0 +1,13 @@
+{
+  "name": "sources/ocotillo_flowers_open",
+  "species": "Fouquieria splendens",
+  "source": {"url": "https://inaturalist-open-data.s3.amazonaws.com/photos/485118946/original.jpg", "file": "ocotillo_flowers_inat485118946.jpg", "page": "https://www.inaturalist.org/observations/269786301", "license": "CC0", "note": "a spike in full flower, open below with long stamens, still in bud at its tip, in sunlight against clear sky"},
+  "foot": [217, 155],
+  "tip": [756, 441],
+  "wide": 0.24,
+  "size": [512, 1024],
+  "soft": [0.08, 0.2],
+  "mean": [0.4, 0.075, 0.03],
+  "keep": 60,
+  "erase": [[[0, 47], [150, 93], [194, 137], [237, 174], [225, 202], [0, 155]]]
+}

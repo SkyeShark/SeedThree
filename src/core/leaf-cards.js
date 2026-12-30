@@ -621,7 +621,7 @@ export function buildFoliage(terminalStems, cfg, rng, material, centerUniform) {
         if (rng.next() < 0.5) q.multiply(qb.setFromAxisAngle(Y, Math.PI)); // from its other side a card shows its picture mirrored
       }
       if (c.blade && c.quads === 1 && n.set(0, 0, 1).applyQuaternion(q).y < 0) q.multiply(qb.setFromAxisAngle(Y, Math.PI)); // a bent blade (and its flat copies farther off) lies on its back
-      scl.set(s * wide, s, s);
+      scl.set(s * wide, s, c.quads > 1 && (pictures || c.slim) ? s * wide : s); // (every plane of a crossed card in its picture's own shape)
       if (chord) { q.multiply(qb.setFromAxisAngle(X, -chord)); scl.set(s * wide * Math.cos(((c.blade.fold ?? 14) * Math.PI) / 180), (s * Math.sin(chord)) / chord, s); }
       // wind heading into this leaf's local frame (inverse rotation, inverse
       // scale) so the instance transform maps it back to the true world wind
@@ -805,7 +805,7 @@ export function buildAccentCards(stems, foliageCfg, rng, material, tree = null) 
     const cfg = {
       ...foliageCfg, mode: 'leaves', leafUV: a.uv, pictures: null, crowd: a.crowd ?? 0, trunkClearRadius: 0,
       leavesPerBranch: a.perBranch ?? 1, size: a.size ?? 0.1, sizeVar: a.sizeVar ?? 0.2,
-      widthRatio: a.widthRatio ?? 1, startFrac: a.startFrac ?? 0.75, taper: 0,
+      widthRatio: a.widthRatio ?? 1, slim: a.slim, startFrac: a.startFrac ?? 0.75, taper: 0,
       downAngle: a.downAngle ?? 40, downAngleV: a.downAngleV ?? 15,
       droop: a.droop ?? 10, droopV: a.droopV ?? 8, bend: 0, whorlSize: 1,
       quads: a.quads ?? 2, blade: a.blade ?? null,

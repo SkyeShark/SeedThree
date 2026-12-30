@@ -27,6 +27,7 @@ Steps:
    same for the bottom and top. No mirroring or cross-fading, so nothing ghosts.
 Keep `light.sigma` broad (about 0.25 of the band): a narrow one divides out the plates' own shading and leaves noise.
 The tile's real size is printed: use it as the species' `tileWorldSize`.
+With `patches` the tile is quilted from several clean rectangles of the photo instead of one (a cane between its leaves).
 """
 import json, math, os, sys, urllib.request
 import numpy as np
@@ -144,6 +145,11 @@ def main():
     preview = sys.argv[sys.argv.index('--preview') + 1] if '--preview' in sys.argv else None
     img = cv2.imread(fetch(r['source']), cv2.IMREAD_COLOR)[:, :, ::-1].astype(np.float32) / 255
     rgb = srgb_to_lin(img)
+    if r.get('lean'):     # a stem that leans in the photo, set upright: so many columns to the right for each row down
+        h, w = rgb.shape[:2]; Y, X = np.mgrid[0:h, 0:w].astype(np.float32); rgb = cv2.remap(rgb, X + r['lean'] * (Y - h / 2), Y, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
+    if r.get('patches'):  # a bark that no photo shows clean in one piece (leaves, spines): its clean rectangles [x0, y0, x1, y1], brought to one width
+        w = r['patches'][0][2] - r['patches'][0][0]     # and laid under one another; `rows` and `flat.cols` then count in that strip
+        rgb = np.vstack([cv2.resize(rgb[b:d, a:c], (w, round((d - b) * w / (c - a))), interpolation=cv2.INTER_CUBIC) for a, b, c, d in r['patches']])
     y0, y1 = r['rows']
     if r.get('flat'):
         # a close-up filling the frame on a trunk far wider than it: the curvature across the frame is negligible, so
@@ -197,8 +203,16 @@ def main():
         neutral = (un @ LUM)[:, :, None] * (mean / max(float(mean @ LUM), 1e-5))[None, None, :]
         un = un * (1 - g) + neutral * g
     # square, then seamless both ways
+    if r.get('fold'):     # a bark of long streaks breaks at every seam of a quilt: its strip is laid out and back instead, both ways, and wavers slowly, so
+        f = r['fold']     # that the streaks run on. `across` and `along`: how often it is laid; `waver`: how far it sways, of its width
+        t = np.vstack([un, un[::-1]] * f.get('along', 1)); t = np.hstack([t, t[:, ::-1]] * f.get('across', 1))
+        h, w = t.shape[:2]; side = max(h, w); Y, X = np.mgrid[0:side, 0:side].astype(np.float32); two = 2 * math.pi
+        sway = f.get('waver', 0.3) * un.shape[1] * (np.sin(two * Y / side) + 0.5 * np.sin(two * (2 * Y / side + 0.3)) + 0.35 * np.sin(two * (3 * Y / side + X / side)))
+        slip = f.get('waver', 0.3) * un.shape[0] * 0.6 * (np.sin(two * (X / side + 0.2)) + 0.6 * np.sin(two * (3 * X / side + 0.7)))
+        un = cv2.remap(t, np.mod((X * w / side) + sway, w), np.mod((Y * h / side) + slip, h), cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
+        metres_per_px *= w / side
     side = min(un.shape[0], un.shape[1])
-    if r.get('grow_to_m'):
+    if r.get('grow_to_m') and not r.get('fold'):
         # a tile covering grow_to_m metres of bark at its true scale: quilted from the photographed bark (a trunk photo
         # shows only a band of a few decimetres; a tile that small repeats every few decimetres up and round the trunk)
         g = r['grow_to_m'] / (side * metres_per_px)
@@ -210,9 +224,12 @@ def main():
             side = n
             print(f'quilted to {n} px ({n * metres_per_px:.2f} m before the wrap), patches of {patch} px')
     un = un[:side, :side] if un.shape[0] >= side else un
-    ov = int(r.get('overlap', 0.12) * side)
-    t = seam_wrap(un, ov, 1)
-    t = seam_wrap(t, ov, 0)
+    if r.get('fold'):
+        t = un                                                             # (it closes on itself already)
+    else:
+        ov = int(r.get('overlap', 0.12) * side)
+        t = seam_wrap(un, ov, 1)
+        t = seam_wrap(t, ov, 0)
     # colour: an optional white balance to the recipe's mean bark colour (sRGB), then the mean luminance to the target
     if r.get('white_balance'):
         want = srgb_to_lin(np.array(r['white_balance'], np.float32) / 255)

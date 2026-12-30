@@ -355,9 +355,9 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
       // mid-canopy fill of the eidoverse shrub look. Fraction scales the
       // per-branch count; the terminals' call above owns the dome centre.
       let parentFol = null;
-      const pFrac = species.foliage.parentSprays ?? 0;
+      const pFrac = fullCount > 0 ? species.foliage.parentSprays ?? 0 : 0; // (a shrub without its leaves has none anywhere)
       if (pFrac > 0) {
-        const parents = stems.filter((s) => !s.terminal && s.children.some((ch) => ch.terminal));
+        const parents = stems.filter((s) => !s.terminal && (species.foliage.fromTheFoot || s.children.some((ch) => ch.terminal))); // (an ocotillo's canes are leafy from foot to tip)
         if (parents.length) {
           parentFol = buildFoliage(parents.map(anchorView),
             { ...cfg, clustersPerBranch: Math.max(1, Math.round(cfg.clustersPerBranch * pFrac)) },

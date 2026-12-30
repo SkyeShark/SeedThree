@@ -1,0 +1,20 @@
+{
+  "name": "ocotillo",
+  "species": "Fouquieria splendens",
+  "leaves": [
+    { "of": "sources/ocotillo_leaf_a", "stalk": 0.04 },
+    { "of": "sources/ocotillo_leaf_b", "stalk": 0.04 },
+    { "of": "sources/ocotillo_flowers_buds" },
+    { "of": "sources/ocotillo_flowers_open" }
+  ],
+  "size": 2048,
+  "pieces": [
+    { "slot": [0, 0, 1024, 1024], "seed": 3, "leaves": 92, "leaf": 0.028, "twig": 0.3, "arrangement": "spiral", "leaf_var": 0.22, "stalk": 0.004, "bare": 0.02, "crowd": 0.0, "fan": [30, 4, 56], "of": [0, 1, 1] },
+    { "slot": [1024, 0, 1024, 1024], "seed": 8, "leaves": 78, "leaf": 0.029, "twig": 0.27, "arrangement": "spiral", "leaf_var": 0.22, "stalk": 0.004, "bare": 0.02, "crowd": 0.0, "fan": [30, 4, 56], "of": [0, 1, 1] },
+    { "slot": [0, 1024, 1024, 1024], "leaves": 1, "leaf": 0.17, "twig": 0, "of": 2 },
+    { "slot": [1024, 1024, 1024, 1024], "leaves": 1, "leaf": 0.19, "twig": 0, "of": 3 }
+  ],
+  "bend": { "arch": 26, "fold": 16, "twist": 14, "face": 30, "wave": 0.02 },
+  "tone": { "vary": 0.16, "under": 1.25, "shade": 0.6 },
+  "twig": { "rgb": [0.26, 0.23, 0.16], "stalk_rgb": [0.2, 0.22, 0.08], "width": 0.006 }
+}

@@ -102,6 +102,9 @@ Multi-stem shrubs splay their stems by `trunkSplayDeg`, all from one point unles
 wide, on the side it leans toward, so the sheaf opens from a stool's rim (the
 coppiced hornbeam) instead of a single crotch.
 
+`crownFill` puts the stems all over the root crown instead of round its rim, the oldest and tallest upright in the middle, no two as tall (the organ pipe
+cactus, the ocotillo).
+
 A real shrub's stems are not of one age. `stemVary` (0 to 0.6) makes some thicker and some thinner, and the thin ones fork
 less; `whips: { count, radius, height, lean, spread }` puts thin straight shoots of this year and the last between them (raspberry canes, a
 spicebush's foot). `arch` leans every segment outward by so many degrees, each stem to its own side; `armBend` alone turns all steep stems

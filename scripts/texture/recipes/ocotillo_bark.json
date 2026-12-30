@@ -1,0 +1,17 @@
+{
+  "name": "ocotillo",
+  "species": "Fouquieria splendens",
+  "source": {"url": "https://inaturalist-open-data.s3.amazonaws.com/photos/177813115/original.jpg", "file": "ocotillo_cane_inat177813115.jpg", "page": "https://www.inaturalist.org/observations/105910421", "license": "CC0", "note": "an old cane about 4.5 cm thick in flat winter light: pale grey plates peeling along the cane, golden, papery green bark in the furrows between them. Leaves and spines cover most of it, so the tile is one clean strip laid out and back"},
+  "lean": -0.19,
+  "patches": [[454, 362, 542, 552]],
+  "flat": {"cols": [0, 88], "width_m": 0.019},
+  "rows": [0, 190],
+  "overlap": 0.14,
+  "light": {"sigma": 0.5, "strength": 0.6},
+  "white_balance": [152, 145, 131],
+  "lum": 0.17,
+  "size": 512,
+  "relief": {"metres": 0.08, "depth_mm": 1.0, "fissure": [5, 26], "plate_mm": 0.5, "tilt_deg": 2, "flake_mm": 0.3, "grain_mm": 0.05, "strength": 1.0, "steepest": 1.3, "rough": 0.85, "floor": 0.15, "seed": 3},
+  "fold": {"across": 2, "along": 1, "waver": 0.05},
+  "algae": {"margin": 0.98, "keep": 0.55}
+}

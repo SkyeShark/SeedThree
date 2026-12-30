@@ -1,0 +1,18 @@
+{
+  "name": "sources/ocotillo_leaf_b",
+  "species": "Fouquieria splendens",
+  "source": {"url": "https://inaturalist-open-data.s3.amazonaws.com/photos/33709279/original.jpeg", "file": "ocotillo_leaves_inat33709279.jpeg", "page": "https://www.inaturalist.org/observations/21764391", "license": "CC0", "note": "another leaf of the same cane, seen flat: broad and rounded above, narrowed to its foot, with a red margin and one strong midrib. The hull is traced along that margin"},
+  "cut": "colour",
+  "green": {"h": [0, 360], "s_min": 0.0, "v_min": 0.02},
+  "min_area": 300,
+  "hull": [[545, 722], [558, 706], [569, 709], [593, 696], [616, 682], [634, 665], [650, 645], [659, 627], [664, 606], [665, 589], [661, 571], [650, 548], [637, 521], [619, 496], [599, 478], [575, 469], [558, 470], [537, 476], [519, 489], [503, 512], [492, 533], [488, 556], [489, 583], [494, 606], [500, 627], [507, 639], [522, 652], [530, 672], [529, 690], [532, 712]],
+  "smooth": 1.5,
+  "base": [545, 720],
+  "tip": [572, 469],
+  "petiole": {"sample": [[550, 700], [554, 686], [558, 670]], "width": [0.03, 0.03], "curve": 0.0},
+  "tint": "ffffff",
+  "grade": {"lum": 0.115, "hue": 86, "hue_pull": 0.4, "sat": 0.95},
+  "light": {"sigma": 0.12, "strength": 0.8},
+  "card": {"size": 512, "top": 0.02, "side": 0.03, "blade_bottom": 0.94, "petiole_end": 0.985},
+  "rim": 2
+}

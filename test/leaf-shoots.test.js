@@ -29,10 +29,10 @@ test('every shoot is where the preset says, in the shape it has, with all four m
 
 test('a shoot is as long as its recipe grows it: the leaves are at life size', () => {
   for (const [key, s] of shooting.filter((e) => !needled(e))) {
-    const { pieces } = JSON.parse(readFileSync(file(recipeOf(s)), 'utf8'));
+    const pieces = JSON.parse(readFileSync(file(recipeOf(s)), 'utf8')).pieces.filter((p) => p.leaves > 1); // (single ones are flowers in the same atlas)
     assert.equal(pieces.length, s.foliage.pictures.length, key);
     pieces.forEach((p, i) => { const long = s.foliage.pictures[i].size * cardOf(s).size, most = p.twig + (p.leaf * 1.8 + (p.stalk ?? 0) * 1.4); assert.ok(long > p.twig * 0.95 && long < most, `${key}: ${long.toFixed(2)} m of a twig of ${p.twig} with leaves of ${p.leaf}`); });
-    assert.equal(cardOf(s).quads, 1, key); assert.equal(s.foliage.tint, 0xffffff, key);
+    assert.equal(cardOf(s).quads, s.foliage.fromTheFoot ? 2 : 1, key); assert.equal(s.foliage.tint, 0xffffff, key);
   }
 });
 

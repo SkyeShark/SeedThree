@@ -18,6 +18,8 @@ import { americanBeech } from './american-beech.js';
 import { commonHornbeam } from './common-hornbeam.js';
 import { joshuaTree } from './joshua-tree.js';
 import { saguaro } from './saguaro.js';
+import { organPipeCactus } from './organ-pipe-cactus.js';
+import { ocotillo } from './ocotillo.js';
 import { pine } from './pine.js';
 import { loblolly } from './loblolly.js';
 import { douglasFir } from './douglas-fir.js';
@@ -79,6 +81,8 @@ export const SPECIES = {
   weepingWillow,
   joshuaTree,
   saguaro,
+  organPipeCactus,
+  ocotillo,
   creosote,
   blackbrush,
   sagebrush,

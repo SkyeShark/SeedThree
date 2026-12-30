@@ -57,6 +57,7 @@ const DEFAULTS = {
   arch: 0,                // how far every segment leans over outward, away from upright (deg): stems that hang over under their load
   fineEnds: 0,            // 0..1: how much of its thickness a stem loses over its last run, so that it ends as a twig does and not as a cut pole
   rootCrownRadius: 0,     // >0: multiple stems rise from a ring this wide (m) rather than one point (coppice stools, clumps)
+  crownFill: false,       // stems all over the root crown instead of round its rim: the oldest and tallest upright in the middle, no two as tall
   tileWorldSize: 0.8,     // bark UV tile (m)
   trunkLean: 0,           // palms: initial lean of a SINGLE trunk off vertical (deg); curlUp bends it back up
   trunkLeanAz: 0,         // …its azimuth (rad)
@@ -345,13 +346,14 @@ export function generateDichotomous(userParams, rng) {
   for (let t = 0; t < nTrunks; t++) {
     const dir = UP.clone();
     const base = new Vector3(0, 0, 0);
+    let place = 0; // (how far out in the crown)
     if (nTrunks > 1) {
-      const az = (Math.PI * 2 * t) / nTrunks;
-      dir.applyAxisAngle(X, (p.trunkSplayDeg * Math.PI) / 180).applyAxisAngle(UP, az).normalize();
+      const out = place = p.crownFill ? Math.sqrt((t + 0.4) / nTrunks) : 1, az = p.crownFill ? t * 2.39996 + rng.vary(0, 0.35) : (Math.PI * 2 * t) / nTrunks;
+      dir.applyAxisAngle(X, (p.trunkSplayDeg * out * (p.crownFill ? rng.range(0.7, 1.25) : 1) * Math.PI) / 180).applyAxisAngle(UP, az).normalize();
       // A root crown with a width (a coppice stool, a clump): each stem rises from its own point on the ring, on
       // the side it leans toward, so the sheaf opens from the stool's rim instead of from one point.
       if ((p.rootCrownRadius ?? 0) > 0) {
-        const r = p.rootCrownRadius * (0.55 + 0.45 * rng.next());
+        const r = p.rootCrownRadius * (p.crownFill ? out : 0.55 + 0.45 * rng.next());
         base.set(Math.sin(az) * r, 0, Math.cos(az) * r);
       }
     } else if (p.trunkLean) {
@@ -360,8 +362,8 @@ export function generateDichotomous(userParams, rng) {
     // windBase 0: the ground-contact ring is PINNED. Any base weight makes the
     // trunk slide laterally against the ground plane in the wind — invisible
     // on a fat Joshua trunk, an obvious "broken ankle" on 2 cm shrub stems.
-    const age = nTrunks > 1 && p.stemVary > 0 ? 1 + rng.vary(0, p.stemVary) : 1;
-    grow(base, dir, p.trunkRadius * age, trunkLen, Math.max(1, Math.min(p.forkGenerations, Math.round(p.forkGenerations * (0.45 + 0.55 * age)))), 0, 0, 0, false, true);
+    const age = nTrunks > 1 && p.stemVary > 0 ? 1 + rng.vary(0, p.stemVary) - (p.crownFill ? 0.55 * place - 0.2 : 0) : 1;
+    grow(base, dir, p.trunkRadius * (p.crownFill ? Math.sqrt(Math.max(0.3, age)) : age), trunkLen * (p.crownFill ? 1 + rng.vary(0, 0.16) : 1), Math.max(1, Math.min(p.forkGenerations, Math.round(p.forkGenerations * (0.45 + 0.55 * age)))), 0, 0, 0, false, true);
   }
   if (p.whips?.count > 0) {
     const { count, radius = 0.004, height = 1, lean = 10, spread = Math.max(0.08, p.rootCrownRadius) } = p.whips, own = p;

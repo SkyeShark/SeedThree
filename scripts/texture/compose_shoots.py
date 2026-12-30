@@ -39,7 +39,8 @@ Needs Python 3 with numpy, opencv-python and pillow. The recipe:
                 "even": 0.6 },                how much of the photograph's patches of other hue goes
       "twig": { "rgb": [0.10, 0.085, 0.06], "stalk_rgb": [0.16, 0.19, 0.07], "width": 0.0045 } }
 
-A piece may also be one leaf alone: { "slot": ..., "leaves": 1, "twig": 0 }.
+A piece may also be one leaf alone: { "slot": ..., "leaves": 1, "twig": 0, "of": 2 }, the third of `leaves`; and "of": [0, 1] grows a shoot from
+the first two only (the others may be flowers for the same atlas).
 """
 import json
 import os
@@ -298,7 +299,8 @@ def grow(piece, recipe, leaves):
                 hand = 1 if np.sin(spin) >= 0 else -1
                 azimuth, high = np.arctan2(np.sin(turn) * np.sin(spin), np.cos(turn)), np.arcsin(np.sin(turn) * np.cos(spin))
             stalk = piece.get('stalk', 0) * rng.uniform(0.75, 1.2)
-            leaf = leaves[int(rng.integers(len(leaves)))]
+            kinds = piece.get('of', range(len(leaves)))
+            leaf = leaves[kinds[int(rng.integers(len(kinds)))]]
             down = high - np.radians(bend['arch']) * rng.uniform(0.6, 1.4)
             roll, own = np.radians(rng.normal(0, bend['face'])) + hand * 0.12, int(rng.integers(1 << 30))
             if spin is not None:

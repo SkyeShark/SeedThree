@@ -165,12 +165,20 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
 - **Foliage:** Blades narrow stiff **linear-sword/needle, 25–95 cm × 0.2–1.3 cm**, sharp tip; gray-green/blue-green glaucous; **white edges shredding into curly white threads (filiferous)** — diagnostic. Tall creamy panicle above rosette. Card: radial fans of stiff blades (blue-green center, white fibrous edges, needle tip); separate tall bell-flower panicle sprite.
 - **Signature:** Spiky spherical rosette(s); shaggy petticoat trunk; tall white flower spike; candelabra (up to ~7 heads); curling white marginal fibers.
 
-### 13. Ocotillo — *Fouquieria splendens* (bonus)
+### 13. Ocotillo — *Fouquieria splendens*
 - **Form:** Spreading **fountain/inverted-cone of many long straight whip-like thorny canes** from a short basal crown (not a cactus). 10–20 ft (3–6 m), ≈ as wide as tall. "Gray thorny fishing-rods, red-tipped in spring."
 - **Growth:** Branches profusely at base then very sparingly — canes essentially **unbranched whips** (occasional tip fork). Cane count 6–100 (mode ~40–75), length 2–6 m, base Ø ~5–6 cm tapering to whip-thin. Splay in a funnel: center near-vertical, outer ~30–60° out, gentle outward curve (tips curve up). Params: sample cane base directions on a shallow cone; each cane a slightly curved tapering near-unbranched spline.
 - **Surface/spines:** Canes gray/gray-green, **waxy resinous over longitudinal ridges/grooves**; living greenish/pliable, dormant gray-brown "dead sticks." **Stout sharp straight thorns to ~1.5 in along ridges** (hardened persistent petioles). Prompt: *"gray-green waxy ridged wand densely studded with stiff sharp gray thorns in spiral rows."*
 - **Foliage:** Small oval/spoon bright-green leaves ~2–4 cm in spine axils; **drought-deciduous, cycles 4–5×/yr** (toggleable density driven by "rain"). **Terminal crimson/flame red-orange tubular flower panicles at cane tips** (Mar–Jun). Cards: (a) small green ovals along canes, (b) flame flower cluster at each apex.
 - **Signature:** Fountain of straight thorny wands from a tiny crown; flame flower tips; dual state (lush green vs gray dead-sticks); thick-base/thin-tip taper.
+
+### 29. Organ Pipe Cactus — *Stenocereus thurberi*
+- **Form:** 2.5–5 m (to 7), hot rocky slopes of the Sonoran Desert. **No trunk: 5–30 slender columns from one root crown**, 12–18 cm thick, creeping
+  out at the ground and turning upright within a metre; the oldest and tallest in the middle; hardly a branch.
+- **Body:** 12–19 **low, round ribs**; olive to mid green; **waists** where a cold winter stopped a column's growth.
+- **Spines:** 7–11 radial, 1–3 central, 1–3 cm, dark, greying; on **near-black cushions** 2–2.5 cm apart, so each rib carries a row of dark dots.
+- **Flowers:** pinkish white, 6–8 cm, near the tips, open at night, May to July (not modelled). Fruit red, the size of a tennis ball.
+- **Signature:** many equal green pipes side by side. Built from the saguaro's body (`cactus-body.js`), `params.crownFill`.
 
 ### 14. Prickly Pear — *Opuntia* (bonus)
 - **Form:** Low spreading shrubby **clump of flattened oval paddle pads (cladodes) chained edge-to-edge**, essentially no woody trunk. Genus 3–20 ft tall × 3–15 ft wide. *O. engelmannii* dense clumps to 3.5 m; *O. humifusa* ground mat ~6–12 in.

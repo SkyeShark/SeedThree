@@ -1,0 +1,13 @@
+{
+  "name": "sources/ocotillo_flowers_buds",
+  "species": "Fouquieria splendens",
+  "source": {"url": "https://inaturalist-open-data.s3.amazonaws.com/photos/281900109/original.jpg", "file": "ocotillo_flowers_inat281900109.jpg", "page": "https://www.inaturalist.org/observations/163015800", "license": "CC0", "note": "the tip of a cane with a spike of red buds, about 15 cm long, in sunlight against clear sky"},
+  "foot": [637, 1556],
+  "tip": [1497, 328],
+  "wide": 0.17,
+  "size": [384, 1024],
+  "soft": [0.1, 0.24],
+  "mean": [0.3, 0.045, 0.03],
+  "keep": 900,
+  "erase": [[[0, 1173], [500, 1376], [586, 1454], [625, 1532], [665, 1595], [743, 1642], [743, 2044], [0, 2044]]]
+}
