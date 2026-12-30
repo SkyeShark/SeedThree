@@ -1,0 +1,297 @@
+{
+ "name": "princess_tree_flowers",
+ "species": "Paulownia tomentosa",
+ "column": 128,
+ "height": 256,
+ "gutter": 3,
+ "seed": 61,
+ "photos": [
+  {
+   "page": "https://www.inaturalist.org/observations/77706316",
+   "license": "CC0",
+   "note": "a panicle in full flower: violet bells with pale lips out of cups of golden felt"
+  },
+  {
+   "page": "https://www.inaturalist.org/observations/351353116",
+   "license": "CC0",
+   "note": "a single flower held in the hand"
+  }
+ ],
+ "columns": [
+  {
+   "part": "petal",
+   "note": "the lips, violet to nearly white",
+   "along": [
+    [
+     0,
+     [
+      214,
+      206,
+      226
+     ]
+    ],
+    [
+     0.3,
+     [
+      206,
+      196,
+      240
+     ]
+    ],
+    [
+     1,
+     [
+      186,
+      170,
+      236
+     ]
+    ]
+   ],
+   "margin": [
+    [
+     200,
+     188,
+     240
+    ],
+    0.5,
+    0.4
+   ],
+   "veins": {
+    "n": 5,
+    "tone": 0.95,
+    "width": 0.03,
+    "fork": 0.45
+   },
+   "cloud": 0.07,
+   "ruffle": 0.6,
+   "rough": 0.55,
+   "through": 0.8
+  },
+  {
+   "part": "tube",
+   "note": "the bell, deeper violet, streaked",
+   "along": [
+    [
+     0,
+     [
+      146,
+      116,
+      196
+     ]
+    ],
+    [
+     0.3,
+     [
+      150,
+      122,
+      212
+     ]
+    ],
+    [
+     1,
+     [
+      172,
+      150,
+      234
+     ]
+    ]
+   ],
+   "streaks": 0.16,
+   "cloud": 0.06,
+   "ruffle": 0.2,
+   "rough": 0.6,
+   "through": 0.5
+  },
+  {
+   "part": "bud",
+   "note": "golden felt",
+   "along": [
+    [
+     0,
+     [
+      120,
+      78,
+      40
+     ]
+    ],
+    [
+     0.4,
+     [
+      168,
+      112,
+      58
+     ]
+    ],
+    [
+     1,
+     [
+      188,
+      132,
+      74
+     ]
+    ]
+   ],
+   "streaks": 0.06,
+   "cloud": 0.1,
+   "grain": 0.16,
+   "ruffle": 0,
+   "rough": 0.92,
+   "through": 0.05
+  },
+  {
+   "part": "faded",
+   "note": "dry flowers",
+   "along": [
+    [
+     0,
+     [
+      120,
+      88,
+      56
+     ]
+    ],
+    [
+     1,
+     [
+      164,
+      132,
+      100
+     ]
+    ]
+   ],
+   "streaks": 0.12,
+   "cloud": 0.14,
+   "ruffle": 0.4,
+   "rough": 0.8,
+   "through": 0.3
+  },
+  {
+   "part": "fruit",
+   "note": "green capsules, sticky",
+   "along": [
+    [
+     0,
+     [
+      120,
+      124,
+      62
+     ]
+    ],
+    [
+     0.5,
+     [
+      132,
+      138,
+      72
+     ]
+    ],
+    [
+     1,
+     [
+      112,
+      112,
+      58
+     ]
+    ]
+   ],
+   "streaks": 0.08,
+   "cloud": 0.1,
+   "grain": 0.06,
+   "ruffle": 0,
+   "relief": 1.2,
+   "rough": 0.6,
+   "through": 0.05
+  },
+  {
+   "part": "fruit",
+   "note": "brown capsules",
+   "along": [
+    [
+     0,
+     [
+      84,
+      58,
+      38
+     ]
+    ],
+    [
+     0.5,
+     [
+      98,
+      68,
+      44
+     ]
+    ],
+    [
+     1,
+     [
+      70,
+      48,
+      32
+     ]
+    ]
+   ],
+   "streaks": 0.14,
+   "cloud": 0.14,
+   "grain": 0.08,
+   "ruffle": 0,
+   "relief": 1.4,
+   "rough": 0.8,
+   "through": 0
+  },
+  {
+   "part": "stalk",
+   "note": "brown stalks",
+   "along": [
+    [
+     0,
+     [
+      104,
+      84,
+      60
+     ]
+    ],
+    [
+     1,
+     [
+      146,
+      104,
+      62
+     ]
+    ]
+   ],
+   "streaks": 0.08,
+   "cloud": 0.08,
+   "grain": 0.08,
+   "ruffle": 0,
+   "rough": 0.85,
+   "through": 0
+  },
+  {
+   "part": "centre",
+   "note": "the pale throat",
+   "along": [
+    [
+     0,
+     [
+      222,
+      214,
+      150
+     ]
+    ],
+    [
+     1,
+     [
+      232,
+      230,
+      220
+     ]
+    ]
+   ],
+   "cloud": 0.05,
+   "ruffle": 0,
+   "rough": 0.6,
+   "through": 0.6
+  }
+ ]
+}

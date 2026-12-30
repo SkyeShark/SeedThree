@@ -87,13 +87,13 @@ export function buildBlooms(plan, blooms, material, rung = 0, reuse = null) {
   const all = [...(plan?.values() ?? [])];
   if (!all.length) { if (reuse) reuse.visible = false; return reuse; }
   let verts = 0, idx = 0;
-  const pieceOf = (b) => b.piece ?? blooms[b.name];
-  for (const b of all) { const g = pieceOf(b).lods[rung]; verts += g.attributes.position.count; idx += g.index ? g.index.count : g.attributes.position.count; }
+  const pieceOf = (b) => b.piece ?? blooms[b.name], shape = (b) => { const { lods } = pieceOf(b); return lods[Math.min(lods.length - 1, rung + (b.coarser ?? 0))]; };
+  for (const b of all) { const g = shape(b); verts += g.attributes.position.count; idx += g.index ? g.index.count : g.attributes.position.count; }
   const pos = new Float32Array(verts * 3), nrm = new Float32Array(verts * 3), uvs = new Float32Array(verts * 2), wind = new Float32Array(verts), centre = new Float32Array(verts * 3), own = new Float32Array(verts), index = verts > 65535 ? new Uint32Array(idx) : new Uint16Array(idx);
   const p = new Vector3(), n = new Vector3(), turn = new Quaternion(), at = new Vector3(), size = new Vector3();
   let v = 0, q = 0, grey = null; // grey: that share of light as plain vertex colours, for a file
   for (const b of all) {
-    const g = pieceOf(b).lods[rung], P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, A = g.attributes.aShade, base = v, sway = b.piece ? 0.12 : 0.35;
+    const g = shape(b), P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, A = g.attributes.aShade, base = v, sway = b.piece ? 0.12 : 0.35;
     b.matrix.decompose(at, turn, size);
     for (let i = 0; i < P.count; i++, v++) {
       const h = Math.max(0, P.getY(i)) * size.y;

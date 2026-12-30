@@ -406,6 +406,17 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
   and hidden in summer (*Berries*).
 - **Signature:** the only broad-leaved tree of these woods that is green in the snow.
 
+### 52. Princess Tree — *Paulownia tomentosa*
+- **Form:** 10–15 m and nearly as wide: **an open dome on few stout, swaying limbs** from a trunk that is clear for two metres or three; coarse twigs as thick as a
+  finger. From China; at home on roadsides, river banks and burnt slopes of eastern America. Opposite.
+- **Foliage:** **the largest leaves of these woods: soft, broad hearts of 15–28 cm** (on young shoots twice that), entire, drawn out to a point, five pale main
+  veins from the stalk, downy beneath; on stalks of a hand's length, in pairs, hanging. They come late, after the flowers, and fall green.
+- **Bark:** thin, grey-brown, set with pale corky dots, later in shallow, light cracks.
+- **Flowers:** April, on bare wood: **upright panicles of 25–40 cm at the twigs' ends, violet bells of 5–6 cm with paler lips, each out of a cup of golden felt**.
+  All winter the next year's buds stand ready, golden and as large as peas.
+- **Fruit:** pointed capsules of 3–4 cm, green and sticky in summer, then brown and split in two; the empty ones hang on for years.
+- **Signature:** violet bells in golden cups before a single leaf; and those leaves. (*Season*: April in flower, summer, winter.)
+
 ### 14. Prickly Pear — *Opuntia* (bonus)
 - **Form:** Low spreading shrubby **clump of flattened oval paddle pads (cladodes) chained edge-to-edge**, essentially no woody trunk. Genus 3–20 ft tall × 3–15 ft wide. *O. engelmannii* dense clumps to 3.5 m; *O. humifusa* ground mat ~6–12 in.
 - **Growth:** **Chain-of-pads:** new pads bud from areoles along the **upper edge of older pads at varying angles** → branching chain (each pad a node). Params: from an old pad's top/edge areoles spawn 1–4 child pads, each rotated ±30–60° in/out of plane to fill volume; terminal *engelmannii* pads orient E–W to sun; pads pile/lean, mounding; oldest basal pads semi-woody. Pad sizes 10–40 cm × to 23 cm × ~2 cm.

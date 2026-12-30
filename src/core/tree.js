@@ -1157,6 +1157,8 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
   const levelStats = [];
 
   const leavesOn = species.foliage !== false && (species.foliage?.leavesPerBranch ?? 1) > 0;
+  // Flower heads that grow with the tree, as on the shrubs (flower-heads.js): one plan for every rung. They stand on bare twigs too: many trees flower before their leaves.
+  const headPlan = species.bloomStalks && assets.blooms?.grown?.head && species.foliage !== false ? planHeads(terminalStems, stems, species.foliage ?? {}, new Rng(`${species.name}:${seed}:blooms`), assets.blooms.grown) : null;
   const guideLevel = species.guideLevel ?? (species.terminalStemsAreGuides ? maxLevel : null);
   const geoTris = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
   let total0 = 0; // LOD0 triangle count — the reference the percent budgets solve against
@@ -1520,6 +1522,7 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
     branches.receiveShadow = true;
     level.add(branches);
     if (i === 0) total0 = geoTris(geo) + folTris; // budget reference for LOD1+
+    if (headPlan) { const heads = buildBlooms(headPlan, assets.blooms, assets.bloomMat, Math.min(2, i)); if (heads?.visible) { heads.name = `${level.name}_blooms`; level.add(heads); } } // (beside the budget: a head has fewer triangles on each rung of itself)
 
     lod.addLevel(level, lv.distance, 0.05); // 5% hysteresis against boundary flicker
     levelStats.push({ name: lv.name, distance: lv.distance, leafInstances });

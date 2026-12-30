@@ -27,6 +27,7 @@ const ADDED_SPECIES = [
   'sassafras',
   'americanPersimmon',
   'americanHolly',
+  'princessTree',
   'spicebush',
   'blackWalnut',
   'weepingWillow',

@@ -1,0 +1,53 @@
+{
+ "name": "princess_tree",
+ "species": "Paulownia tomentosa",
+ "source": {
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/638534981/original.jpg",
+  "file": "princess_tree_trunk_inat638534981.jpg",
+  "page": "https://www.inaturalist.org/observations/349996360",
+  "license": "CC0",
+  "note": "a trunk of some twelve centimetres from an arm's length, in soft light: thin, grey-brown bark set with pale corky dots, parting in shallow, darker cracks. A clean piece of it, below the limbs"
+ },
+ "patches": [
+  [
+   600,
+   1330,
+   830,
+   1720
+  ]
+ ],
+ "flat": {
+  "cols": [
+   0,
+   230
+  ],
+  "width_m": 0.062
+ },
+ "rows": [
+  0,
+  390
+ ],
+ "overlap": 0.14,
+ "light": {
+  "sigma": 0.25,
+  "strength": 0.95
+ },
+ "algae": {
+  "margin": 1,
+  "keep": 0.25
+ },
+ "grow_to_m": 0.5,
+ "quilt": {
+  "patch": 0.8,
+  "overlap": 0.4,
+  "seed": 3,
+  "tol": 0.6
+ },
+ "white_balance": [
+  132,
+  118,
+  104
+ ],
+ "lum": 0.165,
+ "size": 1024
+}

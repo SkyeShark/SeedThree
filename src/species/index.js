@@ -61,6 +61,7 @@ import { christmasFern } from './christmas-fern.js';
 import { mayapple } from './mayapple.js';
 import { mountainLaurel } from './mountain-laurel.js';
 import { americanHolly } from './american-holly.js';
+import { princessTree } from './princess-tree.js';
 import { lavender } from './lavender.js';
 import { oleander } from './oleander.js';
 import { hibiscus } from './hibiscus.js';
@@ -116,6 +117,7 @@ export const SPECIES = {
   sassafras,
   americanPersimmon,
   americanHolly,
+  princessTree,
   weepingWillow,
   joshuaTree,
   soaptreeYucca,
