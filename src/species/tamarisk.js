@@ -21,11 +21,9 @@
 //   • Morphology: 6–10 (–18) m, often multi-stemmed; leaves reduced to
 //     sheathing scales on jointed branchlets; bark dark, deeply furrowed.
 //
-// Crown grammar: the deepest order is an INVISIBLE placement guide
-// (terminalStemsAreGuides) — the green branchlets ARE the foliage, so the fine
-// twig level costs no bark triangles and is spread along the whole length of
-// every L2 branch. Each guide carries a few small crossed branchlet cards that
-// hang (droop) from it, so the crown fills evenly with many small see-through
+// Crown grammar: the deepest order is spread along the whole length of every L2
+// branch as fine, straight twigs. Each carries a few small crossed branchlet
+// cards that hang (droop) from it, so the crown fills evenly with many small see-through
 // cards instead of a few dense plumes at the branch ends.
 //
 // Materials: LOD0 = bark + ONE leaf material on an atlas
@@ -59,14 +57,14 @@ export const tamarisk = {
   impostorMinGain: 1,
   lodDistanceMultipliers: { lod1: 1.5, lod2: 3.0, billboard: 9 },
   controls: understoreyControls([flowerToggle('Flower plumes')]),
-  // The branchlet level is leaf scaffolding, not wood (see header).
-  terminalStemsAreGuides: true,
+  // (the finest twigs are wood like the rest, one thin straight piece each: for a while they were left out, and the leaves hung in the air beside the boughs)
+  crossedLod2Cards: false,
   foliage: {
     mode: 'leaves', leafUV: ATLAS.plume,
     singleSidedExport: true, // GLB export: dome-normal cards keep their outward normal on both faces (export-glb.js)
     mergeExportPiles: true, // GLB export: leaves + accents + atlas fruit write ONE leaves primitive (export-glb.js)
     clustersPerBranch: 1, clusterSize: 0.7, clusterSizeVar: 0.25, clusterQuads: 2,
-    tint: 0xffffff, leavesPerBranch: 2, size: 0.44, sizeVar: 0.35, widthRatio: 0.62, quads: 2, alphaTest: 0.4,
+    tint: 0xffffff, leavesPerBranch: 3, size: 0.44, sizeVar: 0.35, widthRatio: 0.62, quads: 2, alphaTest: 0.4,
     lengthScaled: 1, // branchlets in proportion to each twiglet's length: no heaped shoots anywhere in the crown
     taper: 0.15, startFrac: 0.15, downAngle: 25, downAngleV: 20, droop: 85, droopV: 20, bend: 0,
     trunkClearRadius: 0.35,
@@ -91,7 +89,7 @@ export const tamarisk = {
     lengthMin:       [0,    0,    0,    0.2],
     lengthMax:       [null, null, null, 0.5],
     taper:     [1.0,  1.0,   1.0,   1.0],
-    curveRes:  [10,   8,     5,     3],
+    curveRes:  [10,   8,     5,     1],
     // gnarled leaders; limbs rise, then their outer half arches over so the branchlets curtain the crown's edge
     curve:     [26,   -8,   -36,    20], curveBack: [-22, 20, 0, 0], curveV: [60, 45, 50, 30],
     // low limbs spread almost level, the upper ones climb: a broad dome whose skirt hangs near the ground
@@ -103,9 +101,9 @@ export const tamarisk = {
     // limbs from just above the fork (the crown starts low); each limb's inner fifth bare, the dark wood seen under the dome
     branchStart: [0, 0.03, 0.2, 0.04], branchEnd: [1, 0.96, 0.99, 1],
     branchJitter: [0, 0.03, 0.02, 0.03],
-    // shoots every 20 cm along a limb and twiglets every 4.2 cm along a shoot, so a short upper limb carries
+    // shoots every 20 cm along a limb and twigs every 6 cm along a shoot, so a short upper limb carries
     // a few and a long low one many: the crown fills evenly, never heaped at the top (branches[2..3] now only switch
     // those levels on)
-    branchSpacing: [0, 0, 0.2, 0.042], branchMin: [0, 0, 2, 3], branchMax: [0, 0, 14, 44],
+    branchSpacing: [0, 0, 0.2, 0.062], branchMin: [0, 0, 2, 3], branchMax: [0, 0, 14, 44],
   },
 };

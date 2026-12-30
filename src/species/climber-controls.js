@@ -14,7 +14,7 @@ export function climberControls(r = {}) {
       set: (s, v) => { if (v === climb(s).on) return; climb(s).on = v; if (v === 'ground') { Object.assign(climb(s), r.onTheGround?.climb); if (s.foliage) Object.assign(s.foliage, r.onTheGround?.foliage); } } },
     dial('high', 'How high, or how far (m)', ...range('high', 0.4, 8), 0.1, (s) => climb(s).height, (s, v) => { climb(s).height = v; }),
     dial('trunkRadius', 'Radius of the trunk (m)', ...range('trunkRadius', 0.05, 0.6), 0.01, (s) => climb(s).radius, (s, v) => { climb(s).radius = v; }),
-    { key: 'host', name: 'The trunk', dropdown: { Shown: 1, 'Left out (set it on one of your own)': 0 }, get: (s) => (climb(s).host === false ? 0 : 1), set: (s, v) => { climb(s).host = Number(v) === 1; } },
+    { key: 'host', name: 'The trunk (or trellis)', dropdown: { Shown: 1, 'Left out (set it on one of your own)': 0 }, get: (s) => (climb(s).host === false ? 0 : 1), set: (s, v) => { climb(s).host = Number(v) === 1; } },
     dial('starts', 'Stems at the foot', ...range('starts', 1, 16), 1, (s) => climb(s).starts, (s, v) => { climb(s).starts = Math.round(v); }),
     dial('fork', 'Forks a metre', ...range('fork', 0, 2), 0.05, (s) => climb(s).fork, (s, v) => { climb(s).fork = v; }),
     dial('apart', 'Room between the stems (m)', ...range('apart', 0.06, 0.5), 0.01, (s) => climb(s).apart, (s, v) => { climb(s).apart = v; }),

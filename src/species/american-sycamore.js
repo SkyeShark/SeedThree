@@ -22,7 +22,8 @@ export const americanSycamore = {
   biome: 'temperate',
   tileWorldSize: 2.2,
   controls: shootControls,
-  terminalStemsAreGuides: true,
+  // (the finest twigs are wood like the rest, one thin straight piece each: for a while they were left out, and the leaves hung in the air beside the boughs)
+  crossedLod2Cards: false,
   foliage: {
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.6, clusterSizeVar: 0.32, clusterQuads: 2,
     // Every card is a side shoot with its leaves at life size, one plane each.
@@ -54,7 +55,7 @@ export const americanSycamore = {
     // spread them equally (a short branch would bunch its shoots into a ball).
     lengthAbsolute: [null, null, 4.6, 1.25], lengthAbsoluteV: [0, 0, 0.8, 0.14],
     lengthMin: [0, 0, 3.4, 0.65], lengthMax: [null, 13.5, 6.0, 1.55],
-    taper:     [1.0,  1.0,   1.0,    1.0],  curveRes: [14, 9, 6, 3],
+    taper:     [1.0,  1.0,   1.0,    1.0],  curveRes: [14, 9, 6, 1],
     curve:     [3,    22,    12,     4],    curveBack: [0, -18, -18, -10], curveV: [8, 24, 48, 48],
     // every year's shoot grows on from a side bud (no end bud), so even the
     // big limbs run crooked, turning a little at each old joint
@@ -64,7 +65,7 @@ export const americanSycamore = {
     // broad rounded top, not a spire of upright limbs
     downAngleProgress: [0, -18, -8, 0],
     rotate:    [0,    146,   90,     90],   rotateV: [0, 24, 38, 35],
-    branches:  [0,    18,    16,     30],   radialSegments: [16, 12, 7, 4],
+    branches:  [0,    18,    16,     30],   radialSegments: [16, 12, 7, 3],
     branchStart: [0, 0.08, 0.12, 0.08],
     branchEnd: [1, 0.84, 0.98, 0.98],
     // branches and shoots spaced evenly along their limb, not crowded at its end

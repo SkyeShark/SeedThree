@@ -28,7 +28,7 @@ export const cherry = {
   tileWorldSize: 1.3,
   controls: shootControls,
   // Deepest order = leaf-placement twigs, not renderable wood (beech recipe).
-  terminalStemsAreGuides: true,
+  // (the finest twigs are wood like the rest, one thin straight piece each: for a while they were left out, and the leaves hung in the air beside the boughs)
   crossedLod2Cards: true, // LOD2's cards as crossed pairs: single ones left the crown at 0.8 of LOD0's at the switch
 
   // Orrery-generated cherry-pair GLB (retopoed + baked) dangling from the twigs.
@@ -58,7 +58,7 @@ export const cherry = {
     lengthMin:       [0,    0,    0,    0.18],
     lengthMax:       [null, null, null, 0.65],
     taper:     [1.0,  1.0,         1.0,      1.0],
-    curveRes:  [10,   9,           6,        4],
+    curveRes:  [10,   9,           6,        2],
     curve:     [4,    8,           8,        3],
     curveBack: [0,    -2,          4,        0],   // bow out a little, tips still ascending
     curveV:    [8,    14,          18,       14],  // cherry limbs stay smooth
@@ -71,7 +71,7 @@ export const cherry = {
     rotate:    [0,    60,          165,      175],
     rotateV:   [0,    30,          22,       16],
     branches:  [0,    15,          22,       14],
-    radialSegments: [10, 8, 5, 4],
+    radialSegments: [10, 8, 5, 3],
     branchStart:     [0, 0.15, 0.12, 0.05],
     branchEnd:       [1, 0.9,  0.98, 0.98],
     branchDistPower: [1, 1.0,  0.90, 1.0],

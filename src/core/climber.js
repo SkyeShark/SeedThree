@@ -18,7 +18,7 @@ export const CLIMB = {
   on: 'trunk',            // 'trunk', 'wall' or 'ground'
   radius: 0.17,           // the trunk's, at breast height
   height: 3.4, width: 2.4, // how high the highest runner gets (on the ground: how far the patch reaches from its middle); how wide a wall it may take
-  host: true,             // the trunk belongs to the plant (false: climb a trunk of one's own, set at the plant's place)
+  host: true,             // the trunk belongs to the plant, and before a wall a trellis of poles (false: climb a trunk or a wall of one's own, set at the plant's place)
   starts: 5, round: 0.8,  // runners that start at the foot, on this share of the trunk's girth (of the wall's width)
   most: 60,               // runners at the most, forks and all
   step: 0.065, wander: 26, rise: 0.9, // a step; how far it may turn at one (deg); how strongly it is drawn up
@@ -28,7 +28,9 @@ export const CLIMB = {
   thick: 0.006, thin: 0.0013, // a runner's radius at the foot and at its end
   bare: 0,                // the lowest share of the height without leaves on the runners
   leaf: { every: 0.085, stalk: 0.09, vary: 0.3, out: 0.8, up: 0.5, side: 0.7, thick: 0.0011 },
-  shoots: null,           // { every, long, vary, thick, out, up, sag, leaves, stalk, from }: side shoots, one for so many metres of runner, from this share of the height on
+  shoots: null,           // { every, long, vary, thick, out, up, sag, leaves, stalk, from }: side shoots, one for so many metres of runner, from this share of the height on;
+                          // hang: true: they fall along what is climbed, a hand's breadth off it at the most
+  roots: null,            // { every, long, thick, from }: the rootlets a stem holds on with, a pair for so many metres where it is thicker than `from`
 };
 
 /** What it climbs: a point and its frame (out of the surface, up, along) for coordinates along and up. */
@@ -46,6 +48,9 @@ export function generateClimber(params, rng) {
   const c = { ...CLIMB, ...params.climb, leaf: { ...CLIMB.leaf, ...params.climb?.leaf } }, p = { ...params, radialSegs: params.radialSegs ?? 4 }, own = (v) => Math.max(0.3, 1 + rng.vary(0, v * (params.unlike ?? 1)));
   const vary = params.plantVary ?? {}; c.height *= own(vary.size ?? 0); c.starts = Math.max(1, Math.round(c.starts * own(vary.stems ?? 0))); c.wander *= own(vary.splay ?? 0);
   const S = surfaceOf(c, rng), stems = [], terminalStems = [], ground = c.on === 'ground', make = (points, radii, level, wind, gain) => { const s = Object.assign(makeStem({ points, radii }, level, 3, wind, gain, p), { baseIsFork: true }); stems.push(s); return s; };
+
+  // no leaf and no shoot in the wood: a point nearer than `least` to what is climbed is moved out to there
+  const off = (p, least) => { if (c.on === 'wall') p.z = Math.max(p.z, least); else if (ground) p.y = Math.max(p.y, least); else { const h = Math.max(0, p.y), a = S.axis(h), x = p.x - a.x, z = p.z - a.z, d = Math.hypot(x, z) || 1e-6, want = S.girth(h) + least; if (d < want) { p.x = a.x + (x / d) * want; p.z = a.z + (z / d) * want; } } return p; };
 
   // the runners, on the surface
   const cell = Math.max(0.02, c.apart), taken = new Map(), key = (i, j) => `${i},${j}`, around = S.wrap ? Math.max(1, Math.round(S.wrap / cell)) : 0;
@@ -85,10 +90,15 @@ export function generateClimber(params, rng) {
     for (let i = 0; i <= n; i++) { const h = (i / n) * high - (i ? 0 : 0.12); points.push(S.axis(h)); radii.push(S.girth(h) * (1 + 0.035 * Math.sin(i * 2.4))); }
     Object.assign(make(points, radii, 0, 0, 0), { more: 4, broken: snapped });
   }
+  if (c.on === 'wall' && c.host) { // poles as they are nailed together for a climber: uprights in the ground, rails before them
+    const high = c.height * 0.94, half = c.width * 0.54, n = Math.max(2, Math.round((2 * half) / 0.6)), sway = (r) => Math.sin(snapped * 7 + r * 5) * 0.012;
+    for (let i = 0; i <= n; i++) { const x = -half + (2 * half * i) / n + sway(i), r = 0.026 + 0.004 * Math.sin(i * 3 + snapped); make([-0.15, 0.35, 0.7, 1].map((t, k) => new Vector3(x + 0.6 * sway(i + k), k ? t * high : t, -0.085)), [r * 1.1, r, r * 0.95, r * 0.9], 0, 0, 0); }
+    for (let j = 0, m = Math.max(2, Math.round(high / 0.85)); j < m; j++) { const y = 0.35 + (j * (high - 0.5)) / Math.max(1, m - 1); make([-1, -0.3, 0.35, 1].map((t, k) => new Vector3(t * (half + 0.1), y + sway(j * 4 + k), -0.032)), [0.024, 0.023, 0.022, 0.02], 0, 0, 0); }
+  }
 
   // the runners as wood, and all that stands on them
-  const at = ([a, h], r) => { const s = S.at(a, h); return { p: s.p.addScaledVector(s.n, r * 0.55), n: s.n }; }, L = c.leaf, K = c.shoots && { every: 0.5, long: 0.4, vary: 0.35, thick: 0.0028, out: 0.9, up: 0.4, sag: 45, leaves: 6, stalk: L.stalk, from: 0.15, ...c.shoots };
-  const stalk = (foot, dir, long, wind) => { const mid = foot.clone().addScaledVector(dir, long * 0.55), end = foot.clone().addScaledVector(dir, long); if (ground) mid.y -= long * 0.04; else mid.y -= long * 0.05; const s = make([foot, mid, end], [L.thick * 1.25, L.thick, L.thick * 0.8], 3, wind, 0.32); s.terminal = true; s.fine = true; terminalStems.push(s); };
+  const at = ([a, h], r) => { const s = S.at(a, h); return { p: s.p.addScaledVector(s.n, r * 0.55), n: s.n }; }, L = c.leaf, K = c.shoots && { every: 0.5, long: 0.4, vary: 0.35, thick: 0.0028, out: 0.9, up: 0.4, sag: 45, leaves: 6, stalk: L.stalk, from: 0.15, ...c.shoots }, Q = c.roots && { every: 0.03, long: 0.03, thick: 0.0007, from: 0.004, ...c.roots };
+  const stalk = (foot, dir, long, wind) => { const mid = foot.clone().addScaledVector(dir, long * 0.55), end = foot.clone().addScaledVector(dir, long); if (ground) mid.y -= long * 0.04; else mid.y -= long * 0.05; off(mid, 0.018); off(end, 0.034); const s = make([foot, mid, end], [L.thick * 1.25, L.thick, L.thick * 0.8], 3, wind, 0.32); s.terminal = true; s.fine = true; terminalStems.push(s); };
   for (const { path, r } of runners) {
     const places = path.map((q, i) => at(q, r[i])); make(places.map((q) => q.p), r, 1, 0, 0.02);
     const seen = (t) => { const i = Math.min(places.length - 2, Math.floor(t)), f = t - i, a = places[i], b = places[i + 1]; return { p: a.p.clone().lerp(b.p, f), n: a.n.clone().lerp(b.n, f).normalize(), on: b.p.clone().sub(a.p).normalize(), h: lerp(path[i][1], path[i + 1][1], f) }; };
@@ -98,11 +108,16 @@ export function generateClimber(params, rng) {
       const side = new Vector3().crossVectors(q.n, q.on).normalize().multiplyScalar((i % 2 ? 1 : -1) * L.side * (0.55 + 0.6 * lots[1])), dir = q.n.clone().multiplyScalar(L.out).add(side).addScaledVector(ground ? q.on : up(q), ground ? 0.25 * lots[2] : L.up * (0.75 + 0.5 * lots[1])).normalize();
       stalk(q.p, dir, L.stalk * (1 + L.vary * lots[4]) * lerp(1, 0.55, clamp(i / leaves - 0.8) * 5), 0.02);
     }
+    // rootlets: a fur of fine threads on both sides of an old stem, down on the bark
+    for (let i = 0, many = Q ? Math.floor(metres / Q.every) : 0; i < many; i++) {
+      const e = ((i + rng.next()) / many) * (path.length - 1), lots = [rng.next(), rng.next(), rng.next()], thick = r[Math.min(r.length - 1, Math.round(e))]; if (thick < Q.from) continue; const q = seen(e), side = new Vector3().crossVectors(q.n, q.on).normalize();
+      for (const way of [-1, 1]) { const long = Q.long * (0.5 + lots[way > 0 ? 0 : 1]), foot = q.p.clone().addScaledVector(side, way * thick * 0.7).addScaledVector(q.n, -thick * 0.2), end = foot.clone().addScaledVector(side, way * long).addScaledVector(q.on, long * 0.9 * (lots[2] - 0.5)).addScaledVector(q.n, -thick * 0.4); make([foot, end], [Q.thick * 1.6, Q.thick * 0.5], 4, 0, 0).fine = true; }
+    }
     if (!K) continue;
     for (let i = 0, many = Math.floor(metres / K.every + rng.next()); i < many; i++) {
       const e = rng.next(), q = seen(e * (path.length - 1)), long = K.long * (1 + rng.vary(0, K.vary)), lean = rng.vary(0, 1), n = 5, sag = K.sag * rng.range(0.7, 1.3) * RAD; if (!ground && q.h / c.height < K.from) continue;
-      const along = new Vector3().crossVectors(q.n, up(q)).normalize(), dir = q.n.clone().multiplyScalar(K.out).addScaledVector(up(q), K.up).addScaledVector(along, 0.55 * lean).normalize(), points = [q.p.clone()], bend = new Vector3().crossVectors(dir, new Vector3(0, -1, 0)); if (bend.lengthSq() > 1e-6) bend.normalize();
-      const o = dir.clone(); for (let k = 1; k <= n; k++) { o.applyAxisAngle(bend, sag / n); points.push(points[k - 1].clone().addScaledVector(o, long / n)); }
+      const along = new Vector3().crossVectors(q.n, up(q)).normalize(), dir = q.n.clone().multiplyScalar(K.out).addScaledVector(up(q), K.hang ? -0.8 : K.up).addScaledVector(along, (K.hang ? 0.3 : 0.55) * lean).normalize(), points = [q.p.clone()], bend = new Vector3().crossVectors(dir, new Vector3(0, -1, 0)); if (bend.lengthSq() > 1e-6) bend.normalize();
+      const o = dir.clone(); for (let k = 1; k <= n; k++) { if (K.hang) o.lerp(new Vector3(0, -1, 0), 0.4).normalize(); else o.applyAxisAngle(bend, sag / n); points.push(off(points[k - 1].clone().addScaledVector(o, long / n), K.hang ? 0.022 : 0.03)); }
       if (points.some((v) => v.y < 0.02)) continue; const shoot = make(points, points.map((_, k) => lerp(K.thick, L.thick, k / n)), 2, 0.02, 0.3), many2 = Math.max(2, Math.round((K.leaves * long) / K.long));
       for (let j = 0; j < many2; j++) {
         const last = j === many2 - 1, t = last ? 1 : lerp(0.18, 0.96, (j + 0.5 * rng.next()) / (many2 - 1)), k = Math.min(n - 1, Math.floor(t * n)), foot = points[k].clone().lerp(points[k + 1], t * n - k), on = points[k + 1].clone().sub(points[k]).normalize(), across = new Vector3().crossVectors(on, new Vector3(0, 1, 0)).normalize(), turn = rng.vary(0, 0.35);

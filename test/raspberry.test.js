@@ -22,7 +22,7 @@ test('raspberry is a registered, foliated dichotomous shrub', () => {
 
 test('raspberry owns complete cane, foliage, and binary fruit assets', () => {
   assertTextureSet('bark', 'raspberry_cane', ['albedo', 'normal', 'roughness']);
-  assertTextureSet('leaves', 'raspberry_spray', ['albedo', 'normal', 'roughness', 'translucency']);
+  assertTextureSet('leaves', 'raspberry_leaf', ['albedo', 'normal', 'roughness', 'translucency']);
   const fruit = `${assets}fruits/raspberry_cluster.glb`;
   assert.ok(existsSync(fruit));
   assert.equal(readFileSync(fruit).subarray(0, 4).toString('ascii'), 'glTF');

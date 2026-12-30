@@ -27,6 +27,7 @@ export const virginiaCreeper = {
   leaf: 'virginia_creeper_seasons_albedo.png',
   biome: 'temperate',
   tileWorldSize: 1.0,
+  barkLayers: { young: 0.95, youngBelow: [0.02, 0.05], youngColor: [0.135, 0.07, 0.048] }, // the stems red-brown, against the trunk's grey
   plantSink: 0.02,
   foliageType: 'sprayClusters',
   impostorSupersample: 2,
@@ -50,9 +51,9 @@ export const virginiaCreeper = {
   },
   params: {
     climb: {
-      on: 'trunk', radius: 0.17, height: 3.6, width: 2.6, host: true, starts: 6, round: 0.9, step: 0.065, wander: 20, rise: 1, apart: 0.17, fork: 0.45, forkAngle: 40, reach: [0.45, 1], thick: 0.0045, thin: 0.0014, bare: 0,
-      leaf: { every: 0.1, stalk: 0.1, vary: 0.4, out: 0.85, up: 0.42, side: 0.6, thick: 0.0011 },
-      shoots: { every: 1.6, long: 0.38, vary: 0.4, thick: 0.002, out: 0.8, up: 0.1, sag: 62, leaves: 4, stalk: 0.075, from: 0.25 },
+      on: 'trunk', radius: 0.17, height: 3.6, width: 2.6, host: true, starts: 6, round: 0.9, step: 0.065, wander: 20, rise: 1, apart: 0.17, fork: 0.45, forkAngle: 40, reach: [0.45, 1], thick: 0.0075, thin: 0.0019, bare: 0,
+      leaf: { every: 0.085, stalk: 0.075, vary: 0.4, out: 0.6, up: 0.6, side: 0.75, thick: 0.0013 },
+      shoots: { every: 1.5, long: 0.3, vary: 0.5, thick: 0.0028, out: 0.45, hang: true, leaves: 4, stalk: 0.06, from: 0.25 }, // (some fall along the trunk)
     },
     plantVary: { size: 0.26, stems: 0.3, splay: 0.3 },
     radialSegs: 4, minRadius: 0.0008, tileWorldSize: 1.0, windWeightScale: 0.5,

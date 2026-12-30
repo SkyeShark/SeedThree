@@ -19,7 +19,7 @@ test('stable stem subsets are exact, ordered, and nested', () => {
 });
 
 test('new broadleaf mobile ladders expose calibrated nested card and tube keeps', () => {
-  const ordinary = ['northernRedOak', 'paperBirch', 'quakingAspen', 'floweringDogwood', 'easternRedbud', 'pawpaw', 'sassafras', 'blackWalnut', 'americanPersimmon', 'americanHolly', 'princessTree'];
+  const ordinary = ['americanSycamore', 'northernRedOak', 'paperBirch', 'quakingAspen', 'floweringDogwood', 'easternRedbud', 'pawpaw', 'sassafras', 'blackWalnut', 'americanPersimmon', 'americanHolly', 'princessTree'];
   for (const species of ordinary) {
     const { group } = generate({ species, seed: 1, lod: { mobileTarget: true } });
     const data = Object.fromEntries(group.levels.map(({ object }) => [
@@ -34,16 +34,4 @@ test('new broadleaf mobile ladders expose calibrated nested card and tube keeps'
     assert.equal(data.LOD2.cardLevel, data.LOD3.cardLevel, species);
     assert.equal(data.LOD3.cardLevel, data.LOD4.cardLevel, species);
   }
-
-  const { group } = generate({
-    species: 'americanSycamore', seed: 1, lod: { mobileTarget: true },
-  });
-  const data = Object.fromEntries(group.levels.map(({ object }) => [
-    object.userData.lodName, object.userData,
-  ]));
-  assert.equal(data.LOD2.cardKeepFraction, 1);
-  assert.equal(data.LOD3.cardKeepFraction, 0.5);
-  assert.equal(data.LOD4.cardKeepFraction, 0.18);
-  assert.equal(data.LOD2.cardLevel, data.LOD3.cardLevel);
-  assert.equal(data.LOD3.cardLevel, data.LOD4.cardLevel);
 });

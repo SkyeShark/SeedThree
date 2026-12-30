@@ -24,7 +24,7 @@ export const commonHornbeam = {
   foliage: {
     // Every card is a leafy shoot with its leaves at life size, one plane each. No tint: the picture has the leaf's own colour.
     pictures: SHOOTS, leafUV: SHOOTS[0].uv, widthRatio: SHOOTS[0].widthRatio,
-    clustersPerBranch: 6, clusterSize: SIZE, clusterSizeVar: 0.18, clusterQuads: 1,
+    clustersPerBranch: 7, clusterSize: SIZE, clusterSizeVar: 0.18, clusterQuads: 1,
     alphaTest: 0.4, tint: 0xffffff,
     downAngle: 44, downAngleV: 16, droop: 12, startFrac: 0.05,
     parentSprays: 1.1,   // leafy from low down to the tips, as a cut stool grows back
@@ -51,8 +51,8 @@ export const commonHornbeam = {
     forkTriChance: 0.1,
     curlUp: 0.12,
     armBend: 4,
-    stemVary: 0.26,
-    whips: { count: 7, radius: 0.0055, height: 1.55, lean: 9, spread: 0.22 },
+    stemVary: 0.16,
+    whips: { count: 8, radius: 0.005, height: 1.22, lean: 10, spread: 0.24 },
     gnarliness: 6,
     continuationKink: 5,
     forkRadiusKeep: 0.78,

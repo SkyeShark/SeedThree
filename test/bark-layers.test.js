@@ -7,7 +7,7 @@ import { SPECIES } from '../src/species/index.js';
 test('bark layers: every tree breaks its tile up by its own bark; moss only where its species sets it; dust on dry ones', () => {
   for (const [key, sp] of Object.entries(SPECIES)) {
     const L = barkLayersFor(sp);
-    if (sp.cactus || sp.thatchBark || sp.params?.barkAtlas || sp.category === 'shrub' || sp.barkLayers === false) {
+    if (sp.cactus || sp.thatchBark || sp.params?.barkAtlas || (sp.category === 'shrub' && !sp.barkLayers) || sp.barkLayers === false) { // (a climber says itself what tells its stems from the trunk they climb)
       assert.equal(L, null, `${key}: keeps its own bark`);
       continue;
     }

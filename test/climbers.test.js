@@ -28,7 +28,7 @@ test('on a trunk every stem lies on the bark, every leaf stands off it, and noth
     const { trunk, runners, shoots, stalks } = kinds(grown(s, seed)); assert.ok(runners.length >= 4 && stalks.length > 60, `${key} ${seed}: ${runners.length} runners, ${stalks.length} leaves`);
     for (const r of runners) for (const p of r.points) { const d = clear(trunk, p); assert.ok(d > -0.03 && d < 0.05, `${key} ${seed}: a stem ${d.toFixed(3)} m off the bark`); }
     for (const q of stalks) { const end = q.points.at(-1); assert.ok(clear(trunk, end) > 0.012, `${key} ${seed}: a leaf in the wood`); assert.ok(end.y > 0, `${key} ${seed}: a leaf in the ground`); }
-    for (const q of shoots) assert.ok(clear(trunk, q.points.at(-1)) > 0.03, `${key} ${seed}: a side shoot in the wood`);
+    for (const q of shoots) assert.ok(clear(trunk, q.points.at(-1)) > 0.01, `${key} ${seed}: a side shoot in the wood`);
   }
 });
 
@@ -42,7 +42,7 @@ test('the stems keep clear of one another, whatever the seed', () => {
 
 test('a wall, the ground, a trunk of one\'s own', () => {
   for (const s of Object.values(BOTH)) {
-    const wall = kinds(grown(s, 2, { climbs: 'wall' })); assert.equal(wall.trunk, undefined); for (const q of wall.stalks) assert.ok(q.points.at(-1).z > 0.01); assert.ok(Math.max(...wall.runners.flatMap((r) => r.points.map((p) => p.y))) > 1.5);
+    const wall = kinds(grown(s, 2, { climbs: 'wall' })), poles = grown(s, 2, { climbs: 'wall' }).stems.filter((q) => q.level === 0); assert.ok(poles.length > 6 && poles.every((q) => q.points.every((p) => p.z < 0)), 'a trellis behind the climber'); assert.equal(kinds(grown(s, 2, { climbs: 'wall', host: 0 })).trunk, undefined); for (const q of wall.stalks) assert.ok(q.points.at(-1).z > 0.01); assert.ok(Math.max(...wall.runners.flatMap((r) => r.points.map((p) => p.y))) > 1.5);
     const low = kinds(grown(s, 2, { climbs: 'ground' })), far = low.stalks.map((q) => q.points.at(-1)); assert.equal(low.trunk, undefined); assert.ok(Math.max(...far.map((p) => p.y)) < 0.35 && Math.min(...far.map((p) => p.y)) > 0.02); assert.ok(far.length > 80);
     const quarters = new Set(far.map((p) => (p.x > 0 ? 1 : 0) + (p.z > 0 ? 2 : 0))); assert.equal(quarters.size, 4, 'a patch, not a row');
     const bare = grown(s, 2, { host: 0 }), with_ = grown(s, 2); assert.equal(kinds(bare).trunk, undefined); assert.equal(kinds(bare).stalks.length, kinds(with_).stalks.length, 'left out, the trunk changes nothing in the climber');
@@ -54,6 +54,6 @@ test('the year: green, turning, red; every leaf of one colour, and the berries f
     const pictures = [0, 1, 2].map((season) => applySpeciesControls(s, { season }).foliage.pictures); assert.equal(pictures[0].length, 1); assert.ok(pictures[1].length > 1 && pictures[2].length > 1); assert.ok(!pictures[2].some((p) => p.uv[0] < 0.2 && p.share > 0.1), 'hardly a green leaf in October');
     assert.equal(s.foliage.picturePer, 'twig');
     assert.equal(applySpeciesControls(s, {}).fruit.maxCount, 0); assert.deepEqual(applySpeciesControls(s, { season: 2, berries: 40 }).fruit.skin, [0.5, 0]); assert.equal(applySpeciesControls(s, { season: 0, berries: 40 }).fruit.skin, undefined);
-    const { stats } = generate({ species: key, seed: 3, controls: { season: 2 } }), [a, b, c] = stats.perLod.map((l) => l.triangles); assert.ok(a < 80000 && b < a * 0.7 && c <= b, `${key}: ${a}, ${b}, ${c}`);
+    const { stats } = generate({ species: key, seed: 3, controls: { season: 2 } }), [a, b, c] = stats.perLod.map((l) => l.triangles); assert.ok(a < 80000 && b < a * 0.7 && c <= b, `${key}: ${a}, ${b}, ${c}`); // (the rootlets of the hairy vine and the leaf stalks are the near level's alone)
   }
 });

@@ -143,7 +143,7 @@ test('quaking aspen keeps a high narrow live crown and dominant leader', () => {
 });
 
 test('american sycamore keeps a shared low bole and distributed fine-shoot crown', () => {
-  assert.equal(americanSycamore.terminalStemsAreGuides, true);
+  assert.ok(!americanSycamore.terminalStemsAreGuides, 'its finest twigs are drawn: no leaf hangs in the air');
   assert.equal(americanSycamore.foliage.quads, 1);
   // the cards are whole branchlets, their leaves at life size
   assert.equal(americanSycamore.foliage.pictures.length, 4);
@@ -209,7 +209,7 @@ test('american sycamore keeps a shared low bole and distributed fine-shoot crown
       grown.stats.summary.lod0Triangles - bare.stats.summary.lod0Triangles,
       grown.group.userData.leafInstances * 2,
     );
-    assert.ok(bare.stats.summary.lod0Triangles < 28000); // (its joints among them: branch-mesh.js)
+    assert.ok(bare.stats.summary.lod0Triangles < 48000); // (its joints among them: branch-mesh.js)
     assert.ok(grown.stats.summary.lod0Triangles >= 50000);
     assert.ok(grown.stats.summary.lod0Triangles <= 102000);
     const height = grown.stats.summary.heightMeters;

@@ -26,6 +26,7 @@ export const poisonIvy = {
   leaf: 'poison_ivy_seasons_albedo.png',
   biome: 'temperate',
   tileWorldSize: 1.0,
+  barkLayers: { young: 0.95, youngBelow: [0.022, 0.05], youngColor: [0.105, 0.066, 0.043] }, // the vines brown, against the trunk's grey
   plantSink: 0.02,
   foliageType: 'sprayClusters',
   impostorSupersample: 2,
@@ -49,9 +50,10 @@ export const poisonIvy = {
   },
   params: {
     climb: {
-      on: 'trunk', radius: 0.18, height: 3.3, width: 2.4, host: true, starts: 7, round: 1, step: 0.07, wander: 18, rise: 1.1, apart: 0.14, fork: 0.4, forkAngle: 34, reach: [0.7, 1], thick: 0.011, thin: 0.0025, bare: 0.1,
-      leaf: { every: 0.16, stalk: 0.12, vary: 0.35, out: 0.85, up: 0.45, side: 0.6, thick: 0.0014 },
-      shoots: { every: 0.17, long: 0.4, vary: 0.45, thick: 0.0036, out: 0.95, up: 0.42, sag: 34, leaves: 6, stalk: 0.09, from: 0.1 },
+      on: 'trunk', radius: 0.18, height: 3.3, width: 2.4, host: true, starts: 7, round: 1, step: 0.07, wander: 18, rise: 1.1, apart: 0.14, fork: 0.4, forkAngle: 34, reach: [0.7, 1], thick: 0.015, thin: 0.0032, bare: 0.1,
+      leaf: { every: 0.13, stalk: 0.1, vary: 0.35, out: 0.65, up: 0.6, side: 0.75, thick: 0.0016 },
+      shoots: { every: 0.14, long: 0.23, vary: 0.55, thick: 0.0045, out: 0.8, up: 0.4, sag: 78, leaves: 5, stalk: 0.08, from: 0.08 }, // a forearm long, bowed under their leaves
+      roots: { every: 0.034, long: 0.034, thick: 0.001, from: 0.0068 }, // the hairy vine
     },
     plantVary: { size: 0.26, stems: 0.3, splay: 0.3 },
     radialSegs: 4, minRadius: 0.001, tileWorldSize: 1.0, windWeightScale: 0.5,

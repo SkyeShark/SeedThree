@@ -32,7 +32,8 @@ export const apple = {
   controls: shootControls,
   // Deepest order = leaf-placement spurs, not renderable wood (beech recipe) —
   // keeps the twig lattice out of the tube mesh and the silhouette clean.
-  terminalStemsAreGuides: true,
+  // (the finest twigs are wood like the rest, one thin straight piece each: for a while they were left out, and the leaves hung in the air beside the boughs)
+  crossedLod2Cards: false,
   // Orrery-generated fruit GLB (retopoed + baked) hung from the fruiting spurs.
   // A cropped standard apple is LOADED — high chance, two attempts per spur
   // (the anti-clip rejection in buildFruits eats a share of attempts).
@@ -66,7 +67,7 @@ export const apple = {
     lengthMin:       [0,    0,    0,    0.28],
     lengthMax:       [null, null, null, 0.60],
     taper:     [1.0,  1.0,         1.0,          1.0],
-    curveRes:  [10,   9,           6,            4],
+    curveRes:  [10,   9,           6,            2],
     curve:     [8,    14,          26,           4],
     curveBack: [0,   -10,          0,            0],   // scaffolds arch out, tips lift; side limbs sag under their fruit, so the rim hangs
     curveV:    [12,   26,          30,           20],  // apple-gnarl without spaghetti
@@ -78,7 +79,7 @@ export const apple = {
     rotate:    [0,    137,         150,          160],
     rotateV:   [0,    22,          24,           18],
     branches:  [0,    7,           12,           10],
-    radialSegments: [11, 8, 5, 4],
+    radialSegments: [11, 8, 5, 3],
     // The scaffolds leave the trunk between about 1.2 and 2.9 m; side limbs grow
     // on the outer four fifths of a scaffold, so the centre stays open, and spurs
     // all along the side limbs, fine growth biased outward (no bead rows, no
