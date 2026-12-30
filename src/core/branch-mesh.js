@@ -71,11 +71,12 @@ function boughBark(bark, joint) {
   const N = fN[at], B = fB[at], turn = (p) => { d.subVectors(p, joint.foot); d.addScaledVector(joint.axis, -d.dot(joint.axis)); return Math.atan2(d.dot(B), d.dot(N)); };
   const height = (p) => q.subVectors(p, joint.foot).dot(joint.axis), seat = new Vector3().copy(joint.foot).addScaledVector(joint.toward, joint.out), middle = turn(seat), level = height(seat), e = new Vector3();
   return (p, past, out) => {
-    // As if the limb had been drawn out of the bough's own skin: at the seam the place it leaves, and from there on inward to the middle of that patch,
-    // so that nothing jumps at the seam and nothing is stretched along the limb.
-    const on = Math.max(0, past), k = 1 - Math.min(0.8, on / 1.5); e.copy(p).addScaledVector(joint.toward, -on * joint.r);
-    const a = turn(e) - middle, round = middle + Math.atan2(Math.sin(a), Math.cos(a)) * k, up = level + (height(e) - level) * k; // (either way from the limb's middle, not back to the bark's own seam)
-    out.push((round / (2 * Math.PI)) * uScale, (arc + up) / tileV + v, 1 - smooth(past / JOIN));
+    // As if the bough's own skin ran on out along the limb: at the seam the place it leaves, and from there as much further from the limb's middle as
+    // the place lies out along the limb. So nothing jumps at the seam, and the bark keeps its scale.
+    const on = Math.max(0, past) * joint.r; e.copy(p).addScaledVector(joint.toward, -on);
+    const a = turn(e) - middle, side = Math.atan2(Math.sin(a), Math.cos(a)), rise = height(e) - level; // (either way from the limb's middle, not back to the bark's own seam)
+    const k = 1 + on / Math.max(joint.r * 0.5, Math.hypot(side * joint.R, rise));
+    out.push(((middle + side * k) / (2 * Math.PI)) * uScale, (arc + level + rise * k) / tileV + v, 1 - smooth(past / JOIN));
   };
 }
 

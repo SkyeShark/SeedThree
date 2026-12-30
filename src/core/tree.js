@@ -621,7 +621,7 @@ function buildFrondTree(species, seed, assets, lodOpts) {
 import { barkWindPosition, instancedBarkWindPosition, sunDirectionUniform } from './wind.js';
 import {
   texture, mix, smoothstep, positionWorld, uniform, float, vec2, vec3, uv, fract, abs, attribute, floor, clamp, max,
-  dot, normalize, dFdx, dFdy, hash, luminance, normalMap as normalMapNode, normalWorld, instanceIndex, step, materialColor, Fn,
+  dot, length, sign, normalize, dFdx, dFdy, hash, luminance, normalMap as normalMapNode, normalWorld, instanceIndex, step, materialColor, Fn,
 } from 'three/tsl';
 import { snowed } from './snow.js';
 import { mx_fractal_noise_float, mx_noise_float } from 'three/tsl';
@@ -691,7 +691,12 @@ function barkLayerNodes(maps, cfg, perInstance = false) {
   // Where a limb leaves its bough it wears the bough's bark (branch-mesh.js aJoin), which gives way to its own along the plates: whichever stands higher
   // there holds on longer. Built in only where the geometry has joints.
   const join = attribute('aJoin', 'vec3'), theirs = c.join ? barkAt(join.xy) : null;
-  const kept = theirs && clamp(join.z.mul(2).sub(1).mul(1.3).add(theirs.h.sub(own.h).div(max(theirs.h.add(own.h), 0.02)).mul(1.6)).add(0.5), 0, 1).mul(smoothstep(0, 0.06, join.z));
+  const kept = theirs && clamp(join.z.mul(2).sub(1).mul(2.6).add(theirs.h.sub(own.h).div(max(theirs.h.add(own.h), 0.02)).mul(3.4)).add(0.5), 0, 1).mul(smoothstep(0, 0.06, join.z));
+  if (theirs?.nrm) { // its relief lies the way the bough's bark runs there: turned into the limb's own, by how the two run across the screen
+    const jx = dFdx(join.xy), jy = dFdy(join.xy), ux = dFdx(uv0), uy = dFdy(uv0), g = theirs.nrm.xy.mul(2).sub(1), q = vec2(dot(jx, g), dot(jy, g));
+    const s = vec2(q.x.mul(uy.y).sub(q.y.mul(ux.y)), q.y.mul(ux.x).sub(q.x.mul(uy.x))).mul(sign(ux.x.mul(uy.y).sub(ux.y.mul(uy.x))));
+    theirs.nrm = vec3(s.mul(length(g).div(max(length(s), 1e-9))).mul(0.5).add(0.5), theirs.nrm.z);
+  }
   const joined = (key) => (theirs && own[key] ? Fn((_, builder) => (builder.geometry.hasAttribute('aJoin') ? mix(own[key], theirs[key], kept) : own[key]))() : own[key]);
   let rgb = joined('rgb'), nrm = joined('nrm'), rgh = joined('rgh');
   const h = joined('h');
