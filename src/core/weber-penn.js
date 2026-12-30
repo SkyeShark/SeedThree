@@ -56,7 +56,7 @@ const DEFAULTS = {
   shape: 2,                    // hemispherical crown
   // Shape 8 takes the crown's own outline, as a photograph shows it: how far it reaches from the trunk at even heights from its foot
   // to its top, 1 = where it is widest, which length[1] gives as a share of the trunk's length. Every limb then grows just so long
-  // that it ends there, however it leans and bends.
+  // that it ends there, however it leans and bends. The limbs of a trunk that divides low (trunkForkHeight) share one outline.
   crown: [0.7, 0.97, 1, 0.88, 0.62, 0.16],
   flare: 0.6,                  // how much the trunk widens to its foot
   foot: null,                  // the foot itself, where a species knows better than `flare` tells: { height } in metres,
@@ -193,6 +193,7 @@ export function generateSkeleton(userParams, rng) {
     const quotaBase = Math.floor(totalPrimary / forkCount);
     const quotaExtra = totalPrimary % forkCount;
 
+    const axis = { foot: new Vector3(0, trunkLen * p.baseSize, 0), top: new Vector3(0, trunkLen, 0), length: trunkLen };
     for (let t = 0; t < forkCount; t++) {
       const angle = Math.max(1, rng.vary(p.trunkForkAngle ?? 24, p.trunkForkAngleV ?? 6));
       const orient = forkOrient.clone()
@@ -215,6 +216,8 @@ export function generateSkeleton(userParams, rng) {
         skipBaseFlare: true,
         flareBase: forkRadius * (p.trunkForkFlareScale ?? 1),
         windBase: forkWind,
+        crownAxis: axis,
+        crown: p.shape === 8 ? { ...axis, wide: trunkLen * p.length[1], reach: p.crown, most: 1 } : null, // no leader stands out of the crown
         childCountOverride: quotaBase + (t < quotaExtra ? 1 : 0),
         decurrentEligible: true,
         role: 'trunkLeader',
@@ -280,7 +283,7 @@ function footOf(p, radius, length) {
 }
 
 // How many times as long a limb has to grow to end on its crown's outline (params.crown).
-function toOutline(points, { foot, top, wide, reach }) {
+function toOutline(points, { foot, top, wide, reach, most = 4 }) {
   const o = points[0], high = Math.max(0.1, top.y - foot.y), n = reach.length - 1;
   const beyond = (k) => {
     let far = -Infinity;
@@ -292,7 +295,7 @@ function toOutline(points, { foot, top, wide, reach }) {
     return far;
   };
   let a = 0.02, b = a;
-  while (b < 4 && beyond(b) < 0) { a = b; b += 0.05; }
+  while (b < most && beyond(b) < 0) { a = b; b += 0.05; }
   for (let i = 0; i < 12; i++) { const m = (a + b) / 2; if (beyond(m) < 0) a = m; else b = m; }
   return a;
 }
@@ -301,7 +304,7 @@ function buildStem({
   level, origin, orient, length, radius, p, rng, stems, tips, parentId,
   curveResOverride, curveScale = 1, taperOverride, suppressChildren = false,
   skipBaseFlare = false, flareBase, windBase = 0.05, childCountOverride,
-  decurrentEligible = false, openTip = false, role = null, crown = null,
+  decurrentEligible = false, openTip = false, role = null, crown = null, crownAxis = null,
 }) {
   const curveRes = Math.max(2, curveResOverride ?? (p.curveRes[level] | 0));
   const segLen = length / curveRes;
@@ -380,7 +383,7 @@ function buildStem({
   }
 
   if (crown) {
-    const k = toOutline(points, crown), thick = Math.min(k ** p.ratioPower, crown.thickest / radius);
+    const k = toOutline(points, crown), thick = crown.thickest ? Math.min(k ** p.ratioPower, crown.thickest / radius) : 1;
     for (let i = 0; i < points.length; i++) { points[i].sub(origin).multiplyScalar(k).add(origin); radii[i] = Math.max(0.002, radii[i] * thick); }
     length *= k; radius *= thick;
   }
@@ -508,7 +511,8 @@ function buildStem({
   // strict area preservation.
   const forkRadius = radius * (p.forkRadiusKeep ?? 0.85);
 
-  const outline = level === 0 && p.shape === 8 ? { foot: points[0].clone().lerp(points.at(-1), offsetStart), top: points.at(-1), reach: p.crown } : null;
+  const outline = level === 0 && p.shape === 8 ? { foot: crownAxis?.foot ?? points[0].clone().lerp(points.at(-1), offsetStart), top: crownAxis?.top ?? points.at(-1), reach: p.crown } : null;
+  const share = crownAxis ? crownAxis.length / length : 1; // (length[1] is a share of the whole tree)
   let jitterNode = -1, nodeJitter = 0;
   let maxChildFrac = -Infinity;
   for (let c = 0; c < nChildren; c++) {
@@ -601,7 +605,7 @@ function buildStem({
       windBase: winds[si] * (1 - st) + winds[si + 1] * st, // inherit sway at the fork
       // fork children flare their base to the parent radius here → joined split
       flareBase: tipC > 0.5 ? pradiusHere : undefined,
-      crown: outline && { ...outline, wide: childLen, thickest: pradiusHere * 0.9 },
+      crown: outline && { ...outline, wide: childLen * share, thickest: pradiusHere * 0.9, ...(crownAxis ? { most: share * 0.9 } : null) }, // (a limb that heads for the middle doesn't cross the whole crown)
       p, rng, stems, tips,
       parentId: stem.id, // topology link — lets consumers gather whole subtrees
     });

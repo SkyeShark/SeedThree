@@ -2,6 +2,7 @@
 import { whiteOak } from './white-oak.js';
 import { northernRedOak } from './northern-red-oak.js';
 import { redMaple } from './red-maple.js';
+import { silverMaple } from './silver-maple.js';
 import { norwayMaple } from './norway-maple.js';
 import { sycamoreMaple } from './sycamore-maple.js';
 import { smallLeavedLime } from './small-leaved-lime.js';
@@ -46,6 +47,7 @@ export const SPECIES = {
   whiteOak,
   northernRedOak,
   redMaple,
+  silverMaple,
   norwayMaple,
   sycamoreMaple,
   smallLeavedLime,

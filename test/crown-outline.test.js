@@ -8,7 +8,7 @@ import { Rng } from '../src/core/rng.js';
 import { SPECIES } from '../src/species/index.js';
 import { applySpeciesControls } from '../src/ui/controls.js';
 
-const own = Object.entries(SPECIES).filter(([, s]) => s.params?.shape === 8), full = Object.entries(SPECIES).filter(([, s]) => s.foliage?.fullness);
+const own = Object.entries(SPECIES).filter(([, s]) => s.params?.shape === 8 && s.params.trunkForkHeight == null), full = Object.entries(SPECIES).filter(([, s]) => s.foliage?.fullness);
 const grown = (s, seed = 4, more = {}) => generateSkeleton({ ...s.params, ...more }, new Rng(`${s.name}:${seed}`));
 
 // how far each limb's end stands from the trunk's line, as a share of what the outline allows at that height

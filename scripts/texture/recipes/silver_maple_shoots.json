@@ -1,0 +1,21 @@
+{
+  "name": "silver_maple",
+  "out": "silver_maple_atlas",
+  "species": "Acer saccharinum",
+  "leaves": [
+    { "of": "sources/silver_maple_twigs", "uv": [0.03076, 0.50488, 0.46875, 0.99512] },
+    { "of": "sources/silver_maple_twigs", "uv": [0.50488, 0.50488, 0.99512, 0.94873] },
+    { "of": "sources/silver_maple_twigs", "uv": [0.00488, 0.00488, 0.49512, 0.44922] },
+    { "of": "sources/silver_maple_twigs", "uv": [0.50879, 0.00488, 0.99072, 0.49512] }
+  ],
+  "size": 2048,
+  "pieces": [
+    { "slot": [0, 0, 1024, 1024], "seed": 4, "arrangement": "opposite", "leaves": 6, "leaf": 0.379, "leaf_var": 0.13, "twig": 0.673, "bare": 0.12, "crowd": 0.0, "fan": [8, 21, 74] },
+    { "slot": [1024, 0, 1024, 1024], "seed": 9, "arrangement": "opposite", "leaves": 5, "leaf": 0.379, "leaf_var": 0.13, "twig": 0.617, "bare": 0.12, "crowd": 0.0, "fan": [8, 23, 74] },
+    { "slot": [0, 1024, 1024, 1024], "seed": 15, "arrangement": "opposite", "leaves": 7, "leaf": 0.379, "leaf_var": 0.13, "twig": 0.746, "bare": 0.12, "crowd": 0.0, "fan": [8, 19, 74] },
+    { "slot": [1024, 1024, 1024, 1024], "seed": 22, "arrangement": "opposite", "leaves": 6, "leaf": 0.379, "leaf_var": 0.13, "twig": 0.654, "bare": 0.12, "crowd": 0.0, "fan": [8, 22, 74] }
+  ],
+  "bend": { "arch": 22, "fold": 6, "twist": 24, "face": 26, "wave": 0.0 },
+  "tone": { "vary": 0.16, "under": 1.0, "shade": 0.55 },
+  "twig": { "rgb": [0.1196, 0.0782, 0.0598], "stalk_rgb": [0.13, 0.085, 0.065], "width": 0.0066 }
+}

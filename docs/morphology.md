@@ -123,6 +123,16 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
   wide crown. Leaf, three flower clusters (one atlas) and bark: `eastern_redbud_*`; pods: `scripts/bake_tree_fruit.py
   eastern_redbud`.
 
+### 28. Silver Maple — *Acer saccharinum*
+- **Form:** 18–28 m, fast and large; river banks, wet meadows, streets. A **short trunk that divides low** into a few steep leaders
+  under a **wide, loose, rounded crown**, about 0.8 as wide as high. Opposite; decurrent.
+- **Branching:** limbs spread from the leaders, the low ones near level; boughs **hang over and turn up again at their ends**.
+- **Bark:** young smooth, silver-grey; old grey, in **long narrow plates that run up the trunk, many loose at one or both ends**.
+- **Foliage:** 8–16 cm, **five long, narrow, toothed lobes cut deep** (the middle one narrowing toward its foot), on stalks as long as the
+  blade; bright green above, **silvery white beneath**: the whole crown flashes in the wind. Pale yellow in autumn.
+- **Fruit:** the largest winged seeds of the native maples, in pairs, ripe already in May (not modelled).
+- **Signature:** low fork, hanging twigs with upturned ends, shaggy plates, two-coloured leaves. Leaf and bark: `silver_maple_*`.
+
 ---
 
 ## PART B — Desert / Arid Plants
@@ -286,6 +296,7 @@ cut from CC0 photographs of the real trees (`scripts/texture/recipes/`), their f
 | White oak | 24–30 m | ~80 ft | broad rounded/irregular | alternate | decurrent, spreading | ~60–90° | rounded lobes + pale flaky bark |
 | N. red oak | 18–27 m | 60–75 ft | round, symmetrical | alternate | excurrent→decurrent | ~70–90° | bristle lobes + striped "ski-track" bark |
 | Red maple | 12–21 m | 30–50 ft | oval→rounded | **opposite** | ascending | ~30–60° | red flowers/samaras/twigs, opposite |
+| Silver maple | 18–28 m | 45–70 ft | broad, rounded, loose | **opposite** | decurrent, forks low | low limbs ~level, twigs hang, tips up | deep-cut leaves, white beneath + shaggy plates |
 | Tulip poplar | 30–46 m (forest) | 35–50 ft | oval, high & small | alternate | **excurrent, ~66% clear bole** | upsweeping | straight bole + 4-lobed leaf + tulip flower |
 | Loblolly pine | 18–30 m | 20–40 ft | pyramidal→high round | 3-needle fascicles | excurrent, **whorled, self-pruning** | droop/upsweep | bare pole + tufted crown, needles in 3s |
 | E. redcedar | 9–15 m | 10–20 ft | columnar/conical | scale + awl | excurrent, dense twiggy | ascending fine | fibrous shredding bark + blue berries |

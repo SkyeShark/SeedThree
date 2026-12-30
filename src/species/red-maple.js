@@ -1,4 +1,4 @@
-// Red maple (Acer rubrum) — common Maryland/Camp Ramblewood tree; upright oval
+// Red maple (Acer rubrum) — one of the commonest trees of eastern North America; upright oval
 // crown, single trunk, moderately dense upswept branches. See docs/morphology.md.
 
 import { shootControls } from './broadleaf-controls.js';
