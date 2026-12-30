@@ -25,7 +25,7 @@ export const raspberry = {
     outside: 0.7,
   },
   foliage: {
-    clustersPerBranch: 4,
+    clustersPerBranch: 5,
     clusterSize: 0.24,
     clusterSizeVar: 0.24,
     clusterQuads: 2,
@@ -59,11 +59,15 @@ export const raspberry = {
     branchiness: 0.8,       // most nodes of the upper cane carry a lateral
     forkSpread: 40,
     forkTriChance: 0.04,
-    curlUp: 0.04,       // canes arch outward and their tips nod: the fruiting laterals present an underside
-    armBend: 22,
+    curlUp: 0.04,       // canes arch outward, each to its own side, and their tips nod: the fruiting laterals present an underside
+    armBend: 0,
+    arch: 2.5,
+    stemVary: 0.22,
+    whips: { count: 6, radius: 0.0055, height: 1.5, lean: 8, spread: 0.24 }, // this year's canes between them, unbranched
     gnarliness: 9,
     continuationKink: 8,
     forkRadiusKeep: 0.72,
+    fineEnds: 0.82,
     trunkRadius: 0.011,
     trunkFlare: 1.12,
     branchRepel: 0.62,

@@ -25,7 +25,7 @@ test('common hornbeam coppiced shrub is a registered, upright coppiced shrub', (
 });
 
 test('rootCrownRadius spreads the stem bases over a ring; without it they share one point', () => {
-  const bases = (extra) => generateDichotomous({ ...commonHornbeam.params, ...extra }, new Rng('stool'))
+  const bases = (extra) => generateDichotomous({ ...commonHornbeam.params, whips: null, ...extra }, new Rng('stool'))
     .stems.filter((s) => s.points[0].y === 0).map((s) => Math.hypot(s.points[0].x, s.points[0].z));
   const ring = bases({});
   assert.equal(ring.length, commonHornbeam.params.trunks);
@@ -38,7 +38,7 @@ test('rootCrownRadius spreads the stem bases over a ring; without it they share 
 
 test('common hornbeam coppiced shrub owns complete bark and foliage assets', () => {
   assertTextureSet('bark', 'hornbeam_branch', ['albedo', 'normal', 'roughness']);
-  assertTextureSet('leaves', 'hornbeam_spray', ['albedo', 'normal', 'roughness', 'translucency']);
+  assertTextureSet('leaves', 'common_hornbeam_atlas', ['albedo', 'normal', 'roughness', 'translucency']);
 });
 
 function assertTextureSet(folder, base, maps) {

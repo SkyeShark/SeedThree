@@ -12,7 +12,7 @@ export const bilberry = {
   tileWorldSize: 0.35,
   plantSink: 0.012,
   foliageType: 'sprayClusters',
-  controls: shrubControls({ stems: [3, 12], armLength: [0.06, 0.3], spraySize: [0.08, 0.3] }),
+  controls: shrubControls({ stems: [3, 24], armLength: [0.06, 0.3], spraySize: [0.08, 0.3] }),
   advancedControls: shrubAdvancedControls(),
   fruit: {
     mesh: 'bilberry_berry.glb',
@@ -30,40 +30,42 @@ export const bilberry = {
       [0.24, 0.65], [0.366, 0.693], [0.679, 0.694], [0.594, 0.77], [0.807, 0.775]],
   },
   foliage: {
-    clustersPerBranch: 4,
+    clustersPerBranch: 3,
     clusterSize: 0.17,
     clusterSizeVar: 0.28,
     clusterQuads: 2,
     alphaTest: 0.44,
-    tint: 0xafdc7f,
+    tint: 0xbcd794,
     transmit: [0.27, 0.46, 0.05],
-    downAngle: 34,
+    downAngle: 28,
     downAngleV: 14,
     droop: 12,
-    startFrac: 0.1,
+    startFrac: 0.05,
     parentSprays: 1,     // leaves all along the upper shoots, not only at their tips
     lengthScaled: 1,     // leaves in proportion to each shoot's length
     rotate: 137,
   },
   params: {
-    // an erect broom: the shoots rise from the creeping rhizome and fork at acute angles, their branches
-    // ascending, so the tuft widens upward and is leafy through its middle, its lowest stems bare
-    trunks: 5,
-    trunkSplayDeg: 20,
-    rootCrownRadius: 0.07,   // the shoots come up a few centimetres apart along the rhizome
+    // a low thicket: many green shoots rise close together from the creeping rhizome, upright, no two of an age, and fork at acute angles,
+    // their branches ascending: leafy from near the ground to an even top
+    trunks: 15,
+    trunkSplayDeg: 13,
+    rootCrownRadius: 0.15,   // the shoots come up a few centimetres apart along the rhizome
+    stemVary: 0.3,
     firstForkHeight: 0.04,
-    armLength: 0.15,
+    armLength: 0.105,
     armFalloff: 0.84,
     forkGenerations: 4,
     branchiness: 0.78,
-    forkSpread: 26,
+    forkSpread: 24,
     forkTriChance: 0.08,
-    curlUp: 0.28,
+    curlUp: 0.4,
     armBend: 11,
     gnarliness: 13,
     continuationKink: 10,
     forkRadiusKeep: 0.76,
-    trunkRadius: 0.0028,     // V. myrtillus: many green angular stems a few millimetres across
+    fineEnds: 0.82,
+    trunkRadius: 0.0024,     // V. myrtillus: many green angular stems a few millimetres across
     trunkFlare: 1.15,
     branchRepel: 0.5,
     minRadius: 0.0012,
