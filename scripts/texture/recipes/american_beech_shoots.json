@@ -10,10 +10,10 @@
   ],
   "size": 2048,
   "pieces": [
-    { "slot": [0, 0, 1024, 1024], "seed": 4, "arrangement": "alternate", "leaves": 7, "leaf": 0.303, "leaf_var": 0.13, "twig": 0.423, "bare": 0.08, "crowd": 0.0, "fan": [8, 11, 68] },
-    { "slot": [1024, 0, 1024, 1024], "seed": 9, "arrangement": "alternate", "leaves": 6, "leaf": 0.303, "leaf_var": 0.13, "twig": 0.385, "bare": 0.08, "crowd": 0.0, "fan": [8, 12, 68] },
-    { "slot": [0, 1024, 1024, 1024], "seed": 15, "arrangement": "alternate", "leaves": 8, "leaf": 0.303, "leaf_var": 0.13, "twig": 0.472, "bare": 0.08, "crowd": 0.0, "fan": [8, 10, 68] },
-    { "slot": [1024, 1024, 1024, 1024], "seed": 22, "arrangement": "alternate", "leaves": 7, "leaf": 0.303, "leaf_var": 0.13, "twig": 0.41, "bare": 0.08, "crowd": 0.0, "fan": [8, 11, 68] }
+    { "slot": [0, 0, 1024, 1024], "seed": 4, "arrangement": "alternate", "leaves": 9, "leaf": 0.309, "leaf_var": 0.13, "twig": 0.663, "bare": 0.08, "crowd": 0.0, "fan": [8, 8, 68] },
+    { "slot": [1024, 0, 1024, 1024], "seed": 9, "arrangement": "alternate", "leaves": 8, "leaf": 0.309, "leaf_var": 0.13, "twig": 0.611, "bare": 0.08, "crowd": 0.0, "fan": [8, 9, 68] },
+    { "slot": [0, 1024, 1024, 1024], "seed": 15, "arrangement": "alternate", "leaves": 10, "leaf": 0.309, "leaf_var": 0.13, "twig": 0.731, "bare": 0.08, "crowd": 0.0, "fan": [8, 7, 68] },
+    { "slot": [1024, 1024, 1024, 1024], "seed": 22, "arrangement": "alternate", "leaves": 9, "leaf": 0.309, "leaf_var": 0.13, "twig": 0.645, "bare": 0.08, "crowd": 0.0, "fan": [8, 8, 68] }
   ],
   "bend": { "arch": 22, "fold": 6, "twist": 24, "face": 26, "wave": 0.0 },
   "tone": { "vary": 0.16, "under": 1.0, "shade": 0.55 },

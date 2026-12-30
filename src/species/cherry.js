@@ -13,10 +13,10 @@ import { shootControls } from './broadleaf-controls.js';
 // Four leafy shoots at their real size, 29 to 35 cm long with eight to eleven leaves of 11 cm, hanging from their stalks,
 // built from a photographed leaf (scripts/texture/compose_shoots.py, recipes/cherry_shoots.json): [u0, v0, u1, v1] in the
 // atlas, width / length, metres.
-const SIZE = 0.3;
+const SIZE = 0.58;
 const SHOOTS = [
-  [[0.00488, 0.50488, 0.49512, 0.96826], 1.0574, 0.328, 0.264], [[0.50488, 0.50488, 0.99512, 0.95752], 1.0834, 0.295, 0.353],
-  [[0.02197, 0.00488, 0.47803, 0.49512], 0.9299, 0.349, 0.304], [[0.50488, 0.00488, 0.99463, 0.49512], 0.9985, 0.288, 0.323],
+  [[0.01807, 0.50488, 0.48145, 0.99512], 0.9456, 0.61, 0.268], [[0.50488, 0.50488, 0.99512, 0.88477], 1.2902, 0.506, 0.256],
+  [[0.02197, 0.00488, 0.47803, 0.49512], 0.9305, 0.613, 0.284], [[0.50488, 0.00488, 0.99512, 0.43799], 1.1317, 0.579, 0.28],
 ].map(([uv, widthRatio, length, cover]) => ({ uv, widthRatio, size: length / SIZE, cover }));
 
 export const cherry = {
