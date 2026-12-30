@@ -306,7 +306,8 @@ function buildStem({
   skipBaseFlare = false, flareBase, windBase = 0.05, childCountOverride,
   decurrentEligible = false, openTip = false, role = null, crown = null, crownAxis = null,
 }) {
-  const curveRes = Math.max(2, curveResOverride ?? (p.curveRes[level] | 0));
+  // (one straight piece only where the species asks for it: twigs hidden in their leaves, by the thousand)
+  const curveRes = Math.max(p.curveRes[level] === 1 ? 1 : 2, curveResOverride ?? (p.curveRes[level] | 0));
   const segLen = length / curveRes;
   const taperValue = taperOverride ?? p.taper[level];
   const uTaper = unitTaper(taperValue);

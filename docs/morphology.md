@@ -396,6 +396,16 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
 - **Signature:** black, chequered bark; crooked limbs; hanging, shining leaves; orange balls on bare twigs. Sprays, leaves (one
   atlas) and bark: `american_persimmon_*`; fruit: `scripts/bake_tree_fruit.py american_persimmon`.
 
+### 51. American Holly — *Ilex opaca*
+- **Form:** 8–15 m, **a narrow, closed pyramid**: a straight trunk to the very top and many short, slender branches that leave it nearly level, the lowest
+  at the ground where the tree stands in the open. Under oaks and pines lower and looser, in flat tiers with air between them (*Stands*). Alternate.
+- **Foliage:** evergreen; stiff, thick ovals of 5–10 cm with **five to seven long, yellowish spines a side**, the blade bowed between them; dull green above
+  (the European holly's shines), yellowish beneath; left and right of the shoot, their faces to the light.
+- **Bark:** thin, **pale grey, warty**, mostly under round, whitish crusts of lichen.
+- **Fruit:** only on female trees: **scarlet drupes of 7–10 mm on stiff stalks in the leaves' axils**, from October until the birds take them in spring; green
+  and hidden in summer (*Berries*).
+- **Signature:** the only broad-leaved tree of these woods that is green in the snow.
+
 ### 14. Prickly Pear — *Opuntia* (bonus)
 - **Form:** Low spreading shrubby **clump of flattened oval paddle pads (cladodes) chained edge-to-edge**, essentially no woody trunk. Genus 3–20 ft tall × 3–15 ft wide. *O. engelmannii* dense clumps to 3.5 m; *O. humifusa* ground mat ~6–12 in.
 - **Growth:** **Chain-of-pads:** new pads bud from areoles along the **upper edge of older pads at varying angles** → branching chain (each pad a node). Params: from an old pad's top/edge areoles spawn 1–4 child pads, each rotated ±30–60° in/out of plane to fill volume; terminal *engelmannii* pads orient E–W to sun; pads pile/lean, mounding; oldest basal pads semi-woody. Pad sizes 10–40 cm × to 23 cm × ~2 cm.

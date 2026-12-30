@@ -1,0 +1,56 @@
+{
+ "name": "american_holly",
+ "species": "Ilex opaca",
+ "source": {
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/350545559/original.jpg",
+  "file": "american_holly_stem_inat350545559.jpg",
+  "page": "https://www.inaturalist.org/observations/198841820",
+  "license": "CC0",
+  "note": "a stem four centimetres through, held between two fingers, from a hand's breadth away, in soft winter light: smooth and grey, set with small, pale, corky warts. Bark of an old trunk is the same skin with larger warts; nothing in the photo gives a measure but the fingers, which make it 4.1 cm thick. The tile is quilted from pieces under a centimetre wide; the pale crusts of lichen that such trunks wear in the woods (CC0 photographs 60268257 and 249344767) are laid on it"
+ },
+ "trunk": [
+  282,
+  996
+ ],
+ "rows": [
+  560,
+  2030
+ ],
+ "trunk_radius_m": 0.0205,
+ "band": 0.72,
+ "overlap": 0.14,
+ "light": {
+  "sigma": 0.2,
+  "strength": 0.95
+ },
+ "algae": {
+  "margin": 1,
+  "keep": 0.35
+ },
+ "grow_to_m": 0.62,
+ "quilt": {
+  "patch": 0.45,
+  "overlap": 0.4,
+  "tol": 2.5,
+  "seed": 3
+ },
+ "white_balance": [
+  146,
+  141,
+  128
+ ],
+ "lum": 0.235,
+ "size": 1024,
+ "shrink": 5,
+ "crusts": {
+  "size_mm": 62,
+  "cover": 0.6,
+  "rgb": [
+   176,
+   172,
+   160
+  ],
+  "strong": 0.62,
+  "seed": 4
+ }
+}

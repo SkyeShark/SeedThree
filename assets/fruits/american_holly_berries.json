@@ -1,0 +1,19 @@
+{
+  "asset": "american_holly_berries",
+  "source": "scripts/make_berries.py: lathe bodies and stalks, their maps drawn from the same functions",
+  "triangles": 204,
+  "dimensionsMeters": [
+    0.024,
+    0.02019,
+    0.02529
+  ],
+  "maps": [
+    "base_color",
+    "normal",
+    "roughness"
+  ],
+  "mapSize": [
+    512,
+    256
+  ]
+}

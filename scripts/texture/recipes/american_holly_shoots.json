@@ -1,0 +1,137 @@
+{
+ "name": "american_holly",
+ "out": "american_holly_shoots",
+ "species": "Ilex opaca",
+ "leaves": [
+  {
+   "of": "american_holly_single",
+   "stalk": 0.045
+  },
+  {
+   "of": "american_holly_second",
+   "stalk": 0.045
+  }
+ ],
+ "size": 2048,
+ "pieces": [
+  {
+   "slot": [
+    0,
+    0,
+    1024,
+    1024
+   ],
+   "seed": 5,
+   "arrangement": "alternate",
+   "leaves": 8,
+   "leaf": 0.068,
+   "leaf_var": 0.2,
+   "stalk": 0.007,
+   "twig": 0.155,
+   "bare": 0.05,
+   "crowd": 0.25,
+   "fan": [
+    12,
+    9,
+    66
+   ]
+  },
+  {
+   "slot": [
+    1024,
+    0,
+    1024,
+    1024
+   ],
+   "seed": 11,
+   "arrangement": "alternate",
+   "leaves": 7,
+   "leaf": 0.072,
+   "leaf_var": 0.2,
+   "stalk": 0.007,
+   "twig": 0.125,
+   "bare": 0.05,
+   "crowd": 0.25,
+   "fan": [
+    12,
+    9,
+    66
+   ]
+  },
+  {
+   "slot": [
+    0,
+    1024,
+    1024,
+    1024
+   ],
+   "seed": 17,
+   "arrangement": "alternate",
+   "leaves": 9,
+   "leaf": 0.063,
+   "leaf_var": 0.2,
+   "stalk": 0.007,
+   "twig": 0.172,
+   "bare": 0.05,
+   "crowd": 0.25,
+   "fan": [
+    12,
+    9,
+    66
+   ]
+  },
+  {
+   "slot": [
+    1024,
+    1024,
+    1024,
+    1024
+   ],
+   "seed": 23,
+   "arrangement": "alternate",
+   "leaves": 5,
+   "leaf": 0.07,
+   "leaf_var": 0.2,
+   "stalk": 0.007,
+   "twig": 0.085,
+   "bare": 0.05,
+   "crowd": 0.25,
+   "fan": [
+    12,
+    9,
+    66
+   ]
+  }
+ ],
+ "bend": {
+  "arch": 12,
+  "fold": 17,
+  "twist": 16,
+  "wave": 0.05,
+  "turned": 0.05
+ },
+ "tone": {
+  "vary": 0.14,
+  "under": 1.55,
+  "shade": 0.55,
+  "mean": [
+   0.05,
+   0.083,
+   0.031
+  ],
+  "even": 0.5
+ },
+ "twig": {
+  "rgb": [
+   0.15,
+   0.125,
+   0.085
+  ],
+  "stalk_rgb": [
+   0.15,
+   0.165,
+   0.07
+  ],
+  "width": 0.0026
+ }
+}

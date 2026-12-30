@@ -60,6 +60,7 @@ import { wineberry } from './wineberry.js';
 import { christmasFern } from './christmas-fern.js';
 import { mayapple } from './mayapple.js';
 import { mountainLaurel } from './mountain-laurel.js';
+import { americanHolly } from './american-holly.js';
 import { lavender } from './lavender.js';
 import { oleander } from './oleander.js';
 import { hibiscus } from './hibiscus.js';
@@ -114,6 +115,7 @@ export const SPECIES = {
   pawpaw,
   sassafras,
   americanPersimmon,
+  americanHolly,
   weepingWillow,
   joshuaTree,
   soaptreeYucca,

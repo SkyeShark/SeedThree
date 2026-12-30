@@ -28,6 +28,8 @@ Steps:
 Keep `light.sigma` broad (about 0.25 of the band): a narrow one divides out the plates' own shading and leaves noise.
 The tile's real size is printed: use it as the species' `tileWorldSize`.
 With `patches` the tile is quilted from several clean rectangles of the photo instead of one (a cane between its leaves).
+`shrink` takes a photo from very near down to a smaller size first. `crusts` lays the grey crusts of lichen on a smooth bark that wears them:
+patches `size_mm` across over the share `cover` of it, in the colour `rgb` (sRGB), a thin dark line where two of them meet.
 """
 import json, math, os, sys, urllib.request
 import numpy as np
@@ -45,6 +47,27 @@ def srgb_to_lin(c):
 def lin_to_srgb(c):
     c = np.clip(c, 0, 1)
     return np.where(c <= 0.0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - 0.055)
+
+
+def crusts(t, real, c):
+    """Lichen crusts on a finished tile `t` (linear, square, `real` metres across): rounded, uneven patches that wrap round it. The bark's own light and dark
+    shows through them."""
+    S, rng = t.shape[0], np.random.default_rng(c.get('seed', 3)); px = S / (real * 1000)          # texels a millimetre
+    fy, fx = np.fft.fftfreq(S)[:, None], np.fft.rfftfreq(S)[None]
+
+    def cloud(mm):                                                                                # noise of that size, about -2 to 2, wrapping
+        n = np.fft.irfft2(np.fft.rfft2(rng.standard_normal((S, S))) * np.exp(-2 * (np.pi * mm * px) ** 2 * (fx ** 2 + fy ** 2)), s=(S, S)); return (n / n.std()).astype(np.float32)
+
+    size = c['size_mm'] * px; n = max(3, int(round((S / size) ** 2))); at = rng.random((n, 2)) * S; tone = rng.uniform(0.82, 1.12, n)
+    Y, X = np.mgrid[0:S, 0:S].astype(np.float32); X, Y = X + cloud(c['size_mm'] * 0.12) * size * 0.1 + cloud(1.2) * 0.5 * px, Y + cloud(c['size_mm'] * 0.12) * size * 0.1 + cloud(1.2) * 0.5 * px
+    near, next_, which = np.full((S, S), 1e9, np.float32), np.full((S, S), 1e9, np.float32), np.zeros((S, S), np.int32)
+    for k, (x, y) in enumerate(at):
+        dx, dy = np.abs(X - x) % S, np.abs(Y - y) % S; d = np.hypot(np.minimum(dx, S - dx), np.minimum(dy, S - dy)); first = d < near
+        next_ = np.where(first, near, np.minimum(next_, d)); which = np.where(first, k, which); near = np.where(first, d, near)
+    has = rng.random(n) < c.get('cover', 0.5); reach = rng.uniform(0.38, 0.75, n) * size                # a crust ends of itself, or where it meets the next
+    inside = has[which] * np.clip((reach[which] - near) / (0.8 * px) + 0.5, 0, 1); seam = has[which] * np.clip(1 - (next_ - near) / (1.1 * px), 0, 1) * inside
+    own = (t @ LUM) / float((t @ LUM).mean()); skin = srgb_to_lin(np.array(c['rgb'], np.float32) / 255)[None, None] * (tone[which] * (1 + 0.06 * cloud(4)) * (0.45 + 0.55 * own))[..., None]
+    k = (inside * c.get('strong', 0.75))[..., None]; return (t * (1 - k) + skin * k) * (1 - 0.45 * seam[..., None])
 
 
 def fetch(src):
@@ -202,6 +225,7 @@ def main():
         g = cv2.GaussianBlur(green.astype(np.float32), (0, 0), 2.0)[:, :, None] * (1 - al.get('keep', 0.3))
         neutral = (un @ LUM)[:, :, None] * (mean / max(float(mean @ LUM), 1e-5))[None, None, :]
         un = un * (1 - g) + neutral * g
+    if r.get('shrink'): un = cv2.resize(un, None, fx=1 / r['shrink'], fy=1 / r['shrink'], interpolation=cv2.INTER_AREA); metres_per_px *= r['shrink']
     # square, then seamless both ways
     if r.get('fold'):     # a bark of long streaks breaks at every seam of a quilt: its strip is laid out and back instead, both ways, and wavers slowly, so
         f = r['fold']     # that the streaks run on. `across` and `along`: how often it is laid; `waver`: how far it sways, of its width
@@ -237,6 +261,8 @@ def main():
     t *= r.get('lum', 0.2) / float((t @ LUM).mean())
     S = int(r.get('size', 1024))
     real = t.shape[1] * metres_per_px   # metres across the tile
+    if r.get('crusts'):
+        t = crusts(cv2.resize(t.astype(np.float32), (S, S), interpolation=cv2.INTER_AREA), real, r['crusts']); t *= r.get('lum', 0.2) / float((t @ LUM).mean())
     out = cv2.resize(lin_to_srgb(t), (S, S), interpolation=cv2.INTER_AREA)
     dst = os.path.join(ROOT, 'assets', 'bark', r['name'] + '_albedo.png')
     Image.fromarray((out * 255 + 0.5).astype(np.uint8), 'RGB').save(dst)
