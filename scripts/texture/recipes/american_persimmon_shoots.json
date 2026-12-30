@@ -1,0 +1,21 @@
+{
+  "name": "american_persimmon",
+  "out": "american_persimmon_shoots",
+  "species": "Diospyros virginiana",
+  "leaves": [
+    { "of": "sources/american_persimmon_twigs", "uv": [0.00488, 0.50488, 0.49512, 0.94336] },
+    { "of": "sources/american_persimmon_twigs", "uv": [0.5376, 0.50488, 0.96191, 0.99512] },
+    { "of": "sources/american_persimmon_twigs", "uv": [0.00488, 0.00488, 0.49512, 0.43262] },
+    { "of": "sources/american_persimmon_twigs", "uv": [0.50488, 0.00488, 0.99512, 0.43799] }
+  ],
+  "size": 2048,
+  "pieces": [
+    { "slot": [0, 0, 1024, 1024], "seed": 4, "arrangement": "alternate", "leaves": 4, "leaf": 0.165, "leaf_var": 0.06, "stalk": 0.03, "twig": 0.25, "bare": 0.04, "crowd": 0, "fan": [4, 13, 44] },
+    { "slot": [1024, 0, 1024, 1024], "seed": 9, "arrangement": "alternate", "leaves": 3, "leaf": 0.165, "leaf_var": 0.06, "stalk": 0.03, "twig": 0.19, "bare": 0.04, "crowd": 0, "fan": [4, 17, 44] },
+    { "slot": [0, 1024, 1024, 1024], "seed": 15, "arrangement": "alternate", "leaves": 5, "leaf": 0.165, "leaf_var": 0.06, "stalk": 0.03, "twig": 0.3, "bare": 0.04, "crowd": 0, "fan": [4, 12, 44] },
+    { "slot": [1024, 1024, 1024, 1024], "seed": 22, "arrangement": "alternate", "leaves": 4, "leaf": 0.165, "leaf_var": 0.06, "stalk": 0.03, "twig": 0.24, "bare": 0.04, "crowd": 0, "fan": [4, 14, 46] }
+  ],
+  "bend": { "arch": 18, "fold": 6, "twist": 22, "face": 22, "wave": 0 },
+  "tone": { "vary": 0.22, "under": 1, "shade": 0.55 },
+  "twig": { "rgb": [0.1, 0.075, 0.055], "stalk_rgb": [0.11, 0.08, 0.06], "width": 0.0042 }
+}

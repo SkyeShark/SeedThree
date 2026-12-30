@@ -35,6 +35,9 @@ Kinds:
 - black_walnut (Juglans nigra): nuts in thick husks straight at the end of a stout shoot, in two months: June's three,
   pale, warty and drawn out into a beak with the dried flower, 2.5-3 cm; September's two, round, yellowish green with
   brown blotches, twice as large. Both skins lie side by side in one picture, each bunch is a mesh of its own.
+- american_persimmon (Diospyros virginiana): one berry of 3-4 cm on a short, stout stalk, the calyx's four lobes standing up
+  round it, the dried style at its foot; two skins for one shape, side by side in one picture: summer's, pale green, and
+  October's, orange under a bluish bloom.
 
 A cluster is built as bake units (one key, one acorn, a stalk...), each high and low baked in its own slot along X so
 no ray reaches a neighbour; copies of the baked units are then placed into the cluster, sharing their texels.
@@ -1522,6 +1525,189 @@ elif kind == 'black_walnut':
         for uv in pair.data.uv_layers.active.data:
             uv.uv.x -= HALVES['september']
         return [baked, pair]
+
+elif kind == 'american_persimmon':
+    # Diospyros virginiana: a berry of 3 to 4 cm, a little flatter than a ball and faintly four-sided, close under last year's twig
+    # on a short, stout stalk. On its top the calyx, a woody disc with four broad, pointed lobes that stand up round the stalk,
+    # their margins rolled back; at its foot the dried style, a black thorn. Two skins in one picture: summer's in its left half,
+    # pale green under a whitish bloom, yellower in streaks where that is rubbed off, the calyx green and red; October's in its
+    # right half, orange under a bluish bloom with black specks, the calyx dried black. One shape fits both.
+    from mathutils import noise as perlin
+    NAME = 'american_persimmon_fruit'
+    R, H, NECK = 0.0172, 0.0288, 0.0092            # half its width, its height, the stalk above the calyx (m)
+    HALVES = {'summer': 0.0, 'october': 0.5}
+    BODY_UV, LOBE_UV = (0.010, 0.400, 0.490, 0.990), [(0.010, 0.205, 0.245, 0.390), (0.255, 0.205, 0.490, 0.390)]
+    STALK_UV, STYLE_UV = (0.010, 0.010, 0.330, 0.195), (0.345, 0.010, 0.490, 0.195)
+
+    def half_of(uv, month):
+        return (uv[0] + HALVES[month], uv[1], uv[2] + HALVES[month], uv[3])
+
+    def profile(t):
+        """(radius, height) of the skin at t, 0 at the calyx, 1 at the style: squarer than a circle, a hollow at either end."""
+        s, c = math.sin(math.pi * t), math.cos(math.pi * t)
+        r = R * s ** 0.86
+        z = -H / 2 * (1 - math.copysign(abs(c) ** 0.92, c))
+        return r, z - 0.0013 * math.exp(-(r / 0.0060) ** 2) * (t < 0.5) + 0.0009 * math.exp(-(r / 0.0030) ** 2) * (t > 0.5)
+
+    def lumps(t, a):
+        """Out and in of the round, as a share of the radius: four soft sides, a little uneven."""
+        return math.sin(math.pi * t) * (0.016 * math.cos(4 * a + 0.4) + 0.008 * math.sin(2 * a + 3 * t + 1) + 0.005 * math.sin(3 * a - 5 * t))
+
+    def grain(x, y, z=0.0):
+        return perlin.noise(Vector((x, y, z)))                      # about -0.6 to 0.6
+    def streaks(t, a):
+        """Uneven lines from pole to pole, here and there on the skin, 0 to 1: where leaves and wind have rubbed the bloom away."""
+        x, y = math.cos(a), math.sin(a)
+        line = grain(5.0 * x + 3, 5.0 * y, 1.3 * t) + 0.55 * grain(13.0 * x, 13.0 * y + 5, 2.0 * t) + 0.25 * grain(31.0 * x, 31.0 * y, 3.2 * t + 9)
+        where = min(1.0, max(0.0, 0.35 + 1.6 * grain(1.7 * x + 11, 1.7 * y, 2.2 * t)))
+        return min(1.0, max(0.0, 0.5 + 1.5 * line * where))
+
+    def body(month, high):
+        seg, ts = (260, [k / 190 for k in range(191)]) if high else (9, [0.045, 0.165, 0.375, 0.605, 0.825, 1.0])
+        o = lathe('berry', [(profile(t)[0] * (1.0 if high else 1.024), profile(t)[1]) if 0 < t < 1 else (0.0, profile(t)[1]) for t in reversed(ts)], seg,
+                  half_of(BODY_UV, month), closed_top=high)
+        rows = [t for t in reversed(ts) for _ in range(1 if t in (0.0, 1.0) else seg)]
+        for v, t in zip(o.data.vertices, rows):
+            k = 1 + lumps(t, math.atan2(v.co.y, v.co.x))
+            v.co.x *= k; v.co.y *= k
+        o.data.update()
+        if high:  # red: how near the style, green: how near the calyx, blue: the streaks
+            col = o.data.color_attributes.new('col', 'FLOAT_COLOR', 'POINT')
+            for v, t in zip(o.data.vertices, rows):
+                col.data[v.index].color = (max(0.0, (t - 0.55) / 0.45), max(0.0, 1 - t / 0.30), streaks(t, math.atan2(v.co.y, v.co.x)), 1.0)
+            o.data.materials.append(SKIN[month])
+        return [o]
+
+    def skin_material(month):
+        m, nt, n, l, bs = principled(f'persimmon in {month}')
+        def over(below, colour, fac):
+            x = n.new('ShaderNodeMix'); x.data_type = 'RGBA'
+            l.new(fac, x.inputs['Factor']); l.new(below, x.inputs['A']); x.inputs['B'].default_value = (*colour, 1)
+            return x.outputs['Result']
+        def reckon(op, a, b):
+            x = n.new('ShaderNodeMath'); x.operation = op
+            for k, y in enumerate((a, b)):
+                if isinstance(y, (int, float)): x.inputs[k].default_value = y
+                else: l.new(y, x.inputs[k])
+            return x.outputs['Value']
+        def clouds(scale, detail=5.0):
+            return object_space(n, l, noise(n, scale, detail, 0.6)).outputs['Fac']
+        def step(value, lo, hi, most=1.0):
+            return ramp(n, l, value, [(lo, (0, 0, 0)), (hi, (most,) * 3)]).outputs['Color']
+        def specks(scale, reach, share):
+            """Small dark points: on `share` of the cells of 1/scale metres, at most `reach` of a cell wide."""
+            v = object_space(n, l, n.new('ShaderNodeTexVoronoi')); v.inputs['Scale'].default_value = scale
+            lot = n.new('ShaderNodeSeparateColor'); l.new(v.outputs['Color'], lot.inputs['Color'])
+            size = reckon('MULTIPLY', reckon('SUBTRACT', share, lot.outputs['Red']), reach / share)
+            return reckon('SUBTRACT', size, v.outputs['Distance'])
+        attr = n.new('ShaderNodeVertexColor'); attr.layer_name = 'col'
+        sep = n.new('ShaderNodeSeparateColor'); l.new(attr.outputs['Color'], sep.inputs['Color'])
+        foot, crown, rubbed = (sep.outputs[k] for k in ('Red', 'Green', 'Blue'))
+        # the bloom lies in clouds and is rubbed off in streaks
+        film = reckon('SUBTRACT', clouds(75.0), reckon('MULTIPLY', reckon('SUBTRACT', rubbed, 0.5), 0.22 if month == 'summer' else 0.13))
+        if month == 'summer':
+            skin = ramp(n, l, clouds(48.0), [(0.32, (0.128, 0.200, 0.052)), (0.52, (0.175, 0.240, 0.055)), (0.70, (0.225, 0.268, 0.056))]).outputs['Color']
+            bloom = step(film, 0.30, 0.64, 0.86)
+            skin = over(skin, (0.238, 0.330, 0.188), bloom)
+            skin = over(skin, (0.255, 0.275, 0.070), reckon('MULTIPLY', crown, 0.55))
+            skin = over(skin, (0.050, 0.050, 0.026), step(specks(330.0, 0.20, 0.30), 0.0, 0.05, 0.8))
+            rough = (0.46, 0.64)
+        else:
+            skin = ramp(n, l, clouds(40.0), [(0.30, (0.500, 0.096, 0.010)), (0.50, (0.560, 0.134, 0.014)), (0.70, (0.600, 0.184, 0.024))]).outputs['Color']
+            skin = over(skin, (0.500, 0.072, 0.009), reckon('MULTIPLY', foot, 0.70))
+            bloom = reckon('MULTIPLY', step(film, 0.32, 0.72, 0.62), reckon('SUBTRACT', 1.0, reckon('MULTIPLY', foot, 0.75)))
+            skin = over(skin, (0.560, 0.232, 0.148), bloom)
+            blue = reckon('SUBTRACT', reckon('ADD', clouds(62.0, 6.0), reckon('MULTIPLY', crown, 0.12)), reckon('MULTIPLY', foot, 0.12))
+            skin = over(skin, (0.262, 0.182, 0.222), step(blue, 0.50, 0.70, 0.66))
+            dots = reckon('ADD', specks(420.0, 0.34, 0.45), reckon('SUBTRACT', reckon('MULTIPLY', foot, 0.13), 0.10))
+            skin = over(skin, (0.034, 0.024, 0.022), step(dots, 0.0, 0.07, 0.9))
+            rough = (0.40, 0.60)
+        l.new(skin, bs.inputs['Base Color'])
+        rg = n.new('ShaderNodeMapRange'); l.new(bloom, rg.inputs['Value'])
+        rg.inputs['To Min'].default_value, rg.inputs['To Max'].default_value = rough; l.new(rg.outputs['Result'], bs.inputs['Roughness'])
+        b = n.new('ShaderNodeBump'); b.inputs['Distance'].default_value = 0.0003 if month == 'summer' else 0.0005
+        l.new(clouds(210.0, 3.0), b.inputs['Height']); l.new(b.outputs['Normal'], bs.inputs['Normal'])
+        return m
+    SKIN = {month: skin_material(month) for month in HALVES}
+
+    # the calyx: two lobes, each used twice: (length, half width, the angle it leaves the disc at and climbs to, how far its tip bends out
+    # again, how far the margins roll back, twist)
+    LOBES = [(0.0132, 0.0064, 6, 54, -40, 0.0021, 0.16), (0.0124, 0.0061, 2, 32, -14, 0.0018, -0.22)]
+    def lobe_point(k, u, v, crease=0.0):
+        """A point of lobe k at u (0 at the disc, 1 at its tip) and v (-1 to 1 across), the lobe growing along +X; `crease`: how crumpled."""
+        L, W, low, up, out, roll, twist = LOBES[k]
+        def lean(q):
+            s = min(1.0, q / 0.7)
+            return math.radians(low + (up - low) * s * s * (3 - 2 * s) + out * max(0.0, (q - 0.7) / 0.3) ** 2)
+        x, z, e = 0.0038, 0.0, lean(u)
+        for i in range(24):
+            q = lean(u * (i + 0.5) / 24)
+            x += L * u / 24 * math.cos(q); z += L * u / 24 * math.sin(q)
+        half = W * ((0.54 + 0.46 * math.sin(0.5 * math.pi * u / 0.48)) if u < 0.48 else max(0.0, 1 - ((u - 0.48) / 0.52) ** 2.2))
+        w = half * v * (1 - 0.10 * v * v)
+        d = -roll * abs(v) ** 2.4 * math.sin(math.pi * min(1.0, 0.12 + 0.88 * u)) * min(1.0, half / W + 0.2) + 0.0005 * (1 - abs(v)) ** 2 * (1 - u)
+        if crease:
+            vein = max(math.exp(-(((abs(v) - 0.95 * u + 0.20 * q) / 0.035) ** 2)) for q in range(6)) * (1 - abs(v)) ** 0.5
+            d += crease * (0.00110 * grain(2.6 * u, 1.9 * v, 5 * k) * abs(v) + 0.00016 * grain(8 * u, 6 * v, 5 * k + 2) - 0.00007 * vein - 0.00014 * math.exp(-((v / 0.06) ** 2)))
+        w, d = w * math.cos(twist * u) - d * math.sin(twist * u), w * math.sin(twist * u) + d * math.cos(twist * u)
+        return Vector((x - math.sin(e) * d, w, z + math.cos(e) * d))
+    def lobe(k, month, high):
+        """high: a fine grid, creased and painted; low: seven triangles on its outline and its middle line."""
+        if high:
+            us, vs = [i / 64 for i in range(65)], [-1 + j / 20 for j in range(41)]
+            faces = [[(a, c), (b, c), (b, d), (a, d)] if b < 1 else [(a, c), (1, 0), (a, d)] for a, b in zip(us, us[1:]) for c, d in zip(vs, vs[1:])]
+        else:
+            m, s = 0.46, 0.82                                       # its middle and its shoulders
+            faces = [[(0, -1), (m, -1), (m, 0)], [(0, -1), (m, 0), (0, 1)], [(0, 1), (m, 0), (m, 1)], [(m, -1), (s, -1), (m, 0)],
+                     [(m, 0), (s, -1), (s, 1)], [(m, 0), (s, 1), (m, 1)], [(s, -1), (1, 0), (s, 1)]]
+        def colour(u, v):
+            edge, fleck = abs(v) ** 5, min(1.0, max(0.0, 0.5 + 0.9 * grain(5 * u, 3.5 * v, 7 * k + 1) + 0.6 * grain(13 * u, 9 * v, 7 * k + 3)))
+            if month == 'summer':  # green, flushed red toward the margin and the tip, black along the edge
+                red = min(1.0, max(0.0, 0.62 * u * u + 0.45 * edge + 0.7 * (fleck - 0.60)))
+                c = [a * (1 - red) + b * red for a, b in zip((0.180, 0.222, 0.072), (0.285, 0.090, 0.068))]
+                dark = min(1.0, 0.7 * abs(v) ** 14 + 0.7 * min(1.0, max(0.0, 0.5 + 1.1 * grain(12 * u, 9 * v, 7 * k + 5) - 0.86) / 0.12))
+                return tuple(a * (1 - dark) + 0.028 * dark for a in c)
+            grey = 0.45 * fleck + 0.25 * (1 - u)
+            return tuple((a * (1 - grey) + b * grey) * (1 - 0.45 * edge) for a, b in zip((0.046, 0.036, 0.031), (0.112, 0.102, 0.092)))
+        bm = bmesh.new(); uvl = bm.loops.layers.uv.new(); col = bm.loops.layers.color.new('col') if high else None
+        u0, v0, u1, v1 = half_of(LOBE_UV[k], month); verts, crease = {}, (1.0 if month == 'summer' else 1.6) if high else 0.0
+        for face in faces:
+            for p in face:
+                if p not in verts: verts[p] = bm.verts.new(lobe_point(k, *p, crease))
+            for lp, (u, v) in zip(bm.faces.new([verts[p] for p in face]).loops, face):
+                lp[uvl].uv = (u0 + (u1 - u0) * (v + 1) / 2, v0 + (v1 - v0) * u)
+                if high: lp[col] = (*to_srgb(colour(u, v)), 1.0)
+        o = link('lobe', bm); smooth(o)
+        if high: o.data.materials.append(CALYX[month])
+        return [o]
+    CALYX = {'summer': vcol_material('calyx in summer', 0.60, var=0.12, scale=500.0), 'october': vcol_material('calyx in October', 0.62, var=0.16, scale=500.0)}
+
+    WOOD = {'summer': flat_m('stalk in summer', (0.105, 0.088, 0.045), (0.205, 0.165, 0.090), 0.78, 520.0),
+            'october': flat_m('stalk in October', (0.052, 0.042, 0.034), (0.135, 0.104, 0.076), 0.84, 520.0)}
+    def stalk(month, high):
+        """The woody disc and the stalk that rises from it."""
+        o = tube('stalk', [(0, 0, 0.0002), (0, 0, 0.0017), (0, 0, NECK)], [0.0052, 0.0019, 0.0015], 28 if high else 4, half_of(STALK_UV, month), cap_top=high)
+        if high: o.data.materials.append(WOOD[month])
+        return [o]
+    THORN = vcol_material('dried style', 0.8, var=0.3, scale=1500.0)
+    def style(month, high):
+        o = cone('style', (0, 0, -H + 0.0016), (0.0007, 0.0004, -H - 0.0024), 0.00070, 20 if high else 3, half_of(STYLE_UV, month),
+                 ((0.090, 0.064, 0.040), (0.018, 0.014, 0.012)) if high else None)
+        if high: o.data.materials.append(THORN)
+        return [o]
+
+    def units(high):
+        out, k = [], 0
+        for month in HALVES:
+            for part in (body(month, high), lobe(0, month, high), lobe(1, month, high), stalk(month, high), style(month, high)):
+                out += slot(part, k); k += 1
+        return out
+    high, low = join(units(True), NAME + '_high'), join(units(False), NAME)
+    EXTRUDE, RAY = 0.0022, 0.0055
+    # the calyx lies in the hollow; its lobes stand crosswise, not quite square to one another
+    SEAT = Matrix.Translation((0, 0, -0.0006))
+    assemble = make_assemble([(0, Matrix()), (3, SEAT), (4, Matrix())]
+                             + [(1 + i % 2, SEAT @ Matrix.Rotation(math.radians(a), 4, 'Z')) for i, a in enumerate((4, 91, 186, 272))])
 
 else:
     raise SystemExit(f'unknown kind {kind}')

@@ -374,6 +374,28 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
   stamens bent like springs. **Buds pink, pleated like piped icing.** Small round brown capsules afterwards.
 - **Signature:** gnarled stems under evergreen leaves, and buds like icing.
 
+### 50. American Persimmon — *Diospyros virginiana*
+- **Form:** 11–18 m, slender; wood edges, old fields and clearings, alone or **in groves of stems that spring from one root**.
+  One leader, never quite straight, nearly to the top. At a wood edge the trunk is clear to a third of the height and the
+  crown a narrow, uneven oval, half as wide as the tree is high; in the open a broad egg with a loose point, on limbs from a
+  sixth of the height; in a grove thin stems with their crowns closed into one dome (the *Stands* control has all three). The
+  outline is ragged: single limbs reach out half a metre to a metre. Alternate.
+- **Branching:** limbs singly, all round, 35–60 cm apart up the trunk; the low ones run out nearly level, the upper ones
+  climb beside the leader, and all are **crooked: a knee of 15–30° every 30–50 cm, now to one side, now to the other, never
+  a smooth bow**. Their inner third is nearly bare.
+  Built with 29 limbs (23 cm of trunk at 13.5 m), in the open with 33 (33 cm), in a grove with three stems of 16 cm.
+- **Bark:** **almost black from afar, thick, broken into small square blocks** 2–3 cm wide that stand in upright ranks
+  between deep cracks, like stacked charcoal; half as large on the limbs (`tileThin`), twigs smooth and grey-brown.
+- **Foliage:** oval, pointed, entire, 4–11 cm, small round leaves at a shoot's foot and larger ones toward its end; dark and
+  **shining**, greyer and paler beneath. **They hang: from every short shoot falls a small umbrella of five to eight leaves.**
+  Yellow or purplish in October and soon down. The leaf card is a spray of three to five such bunches at life size, grown from
+  three photographed leaves in two steps (`compose_shoots.py`), folded like a roof close by.
+- **Fruit:** on female trees: **berries of 3–4 cm, one to three close under last year's twig, each on a short, stout stalk with a
+  four-lobed calyx**; pale green in summer, in October orange under a bluish bloom, and still there on the bare twigs (the
+  *Fruit* control, off by default; in October more than half of the leaves are down).
+- **Signature:** black, chequered bark; crooked limbs; hanging, shining leaves; orange balls on bare twigs. Sprays, leaves (one
+  atlas) and bark: `american_persimmon_*`; fruit: `scripts/bake_tree_fruit.py american_persimmon`.
+
 ### 14. Prickly Pear — *Opuntia* (bonus)
 - **Form:** Low spreading shrubby **clump of flattened oval paddle pads (cladodes) chained edge-to-edge**, essentially no woody trunk. Genus 3–20 ft tall × 3–15 ft wide. *O. engelmannii* dense clumps to 3.5 m; *O. humifusa* ground mat ~6–12 in.
 - **Growth:** **Chain-of-pads:** new pads bud from areoles along the **upper edge of older pads at varying angles** → branching chain (each pad a node). Params: from an old pad's top/edge areoles spawn 1–4 child pads, each rotated ±30–60° in/out of plane to fill volume; terminal *engelmannii* pads orient E–W to sun; pads pile/lean, mounding; oldest basal pads semi-woody. Pad sizes 10–40 cm × to 23 cm × ~2 cm.

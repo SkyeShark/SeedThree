@@ -1,0 +1,61 @@
+{
+  "name": "sources/american_persimmon_leaf_round",
+  "species": "Diospyros virginiana",
+  "source": {
+    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/223145625/original.jpeg",
+    "file": "american_persimmon_twig_inat223145625.jpg",
+    "page": "https://www.inaturalist.org/observations/131152643",
+    "license": "CC0",
+    "note": "an August twig with five leaves held out flat over asphalt in soft light; this is the lower middle leaf, which lies on top of its neighbour: broad oval, rounded at its base, with a short, abrupt point, entire, the midrib and six pairs of side veins pale, a fine net of veinlets between them. The hull is traced along its margin, so the cut is the hull itself (cut: colour, the colour test left open). A few black specks are filled (inpaint). One half mirrors the sky, the other is yellowed toward the margin: light.chroma pulls both to one green and keeps their light and dark. After the cut, grade_leaf.py brings the leaf to 0.050 red, 0.100 green, 0.035 blue (linear), and the species' leaf tint stays white. A piece of the leaf atlas (american_persimmon_atlas.json)"
+  },
+  "cut": "colour",
+  "green": {
+    "h": [0, 360],
+    "s_min": 0.0,
+    "v_min": 0.0
+  },
+  "min_area": 400,
+  "hull": [
+    [580, 911], [576, 913], [574, 916], [568, 921], [548, 924], [531, 933], [523, 939], [491, 970], [484, 979],
+    [466, 1008], [444, 1057], [434, 1092], [431, 1113], [424, 1141], [420, 1168], [421, 1203], [425, 1229], [426, 1267],
+    [432, 1297], [433, 1316], [440, 1343], [449, 1362], [470, 1399], [500, 1432], [536, 1462], [570, 1483], [590, 1492],
+    [634, 1502], [672, 1519], [692, 1524], [719, 1532], [732, 1540], [743, 1549], [745, 1552], [747, 1542], [748, 1521],
+    [752, 1510], [777, 1479], [799, 1457], [818, 1431], [843, 1389], [850, 1375], [854, 1358], [862, 1336], [864, 1325],
+    [864, 1283], [862, 1270], [858, 1253], [856, 1238], [848, 1212], [839, 1190], [829, 1147], [823, 1128], [815, 1106],
+    [800, 1076], [775, 1037], [738, 997], [721, 980], [667, 943], [639, 930], [620, 924], [606, 916], [592, 914],
+    [586, 911], [582, 914]
+  ],
+  "smooth": 1.2,
+  "base": [580, 914],
+  "tip": [745, 1549],
+  "inpaint": [
+    [776, 1421, 7], [746, 1314, 5], [684, 1260, 5], [760, 1158, 5], [761, 1457, 5], [815, 1229, 5], [806, 1362, 4],
+    [714, 1409, 4], [555, 930, 6], [479, 1086, 4]
+  ],
+  "rim": 2,
+  "petiole": {
+    "sample": [[573, 880], [576, 892], [577, 902]],
+    "width": [0.0165, 0.014],
+    "curve": 0.01,
+    "gain": 0.75
+  },
+  "tint": "ffffff",
+  "grade": {
+    "lum": 0.0855,
+    "hue": 104,
+    "hue_pull": 0.6,
+    "sat": 0.95
+  },
+  "light": {
+    "sigma": 0.05,
+    "strength": 0.9,
+    "chroma": 0.8
+  },
+  "card": {
+    "size": 1024,
+    "top": 0.012,
+    "side": 0.02,
+    "blade_bottom": 0.89,
+    "petiole_end": 0.99
+  }
+}

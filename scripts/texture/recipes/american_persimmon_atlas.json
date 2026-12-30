@@ -1,0 +1,26 @@
+{
+  "name": "american_persimmon_atlas",
+  "species": "Diospyros virginiana",
+  "note": "the leaf atlas: three whole summer leaves on their stalks and one shoot of eight leaves, each cut from its own photograph by the recipe of its name, all brought to one colour (0.050 red, 0.100 green, 0.035 blue, linear, the dark green of the upper side), so the species' leaf tint stays white. The commands are run in this order from the repository's root. A leaf is dark and somewhat glossy above, hence --gloss 0.5; the blade is smooth, hence --strength 2. `pieces` holds what the species' leaf pictures need: each piece's rectangle (three's UV, v up), its width / length and its real length, stalk included, in metres. The rectangles are those compose-leaf-atlas.mjs prints, widened to one side so that the foot of the stalk stands at the middle of the lower edge, where a leaf turns about its twig; the slots leave room for that",
+  "pieces": {
+    "long": { "uv": [0.5957, 0.55469, 0.7959, 0.99219], "widthRatio": 0.4576, "metres": 0.128 },
+    "pointed": { "uv": [0.77539, 0.55469, 0.9873, 0.99219], "widthRatio": 0.4844, "metres": 0.117 },
+    "round": { "uv": [0.65234, 0.00781, 0.95508, 0.46484], "widthRatio": 0.6624, "metres": 0.106 },
+    "shoot": { "uv": [0.00879, 0.00781, 0.62207, 0.68164], "widthRatio": 0.9101, "metres": 0.3 }
+  },
+  "commands": [
+    "python scripts/texture/leaf_card_from_photo.py scripts/texture/recipes/american_persimmon_leaf_long.json",
+    "python scripts/texture/leaf_card_from_photo.py scripts/texture/recipes/american_persimmon_leaf_pointed.json",
+    "python scripts/texture/leaf_card_from_photo.py scripts/texture/recipes/american_persimmon_leaf_round.json",
+    "python scripts/texture/leaf_card_from_photo.py scripts/texture/recipes/american_persimmon_shoot.json",
+    "python scripts/texture/grade_leaf.py assets/leaves/sources/american_persimmon_leaf_long_albedo.png 0.050 0.100 0.035",
+    "python scripts/texture/grade_leaf.py assets/leaves/sources/american_persimmon_leaf_pointed_albedo.png 0.050 0.100 0.035",
+    "python scripts/texture/grade_leaf.py assets/leaves/sources/american_persimmon_leaf_round_albedo.png 0.050 0.100 0.035",
+    "python scripts/texture/grade_leaf.py assets/leaves/sources/american_persimmon_shoot_albedo.png 0.050 0.100 0.035",
+    "node scripts/texture/compose-leaf-atlas.mjs assets/leaves/american_persimmon_atlas_albedo.png --size 1024 --piece long=assets/leaves/sources/american_persimmon_leaf_long_albedo.png@600,0,202,464:fit --piece pointed=assets/leaves/sources/american_persimmon_leaf_pointed_albedo.png@807,0,212,464:fit --piece round=assets/leaves/sources/american_persimmon_leaf_round_albedo.png@696,540,290,484:fit --piece shoot=assets/leaves/sources/american_persimmon_shoot_albedo.png@47,318,598,706:fit",
+    "node scripts/texture/dilate-alpha.mjs assets/leaves/american_persimmon_atlas_albedo.png --passes 6 --fill",
+    "node scripts/texture/derive-pbr.mjs assets/leaves/american_persimmon_atlas_albedo.png --strength 2",
+    "node scripts/texture/derive-translucency.mjs assets/leaves/american_persimmon_atlas_albedo.png",
+    "node scripts/texture/derive-leaf-roughness.mjs assets/leaves/american_persimmon_atlas_albedo.png assets/leaves/american_persimmon_atlas_translucency.png --gloss 0.5"
+  ]
+}

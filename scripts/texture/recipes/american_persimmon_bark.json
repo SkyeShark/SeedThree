@@ -1,0 +1,48 @@
+{
+  "name": "american_persimmon",
+  "species": "Diospyros virginiana",
+  "source": {
+    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/636864108/original.jpg",
+    "file": "american_persimmon_trunk_inat636864108.jpg",
+    "page": "https://www.inaturalist.org/observations/349145620",
+    "license": "CC0",
+    "note": "a sound trunk about 32 cm through, straight on from two steps away, in the shade of an April wood: the bark is broken into small, thick, square blocks, 2-3 cm wide and 2-4 cm high, in upright ranks between deep black cracks, like charcoal. The rows end at a pale, freshly broken block, which so falls into the patches' overlap and is cut away. The trunk's edges lie at 303 and 1113; the band is set a little left of its middle, where the light from both sides balances (of the 0.22 bark_relief.py prints for the tile, 0.09 runs sideways, the rest is daylight from above). The picture shows 27 cm of bark across and 45 cm up the trunk, quilted out to a metre at its true scale from pieces a hand wide, freely chosen (quilt.tol), so that no block returns in a pattern. Against the ground beside such trunks the bark reflects 0.10 to 0.19 of the light, nearly neutral; the tile has the dark end of that. The relief is bark_relief.py's: blocks standing 9 mm above the cracks"
+  },
+  "trunk": [255, 1065],
+  "rows": [0, 1128],
+  "trunk_radius_m": 0.16,
+  "band": 0.75,
+  "overlap": 0.14,
+  "light": {
+    "sigma": 0.25,
+    "strength": 0.9
+  },
+  "algae": {
+    "margin": 1.03,
+    "keep": 0.3
+  },
+  "grow_to_m": 1.05,
+  "quilt": {
+    "patch": 0.42,
+    "overlap": 0.3,
+    "seed": 1,
+    "tol": 0.9
+  },
+  "white_balance": [92, 88, 84],
+  "lum": 0.10,
+  "size": 1024,
+  "relief": {
+    "metres": 1.03,
+    "depth_mm": 9,
+    "fissure": [6, 30],
+    "plate_mm": 1.6,
+    "tilt_deg": 5,
+    "flake_mm": 1.2,
+    "grain_mm": 0.2,
+    "strength": 1.0,
+    "steepest": 1.6,
+    "rough": 0.93,
+    "floor": 0.12,
+    "seed": 5
+  }
+}

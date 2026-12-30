@@ -1,0 +1,69 @@
+{
+  "name": "sources/american_persimmon_leaf_long",
+  "species": "Diospyros virginiana",
+  "source": {
+    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/218065831/original.jpeg",
+    "file": "american_persimmon_leaves_inat218065831.jpg",
+    "page": "https://www.inaturalist.org/observations/128385114",
+    "license": "CC0",
+    "note": "a whole July leaf laid flat on concrete, upper side up, in soft light, the left one of two (the right one, widest near its top, is a small-flower pawpaw's, laid beside it to compare): long oval, widest at its middle, drawn out to a slender point, entire, the pale midrib sunken, seven pairs of side veins that curve forward and fade before the margin. The hull is traced along its margin, so the cut is the hull itself (cut: colour, the colour test left open). Three holes, a bite in the left margin, a few yellow and brown marks and the other leaf's shadow along the right margin are painted over with the leaf's own texture (clone), small specks filled (inpaint), and the outermost pixels, tinged by the ground, take the leaf's colour (rim). After the cut, grade_leaf.py brings the leaf to 0.050 red, 0.100 green, 0.035 blue (linear), and the species' leaf tint stays white. A piece of the leaf atlas (american_persimmon_atlas.json)"
+  },
+  "cut": "colour",
+  "green": {
+    "h": [0, 360],
+    "s_min": 0.0,
+    "v_min": 0.0
+  },
+  "min_area": 400,
+  "hull": [
+    [563, 179], [556, 191], [553, 218], [542, 256], [528, 289], [515, 305], [487, 328], [464, 355], [433, 411],
+    [428, 421], [411, 500], [389, 571], [367, 654], [359, 748], [359, 764], [363, 795], [367, 811], [379, 841],
+    [388, 875], [400, 918], [416, 955], [430, 998], [466, 1072], [518, 1150], [574, 1221], [626, 1270], [644, 1284],
+    [687, 1312], [704, 1317], [730, 1322], [742, 1326], [754, 1336], [760, 1347], [765, 1350], [770, 1345], [770, 1339],
+    [774, 1330], [786, 1306], [819, 1268], [851, 1216], [876, 1162], [886, 1135], [897, 1095], [898, 1081], [899, 1041],
+    [912, 978], [918, 891], [917, 852], [914, 837], [906, 804], [902, 755], [898, 739], [868, 668], [860, 638],
+    [835, 575], [817, 537], [776, 461], [752, 427], [730, 400], [707, 367], [694, 355], [649, 320], [642, 313],
+    [630, 296], [611, 276], [592, 245], [578, 205]
+  ],
+  "smooth": 3,
+  "base": [766, 1345],
+  "tip": [563, 180],
+  "inpaint": [
+    [662, 1045, 7], [682, 593, 7], [836, 790, 7], [663, 407, 6], [671, 365, 6], [637, 794, 6], [790, 634, 7],
+    [675, 459, 5], [720, 693, 5], [703, 703, 5]
+  ],
+  "clone": [
+    [566, 566, 22, -14, -48], [582, 574, 22, -14, -48], [597, 583, 19, -14, -50], [594, 627, 25, -42, -30],
+    [514, 500, 13, 30, 8], [467, 540, 15, -9, -28], [377, 782, 27, 30, 62], [391, 798, 27, 30, 62],
+    [468, 974, 39, 30, 60], [632, 808, 32, 21, 120], [597, 848, 32, 21, 120], [784, 972, 19, -6, 34],
+    [848, 984, 13, 8, -28], [761, 1108, 20, 26, -33],
+    [872, 690, 34, -46, 40], [884, 735, 44, -62, 40], [893, 780, 46, -66, 48], [900, 825, 46, -60, 52],
+    [905, 870, 44, -52, 54], [908, 912, 38, -46, 54], [908, 950, 30, -40, 48]
+  ],
+  "rim": 5,
+  "petiole": {
+    "sample": [[766, 1352], [772, 1370], [776, 1388]],
+    "width": [0.0135, 0.012],
+    "curve": 0.008,
+    "gain": 1.0
+  },
+  "tint": "ffffff",
+  "grade": {
+    "lum": 0.0855,
+    "hue": 108,
+    "hue_pull": 0.6,
+    "sat": 0.95
+  },
+  "light": {
+    "sigma": 0.055,
+    "strength": 0.85,
+    "chroma": 0.4
+  },
+  "card": {
+    "size": 1024,
+    "top": 0.012,
+    "side": 0.02,
+    "blade_bottom": 0.89,
+    "petiole_end": 0.99
+  }
+}

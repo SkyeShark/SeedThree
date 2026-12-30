@@ -1,0 +1,21 @@
+{
+  "asset": "american_persimmon_fruit",
+  "source": "scripts/bake_tree_fruit.py: procedural high, authored low (no decimation), Cycles bake",
+  "triangles": 128,
+  "dimensionsMeters": [
+    0.03301,
+    0.03336,
+    0.0398
+  ],
+  "maps": [
+    "base_color",
+    "normal",
+    "roughness"
+  ],
+  "mapSize": 512,
+  "bakeCoverage": {
+    "base_color": 0.81,
+    "normal": 0.81,
+    "roughness": 0.81
+  }
+}

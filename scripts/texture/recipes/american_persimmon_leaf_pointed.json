@@ -1,0 +1,66 @@
+{
+  "name": "sources/american_persimmon_leaf_pointed",
+  "species": "Diospyros virginiana",
+  "source": {
+    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/391282928/original.jpeg",
+    "file": "american_persimmon_shoot_inat391282928.jpg",
+    "page": "https://www.inaturalist.org/observations/220973304",
+    "license": "CC0",
+    "note": "the end of a June shoot seen from above, its leaves spread flat over pine straw in even light, every vein sharp; this is the upper right leaf, which lies on top of its neighbour: egg-shaped, broadest below its middle, drawn into a short sharp point, entire with a fine pale edge, the midrib and seven pairs of side veins pale, looping into one another before the margin. The hull is traced along its margin, so the cut is the hull itself (cut: colour, the colour test left open). A dozen small brown spots are filled (inpaint, clone). The leaf is young and flushed with brown between its veins: light.chroma pulls it to one green and keeps its light and dark. After the cut, grade_leaf.py brings the leaf to 0.050 red, 0.100 green, 0.035 blue (linear), and the species' leaf tint stays white. A piece of the leaf atlas (american_persimmon_atlas.json)"
+  },
+  "cut": "colour",
+  "green": {
+    "h": [0, 360],
+    "s_min": 0.0,
+    "v_min": 0.0
+  },
+  "min_area": 400,
+  "hull": [
+    [1879, 602], [1861, 615], [1833, 630], [1819, 635], [1800, 638], [1764, 639], [1745, 636], [1710, 634],
+    [1671, 626], [1651, 625], [1609, 631], [1567, 642], [1537, 654], [1513, 670], [1492, 678], [1468, 686], [1446, 696],
+    [1427, 708], [1358, 764], [1301, 819], [1282, 847], [1251, 881], [1239, 897], [1200, 942], [1178, 973],
+    [1142, 1034], [1124, 1070], [1120, 1085], [1112, 1102], [1106, 1132], [1102, 1172], [1100, 1264], [1097, 1285],
+    [1098, 1294], [1104, 1299], [1116, 1299], [1152, 1300], [1202, 1309], [1221, 1310],
+    [1253, 1314], [1287, 1316], [1324, 1315], [1349, 1311], [1410, 1296], [1445, 1282], [1496, 1268], [1525, 1256],
+    [1543, 1245], [1564, 1235], [1579, 1225], [1591, 1219], [1614, 1206], [1636, 1191], [1650, 1178], [1668, 1164],
+    [1702, 1131], [1713, 1116], [1726, 1102], [1738, 1084], [1752, 1066], [1765, 1042], [1783, 1014], [1803, 973],
+    [1810, 946], [1821, 920], [1826, 905], [1835, 867], [1843, 800], [1841, 734], [1848, 673], [1855, 649], [1867, 626]
+  ],
+  "smooth": 1.2,
+  "base": [1101, 1294],
+  "tip": [1877, 604],
+  "inpaint": [
+    [1450, 716, 8], [1818, 780, 6], [1772, 855, 6], [1559, 1160, 8], [1571, 1187, 8], [1432, 1203, 5], [1737, 684, 5],
+    [1511, 776, 6]
+  ],
+  "clone": [
+    [1324, 975, 15, -44, -18], [1348, 996, 12, 6, -46], [1322, 1018, 16, -46, -22], [1343, 1034, 16, -52, 12],
+    [1320, 1055, 17, -40, 24], [1484, 1073, 24, 58, 10]
+  ],
+  "rim": 2,
+  "petiole": {
+    "sample": [[1062, 1318], [1074, 1310], [1086, 1302]],
+    "width": [0.0135, 0.012],
+    "curve": -0.008,
+    "gain": 0.9
+  },
+  "tint": "ffffff",
+  "grade": {
+    "lum": 0.0855,
+    "hue": 104,
+    "hue_pull": 0.6,
+    "sat": 0.95
+  },
+  "light": {
+    "sigma": 0.1,
+    "strength": 0.7,
+    "chroma": 0.85
+  },
+  "card": {
+    "size": 1024,
+    "top": 0.012,
+    "side": 0.02,
+    "blade_bottom": 0.89,
+    "petiole_end": 0.99
+  }
+}

@@ -64,6 +64,7 @@ import { lavender } from './lavender.js';
 import { oleander } from './oleander.js';
 import { hibiscus } from './hibiscus.js';
 import { blackWalnut } from './black-walnut.js';
+import { americanPersimmon } from './american-persimmon.js';
 
 export const SPECIES = {
   whiteOak,
@@ -112,6 +113,7 @@ export const SPECIES = {
   easternRedbud,
   pawpaw,
   sassafras,
+  americanPersimmon,
   weepingWillow,
   joshuaTree,
   soaptreeYucca,
