@@ -25,6 +25,7 @@ function stalkOf(k, seed, spec) {
  * seed and its dials (species.foliage):
  *   bloomShare   how many heads are in bloom          bloomStage   how far the season has gone: 0 bud, 0.45 full flower, 1 fruit
  *   stalkHeight  m    stalkThick  x                   bloomCount   x: flowers on a stalk      fruitSet  the share that sets fruit
+ *   bloomOnce    an agave: only the old rosette, and one mast in its life, `oldStalks` then the share of plants whose mast is dry
  *   oldStalks    dry ones of other years on a head    husks        how much of their pods is left       bloomVary  how unlike they are
  */
 export function planStalks(terminals, stems, cfg, rng, spec) {
@@ -34,20 +35,21 @@ export function planStalks(terminals, stems, cfg, rng, spec) {
     branches: Math.max(3, Math.round((base.branches ?? 30) * Math.sqrt(rich) * v(0.6))), each: Math.max(0.6, (base.each ?? 4) * Math.sqrt(rich) * v(0.4)), reach: (base.reach ?? [0.06, 0.13, 0.3, 0.02]).map((r, i) => (i === 2 ? r * v(0.6) : r * v(0.5))), rise: (base.rise ?? 62) * v(0.25), gape: (base.gape ?? 0.75) * v(0.4) }; };
   for (const stem of terminals) {
     const P = stem.points, tip = P[P.length - 1], r = stem.radii[stem.radii.length - 1], wind = stem.winds?.[stem.winds.length - 1] ?? 0.5, seed = rng.next(), wanted = rng.next(), spin = rng.range(0, Math.PI * 2), rnd = rng.next(), late = rng.vary(0, 0.35 * vary), k = own(cfg.bloomCount ?? 1, 1, rng);
-    const past = new Rng(`past:${seed}`), many = Math.floor((cfg.oldStalks ?? 0) * past.range(0.3, 1.7) + past.next()), first = past.range(0, Math.PI * 2); // (numbers of their own: a dial for one leaves the other as it is)
+    const past = new Rng(`past:${seed}`), over = cfg.bloomOnce && past.next() < (cfg.oldStalks ?? 0), many = cfg.bloomOnce ? +over : Math.floor((cfg.oldStalks ?? 0) * past.range(0.3, 1.7) + past.next()), first = past.range(0, Math.PI * 2); // (numbers of their own: a dial for one leaves the other as it is)
+    if (cfg.bloomOnce && stem !== terminals[0]) continue;
     dir.subVectors(tip, P[P.length - 2]).normalize();
-    if (cfg.bloomShare > 0 && wanted <= cfg.bloomShare * (0.75 + 0.5 * Math.max(0, dir.y)) + (cfg.bloomShare >= 1 ? 1 : 0)) {
+    if (!over && cfg.bloomShare > 0 && wanted <= cfg.bloomShare * (0.75 + 0.5 * Math.max(0, dir.y)) + (cfg.bloomShare >= 1 ? 1 : 0)) {
       const piece = stalkOf({ ...k, stage: Math.max(0, Math.min(1, (cfg.bloomStage ?? 0.45) + late)), fruitSet: cfg.fruitSet ?? 0.25 }, seed, spec), up = dir.clone().lerp(Y, 0.35).normalize(); // it grows up out of a leaning head
       foot.copy(tip).addScaledVector(dir, r * 0.38); top.copy(foot).addScaledVector(up, piece.height * 0.7);
       const near = piece.radius + 0.05, blocked = terminals.some((o) => o !== stem && o.points[o.points.length - 1].distanceTo(top) < near) || stems.some((o) => o !== stem && o.points.some((p, i) => p.distanceTo(top) < near + o.radii[i]));
       if (!blocked) { q.setFromUnitVectors(Y, up).multiply(new Quaternion().setFromAxisAngle(Y, spin)); plan.set(stem, { name: 'stalk', piece, matrix: new Matrix4().compose(foot, q, one), wind, centre: tip.clone(), clear: Math.min(58, 6 + Math.atan2(k.bare < 0.25 ? piece.radius * 0.9 : piece.foot, reach * 0.42) * 180 / Math.PI), rnd }); }
     }
     for (let n = 0; n < many; n++) {
-      const az = first + n * 2.39996, lean = past.range(0.1, 0.42), back = head * past.range(0.25, 1.05), broken = past.next(), kOld = own(0.35, past.range(0.72, 1.05), past), oldSeed = past.next(), turn = past.range(0, Math.PI * 2), shade = past.next();
-      const piece = stalkOf({ ...kOld, old: true, husks: (cfg.husks ?? 0.3) * (broken < 0.45 ? 0.25 : 1), stubs: broken < 0.45 ? 0.55 : 0, bracts: 2 }, oldSeed, spec);
-      dir.subVectors(tip, P[P.length - 2]).normalize(); out.set(Math.cos(az), 0, Math.sin(az)); foot.copy(tip).addScaledVector(dir, -back).addScaledVector(out, r * 0.8);
+      const az = first + n * 2.39996, lean = past.range(0.1, 0.42) * (cfg.bloomOnce ? 0.35 : 1), back = cfg.bloomOnce ? 0 : head * past.range(0.25, 1.05), broken = past.next(), kOld = own(cfg.bloomOnce ? cfg.bloomCount ?? 1 : 0.35, past.range(0.72, 1.05), past), oldSeed = past.next(), turn = past.range(0, Math.PI * 2), shade = past.next();
+      const piece = stalkOf({ ...kOld, old: true, husks: (cfg.husks ?? 0.3) * (broken < 0.45 ? 0.25 : 1), stubs: broken < 0.45 && !cfg.bloomOnce ? 0.55 : 0, bracts: cfg.bloomOnce ? base.bracts ?? 6 : 2 }, oldSeed, spec);
+      dir.subVectors(tip, P[P.length - 2]).normalize(); out.set(Math.cos(az), 0, Math.sin(az)); foot.copy(tip).addScaledVector(dir, -back).addScaledVector(out, cfg.bloomOnce ? 0 : r * 0.8);
       dir.lerp(Y, 0.6).addScaledVector(out, lean).normalize(); q.setFromUnitVectors(Y, dir).multiply(new Quaternion().setFromAxisAngle(Y, turn));
-      plan.set({ old: stem, n }, { name: 'dry stalk', piece, matrix: new Matrix4().compose(foot, q, one), wind, centre: tip.clone(), clear: 0, rnd: shade });
+      plan.set(cfg.bloomOnce ? stem : { old: stem, n }, { name: 'dry stalk', piece, matrix: new Matrix4().compose(foot, q, one), wind, centre: tip.clone(), clear: 0, rnd: shade });
     }
   }
   return plan;

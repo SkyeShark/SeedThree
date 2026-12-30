@@ -11,6 +11,7 @@ import { buildFoliage, keepSpraySubset, keepStemLeaves, buildAccentCards, splitP
 import { buildCardFoliage, stableStemSubset, crossedTwigCards } from './branch-cards.js';
 import { planYuccaLeaves, buildYuccaLeaves, skirtCover, shootTaper, snowSeats } from './yucca-leaves.js';
 import { planBlooms } from './yucca-blooms.js';
+import { planAgaveLeaves, buildAgaveLeaves, agaveSnowSeats, sizeOffsets } from './agave-leaves.js';
 import { buildBlooms } from './blooms.js';
 import { generateDichotomous, buildMergedMesh, stemFoliageView } from './dichotomous.js';
 import { planCactus, buildCactusBody, buildAreoleRows, cactusSnowSeats } from './cactus-body.js';
@@ -158,7 +159,8 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
   // Crown clearance tracks the (live) rosette radius so bigger rosettes push
   // branches further apart automatically.
   const skParams = { ...species.params, tipClearance: (species.foliage?.leafLen ?? species.foliage?.clusterSize ?? 0.5) * 0.9 };
-  const { stems, terminalStems } = generateDichotomous(skParams, skRng);
+  const { stems, terminalStems } = generateDichotomous(skParams, skRng), agave = species.foliage?.kind === 'agave'; // (thick leaves, bodies of their own: agave-leaves.js)
+  if (agave) sizeOffsets(terminalStems, species.foliage, new Rng(`${species.name}:${seed}:offsets`), species.plantSink);
   // A ribbed cactus is planned once: one smooth body, its rows of spines, what stands on its tips and what has been pecked
   // into it (cactus-body.js); each rung draws its share.
   const cactusPlan = species.cactus ? planCactus(stems, species.cactusBody, new Rng(`${species.name}:${seed}:body`), assets.blooms ?? null) : null;
@@ -167,8 +169,8 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
   // finer near, fewer and wider far, so the leaves of all rungs stand in the same places.
   const yucca = species.foliageType === 'rosette' && !species.cactus && species.foliage !== false && !!assets.rosetteMat;
   const bloomPlan = yucca && assets.blooms ? planBlooms(terminalStems, stems, species.foliage, new Rng(`${species.name}:${seed}:blooms`), assets.blooms) : null;
-  const leafPlan = yucca ? planYuccaLeaves(terminalStems, stems, species.foliage, new Rng(`${species.name}:${seed}:leaves`), bloomPlan) : null;
-  const taperOf = leafPlan ? shootTaper(terminalStems, stems, species.foliage) : null;
+  const leafPlan = yucca ? (agave ? planAgaveLeaves : planYuccaLeaves)(...(agave ? [terminalStems, { ...species.foliage, ground: species.plantSink }] : [terminalStems, stems, species.foliage]), new Rng(`${species.name}:${seed}:leaves`), bloomPlan) : null;
+  const taperOf = leafPlan && !agave ? shootTaper(terminalStems, stems, species.foliage) : null;
   const coverOf = species.thatchBark ? (species.foliage === false ? () => 0 : skirtCover(terminalStems, stems, species.foliage)) : null;
 
   // LOD sliders wired to the rosette/cactus path (regular, non-mobile):
@@ -380,9 +382,9 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
     } else if (leafPlan && (lv.rosetteDensity ?? 1) > 0) {
       // On reuse the mesh's buffers are rewritten in place, so the pipeline never recompiles.
       const reuseLeaves = level.userData.folGroup ?? null;
-      const leaves = buildYuccaLeaves(leafPlan, assets.rosetteMat, { detail: lv.leafDetail ?? 0, density: lv.rosetteDensity ?? 1 }, reuseLeaves);
+      const leaves = (agave ? buildAgaveLeaves : buildYuccaLeaves)(leafPlan, assets.rosetteMat, { detail: lv.leafDetail ?? 0, density: lv.rosetteDensity ?? 1 }, reuseLeaves);
       leafInstances += leaves.userData.leafCount;
-      leaves.userData.snowSeats = () => snowSeats(terminalStems, stems, species.foliage); // (for a host's snow: snow.js)
+      leaves.userData.snowSeats = () => (agave ? agaveSnowSeats(leafPlan) : snowSeats(terminalStems, stems, species.foliage)); // (for a host's snow: snow.js)
       if (!reuseLeaves) { leaves.name = `${level.name}_leaves`; level.add(leaves); level.userData.folGroup = leaves; } // (its name in an exported GLB)
       if (assets.blooms) {
         const reuseBlooms = level.userData.bloomMesh ?? null;

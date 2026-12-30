@@ -37,6 +37,7 @@ function prepareBakeTextures(assets, cfg) {
 import { makeBarkMaterial, makeThatchBarkMaterial } from './tree.js';
 import { makeFoliageMaterial } from './leaf-cards.js';
 import { makeYuccaMaterial } from './yucca-leaves.js';
+import { makeAgaveMaterial } from './agave-leaves.js';
 import { makeBloomMaterial } from './blooms.js';
 import { makeCactusSkinMaterial, makeAreoleMaterial } from './cactus-material.js';
 import { makeFruitMaterial } from './fruit.js';
@@ -69,6 +70,7 @@ self.onmessage = async (e) => {
         if (kind === 'bloom') return makeBloomMaterial({ ...assets, bloomGrown: side === 2 }); // (grown stalks have open petals: DoubleSide)
         if (kind === 'cactusSkin') return makeCactusSkinMaterial(assets);
         if (kind === 'areoles') return makeAreoleMaterial(assets);
+        if (kind === 'agave') return makeAgaveMaterial(assets).material;
         if (kind === 'rosette') return makeYuccaMaterial(assets).material; // returns { material, tints… } — bake needs the material
         if (kind === 'fruit') {
           return makeFruitMaterial({

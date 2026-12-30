@@ -41,6 +41,9 @@ const DEFAULTS = {
   bud: 0.5,               // a young bud's size as a share of the flower's
   pod: { long: 0.062, wide: 0.027, nod: -0.35 },
   husk: { long: 0.056, wide: 0.033, nod: -0.2, gape: 1.2 },
+  fork: null,             // branches that part again at their ends, like a hand held up: [[into how many, how long (share of the one before), how wide apart (deg)], ...]
+  turnUp: 0,              // ...and how far a branch turns up on its way out (share of its length)
+  flower: 'bell',         // 'bell' (six petals), or 'tube': a slender one standing up, green below and yellow above
   bracts: 6, bract: 0.07, // papery leaves along the bare part, their length (m)
 };
 const OPEN = 0.3, OVER = 0.76; // the stage at which a flower opens, and at which it is over
@@ -63,34 +66,50 @@ export function planStalk(k, rng) {
   const axis = (t) => new Vector3(Math.cos(side) * lean * t ** 1.7 + small * t * Math.sin(5 * t + wave[0]), H * t, Math.sin(side) * lean * t ** 1.7 + small * t * Math.sin(4.3 * t + wave[1]));
   const thick = (t) => lerp(k.thick, k.thin, t ** 0.85), units = [], twigs = [], bracts = [], down = new Vector3(0, -1, 0);
   const [low, most, where, last] = k.reach, long = (s) => (s < where ? lerp(low, most, Math.sin((s / where) * Math.PI / 2)) : lerp(most, last, ((s - where) / (1 - where)) ** 1.4));
+  // One flower, or what has become of it, at p, looking out along `about`.
+  // (every flower draws the same numbers whatever becomes of it, so that a dial moves the season and nothing else)
+  const bear = (p, about, s, t, j, many) => {
+    const own = rng.range(0.86, 1.12), slack = rng.range(0.8, 1.3), stray = new Vector3(rng.vary(0, 1), rng.vary(0, 0.6), rng.vary(0, 1));
+    const early = rng.vary(0, 0.05), sets = rng.next(), kept = rng.next(), wideOpen = rng.range(0.75, 1.3), spin = rng.range(0, TAU), rnd = rng.next();
+    const age = k.old ? 2 : k.stage * (1 + k.spread) - s * k.spread - (j / many) * 0.06 + early;
+    let part = null, size = 1, shape = k, gape = k.gape;
+    if (k.old) { if (sets < 0.5 && kept < k.husks * 2) { part = 'husk'; shape = { ...k, ...k.husk }; gape = shape.gape * wideOpen; } }
+    else if (age < OPEN) { part = 'bud'; size = lerp(k.bud, 0.92, smooth(0, OPEN, age)); }
+    else if (age < OVER) { part = 'bell'; const g = smooth(OPEN, OVER, age); size = lerp(0.94, 1.04, g); gape = k.gape * lerp(0.7, 1.35, g) * wideOpen; }
+    else if (sets < k.fruitSet) { part = 'pod'; shape = { ...k, ...k.pod }; size = lerp(0.45, 1, smooth(OVER, OVER + 0.22, age)); }
+    const hang = shape.nod * (part === 'bud' ? 0.65 : 1), stem = k.stem * slack * (part === 'bud' ? 0.65 : 1);
+    if (!part) return; // (fallen)
+    const at = p.clone().addScaledVector(about, stem * 0.85); at.y += stem * 0.25 * (hang > 0 ? 1 : 0.6);
+    const to2 = about.clone().multiplyScalar(1 - Math.abs(hang) * 0.8).addScaledVector(down, hang).addScaledVector(stray, 0.22).normalize();
+    count[part]++; units.push({ part, from: p, at, dir: to2, long: shape.long * size * own, wide: shape.wide * 0.5 * size * own * (part === 'bud' ? 0.68 : 1), gape, spin, rnd, t, s });
+  };
   for (let i = 0; i < k.branches; i++) {
     const s = (i + 0.5) / k.branches, t = k.bare + (1 - k.bare) * s ** 0.94 * 0.985, az = i * GOLDEN + rng.vary(0, 0.35), c = axis(t), r = thick(t), out = new Vector3(Math.cos(az), 0, Math.sin(az));
     let L = long(s) * rng.range(0.8, 1.2); if (k.stubs) L = Math.max(0.008, L * k.stubs * rng.range(0.25, 1.7));
     const up = Math.cos(k.rise * RAD * rng.range(0.85, 1.1)), dir = out.clone().multiplyScalar(Math.sqrt(1 - up * up)); dir.y = up;
-    const from = c.clone().addScaledVector(out, r * 0.6), sag = k.old ? 0 : 0.18 * L * (L / 0.15), mid = from.clone().addScaledVector(dir, L * 0.5), to = from.clone().addScaledVector(dir, L); mid.y -= sag * 0.2; to.y -= sag;
+    const from = c.clone().addScaledVector(out, r * 0.6), sag = k.old || k.fork ? 0 : 0.18 * L * (L / 0.15), mid = from.clone().addScaledVector(dir, L * 0.5), to = from.clone().addScaledVector(dir, L); mid.y -= sag * 0.2 + k.turnUp * L * 0.12; to.y += k.turnUp * L * 0.4 - sag;
     twigs.push({ from, mid, to, r: Math.max(0.0012, Math.min(r * 0.55, 0.0016 + L * 0.018)) });
+    if (k.fork) {                                            // a candelabrum: flowers only at the ends of its last twigs
+      let tips = [{ at: to, dir: to.clone().sub(mid).normalize(), long: L }];
+      for (const [into, share, wide] of k.fork) {
+        const next = [];
+        for (const tip of tips) { const [x, z] = across(tip.dir, rng.range(0, TAU)); for (let q = 0; q < into; q++) { const g = (q / into) * TAU + rng.vary(0, 0.35), w = wide * RAD * rng.range(0.7, 1.2), d2 = tip.dir.clone().multiplyScalar(Math.cos(w)).addScaledVector(x, Math.sin(w) * Math.cos(g)).addScaledVector(z, Math.sin(w) * Math.sin(g)); d2.y += 0.28; d2.normalize(); const reach = tip.long * share * rng.range(0.75, 1.15), end = tip.at.clone().addScaledVector(d2, reach); twigs.push({ from: tip.at, mid: tip.at.clone().lerp(end, 0.5), to: end, r: Math.max(0.0025, twigs[twigs.length - 1].r * 0.62, 0.012 * tip.long), order: 1 }); next.push({ at: end, dir: d2, long: reach }); } }
+        tips = next;
+      }
+      const many = Math.max(1, Math.round(k.each * rng.range(0.8, 1.2)));
+      for (const tip of tips) { const [x, z] = across(tip.dir, rng.range(0, TAU)); for (let j = 0; j < many; j++) { const g = j * GOLDEN, w = 0.75 * Math.sqrt((j + 0.3) / many), about = tip.dir.clone().multiplyScalar(Math.cos(w)).addScaledVector(x, Math.sin(w) * Math.cos(g)).addScaledVector(z, Math.sin(w) * Math.sin(g)).normalize(); bear(tip.at, about, s, t, j, many); } }
+      continue;
+    }
     const many = Math.max(1, Math.round(k.each * lerp(0.55, 1.15, clamp(L / Math.max(1e-3, most * (k.stubs || 1)))) * rng.range(0.8, 1.2)));
     for (let j = 0; j < many; j++) {
-      // (every flower draws the same numbers whatever becomes of it, so that a dial moves the season and nothing else)
       const e = many > 1 ? lerp(0.25, 1, (j + rng.range(0.2, 0.8)) / many) : 1, p = e < 0.5 ? from.clone().lerp(mid, e * 2) : mid.clone().lerp(to, e * 2 - 1);
-      const turn = az + (j % 2 ? 1 : -1) * rng.range(0.3, 1.5), about = new Vector3(Math.cos(turn), rng.range(-0.15, 0.35), Math.sin(turn)).normalize(), own = rng.range(0.86, 1.12), slack = rng.range(0.8, 1.3), stray = new Vector3(rng.vary(0, 1), rng.vary(0, 0.6), rng.vary(0, 1));
-      const early = rng.vary(0, 0.05), sets = rng.next(), kept = rng.next(), wideOpen = rng.range(0.75, 1.3), spin = rng.range(0, TAU), rnd = rng.next();
-      const age = k.old ? 2 : k.stage * (1 + k.spread) - s * k.spread - (j / many) * 0.06 + early;
-      let part = null, size = 1, shape = k, gape = k.gape;
-      if (k.old) { if (sets < 0.5 && kept < k.husks * 2) { part = 'husk'; shape = { ...k, ...k.husk }; gape = shape.gape * wideOpen; } }
-      else if (age < OPEN) { part = 'bud'; size = lerp(k.bud, 0.92, smooth(0, OPEN, age)); }
-      else if (age < OVER) { part = 'bell'; const g = smooth(OPEN, OVER, age); size = lerp(0.94, 1.04, g); gape = k.gape * lerp(0.7, 1.35, g) * wideOpen; }
-      else if (sets < k.fruitSet) { part = 'pod'; shape = { ...k, ...k.pod }; size = lerp(0.45, 1, smooth(OVER, OVER + 0.22, age)); }
-      const hang = shape.nod * (part === 'bud' ? 0.65 : 1), stem = k.stem * slack * (part === 'bud' ? 0.65 : 1);
-      if (!part) continue; // (fallen)
-      const at = p.clone().addScaledVector(about, stem * 0.85); at.y += stem * 0.25 * (hang > 0 ? 1 : 0.6);
-      const to2 = about.clone().multiplyScalar(1 - Math.abs(hang) * 0.8).addScaledVector(down, hang).addScaledVector(stray, 0.22).normalize();
-      count[part]++; units.push({ part, from: p, at, dir: to2, long: shape.long * size * own, wide: shape.wide * 0.5 * size * own * (part === 'bud' ? 0.68 : 1), gape, spin, rnd, t, s });
+      const turn = az + (j % 2 ? 1 : -1) * rng.range(0.3, 1.5), about = new Vector3(Math.cos(turn), rng.range(-0.15, 0.35), Math.sin(turn)).normalize();
+      bear(p, about, s, t, j, many);
     }
   }
   // They crowd one another aside until they only touch: each is a ball at its middle, and none sits in the axis.
   const mid = (u) => u.at.clone().addScaledVector(u.dir, u.long * 0.55), ball = (u) => Math.max(u.wide * 0.95, u.long * 0.36), d = new Vector3(), biggest = 2 * units.reduce((m, u) => Math.max(m, ball(u)), 0);
-  for (let round = 0; round < 12 && units.length; round++) {
+  for (let round = 0; round < (k.fork ? 5 : 12) && units.length; round++) {
     const M = units.map(mid), order = M.map((_, i) => i).sort((a, b) => M[a].y - M[b].y);
     for (let x = 0; x < order.length; x++) {
       const a = order[x], A = units[a], ra = ball(A), c = axis(clamp(M[a].y / H)); d.set(M[a].x - c.x, 0, M[a].z - c.z); const free = thick(clamp(M[a].y / H)) + ra * 0.92 - d.length();
@@ -173,6 +192,7 @@ function tube(S, points, radii, sides, part, pick, shade, metres = 0.4) {
 }
 
 const DROP = [[0, 0], [0.42, 1], [1, 0]]; // (a flower, a bud or a pod from far off)
+const BRUSH = [[0, 0.28], [1, 1]];        // (a tube that flares into its anthers: many together make a flat brush)
 
 function drawStalk(plan, map, rung) {
   const S = new Shape(map), { k, axis, thick, units, twigs, bracts, H } = plan;
@@ -181,16 +201,19 @@ function drawStalk(plan, map, rung) {
   tube(S, [foot, ...T.slice(1).map(axis)], T.map(thick), [9, 6, 4][rung], k.bark, 0, 0.9, rung ? 0 : (H / rows) * 3);
   const tip = axis(1); body(S, tip, new Vector3(0, 1, 0), k.thin * 3, k.thin, [[0, 1], [1, 0]], [6, 4, 3][rung], 0, k.bark, 0, 0.95);
   for (const [i, w] of twigs.entries()) {
-    if (rung === 2 && w.from.distanceTo(w.to) < 0.05) continue;
-    if (rung) tube(S, [w.from, w.to], [w.r, w.r * 0.6], 3, k.bark, 0, 0.8, 0); else tube(S, [w.from, w.mid, w.to], [w.r * 1.25, w.r, w.r * 0.7], 4, k.bark, (i * 0.618) % 1, 0.8, 0);
+    if (rung === 2 && (w.order || w.from.distanceTo(w.to) < 0.05)) continue;
+    const bent = (t) => w.from.clone().multiplyScalar((1 - t) ** 2).addScaledVector(w.mid, 2 * t * (1 - t)).addScaledVector(w.to, t * t).addScaledVector(w.mid.clone().multiplyScalar(2).sub(w.from).sub(w.to), t * (1 - t)); // (through its middle)
+    if (k.fork && !w.order && rung < 2) tube(S, (rung ? [0, 0.5, 1] : [0, 0.25, 0.5, 0.75, 1]).map(bent), (rung ? [1.25, 1, 0.7] : [1.35, 1.1, 0.95, 0.8, 0.7]).map((f) => w.r * f), rung ? 3 : 5, k.bark, 0, 0.8, 0);
+    else if (rung || w.order) tube(S, [w.from, w.to], [w.r, w.r * (w.order ? 0.8 : 0.6)], 3, k.bark, 0, 0.8, 0); else tube(S, [w.from, w.mid, w.to], [w.r * 1.25, w.r, w.r * 0.7], 4, k.bark, (i * 0.618) % 1, 0.8, 0);
     if (k.stubs && !rung) body(S, w.to, w.to.clone().sub(w.from).normalize(), w.r * 1.4, w.r * 0.95, [[0, 0.74], [1, 0]], 4, 0, k.bark, 0, 0.8);
   }
   for (const [i, u] of units.entries()) {
     if (rung === 2 && i % 5 > 1) continue;                    // two of five, larger in return
-    const far = rung === 2 ? 1.5 : rung ? 1.06 : 1, within = u.part === 'bell' && u.shade < 0.7; // (behind the others a flower is a mere body)
-    if (rung || within) { body(S, u.at, u.dir, u.long * (rung === 2 ? 1.2 : 1), u.wide * far, DROP, rung < 2 && u.part !== 'bud' ? 4 : 3, u.spin, u.part === 'bell' ? 'petal' : u.part, u.rnd, u.shade * (u.part === 'bell' ? 0.95 : 1)); continue; }
-    tube(S, [u.from, u.at.clone().addScaledVector(u.dir, u.long * 0.04)], [0.0011 + k.long * 0.012, 0.0013 + k.long * 0.018], 3, k.bark, 0, u.shade, 0);
-    if (u.part === 'bell') {
+    const far = rung === 2 ? 1.5 : rung ? 1.06 : 1, within = u.part === 'bell' && k.flower !== 'tube' && u.shade < 0.7; // (behind the others a flower is a mere body)
+    if (rung || within) { body(S, u.at, u.dir, u.long * (rung === 2 ? 1.2 : 1), u.wide * far, u.part === 'bell' && k.flower === 'tube' ? BRUSH : DROP, rung < 2 && u.part !== 'bud' ? 4 : 3, u.spin, u.part === 'bell' ? 'petal' : u.part, u.rnd, u.shade * (u.part === 'bell' ? 0.95 : 1)); continue; }
+    if (!k.fork) tube(S, [u.from, u.at.clone().addScaledVector(u.dir, u.long * 0.04)], [0.0011 + k.long * 0.012, 0.0013 + k.long * 0.018], 3, k.bark, 0, u.shade, 0);
+    if (u.part === 'bell' && k.flower === 'tube') body(S, u.at, u.dir, u.long, u.wide, BRUSH, 5, u.spin, 'petal', u.rnd, u.shade);
+    else if (u.part === 'bell') {
       const g = u.gape, bend = clamp((g - 0.8) / 0.8); // (a wide mouth turns its petals' ends out)
       blades(S, u, 6, [[0, 0.2, 0.7], [0.3, 0.86, 0.66], [0.7 - 0.06 * bend, lerp(0.98, g, 0.35), 0.58], [1 - 0.1 * bend, g, 0]], 'petal');
       if (g > 0.85) body(S, u.at, u.dir, u.long * 0.62, u.wide * 0.26, [[0.1, 1], [1, 0]], 3, u.spin, 'pod', 0.5, u.shade * 0.8);

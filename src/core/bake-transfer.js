@@ -8,6 +8,7 @@
 //   aStemCenter → 'bark'      (MeshStandardNodeMaterial tube), with aCover 'thatch' (bark under dead leaves)
 //   aThickness  → 'foliage'   (MeshSSSNodeMaterial leaf/cluster cards)
 //   aLeaf       → 'rosette'   (yucca leaves, one merged mesh, MeshSSSNodeMaterial)
+//   aBlade      → 'agave'     (thick leaves, one merged mesh, MeshSSSNodeMaterial)
 //   aBloom      → 'bloom'     (flowers, fruit and holes: modelled pieces, merged)
 //   aSkin, aRow → 'cactusSkin', 'areoles'  (a ribbed cactus and its rows of spines)
 //
@@ -24,6 +25,7 @@ function matKindOf(geo) {
   if (a.aRow) return 'areoles'; // (cactus skin and spines carry the bark's wind attributes too: check them first)
   if (a.aSkin) return 'cactusSkin';
   if (a.aLeaf) return 'rosette';   // (these carry the bark's wind attributes too)
+  if (a.aBlade) return 'agave';
   if (a.aBloom) return 'bloom';
   if (a.aStemCenter) return a.aCover ? 'thatch' : 'bark';
   if (a.aThickness) return 'foliage';

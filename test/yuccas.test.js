@@ -67,5 +67,5 @@ test('its skirt reaches the ground, and the threads leave their leaves at the ma
 });
 
 test('two seeds are two plants', () => {
-  for (const key of [...YUCCAS, 'organPipeCactus', 'ocotillo']) { const high = [1, 2, 3, 4, 5, 6].map((seed) => generate({ species: key, seed }).stats.summary.heightMeters); assert.ok(Math.max(...high) / Math.min(...high) > 1.15, `${key}: ${high}`); }
+  for (const key of [...YUCCAS, 'organPipeCactus', 'ocotillo', 'centuryPlant']) { const high = [1, 2, 3, 4, 5, 6].map((seed) => generate({ species: key, seed }).stats.summary.heightMeters); assert.ok(Math.max(...high) / Math.min(...high) > 1.15, `${key}: ${high}`); }
 });

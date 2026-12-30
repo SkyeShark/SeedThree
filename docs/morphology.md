@@ -189,6 +189,13 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
 - **Flowers:** March to May; a dense egg, 40–60 cm, **sitting in the leaves** on a dark, short stalk; bells 4–6 cm, cream, flushed maroon outside; buds maroon.
 - **Fruit:** fat green pods, 6–11 cm, often waisted, hanging. **Signature:** Joshua-tree neighbour with leaves three times as broad and as long, and curls.
 
+### 31. Century Plant — *Agave americana*
+- **Form:** rosette 1–2 m tall, 2–3.5 m wide, stemless, with **offsets of all sizes round it**; 20–40 leaves.
+- **Leaves:** 1–1.8 m × 15–25 cm, thick (5–8 cm at the foot), guttered, narrow above the foot, widest in the middle, blue-grey under a waxy bloom, with the **pale prints of their neighbours'
+  teeth**; hooked brown teeth 5–10 mm, 2–6 cm apart; a dark spine of 3–5 cm. Inner ones upright and rolled, outer ones arching, **some folded over at the middle**. Garden form 'Marginata': yellow edges.
+- **Mast:** once, after 10–30 years: 5–9 m, as thick as an arm to a leg, triangular bracts, 15–35 level branches in its upper half, turned up and forked at the end, **flat plates of upright yellow flowers** 7–9 cm
+  long, opening from below. Then green pods, black husks; the plant dies, the dry mast stands for years.
+
 ### 14. Prickly Pear — *Opuntia* (bonus)
 - **Form:** Low spreading shrubby **clump of flattened oval paddle pads (cladodes) chained edge-to-edge**, essentially no woody trunk. Genus 3–20 ft tall × 3–15 ft wide. *O. engelmannii* dense clumps to 3.5 m; *O. humifusa* ground mat ~6–12 in.
 - **Growth:** **Chain-of-pads:** new pads bud from areoles along the **upper edge of older pads at varying angles** → branching chain (each pad a node). Params: from an old pad's top/edge areoles spawn 1–4 child pads, each rotated ±30–60° in/out of plane to fill volume; terminal *engelmannii* pads orient E–W to sun; pads pile/lean, mounding; oldest basal pads semi-woody. Pad sizes 10–40 cm × to 23 cm × ~2 cm.

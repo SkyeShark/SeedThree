@@ -174,6 +174,12 @@ grass and in snow (`cactusSnowSeats` tells a host where snow would rest).
 Dials: ribs, rib depth, spine length, blooms (none, buds, flowers, flowers and
 fruit), tips in bloom, woodpecker holes, and those of the L-system.
 
+### Thick leaves (century plant: `agave-leaves.js`)
+An agave's stems are a few centimetres of the same L-system, the old plant and its offsets (`trunks`, `rootCrownRadius`), each offset with a size of its own (`pupSize`). On each stands a rosette on the
+golden-angle spiral: a leaf runs in one upright plane, its angle from the vertical worked out step by step from `lean` (at its foot, more the older it is), `arch` (the bend its weight gives it) and,
+for some of the older ones (`folded`), a fold at the middle; where it comes down to the ground it lies on it. Its cross-section is a gutter over a bulge, closed round the margins; teeth of horn
+stand along them every `teeth` metres on the near rung. The picture's prints are real: what the neighbours' teeth pressed into the leaf in the bud.
+
 ### Other ribbed cacti (organ pipe cactus)
 `cactusBody` also takes: `rungs`, a species' own numbers over the four rungs (`across` running from 0 to 1 itself gives each side of a fold its own
 point there: a sharp crease between round ribs; `neck: true` sets rings close together where an arm swells); `spineAge` (one age, or [below, at the
@@ -220,6 +226,9 @@ A preset with `bloomStalks` carries no finished clusters. Each stalk is grown fr
 - **Old stalks** (`oldStalks` to a head) are stalks of other years: split husks (`husks`), or branches broken off to stubs.
 - **Rungs**: petals as blades near by, a flower as a small closed body farther off, two of five (larger) at last. One picture holds all parts, a column
   for each (petals, buds, pods, husks, bark, bracts), cut from photographs by `leaf_blades_from_photos.py`.
+
+- **Candelabra** (`fork: [[into how many, how long, how wide apart], ...]`, `turnUp`): a branch parts again and again at its end, like a hand held up, and carries its flowers only on the last
+  twigs: the flat plates of an agave's mast. `bloomOnce`: one mast in a plant's life, on the old rosette alone, in flower or dry.
 
 `planStalks` decides which heads bear one and varies each stalk's numbers about the species' (`bloomVary`); grown stalks are kept, so that an edit elsewhere
 on the plant does not grow them again.

@@ -1,0 +1,567 @@
+{
+ "name": "agave_stalk",
+ "species": "Agave americana",
+ "orm": true,
+ "atlas": {
+  "column": 128,
+  "height": 512,
+  "gutter": 3,
+  "width_mm": 30,
+  "length_mm": 75
+ },
+ "photos": {
+  "hand": {
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/174335379/original.jpg",
+   "file": "agave_174335379.jpg",
+   "page": "https://www.inaturalist.org/observations/104071843",
+   "license": "CC0",
+   "gain": [
+    1,
+    1,
+    1
+   ],
+   "note": "a whole pale leaf held up"
+  },
+  "green": {
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/160168775/original.jpeg",
+   "file": "agave_160168775.jpeg",
+   "page": "https://www.inaturalist.org/observations/96417065",
+   "license": "CC0",
+   "gain": [
+    1,
+    1,
+    1
+   ],
+   "note": "a mast in fruit against the sky: green pods, withered flowers"
+  },
+  "dry": {
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/62046897/original.jpg",
+   "file": "agave_62046897.jpg",
+   "page": "https://www.inaturalist.org/observations/39114686",
+   "license": "CC0",
+   "gain": [
+    1,
+    1,
+    1
+   ],
+   "note": "a fallen mast: its bark, green below and pink above, and black split pods"
+  }
+ },
+ "kinds": {
+  "petal": {
+   "tip": 1.0,
+   "dry": [
+    0,
+    9
+   ],
+   "light": {
+    "along": 0.3,
+    "across": 0.5,
+    "strength": 0.6,
+    "chroma": 0.5,
+    "profile": 0.4,
+    "floor": 0.55,
+    "ceiling": 1.35
+   },
+   "detail": {
+    "fray": 0.0,
+    "albedo": [
+     0.004,
+     0.006,
+     0.008,
+     0.005
+    ],
+    "splits": 0
+   },
+   "relief": {
+    "channel": 0.0,
+    "margin": 0.0,
+    "margin_at": 0.1,
+    "margin_width": 0.5,
+    "fibre": 0.0006,
+    "strand": 0.002,
+    "rib": 0.01,
+    "grain": 0.0004,
+    "uneven": 0.03,
+    "seen": 0.12
+   },
+   "rough": {
+    "tissue": 0.52,
+    "fibre": 0.01,
+    "dark": 0.1
+   },
+   "light_through": {
+    "middle": 0.75,
+    "margin": 0.92,
+    "margin_mm": 6
+   }
+  },
+  "pod": {
+   "tip": 1.0,
+   "dry": [
+    0,
+    9
+   ],
+   "light": {
+    "along": 0.3,
+    "across": 0.5,
+    "strength": 0.7,
+    "chroma": 0.5,
+    "profile": 0.4,
+    "floor": 0.4,
+    "ceiling": 1.35
+   },
+   "detail": {
+    "fray": 0.0,
+    "albedo": [
+     0.004,
+     0.006,
+     0.008,
+     0.005
+    ],
+    "splits": 0
+   },
+   "relief": {
+    "channel": 0.0,
+    "margin": 0.0,
+    "margin_at": 0.1,
+    "margin_width": 0.5,
+    "fibre": 0.0006,
+    "strand": 0.002,
+    "rib": 0.01,
+    "grain": 0.0004,
+    "uneven": 0.08,
+    "seen": 0.25
+   },
+   "rough": {
+    "tissue": 0.6,
+    "fibre": 0.01,
+    "dark": 0.1
+   },
+   "light_through": {
+    "middle": 0.12,
+    "margin": 0.12,
+    "margin_mm": 6
+   }
+  },
+  "wood": {
+   "tip": 1.0,
+   "dry": [
+    0,
+    9
+   ],
+   "light": {
+    "along": 0.2,
+    "across": 0.5,
+    "strength": 0.8,
+    "chroma": 0.5,
+    "profile": 0.7,
+    "floor": 0.4,
+    "ceiling": 1.6
+   },
+   "detail": {
+    "fray": 0.0,
+    "albedo": [
+     0.02,
+     0.03,
+     0.03,
+     0.02
+    ],
+    "splits": 0
+   },
+   "relief": {
+    "channel": 0.0,
+    "margin": 0.0,
+    "margin_at": 0.1,
+    "margin_width": 0.5,
+    "fibre": 0.0006,
+    "strand": 0.02,
+    "rib": 0.05,
+    "grain": 0.0004,
+    "uneven": 0.03,
+    "seen": 0.3
+   },
+   "rough": {
+    "tissue": 0.78,
+    "fibre": 0.01,
+    "dark": 0.1
+   },
+   "light_through": {
+    "middle": 0.03,
+    "margin": 0.03,
+    "margin_mm": 6
+   }
+  }
+ },
+ "columns": [
+  {
+   "kind": "petal",
+   "note": "a flower: green below, yellow above",
+   "colour": [
+    176,
+    172,
+    84
+   ],
+   "parts": [
+    {
+     "photo": "hand",
+     "t": [
+      0,
+      0.56
+     ],
+     "edges": false,
+     "colour": [
+      136,
+      152,
+      78
+     ],
+     "line": [
+      [
+       900,
+       830,
+       120
+      ],
+      [
+       1100,
+       890,
+       120
+      ],
+      [
+       1300,
+       945,
+       110
+      ]
+     ]
+    },
+    {
+     "photo": "hand",
+     "t": [
+      0.5,
+      1
+     ],
+     "edges": false,
+     "colour": [
+      214,
+      194,
+      88
+     ],
+     "line": [
+      [
+       1000,
+       860,
+       120
+      ],
+      [
+       1200,
+       918,
+       120
+      ],
+      [
+       1400,
+       975,
+       100
+      ]
+     ]
+    }
+   ],
+   "light_through": {
+    "middle": 0.3,
+    "margin": 0.4
+   }
+  },
+  {
+   "kind": "petal",
+   "note": "another, further on",
+   "colour": [
+    170,
+    160,
+    80
+   ],
+   "parts": [
+    {
+     "photo": "hand",
+     "t": [
+      0,
+      0.56
+     ],
+     "edges": false,
+     "colour": [
+      128,
+      146,
+      74
+     ],
+     "line": [
+      [
+       900,
+       830,
+       120
+      ],
+      [
+       1100,
+       890,
+       120
+      ],
+      [
+       1300,
+       945,
+       110
+      ]
+     ]
+    },
+    {
+     "photo": "hand",
+     "t": [
+      0.5,
+      1
+     ],
+     "edges": false,
+     "colour": [
+      202,
+      172,
+      82
+     ],
+     "line": [
+      [
+       1000,
+       860,
+       120
+      ],
+      [
+       1200,
+       918,
+       120
+      ],
+      [
+       1400,
+       975,
+       100
+      ]
+     ]
+    }
+   ],
+   "light_through": {
+    "middle": 0.3,
+    "margin": 0.4
+   }
+  },
+  {
+   "kind": "petal",
+   "note": "a bud",
+   "colour": [
+    134,
+    154,
+    84
+   ],
+   "parts": [
+    {
+     "photo": "hand",
+     "edges": false,
+     "line": [
+      [
+       900,
+       830,
+       120
+      ],
+      [
+       1100,
+       890,
+       120
+      ],
+      [
+       1300,
+       945,
+       110
+      ]
+     ]
+    }
+   ],
+   "light_through": {
+    "middle": 0.15,
+    "margin": 0.2
+   }
+  },
+  {
+   "kind": "pod",
+   "note": "a green pod",
+   "colour": [
+    116,
+    144,
+    70
+   ],
+   "parts": [
+    {
+     "photo": "green",
+     "edges": false,
+     "line": [
+      [
+       727,
+       150,
+       4
+      ],
+      [
+       727,
+       138,
+       8
+      ],
+      [
+       728,
+       125,
+       9
+      ],
+      [
+       729,
+       113,
+       4
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "wood",
+   "note": "a black pod",
+   "colour": [
+    98,
+    86,
+    76
+   ],
+   "parts": [
+    {
+     "photo": "dry",
+     "edges": false,
+     "line": [
+      [
+       285,
+       595,
+       12
+      ],
+      [
+       278,
+       560,
+       23
+      ],
+      [
+       268,
+       510,
+       25
+      ],
+      [
+       256,
+       465,
+       17
+      ],
+      [
+       249,
+       437,
+       5
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "wood",
+   "note": "the living mast",
+   "colour": [
+    146,
+    156,
+    112
+   ],
+   "rough": {
+    "tissue": 0.55
+   },
+   "parts": [
+    {
+     "photo": "dry",
+     "edges": false,
+     "line": [
+      [
+       800,
+       1250,
+       32
+      ],
+      [
+       806,
+       1120,
+       32
+      ],
+      [
+       812,
+       1010,
+       30
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "wood",
+   "note": "an old one",
+   "colour": [
+    160,
+    132,
+    116
+   ],
+   "parts": [
+    {
+     "photo": "dry",
+     "edges": false,
+     "line": [
+      [
+       820,
+       895,
+       26
+      ],
+      [
+       827,
+       800,
+       27
+      ],
+      [
+       840,
+       700,
+       29
+      ],
+      [
+       844,
+       645,
+       29
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "wood",
+   "note": "a bract",
+   "colour": [
+    132,
+    88,
+    66
+   ],
+   "parts": [
+    {
+     "photo": "green",
+     "edges": false,
+     "line": [
+      [
+       654,
+       654,
+       10
+      ],
+      [
+       636,
+       636,
+       12
+      ],
+      [
+       616,
+       614,
+       4
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

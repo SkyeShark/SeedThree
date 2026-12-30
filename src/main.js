@@ -7,7 +7,7 @@ import { fruitUrl } from './core/fruit-assets.js';
 import { buildTree, makeBarkMaterial, makeThatchBarkMaterial, forestBarkMaterial, barkLayersFor, MESHQ_DEFAULT } from './core/tree.js';
 import { makeFoliageMaterial } from './core/leaf-cards.js';
 import { bakeFrondCards } from './core/frond-builder.js';
-import { makeYuccaMaterial } from './core/yucca-leaves.js';
+import { makeRosetteMaterial } from './core/agave-leaves.js';
 import { prepareBlooms, grownBlooms } from './core/blooms.js';
 import { makeCactusSkinMaterial, makeAreoleMaterial } from './core/cactus-material.js';
 import { buildEnvironment } from './core/environment.js';
@@ -171,7 +171,7 @@ async function loadSpeciesAssets(species, sunLight = null) {
   }
   if (!species.cactus && species.foliageType === 'rosette') {
     // Rosette species: one spike-leaf material at every LOD (no card system).
-    const yucca = makeYuccaMaterial(assets, species.foliage);
+    const yucca = makeRosetteMaterial(assets, species.foliage);
     assets.rosetteMat = yucca.material;
     // Per-age-stage frond tints + dryness (GUI pickers apply these live).
     assets.frondGreenTint = yucca.greenTint;

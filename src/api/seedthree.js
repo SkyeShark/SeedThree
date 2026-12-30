@@ -36,7 +36,7 @@ import {
 } from '../core/tree.js';
 import { makeFoliageMaterial } from '../core/leaf-cards.js';
 import { makeAtlasFruitGeometry, makeAtlasFruitGeometryLow } from '../core/fruit.js';
-import { makeYuccaMaterial } from '../core/yucca-leaves.js';
+import { makeRosetteMaterial } from '../core/agave-leaves.js';
 import { prepareBlooms, grownBlooms } from '../core/blooms.js';
 import { makeCactusSkinMaterial, makeAreoleMaterial } from '../core/cactus-material.js';
 import { generateSkeleton } from '../core/weber-penn.js';
@@ -509,7 +509,7 @@ function composeMaterials(sp, assets, sunLight = null) {
     assets.barkMat = makeBarkMaterial(assets);
   }
   if (!sp.cactus && sp.foliageType === 'rosette') {
-    const yucca = makeYuccaMaterial(assets, sp.foliage);
+    const yucca = makeRosetteMaterial(assets, sp.foliage);
     assets.rosetteMat = yucca.material;
     assets.frondGreenTint = yucca.greenTint; assets.frondDryTint = yucca.dryTint;
     assets.frondDryestTint = yucca.dryestTint; assets.frondDryness = yucca.dryness;

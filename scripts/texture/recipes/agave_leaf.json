@@ -1,0 +1,880 @@
+{
+ "name": "agave_leaf",
+ "species": "Agave americana",
+ "atlas": {
+  "column": 256,
+  "height": 1024,
+  "gutter": 4,
+  "width_mm": 170,
+  "length_mm": 1300
+ },
+ "photos": {
+  "print": {
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/185560753/original.jpeg",
+   "file": "agave_185560753.jpeg",
+   "page": "https://www.inaturalist.org/observations/110036666",
+   "license": "CC0",
+   "gain": [
+    1.02,
+    1,
+    0.98
+   ],
+   "note": "one leaf from near under a white sky, the prints of its neighbours on it"
+  },
+  "hand": {
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/174335379/original.jpg",
+   "file": "agave_174335379.jpg",
+   "page": "https://www.inaturalist.org/observations/104071843",
+   "license": "CC0",
+   "gain": [
+    1,
+    1,
+    1
+   ],
+   "note": "a whole pale leaf held up"
+  },
+  "edged": {
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/554280064/original.jpg",
+   "file": "agave_554280064.jpg",
+   "page": "https://www.inaturalist.org/observations/307307106",
+   "license": "CC0",
+   "gain": [
+    1,
+    1,
+    1
+   ],
+   "note": "the yellow-edged garden form, one leaf from foot to point"
+  },
+  "front": {
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/64958278/original.jpeg",
+   "file": "joshua_tree_leaves_front_inat64958278.jpg",
+   "page": "https://www.inaturalist.org/observations/40967611",
+   "license": "CC0",
+   "gain": [
+    1.32,
+    1,
+    0.563
+   ],
+   "note": "a crown at dusk, soft light without shadows: grey-green leaves with pale flecks, ageing olive ones, and behind them straw and weathered leaves up to 45 pixels wide"
+  },
+  "skirt2": {
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/359163191/original.jpeg",
+   "file": "joshua_tree_skirt_shade_inat359163191.jpg",
+   "page": "https://www.inaturalist.org/observations/203295620",
+   "license": "CC0",
+   "gain": [
+    0.97,
+    1,
+    1.08
+   ],
+   "note": "the skirt under a crown, mostly in open shade: smooth tan leaves, spotted ones, and grey ones whose papery skin breaks up in black ticks and flakes"
+  },
+  "skirt": {
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/64958231/original.jpeg",
+   "file": "joshua_tree_skirt_sun_inat64958231.jpg",
+   "page": "https://www.inaturalist.org/observations/40967611",
+   "license": "CC0",
+   "gain": [
+    0.78,
+    1,
+    1.33
+   ],
+   "note": "the skirt under a crown in low sun: cracked orange straw, crackled grey skin, whole leaves with their points"
+  },
+  "dune": {
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/350416890/original.jpeg",
+   "file": "yucca_350416890.jpeg",
+   "page": "https://www.inaturalist.org/observations/198774992",
+   "license": "CC0",
+   "gain": [
+    1,
+    1,
+    1
+   ],
+   "note": "the backs of old leaves on a dune, speckled"
+  }
+ },
+ "kinds": {
+  "leaf": {
+   "tip": 1.0,
+   "dry": [
+    0,
+    9
+   ],
+   "light": {
+    "along": 0.35,
+    "across": 0.45,
+    "strength": 0.75,
+    "chroma": 0.35,
+    "profile": 0.55,
+    "floor": 0.3,
+    "ceiling": 1.7
+   },
+   "detail": {
+    "fray": 0.0,
+    "albedo": [
+     0.006,
+     0.01,
+     0.012,
+     0.012
+    ],
+    "splits": 0
+   },
+   "relief": {
+    "channel": 0.0,
+    "margin": 0.0,
+    "margin_at": 0.1,
+    "margin_width": 0.5,
+    "fibre": 0.004,
+    "strand": 0.012,
+    "rib": 0.05,
+    "grain": 0.004,
+    "uneven": 0.35,
+    "seen": 1.6
+   },
+   "rough": {
+    "tissue": 0.56,
+    "fibre": 0.006,
+    "dark": 0.15
+   },
+   "light_through": {
+    "middle": 0.05,
+    "margin": 0.22,
+    "margin_mm": 9
+   },
+   "note": "thick waxy leaves: a bloom that rubs off, and the pale prints the teeth of their neighbours left while they lay folded in the bud"
+  },
+  "straw": {
+   "tip": 1.0,
+   "dry": [
+    1.16,
+    0.76
+   ],
+   "light": {
+    "along": 0.12,
+    "across": 0.3,
+    "strength": 0.85,
+    "chroma": 0.5,
+    "profile": 0.7,
+    "floor": 0.15,
+    "ceiling": 1.9
+   },
+   "detail": {
+    "fray": 0.2,
+    "albedo": [
+     0.03,
+     0.04,
+     0.03,
+     0.025
+    ],
+    "splits": 4,
+    "split_length": [
+     0.05,
+     0.25
+    ],
+    "split_width": 0.05,
+    "split_dark": 0.45
+   },
+   "relief": {
+    "channel": 0.55,
+    "margin": 0.55,
+    "margin_at": 0.1,
+    "margin_width": 0.75,
+    "creases": 3,
+    "crease_depth": 0.35,
+    "fibre": 0.004,
+    "strand": 0.01,
+    "rib": 0.022,
+    "grain": 0.002,
+    "uneven": 0.05,
+    "split": 0.1,
+    "seen": 0.07
+   },
+   "rough": {
+    "tissue": 0.8,
+    "fibre": 0.02,
+    "dark": 0.12
+   },
+   "light_through": {
+    "middle": 0.48,
+    "margin": 0.62
+   }
+  },
+  "grey": {
+   "tip": 1.0,
+   "dry": [
+    1.0,
+    0.98
+   ],
+   "light": {
+    "along": 0.16,
+    "across": 0.35,
+    "strength": 0.8,
+    "chroma": 0.5,
+    "profile": 0.7,
+    "floor": 0.1,
+    "ceiling": 1.9
+   },
+   "detail": {
+    "fray": 0.2,
+    "albedo": [
+     0.045,
+     0.05,
+     0.035,
+     0.04
+    ],
+    "splits": 8,
+    "split_length": [
+     0.04,
+     0.2
+    ],
+    "split_width": 0.055,
+    "split_dark": 0.5
+   },
+   "relief": {
+    "channel": 0.4,
+    "margin": 0.6,
+    "margin_at": 0.1,
+    "margin_width": 0.8,
+    "creases": 4,
+    "crease_depth": 0.4,
+    "fibre": 0.006,
+    "strand": 0.014,
+    "rib": 0.028,
+    "grain": 0.003,
+    "uneven": 0.07,
+    "split": 0.14,
+    "seen": 0.12
+   },
+   "rough": {
+    "tissue": 0.92,
+    "fibre": 0.015,
+    "dark": 0.05
+   },
+   "light_through": {
+    "middle": 0.14,
+    "margin": 0.2
+   }
+  },
+  "horn": {
+   "tip": 1.0,
+   "dry": [
+    0,
+    9
+   ],
+   "light": {
+    "along": 0.3,
+    "across": 0.5,
+    "strength": 0.6,
+    "chroma": 0.5,
+    "profile": 0.4,
+    "floor": 0.55,
+    "ceiling": 1.35
+   },
+   "detail": {
+    "fray": 0.0,
+    "albedo": [
+     0.02,
+     0.03,
+     0.04,
+     0.03
+    ],
+    "splits": 0
+   },
+   "relief": {
+    "channel": 0.0,
+    "margin": 0.0,
+    "margin_at": 0.1,
+    "margin_width": 0.5,
+    "fibre": 0.0006,
+    "strand": 0.002,
+    "rib": 0.01,
+    "grain": 0.0004,
+    "uneven": 0.03,
+    "seen": 0.12
+   },
+   "rough": {
+    "tissue": 0.42,
+    "fibre": 0.01,
+    "dark": 0.1
+   },
+   "light_through": {
+    "middle": 0.02,
+    "margin": 0.02,
+    "margin_mm": 6
+   }
+  }
+ },
+ "columns": [
+  {
+   "kind": "leaf",
+   "note": "blue-grey, with its prints",
+   "colour": [
+    141,
+    156,
+    146
+   ],
+   "tip": 0.972,
+   "tip_colour": [
+    82,
+    58,
+    48
+   ],
+   "parts": [
+    {
+     "photo": "print",
+     "edges": false,
+     "line": [
+      [
+       1140,
+       2030,
+       205
+      ],
+      [
+       1125,
+       1800,
+       285
+      ],
+      [
+       1090,
+       1500,
+       365
+      ],
+      [
+       1050,
+       1250,
+       420
+      ],
+      [
+       1000,
+       1050,
+       440
+      ],
+      [
+       900,
+       700,
+       490
+      ],
+      [
+       780,
+       400,
+       500
+      ],
+      [
+       680,
+       180,
+       500
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "leaf",
+   "note": "paler",
+   "colour": [
+    151,
+    165,
+    150
+   ],
+   "tip": 0.972,
+   "tip_colour": [
+    82,
+    58,
+    48
+   ],
+   "parts": [
+    {
+     "photo": "hand",
+     "inset": 0.045,
+     "line": [
+      [
+       640,
+       815,
+       150
+      ],
+      [
+       750,
+       815,
+       188
+      ],
+      [
+       900,
+       830,
+       200
+      ],
+      [
+       1050,
+       875,
+       187
+      ],
+      [
+       1200,
+       918,
+       163
+      ],
+      [
+       1350,
+       962,
+       136
+      ],
+      [
+       1500,
+       1004,
+       110
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "leaf",
+   "note": "greener, the first from its upper half",
+   "colour": [
+    130,
+    148,
+    128
+   ],
+   "tip": 0.972,
+   "tip_colour": [
+    82,
+    58,
+    48
+   ],
+   "parts": [
+    {
+     "photo": "print",
+     "edges": false,
+     "flip": true,
+     "line": [
+      [
+       1075,
+       1400,
+       380
+      ],
+      [
+       1050,
+       1250,
+       420
+      ],
+      [
+       1000,
+       1050,
+       440
+      ],
+      [
+       900,
+       700,
+       490
+      ],
+      [
+       780,
+       400,
+       500
+      ],
+      [
+       690,
+       200,
+       500
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "leaf",
+   "note": "the garden form: yellow edges",
+   "colour": [
+    92,
+    116,
+    100
+   ],
+   "tip": 0.972,
+   "tip_colour": [
+    82,
+    58,
+    48
+   ],
+   "parts": [
+    {
+     "photo": "edged",
+     "inset": 0.02,
+     "line": [
+      [
+       950,
+       1100,
+       56
+      ],
+      [
+       970,
+       1000,
+       67
+      ],
+      [
+       1001,
+       900,
+       78
+      ],
+      [
+       1035,
+       800,
+       94
+      ],
+      [
+       1059,
+       700,
+       97
+      ],
+      [
+       1086,
+       600,
+       96
+      ],
+      [
+       1116,
+       500,
+       82
+      ],
+      [
+       1146,
+       400,
+       63
+      ],
+      [
+       1177,
+       300,
+       45
+      ],
+      [
+       1206,
+       212,
+       25
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "leaf",
+   "note": "the garden form, its lower half, turned over",
+   "colour": [
+    100,
+    122,
+    108
+   ],
+   "tip": 0.972,
+   "tip_colour": [
+    82,
+    58,
+    48
+   ],
+   "parts": [
+    {
+     "photo": "edged",
+     "inset": 0.02,
+     "flip": true,
+     "line": [
+      [
+       950,
+       1100,
+       56
+      ],
+      [
+       970,
+       1000,
+       67
+      ],
+      [
+       1001,
+       900,
+       78
+      ],
+      [
+       1035,
+       800,
+       94
+      ],
+      [
+       1059,
+       700,
+       97
+      ],
+      [
+       1086,
+       600,
+       96
+      ],
+      [
+       1116,
+       500,
+       82
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "straw",
+   "note": "withered, tan",
+   "colour": [
+    176,
+    150,
+    112
+   ],
+   "parts": [
+    {
+     "photo": "skirt2",
+     "t": [
+      0,
+      0.46
+     ],
+     "inset": [
+      0.12,
+      0.04
+     ],
+     "line": [
+      [
+       793,
+       1560,
+       10
+      ],
+      [
+       787,
+       1600,
+       12
+      ],
+      [
+       780,
+       1640,
+       14.5
+      ],
+      [
+       773,
+       1690,
+       14
+      ]
+     ]
+    },
+    {
+     "photo": "skirt",
+     "t": [
+      0.38,
+      0.86
+     ],
+     "inset": [
+      0.16,
+      0.16
+     ],
+     "light": {
+      "hue": 0.5
+     },
+     "line": [
+      [
+       963.5,
+       1000,
+       8
+      ],
+      [
+       962.5,
+       1040,
+       8.5
+      ],
+      [
+       962,
+       1080,
+       9
+      ],
+      [
+       961.5,
+       1100,
+       9.5
+      ],
+      [
+       961.5,
+       1130,
+       9.5
+      ],
+      [
+       960.5,
+       1160,
+       8.5
+      ]
+     ]
+    },
+    {
+     "photo": "skirt",
+     "t": [
+      0.82,
+      1
+     ],
+     "light": {
+      "hue": 0.7
+     },
+     "line": [
+      [
+       712.5,
+       1337,
+       6.5
+      ],
+      [
+       712,
+       1355,
+       6
+      ],
+      [
+       711.5,
+       1368,
+       4.8
+      ],
+      [
+       711,
+       1380,
+       2.5
+      ],
+      [
+       710.5,
+       1388,
+       1
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "grey",
+   "note": "withered, grey",
+   "colour": [
+    150,
+    143,
+    131
+   ],
+   "parts": [
+    {
+     "photo": "front",
+     "t": [
+      0,
+      0.5
+     ],
+     "line": [
+      [
+       1421,
+       196,
+       18
+      ],
+      [
+       1443,
+       213,
+       19
+      ],
+      [
+       1470,
+       232,
+       20
+      ],
+      [
+       1500,
+       255,
+       20
+      ],
+      [
+       1524,
+       277,
+       20
+      ]
+     ]
+    },
+    {
+     "photo": "front",
+     "t": [
+      0.42,
+      1
+     ],
+     "line": [
+      [
+       1372,
+       412,
+       17
+      ],
+      [
+       1378,
+       440,
+       19
+      ],
+      [
+       1388,
+       480,
+       21
+      ],
+      [
+       1396,
+       500,
+       21
+      ],
+      [
+       1406,
+       520,
+       21
+      ],
+      [
+       1417,
+       540,
+       18
+      ],
+      [
+       1425,
+       560,
+       14
+      ],
+      [
+       1433,
+       580,
+       10
+      ],
+      [
+       1442,
+       600,
+       2
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "kind": "horn",
+   "note": "teeth and points",
+   "colour": [
+    88,
+    56,
+    46
+   ],
+   "parts": [
+    {
+     "photo": "dune",
+     "edges": false,
+     "line": [
+      [
+       800,
+       1634,
+       12
+      ],
+      [
+       600,
+       1563,
+       13
+      ],
+      [
+       400,
+       1499,
+       12
+      ],
+      [
+       200,
+       1429,
+       13
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}
