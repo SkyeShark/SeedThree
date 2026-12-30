@@ -22,6 +22,7 @@ import { organPipeCactus } from './organ-pipe-cactus.js';
 import { soaptreeYucca } from './soaptree-yucca.js';
 import { mojaveYucca } from './mojave-yucca.js';
 import { centuryPlant } from './agave.js';
+import { bristleconePine } from './bristlecone-pine.js';
 import { ocotillo } from './ocotillo.js';
 import { pine } from './pine.js';
 import { loblolly } from './loblolly.js';
@@ -86,6 +87,7 @@ export const SPECIES = {
   soaptreeYucca,
   mojaveYucca,
   centuryPlant,
+  bristleconePine,
   saguaro,
   organPipeCactus,
   ocotillo,

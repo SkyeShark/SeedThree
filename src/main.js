@@ -151,6 +151,7 @@ async function loadSpeciesAssets(species, sunLight = null) {
     assets.barkMat = makeCactusSkinMaterial(assets);
     assets.spineMat = makeAreoleMaterial(assets, sunLight);
   } else {
+    if (species.deadBark) { const db = species.deadBark.replace('_albedo.png', ''); [assets.deadTexture, assets.deadNormal, assets.deadRoughness] = await Promise.all([opt(barkUrl(species.deadBark), true), opt(barkUrl(`${db}_normal.png`), false), opt(barkUrl(`${db}_roughness.png`), false)]); } // the bare wood of a weathered tree (deadwood.js)
     assets.barkLayers = barkLayersFor(species); // break-up, variation over metres, moss/dust and grime (tree.js)
     assets.barkMat = makeBarkMaterial(assets);
   }

@@ -1,0 +1,66 @@
+{
+ "name": "bristlecone",
+ "species": "Pinus longaeva",
+ "source": {
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/105720229/original.jpg",
+  "file": "bristlecone_trunk_inat105720229.jpg",
+  "page": "https://www.inaturalist.org/observations/65661260",
+  "license": "CC0",
+  "note": "a sound trunk about half a metre through in open shade: grey-brown, thick, broken by shallow fissures into small rough plates. Two stretches clear of twigs and knots"
+ },
+ "patches": [
+  [
+   560,
+   1180,
+   1160,
+   2030
+  ]
+ ],
+ "flat": {
+  "cols": [
+   0,
+   600
+  ],
+  "width_m": 0.33
+ },
+ "rows": [
+  0,
+  850
+ ],
+ "overlap": 0.14,
+ "light": {
+  "sigma": 0.22,
+  "strength": 0.9
+ },
+ "grow_to_m": 0.9,
+ "quilt": {
+  "patch": 0.62,
+  "overlap": 0.2,
+  "seed": 9,
+  "tol": 0.2
+ },
+ "white_balance": [
+  132,
+  119,
+  104
+ ],
+ "lum": 0.155,
+ "size": 1024,
+ "relief": {
+  "metres": 0.9,
+  "depth_mm": 9,
+  "fissure": [
+   4,
+   22
+  ],
+  "plate_mm": 3.2,
+  "tilt_deg": 4,
+  "flake_mm": 1.2,
+  "grain_mm": 0.25,
+  "strength": 1.0,
+  "steepest": 1.6,
+  "rough": 0.92,
+  "floor": 0.1,
+  "seed": 3
+ }
+}

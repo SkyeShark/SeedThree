@@ -196,6 +196,16 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
 - **Mast:** once, after 10–30 years: 5–9 m, as thick as an arm to a leg, triangular bracts, 15–35 level branches in its upper half, turned up and forked at the end, **flat plates of upright yellow flowers** 7–9 cm
   long, opening from below. Then green pods, black husks; the plant dies, the dry mast stands for years.
 
+### 32. Great Basin Bristlecone Pine — *Pinus longaeva*
+- **Form:** 5–12 m, dry limestone ridges at 2,900–3,500 m. **Young: a dense cone** to the ground. **Ancient (1,000–4,800 years): mostly dead**: a trunk 1–2 m thick and barely five times as tall as thick,
+  leaning, fluted, its grain in a spiral; exposed, spreading roots.
+- **Wood:** where the bark has died, bare, dense, polished by ice and sand: **silver to cream on the ridges, gold to orange-brown in the lee**, long cracks along the grain. Dead limbs and the dead top stand for
+  centuries as crooked, pointed snags.
+- **Living bark:** often a single strip 10–30 cm wide on the lee side, following the spiral; grey-brown, thick, small rough plates. Only limbs on that strip live.
+- **Foliage:** needles in fives, 2.5–4 cm, kept for decades: whole shoots clothed like **foxtails** or bottle brushes, 6–7 cm thick, 15–30 cm long, dark green, a paler olive in the sun.
+- **Cones:** 6–10 cm, purple-brown when young, a bristle on every scale (not modelled).
+- **Signature:** a twisted ruin of golden wood with one green branch.
+
 ### 14. Prickly Pear — *Opuntia* (bonus)
 - **Form:** Low spreading shrubby **clump of flattened oval paddle pads (cladodes) chained edge-to-edge**, essentially no woody trunk. Genus 3–20 ft tall × 3–15 ft wide. *O. engelmannii* dense clumps to 3.5 m; *O. humifusa* ground mat ~6–12 in.
 - **Growth:** **Chain-of-pads:** new pads bud from areoles along the **upper edge of older pads at varying angles** → branching chain (each pad a node). Params: from an old pad's top/edge areoles spawn 1–4 child pads, each rotated ±30–60° in/out of plane to fill volume; terminal *engelmannii* pads orient E–W to sun; pads pile/lean, mounding; oldest basal pads semi-woody. Pad sizes 10–40 cm × to 23 cm × ~2 cm.

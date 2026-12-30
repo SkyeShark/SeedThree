@@ -11,6 +11,7 @@ import { buildFoliage, keepSpraySubset, keepStemLeaves, buildAccentCards, splitP
 import { buildCardFoliage, stableStemSubset, crossedTwigCards } from './branch-cards.js';
 import { planYuccaLeaves, buildYuccaLeaves, skirtCover, shootTaper, snowSeats } from './yucca-leaves.js';
 import { planBlooms } from './yucca-blooms.js';
+import { weather, deadLayers } from './deadwood.js';
 import { planAgaveLeaves, buildAgaveLeaves, agaveSnowSeats, sizeOffsets } from './agave-leaves.js';
 import { buildBlooms } from './blooms.js';
 import { generateDichotomous, buildMergedMesh, stemFoliageView } from './dichotomous.js';
@@ -642,6 +643,7 @@ import { mx_fractal_noise_float, mx_noise_float } from 'three/tsl';
 // every rung of a tree and its impostor carry the same pattern; a forest copy offsets the noise per instance.
 // assets.barkLayers (BARK_LAYER_DEFAULTS merged with the species' own, main.js barkLayersFor) turns them on.
 export const BARK_LAYER_DEFAULTS = {
+  deadTile: 1.1,                    // the bare wood's tile against the bark's (weathered trees: deadwood.js, attribute aDead)
   join: true,                       // a limb wears its bough's bark where it leaves it, and lets it go along the plates (branch-mesh.js aJoin)
   breakup: 1,                       // 0 = the plain tile
   cell: 0.6,                        // m: the scale of the noise the offsets change along: under the tile's own size, so
@@ -709,6 +711,15 @@ function barkLayerNodes(maps, cfg, perInstance = false) {
     if (nrm) nrm = mix(nrm, vec3(0.5, 0.5, 1).add(nrm.sub(0.5).mul(0.3)), thin);
     rgh = mix(rgh, float(0.8), thin.mul(0.6));
   }
+  // Bare wood where the bark has died (deadwood.js): it shows along a ragged edge, first where the bark lies low, and the living bark stands up round it in a rounded lip
+  if (maps.dead) {
+    const bare = Fn((_, builder) => (builder.geometry.hasAttribute('aDead') ? attribute('aDead', 'float') : float(0)))(), at = uv0.mul(1 / c.deadTile);
+    const rag = mx_noise_float(P.mul(5.3).add(seed)).mul(0.55).add(mx_noise_float(P.mul(vec3(19, 7, 19)).add(seed)).mul(0.4)), low = float(1).sub(h.div(max(luminance(texture(maps.map, uv0).level(10).rgb), 1e-3))).mul(0.35);
+    const m = clamp(bare.sub(0.5).mul(4.5).add(rag).add(low).mul(2.2).add(0.5), 0, 1).mul(smoothstep(0.02, 0.12, bare)).max(smoothstep(0.93, 0.99, bare)), lip = m.mul(m.oneMinus()).mul(4);
+    rgb = mix(rgb, texture(maps.dead, at).rgb, m).mul(lip.mul(-0.5).add(1));
+    if (nrm && maps.deadNormal) nrm = mix(nrm, texture(maps.deadNormal, at).rgb, m);
+    rgh = mix(rgh, maps.deadRoughness ? texture(maps.deadRoughness, at).r : float(0.8), m);
+  }
   // variation over metres: value, and a drift between cool grey and warm
   const m1 = mx_fractal_noise_float(P.div(c.macroScale).add(seed.mul(0.37)), 2, 2.0, 0.5, 1.0);
   const m2 = mx_noise_float(P.div(c.macroScale * 1.7).add(seed.mul(0.71)).add(vec3(5.3, 1.7, 9.1)));
@@ -760,7 +771,8 @@ export function makeBarkMaterial(assets = {}) {
   });
   mat.positionNode = barkWindPosition(); // sway ∝ baked aWind (trunk-stiff → tip-sway)
   if (assets.barkLayers && assets.barkTexture) {
-    const L = barkLayerNodes({ map: assets.barkTexture, normalMap: assets.barkNormal, roughnessMap: assets.barkRoughness }, assets.barkLayers);
+    const L = barkLayerNodes({ map: assets.barkTexture, normalMap: assets.barkNormal, roughnessMap: assets.barkRoughness, dead: assets.deadTexture, deadNormal: assets.deadNormal, deadRoughness: assets.deadRoughness }, assets.barkLayers);
+    mat.userData.deadMaps = { dead: assets.deadTexture, deadNormal: assets.deadNormal, deadRoughness: assets.deadRoughness };
     mat.colorNode = L.colorNode;
     if (L.normalNode) mat.normalNode = L.normalNode;
     mat.roughnessNode = L.roughnessNode;
@@ -822,7 +834,7 @@ export function forestBarkMaterial(srcMat) {
   }
   if (srcMat.userData.barkLayers && srcMat.map) {
     // the hero's bark layers, each tree's noise offset by its instance
-    const L = barkLayerNodes({ map: srcMat.map, normalMap: srcMat.normalMap, roughnessMap: srcMat.roughnessMap }, srcMat.userData.barkLayers, true);
+    const L = barkLayerNodes({ map: srcMat.map, normalMap: srcMat.normalMap, roughnessMap: srcMat.roughnessMap, ...srcMat.userData.deadMaps }, srcMat.userData.barkLayers, true);
     mat.colorNode = L.colorNode;
     if (L.normalNode) mat.normalNode = L.normalNode;
     mat.roughnessNode = L.roughnessNode;
@@ -1115,16 +1127,18 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
   // from-scratch generator — see docs/dichotomous-generator.md. `reuse` (an
   // existing same-species LOD) rewrites its meshes in place to dodge the WebGPU
   // per-render-object pipeline recompile (the edit freeze). Oak path ignores it.
+  if (species.resolve) species = species.resolve(species); // (a dial that acts on many others, as a tree's age does, is worked out once all are set)
   if (species.foliageType === 'rosette' || species.foliageType === 'sprayClusters') return buildDichotomousTree(species, seed, assets, lodOpts, reuse);
   // Palms: the dichotomous trunk with forking disabled + the pinnate frond
   // builder for the crown (docs/frond-builder.md).
   if (species.foliageType === 'fronds') return buildFrondTree(species, seed, assets, lodOpts);
 
   const rng = new Rng(`${species.name}:${seed}`);
-  const { stems, tips } = generateSkeleton(species.params, rng);
+  const { stems: grown, tips } = generateSkeleton(species.params, rng);
+  const stems = species.params.weather ? weather(grown, species.params.weather, new Rng(`${species.name}:${seed}:weather`)) : grown; // (bark died back to a strip, dead limbs worn to spikes: deadwood.js)
   for (const s of stems) if (s.foot) s.foot.sink = species.plantSink ?? 0.2; // a trunk's foot spreads over the ground, not in it
   const maxLevel = stems[0]?.maxLevel ?? 0;
-  const terminalStems = stems.filter((s) => s.level === s.maxLevel);
+  const terminalStems = stems.filter((s) => s.level === s.maxLevel && s.bare !== 1); // (dead wood carries no shoots)
   const barkMat = assets.barkMat ?? makeBarkMaterial(assets);
 
   const lod = new LOD();
@@ -1181,9 +1195,9 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
     // LIMB baked to a billboard — and every stem at/below that level is DELETED here,
     // so the collapsed limbs leave no floating cylinders behind (the mobile bug).
     const cardLevel = useCards ? Math.min(maxLevel, lv.cardLevel ?? maxLevel) : maxLevel;
-    let meshStems = (useCards && !lv.keepTwigs) ? stems.filter((s) => s.level < cardLevel) : stems;
+    let meshStems = (useCards && !lv.keepTwigs) ? stems.filter((s) => s.level < cardLevel || s.bare === 1) : stems;
     // The stems that ROOT a card at this level (terminals when cardLevel===maxLevel).
-    let cardRoots = useCards ? stems.filter((s) => s.level === cardLevel && s.points.length >= 2) : terminalStems;
+    let cardRoots = useCards ? stems.filter((s) => s.level === cardLevel && s.points.length >= 2 && s.bare !== 1) : terminalStems;
     let levelTerminals = terminalStems;
     if (useCards) {
       // Prune from the thinnest limbs up (what goes depends on the rung, below).
@@ -1491,6 +1505,7 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
     const geo = buildBranchGeometry(meshStems, solvedOpts);
     geo.computeBoundingBox();
     const branches = new Mesh(geo, barkMat);
+    if (geo.attributes.aDead) branches.userData.exportLayers = () => deadLayers(branches, assets, species.barkLayers?.deadTile ?? BARK_LAYER_DEFAULTS.deadTile, level.name); // (a .glb gets the bare wood as a mesh of its own)
     branches.castShadow = true;
     branches.receiveShadow = true;
     level.add(branches);

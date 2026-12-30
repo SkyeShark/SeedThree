@@ -8,6 +8,7 @@
 // trunk and thin twigs. A per-vertex wind weight is baked for the wind shader.
 
 import { BufferGeometry, BufferAttribute, Vector3 } from 'three/webgpu';
+import { bareAt, flutesAt } from './deadwood.js';
 
 const WORLD_UP = new Vector3(0, 1, 0);
 const WORLD_X = new Vector3(1, 0, 0);
@@ -63,7 +64,7 @@ function jointOf(stem, byId, { least = 0.045, rings = 4 }) {
 // The bough's own bark where a limb leaves it: writes (u, v, how much of it shows) for a place on the limb, `past` girths of the limb out of the bough.
 function boughBark(bark, joint) {
   if (!bark) return null;
-  const { points, fN, fB, uScale, tileV, v } = bark, d = new Vector3(), q = new Vector3(); let at = 0, arc = 0, best = Infinity, run = 0;
+  const { points, fN, fB, uScale, tileV, v, shear = 0 } = bark, d = new Vector3(), q = new Vector3(); let at = 0, arc = 0, best = Infinity, run = 0;
   for (let i = 0; i < points.length - 1; i++) {
     d.subVectors(points[i + 1], points[i]); const long = d.length(), t = Math.max(0, Math.min(1, q.subVectors(joint.foot, points[i]).dot(d) / Math.max(1e-12, long * long)));
     const far = q.copy(points[i]).addScaledVector(d, t).distanceToSquared(joint.foot); if (far < best) { best = far; at = i; arc = run + t * long; } run += long;
@@ -76,7 +77,7 @@ function boughBark(bark, joint) {
     const on = Math.max(0, past) * joint.r; e.copy(p).addScaledVector(joint.toward, -on);
     const a = turn(e) - middle, side = Math.atan2(Math.sin(a), Math.cos(a)), rise = height(e) - level; // (either way from the limb's middle, not back to the bark's own seam)
     const k = 1 + on / Math.max(joint.r * 0.5, Math.hypot(side * joint.R, rise));
-    out.push(((middle + side * k) / (2 * Math.PI)) * uScale, (arc + level + rise * k) / tileV + v, 1 - smooth(past / JOIN));
+    const high = (arc + level + rise * k) / tileV + v; out.push(((middle + side * k) / (2 * Math.PI)) * uScale + shear * high, high, 1 - smooth(past / JOIN));
   };
 }
 
@@ -110,6 +111,7 @@ const footStep = (stem, rung) => (stem.foot && stem.level === 0 && rung != null 
 // A trunk is what one stands before, so its sides follow its girth, at every rung, whatever the budget leaves the limbs.
 const trunkRadius = (stems) => stems.reduce((r, s) => (s.level === 0 ? Math.max(r, s.radii[0]) : r), 0);
 function sidesOf(stem, opts, trunkR) {
+  if (stem.flutes && opts.foot != null) return [30, 18, 10][Math.min(opts.foot, 2)]; // (ridges need corners)
   if (stem.level === stem.maxLevel && opts.terminalSides) return Math.max(3, Math.round(opts.terminalSides));
   const least = stem.level === 0 && opts.foot != null ? Math.round(Math.min(16, 6 + 26 * trunkR) * [1, 0.62, 0.45][Math.min(opts.foot, 2)]) : 3;
   return Math.max(3, least, Math.round(stem.radialSegments * (opts.radialScale ?? 1)));
@@ -194,6 +196,7 @@ export function buildBranchGeometry(stems, opts = {}) {
   const winds = [];
   const centers = []; // stem centerline per vertex → wind sway phase (matches foliage)
   const indices = [];
+  const bared = stems.some((s) => s.bare) ? [] : null; // how much of the bark is gone (deadwood.js)
   let vertBase = 0;
   const byId = opts.joints ? new Map(stems.map((s) => [s.id, s])) : null, ends = new Map();
   const joins = opts.joints ? [] : null, laid = new Map(); // the bough's bark on its limbs; and how each stem's own lies on it
@@ -286,6 +289,8 @@ export function buildBranchGeometry(stems, opts = {}) {
     // on every stem (equals the tile's size on twigs, within integer-rounding of
     // it on thick stems), so no vertical stretch anywhere.
     const tileV = Math.max(0.02, circumference / uScale);
+    // (a trunk whose grain turns: its bark and its bare wood lie along the spiral)
+    const shear = stem.flutes ? (stem.flutes.turn / (2 * Math.PI)) * uScale * tileV : 0;
     // A stem that leaves the ground at a lean (a base split, a shrub's stems) meets it in a LEVEL cut: its first ring,
     // square to the lean, would lift its high side r·sin(lean) above the origin, and through the soil and its
     // neighbouring stems. Each of that ring's vertices slides along the stem to the origin's height instead.
@@ -294,7 +299,7 @@ export function buildBranchGeometry(stems, opts = {}) {
     const levelBase = stem.level === 0 && Math.abs(points[0].y) < 0.02 && baseTan.y > 0.5 && baseTan.y < 0.9999;
     let vAlong = 0;
     let lastWind = 0.05;
-    if (joins && stem.level < stem.maxLevel) laid.set(stem.id, { points, fN, fB, uScale, tileV, v: from?.v ?? 0 });
+    if (joins && stem.level < stem.maxLevel) laid.set(stem.id, { points, fN, fB, uScale, tileV, v: from?.v ?? 0, shear });
     const bough = joins && joint && !joint.fork ? boughBark(laid.get(stem.parentId), joint) : null;
     for (let i = 0; i < rings; i++) {
       if (i > 0) vAlong += points[i].distanceTo(points[i - 1]);
@@ -329,6 +334,8 @@ export function buildBranchGeometry(stems, opts = {}) {
           rr *= 1 + joint.more * (0.62 + 0.38 * q * q) * Math.exp(-Math.abs(past) / 0.6);
         }
         if (footed) rr *= footWidth(stem.foot, vAlong, theta, step.even);
+        if (stem.flutes) rr *= flutesAt(stem.flutes, vAlong, theta);
+        const side = bared && stem.bare && stem.bare !== 1 ? Math.atan2(radial.z, radial.x) : 0;
         if (round01 < 1) { const side = (2 * Math.PI) / seg, flat = Math.cos(side / 2) / Math.cos((theta % side) - side / 2); rr *= flat + (1 - flat) * round01; }
         pos.copy(points[i]).addScaledVector(radial, rr);
         if (footed) { // its slope up the trunk and round it
@@ -337,6 +344,7 @@ export function buildBranchGeometry(stems, opts = {}) {
           own.copy(axN).multiplyScalar(-sin).addScaledVector(axB, cos); tangentAt(points, i, tan);
           radial.addScaledVector(own, -round).addScaledVector(tan, -up).normalize();
         }
+        if (stem.flutes) { const e = 0.03, slope = (flutesAt(stem.flutes, vAlong, theta + e) - flutesAt(stem.flutes, vAlong, theta - e)) / (2 * e * flutesAt(stem.flutes, vAlong, theta)); own.copy(axN).multiplyScalar(-sin).addScaledVector(axB, cos); radial.addScaledVector(own, -slope).normalize(); }
         if (collared) { // lit as the bough beside it
           own.subVectors(pos, joint.foot); own.addScaledVector(joint.axis, -own.dot(joint.axis));
           if (own.lengthSq() > 1e-12) radial.lerp(own.normalize(), 0.9 * Math.exp(-Math.max(0, past) / 0.8)).normalize();
@@ -345,7 +353,8 @@ export function buildBranchGeometry(stems, opts = {}) {
 
         positions.push(pos.x, pos.y, pos.z);
         normals.push(radial.x, radial.y, radial.z);
-        uvs.push((j / sides) * uScale, v);
+        uvs.push((j / sides) * uScale + shear * v, v);
+        bared?.push(stem.bare ? bareAt(stem, points[i].y, side, r) : 0);
         winds.push(wind);
         centers.push(points[i].x, points[i].y, points[i].z);
         if (joins) { if (bough && collared) bough(pos, past, joins); else joins.push(0, 0, 0); }
@@ -399,14 +408,14 @@ export function buildBranchGeometry(stems, opts = {}) {
         pos.copy(tp).addScaledVector(radial, rr);
         positions.push(pos.x, pos.y, pos.z);
         normals.push(tan.x, tan.y, tan.z);
-        uvs.push(0.5 + capUVr * cos, 0.5 + capUVr * sin);
+        uvs.push(0.5 + capUVr * cos, 0.5 + capUVr * sin); bared?.push(stem.bare ? 1 : 0);
         winds.push(lastWind);
         centers.push(tp.x, tp.y, tp.z);
       }
       const centerIdx = capBase + (seg + 1);
       positions.push(tp.x, tp.y, tp.z);
       normals.push(tan.x, tan.y, tan.z);
-      uvs.push(0.5, 0.5);
+      uvs.push(0.5, 0.5); bared?.push(stem.bare ? 1 : 0);
       winds.push(lastWind);
       centers.push(tp.x, tp.y, tp.z);
       // Ring verts wind CLOCKWISE around +tangent (radial spins N→B about −T), so
@@ -426,6 +435,7 @@ export function buildBranchGeometry(stems, opts = {}) {
   geo.setAttribute('aStemCenter', new BufferAttribute(new Float32Array(centers), 3));
   if (joins?.some((x) => x !== 0)) geo.setAttribute('aJoin', new BufferAttribute(new Float32Array(joins), 3));
   else geo.deleteAttribute('aJoin'); // (a geometry used again)
+  if (bared) geo.setAttribute('aDead', new BufferAttribute(new Float32Array(bared), 1)); else geo.deleteAttribute('aDead');
   geo.setIndex(indices);
   geo.computeBoundingSphere();
   return geo;

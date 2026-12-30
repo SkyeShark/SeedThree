@@ -74,7 +74,7 @@ export async function serializeSource(sourceGroup, assets, center) {
     'leafTexture', 'leafNormal', 'leafRoughness', 'leafTranslucency',
     'leafDryTexture', 'leafDryestTexture', // rosette materials read the leaf* keys too
     'fruitTexture', 'fruitNormal', 'fruitRoughness',
-    'thatchTexture', 'thatchNormal', 'headTexture', 'headNormal', 'headRoughness', 'bloomTexture', 'bloomNormal', 'bloomRoughness',
+    'deadTexture', 'deadNormal', 'deadRoughness', 'thatchTexture', 'thatchNormal', 'headTexture', 'headNormal', 'headRoughness', 'bloomTexture', 'bloomNormal', 'bloomRoughness',
     'corkTexture', 'corkNormal', 'corkRoughness', 'corkHeight'];
   const bitmaps = {};
   for (const k of texKeys) {

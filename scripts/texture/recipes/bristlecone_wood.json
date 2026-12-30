@@ -1,0 +1,54 @@
+{
+ "name": "bristlecone_wood",
+ "species": "Pinus longaeva",
+ "metres": 1.2,
+ "size": 1024,
+ "seed": 6,
+ "from": [
+  "https://www.inaturalist.org/observations/69276604",
+  "https://www.inaturalist.org/observations/171979343"
+ ],
+ "fibre": [
+  2.6,
+  260,
+  0.35
+ ],
+ "ridge": [
+  30,
+  760,
+  3.4
+ ],
+ "furrow": [
+  3.2,
+  820,
+  9
+ ],
+ "furrows": 0.55,
+ "meander": [
+  13,
+  340
+ ],
+ "colours": {
+  "silver": [
+   199,
+   185,
+   163
+  ],
+  "gold": [
+   187,
+   156,
+   120
+  ],
+  "dark": [
+   68,
+   51,
+   39
+  ]
+ },
+ "gold": 0.42,
+ "bands": [
+  120,
+  1100
+ ],
+ "lum": 0.36
+}

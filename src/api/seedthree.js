@@ -621,6 +621,7 @@ export async function buildAssets({ species, loadTexture, loadModel = null, asse
     leafDryTexture: leafDry, leafDryestTexture: leafDryest,
   };
 
+  if (sp.deadBark) { const dw = await loadMaps(loadTexture, assetsDir, 'bark', sp.deadBark); assets.deadTexture = dw.albedo; assets.deadNormal = dw.normal; assets.deadRoughness = dw.roughness; }
   if (sp.cactus) {
     const ck = sp.corkBark ? await loadMaps(loadTexture, assetsDir, 'bark', sp.corkBark, ['height']) : {};
     assets.corkTexture = ck.albedo ?? null; assets.corkNormal = ck.normal ?? null; assets.corkRoughness = ck.roughness ?? null; assets.corkHeight = ck.height ?? null;
