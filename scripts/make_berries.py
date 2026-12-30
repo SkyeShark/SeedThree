@@ -32,6 +32,14 @@ BUNCHES = {
     'american_holly': dict(size=(0.0086, 0.0084), berries=[(20, 48, 0.0072, 1.0), (142, 38, 0.0080, 0.94), (262, 62, 0.0060, 0.9), (78, 100, 0.0058, 0.97), (205, 106, 0.0064, 0.92), (318, 112, 0.0052, 0.95)], stalk=dict(foot=0.0011, end=0.0008, rgb=(112, 112, 66)),
                            skins=[dict(rgb=(104, 126, 62), foot=(126, 140, 76), tip=(94, 114, 58), streaks=0.10, dots=0.12, rough=0.42), dict(rgb=(184, 24, 18), foot=(164, 34, 20), tip=(196, 30, 20), streaks=0.10, dots=0.08, rough=0.30)],
                            end=dict(r=0.0009, lobes=4, rgb=(38, 28, 22)), calyx=dict(r=0.0017, lobes=4, rgb=(104, 96, 54))),
+    # Parthenocissus quinquefolia: a loose, hanging cluster on coral-red stalks, berries of 6 to 8 mm, green, then blue-black under a pale bloom.
+    'virginia_creeper': dict(size=(0.0072, 0.0070), berries=[(15, 12, 0.052, 1.0), (75, 34, 0.040, 0.95), (140, 22, 0.058, 0.9), (200, 46, 0.034, 1.0), (262, 28, 0.047, 0.92), (320, 40, 0.042, 1.0), (45, 58, 0.030, 0.88), (170, 64, 0.028, 0.94), (290, 66, 0.031, 0.9), (110, 8, 0.036, 0.97)],
+                             stalk=dict(foot=0.0014, end=0.0010, rgb=(176, 66, 58)), skins=[dict(rgb=(118, 134, 76), foot=(134, 128, 82), tip=(112, 126, 74), streaks=0.08, dots=0.1, rough=0.5), dict(rgb=(42, 48, 84), foot=(70, 60, 88), tip=(58, 68, 104), streaks=0.3, dots=0.1, rough=0.52)],
+                             end=dict(r=0.0006, lobes=5, rgb=(40, 32, 30)), calyx=dict(r=0.0013, lobes=5, rgb=(150, 60, 54))),
+    # Toxicodendron radicans: crowded little drupes of 4 to 5 mm, green, then ivory with fine grooves, all winter long.
+    'poison_ivy': dict(size=(0.0048, 0.0043), berries=[(10, 14, 0.030, 1.0), (60, 40, 0.022, 0.95), (105, 24, 0.034, 0.9), (150, 52, 0.018, 1.0), (195, 18, 0.026, 0.92), (240, 44, 0.024, 1.0), (285, 30, 0.031, 0.9), (330, 56, 0.019, 0.96), (35, 70, 0.014, 0.9), (125, 74, 0.013, 1.0), (220, 72, 0.015, 0.94), (310, 78, 0.012, 0.9)],
+                       stalk=dict(foot=0.0010, end=0.0007, rgb=(134, 116, 78)), skins=[dict(rgb=(124, 146, 72), foot=(132, 142, 78), tip=(118, 136, 70), streaks=0.1, dots=0.06, rough=0.5), dict(rgb=(214, 204, 172), foot=(188, 172, 132), tip=(204, 192, 158), streaks=0.12, dots=0.05, rough=0.6)],
+                       end=dict(r=0.0005, lobes=3, rgb=(60, 46, 34)), calyx=dict(r=0.0010, lobes=5, rgb=(120, 98, 62))),
 }
 SEG, RINGS, SIDES = 7, (0.24, 0.62), 3      # corners round a berry, its rings from stalk to end, sides of a stalk
 W, H, BODY = 256, 256, 0.26                             # one skin's picture; the body above this share of it, the stalk below

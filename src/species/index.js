@@ -62,6 +62,8 @@ import { mayapple } from './mayapple.js';
 import { mountainLaurel } from './mountain-laurel.js';
 import { americanHolly } from './american-holly.js';
 import { princessTree } from './princess-tree.js';
+import { virginiaCreeper } from './virginia-creeper.js';
+import { poisonIvy } from './poison-ivy.js';
 import { lavender } from './lavender.js';
 import { oleander } from './oleander.js';
 import { hibiscus } from './hibiscus.js';
@@ -102,6 +104,8 @@ export const SPECIES = {
   mountainLaurel,
   christmasFern,
   mayapple,
+  virginiaCreeper,
+  poisonIvy,
   hydrangea,
   rhododendron,
   lilac,

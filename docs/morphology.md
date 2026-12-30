@@ -417,6 +417,22 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
 - **Fruit:** pointed capsules of 3–4 cm, green and sticky in summer, then brown and split in two; the empty ones hang on for years.
 - **Signature:** violet bells in golden cups before a single leaf; and those leaves. (*Season*: April in flower, summer, winter.)
 
+### 53. Virginia Creeper — *Parthenocissus quinquefolia*
+- **Form:** a vine to 15 m; thin stems that hold on by little discs at the ends of their tendrils and run **straight up a trunk, a leaf on a long stalk every hand's
+  breadth**, some shoots hanging free; over a wall a loose curtain; on the forest floor long runners. Built with six stems from the foot, 9 mm thick.
+- **Foliage:** **five leaflets like fingers**, 6–12 cm, coarsely toothed beyond their middle, the whole leaf turned to the light on a stalk of 8–15 cm.
+- **Autumn:** among the first and brightest: **scarlet, then wine red**, while the trees are still green.
+- **Fruit:** loose clusters of blue-black berries of 6–8 mm on **coral-red stalks**, from September (*Clusters of berries*).
+- **Signature:** five fingers; a red line up a dark trunk in October.
+
+### 54. Poison Ivy — *Toxicodendron radicans*
+- **Form:** two plants in one: **a low growth over the ground**, every leaf on a stalk of its own a hand's breadth or two high; and **a ropy vine**, as thick as a thumb and
+  held by a fur of rootlets, that climbs a trunk and sends out **leafy branches of an arm's length all round it: a thick green sleeve**.
+- **Foliage:** **leaves of three**: broad, pointed leaflets of 6–14 cm, shining, their margin entire or with a blunt tooth or two, the middle one on a longer stalk.
+- **Autumn:** yellow, orange and scarlet on one plant at once.
+- **Fruit:** crowded little clusters of ivory drupes of 4–5 mm that hang on all winter (*Clusters of berries*).
+- **Signature:** leaves of three; branches standing off a trunk that is not theirs. Every part of it burns the skin.
+
 ### 14. Prickly Pear — *Opuntia* (bonus)
 - **Form:** Low spreading shrubby **clump of flattened oval paddle pads (cladodes) chained edge-to-edge**, essentially no woody trunk. Genus 3–20 ft tall × 3–15 ft wide. *O. engelmannii* dense clumps to 3.5 m; *O. humifusa* ground mat ~6–12 in.
 - **Growth:** **Chain-of-pads:** new pads bud from areoles along the **upper edge of older pads at varying angles** → branching chain (each pad a node). Params: from an old pad's top/edge areoles spawn 1–4 child pads, each rotated ±30–60° in/out of plane to fill volume; terminal *engelmannii* pads orient E–W to sun; pads pile/lean, mounding; oldest basal pads semi-woody. Pad sizes 10–40 cm × to 23 cm × ~2 cm.

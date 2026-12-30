@@ -470,7 +470,7 @@ export function buildFoliage(terminalStems, cfg, rng, material, centerUniform) {
   const leafRotateV = (Math.max(0, c.rotateV ?? 0) * Math.PI) / 180;
 
   let idx = 0;
-  let stemIdx = -1;
+  let stemIdx = -1, ownLot = 0;
   for (const stem of terminalStems) {
     stemIdx++;
     const nLeaves = perStem ? perStem[stemIdx] : c.leavesPerBranch;
@@ -617,7 +617,8 @@ export function buildFoliage(terminalStems, cfg, rng, material, centerUniform) {
 
       let s = c.size * (1 - c.taper * frac) * (1 + rng.vary(0, c.sizeVar)), wide = c.widthRatio;
       if (pictures) {
-        let k = 0, t = rng.next() * allShares; while (k < pictures.length - 1 && (t -= shares[k]) >= 0) k++;
+        const lot = rng.next(); if (i === 0) ownLot = lot; // (picturePer 'twig': all leaves of one twig wear the same picture, the leaflets of one leaf the same autumn)
+        let k = 0, t = (c.picturePer === 'twig' ? ownLot : lot) * allShares; while (k < pictures.length - 1 && (t -= shares[k]) >= 0) k++;
         picture[idx] = k; s *= pictures[k].size ?? 1; wide = pictures[k].widthRatio ?? wide;
         if (rng.next() < 0.5) q.multiply(qb.setFromAxisAngle(Y, Math.PI)); // from its other side a card shows its picture mirrored
       }

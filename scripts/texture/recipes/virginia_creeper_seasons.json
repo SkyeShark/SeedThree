@@ -1,0 +1,89 @@
+{
+ "name": "virginia_creeper",
+ "species": "Parthenocissus quinquefolia",
+ "size": [
+  2048,
+  1024
+ ],
+ "note": "June green, September turning, October red, and the dark wine red of leaves in full sun; the reds measured on CC0 photographs 445729896 and 759337286 (iNaturalist)",
+ "columns": [
+  {
+   "of": "virginia_creeper_single",
+   "mean": [
+    0.058,
+    0.112,
+    0.04
+   ],
+   "light": [
+    0.5,
+    1,
+    0.22
+   ]
+  },
+  {
+   "of": "virginia_creeper_single",
+   "mean": [
+    0.1,
+    0.1,
+    0.034
+   ],
+   "light": [
+    1,
+    0.75,
+    0.2
+   ],
+   "second": [
+    0.27,
+    0.04,
+    0.028
+   ],
+   "patches": 0.5,
+   "margin": 0.45
+  },
+  {
+   "of": "virginia_creeper_single",
+   "mean": [
+    0.36,
+    0.03,
+    0.024
+   ],
+   "light": [
+    1,
+    0.16,
+    0.1
+   ],
+   "second": [
+    0.42,
+    0.085,
+    0.03
+   ],
+   "patches": 0.35,
+   "margin": 0,
+   "veins": [
+    0.42,
+    0.13,
+    0.09
+   ]
+  },
+  {
+   "of": "virginia_creeper_single",
+   "mean": [
+    0.15,
+    0.018,
+    0.02
+   ],
+   "light": [
+    1,
+    0.1,
+    0.1
+   ],
+   "second": [
+    0.3,
+    0.028,
+    0.024
+   ],
+   "patches": 0.4,
+   "margin": 0
+  }
+ ]
+}

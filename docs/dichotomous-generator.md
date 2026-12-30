@@ -251,3 +251,18 @@ branch within. The leaves stand on those shoots alone. Twigs that the leaves hid
 1. L-system skeleton + merged-tube mesh → check the **branching** reads right.
 2. Heads that hide the tips + the hanging brown→gray skirt.
 3. Polish, then blooms.
+
+## Climbers (`src/core/climber.js`)
+
+A species with `params.climb` takes its skeleton from another generator and goes through the same mill afterwards: wood, leaves, fruit, levels, wind, far pictures and files.
+
+- **What it climbs** (`on`): a trunk of a given radius (slightly bowed, flared at its foot, snapped off above the climber; `host: false` leaves it out), a wall of a given width, or the
+  ground. Two coordinates, along and up, and a frame at every point; on the ground up means nothing and a patch has roots everywhere.
+- **Runners.** Each step tries five ways, up to `wander` degrees off the last, and takes the one with the most room (`apart`, looked up in a grid of what is taken), drawn upward by
+  `rise`. A runner that finds no room for three steps stops; so does one at its own height (`reach`). Forks start later, from the place they left, thinner by a fifth.
+- **Leaf stalks** stand left and right along the runners (`leaf`: every so many metres, how long, how far out, up and aside), each a twig of its own with one leaf at its end: five or
+  three bent cards in a ring (`whorlSize: 'all'`), all in one picture (`picturePer: 'twig'`). The farther levels leave the stalks out (`fine`) and keep the leaves.
+- **Side shoots** (`shoots`) leave the surface, sag under their weight and carry leaves of their own.
+
+The leaves' seasons lie side by side in one atlas (`scripts/texture/leaf_seasons.py`), with the light that shines through them in their own colours; the season dial changes which columns
+the leaves wear.

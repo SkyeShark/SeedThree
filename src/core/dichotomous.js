@@ -152,7 +152,7 @@ function framesFor(points) {
   return { orients, tangents };
 }
 
-function makeStem(seg, level, maxLevel, windBase, flexGain, p) {
+export function makeStem(seg, level, maxLevel, windBase, flexGain, p) {
   const { orients } = framesFor(seg.points);
   let total = 0;
   for (let i = 1; i < seg.points.length; i++) total += seg.points[i].distanceTo(seg.points[i - 1]);
@@ -596,7 +596,7 @@ export function buildMergedMesh(stems, params, targetGeo = null) {
       tileV = Math.max(0.02, (circRef / Math.max(1, ba.tilesAround)) * (ba.tileAspect ?? 1));
     } else {
       const wraps = circRef / p.tileWorldSize;
-      uScale = wraps >= 0.75 ? Math.max(1, Math.round(wraps)) : wraps; // integer on stems, fractional only on thin twigs
+      uScale = wraps >= 0.75 || stem.more ? Math.max(1, Math.round(wraps)) : wraps; // integer on stems, fractional only on thin twigs
       tileV = Math.max(0.02, circRef / uScale);
     }
     let stemLen = 0; for (let i = 1; i < sv.points.length; i++) stemLen += sv.points[i].distanceTo(sv.points[i - 1]);
@@ -606,11 +606,12 @@ export function buildMergedMesh(stems, params, targetGeo = null) {
     for (let i = 0; i < sv.points.length; i++) {
       const base = out.pos.length / 3;
       if (i > 0) { const dl = sv.points[i].distanceTo(sv.points[i - 1]); vY += dl / tileV; arc += dl; }
-      const more = foot && sv.points[i].y < p.rootFluteHeight ? footSides : 1, corners = seg * more + 1;
+      const more = stem.more ?? (foot && sv.points[i].y < p.rootFluteHeight ? footSides : 1), corners = seg * more + 1;
       ref = ringVertices(sv.points[i], tangents[i], ref, sv.radii[i] * (p.taperOf ? p.taperOf(stem, stemLen - arc) : 1), seg * more, vY, uScale, out, i > 0 ? tangents[i - 1] : null, p.barkGrainU, foot ? rootWaves(p, sv.points[i].y) : null);
       // wind weight per ring vertex
       for (let j = 0; j < corners; j++) out.wind[out.wind.length - corners + j] = sv.winds[i];
       if (p.coverOf) { const share = p.coverOf(stem, stemLen - arc); for (let j = 0; j < corners; j++) out.cover.push(share, j / (corners - 1), stemLen - arc); }
+      if (stem.broken != null && i === sv.points.length - 1) for (let j = 0; j < corners; j++) { const g = (j / (corners - 1)) * Math.PI * 2 + stem.broken; out.pos[(base + j) * 3 + 1] += sv.radii[i] * (0.55 * Math.sin(g) + 0.34 * Math.sin(2 * g + 1.3) + 0.3 * Math.sin(5 * g + 0.7) + 0.2 * Math.sin(9 * g)); } // (a trunk that snapped: splinters, high on one side)
       rings.push(base);
       if (i > 0) { if (more === before) stitch(rings[i - 1], base, seg * more); else stitchFoot(rings[i - 1], base, before); }
       before = more;
@@ -633,7 +634,7 @@ export function buildMergedMesh(stems, params, targetGeo = null) {
       const capR = sv.radii[sv.radii.length - 1] * (p.taperOf ? p.taperOf(stem, 0) : 1);
       const capC = sv.points[sv.points.length - 1];
       const capWind = sv.winds[sv.winds.length - 1];
-      const nDome = capR < 0.006 ? 0 : 3;
+      const nDome = capR < 0.006 || stem.more ? 0 : 3, round = seg * (stem.more ?? 1); // (stem.more: a stem of so many times the sides, the trunk a climber stands on)
       let prev = lastBase, capVY = vY;
       for (let s = 1; s <= nDome; s++) {
         const ang = (s / (nDome + 1)) * (Math.PI / 2);
@@ -651,19 +652,19 @@ export function buildMergedMesh(stems, params, targetGeo = null) {
       // ring below it, so the texture no longer smears from the ring's full U-span
       // (0.125‥4.125) down to one point — that convergent smear read as the spiral/
       // pinwheel glitch at the tip. Standard sphere-pole UV handling.
-      const aC = capC.clone().addScaledVector(lastTan, capR);
+      const aC = capC.clone().addScaledVector(lastTan, stem.broken != null ? -0.7 * capR : capR);
       const apexBase = out.pos.length / 3;
       const apexVY = capVY + (capR / (nDome + 1)) / tileV;
-      for (let j = 0; j <= seg; j++) {
+      for (let j = 0; j <= round; j++) {
         out.pos.push(aC.x, aC.y, aC.z);
         out.nrm.push(lastTan.x, lastTan.y, lastTan.z);
-        if (p.barkGrainU) out.uv.push(apexVY, (j / seg) * uScale);
-        else out.uv.push((j / seg) * uScale, apexVY);
+        if (p.barkGrainU) out.uv.push(apexVY, (j / round) * uScale);
+        else out.uv.push((j / round) * uScale, apexVY);
         out.wind.push(capWind);
         out.center.push(capC.x, capC.y, capC.z);
-        if (p.coverOf) out.cover.push(p.coverOf(stem, 0), j / seg, -capR);
+        if (p.coverOf) out.cover.push(p.coverOf(stem, 0), j / round, -capR);
       }
-      if (nDome) stitch(prev, apexBase); else for (let j = 0; j < seg; j++) out.idx.push(prev + j, apexBase + j, prev + j + 1);
+      if (nDome) stitch(prev, apexBase); else for (let j = 0; j < round; j++) out.idx.push(prev + j, apexBase + j, prev + j + 1);
     }
     return { first: rings[0], last: lastBase, endRef: ref };
   }

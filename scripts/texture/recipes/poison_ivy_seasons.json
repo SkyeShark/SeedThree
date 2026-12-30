@@ -1,0 +1,84 @@
+{
+ "name": "poison_ivy",
+ "species": "Toxicodendron radicans",
+ "size": [
+  2048,
+  1024
+ ],
+ "note": "June green, September yellow, October orange and scarlet",
+ "columns": [
+  {
+   "of": "poison_ivy_single",
+   "mean": [
+    0.066,
+    0.13,
+    0.034
+   ],
+   "light": [
+    0.55,
+    1,
+    0.2
+   ]
+  },
+  {
+   "of": "poison_ivy_single",
+   "mean": [
+    0.4,
+    0.27,
+    0.035
+   ],
+   "light": [
+    1,
+    0.85,
+    0.2
+   ],
+   "second": [
+    0.13,
+    0.15,
+    0.03
+   ],
+   "patches": 0.35,
+   "margin": 0
+  },
+  {
+   "of": "poison_ivy_single",
+   "mean": [
+    0.45,
+    0.14,
+    0.026
+   ],
+   "light": [
+    1,
+    0.42,
+    0.1
+   ],
+   "second": [
+    0.42,
+    0.055,
+    0.026
+   ],
+   "patches": 0.4,
+   "margin": 0.35
+  },
+  {
+   "of": "poison_ivy_single",
+   "mean": [
+    0.36,
+    0.04,
+    0.025
+   ],
+   "light": [
+    1,
+    0.2,
+    0.1
+   ],
+   "second": [
+    0.44,
+    0.11,
+    0.026
+   ],
+   "patches": 0.35,
+   "margin": 0
+  }
+ ]
+}

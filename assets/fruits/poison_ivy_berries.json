@@ -1,0 +1,19 @@
+{
+  "asset": "poison_ivy_berries",
+  "source": "scripts/make_berries.py: lathe bodies and stalks, their maps drawn from the same functions",
+  "triangles": 408,
+  "dimensionsMeters": [
+    0.03306,
+    0.03509,
+    0.03409
+  ],
+  "maps": [
+    "base_color",
+    "normal",
+    "roughness"
+  ],
+  "mapSize": [
+    512,
+    256
+  ]
+}

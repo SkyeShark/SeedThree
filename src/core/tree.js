@@ -12,6 +12,7 @@ import { buildCardFoliage, stableStemSubset, crossedTwigCards } from './branch-c
 import { planYuccaLeaves, buildYuccaLeaves, skirtCover, shootTaper, snowSeats } from './yucca-leaves.js';
 import { planBlooms } from './yucca-blooms.js';
 import { planHeads, shootTips } from './flower-heads.js';
+import { generateClimber } from './climber.js';
 import { weather, deadLayers } from './deadwood.js';
 import { planAgaveLeaves, buildAgaveLeaves, agaveSnowSeats, sizeOffsets } from './agave-leaves.js';
 import { buildBlooms } from './blooms.js';
@@ -161,7 +162,7 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
   // Crown clearance tracks the (live) rosette radius so bigger rosettes push
   // branches further apart automatically.
   const skParams = { ...species.params, tipClearance: (species.foliage?.leafLen ?? species.foliage?.clusterSize ?? 0.5) * 0.9 };
-  const { stems, terminalStems, size } = generateDichotomous(skParams, skRng), agave = species.foliage?.kind === 'agave'; // (thick leaves, bodies of their own: agave-leaves.js)
+  const { stems, terminalStems, size } = (species.params.climb ? generateClimber : generateDichotomous)(skParams, skRng), agave = species.foliage?.kind === 'agave'; // (thick leaves, bodies of their own: agave-leaves.js)
   if (agave) sizeOffsets(terminalStems, species.foliage, new Rng(`${species.name}:${seed}:offsets`), species.plantSink);
   // A ribbed cactus is planned once: one smooth body, its rows of spines, what stands on its tips and what has been pecked
   // into it (cactus-body.js); each rung draws its share.
