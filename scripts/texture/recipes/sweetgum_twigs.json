@@ -1,0 +1,16 @@
+{
+  "name": "sweetgum",
+  "out": "sources/sweetgum_twigs",
+  "species": "Liquidambar styraciflua",
+  "leaves": [{ "of": "sweetgum_single", "stalk": 0.29 }],
+  "size": 2048,
+  "pieces": [
+    { "slot": [0, 0, 1024, 1024], "seed": 2, "leaves": 10, "leaf": 0.119, "stalk": 0.065, "twig": 0.2, "bare": 0.12, "crowd": 1.0, "fan": [10, 15, 86] },
+    { "slot": [1024, 0, 1024, 1024], "seed": 5, "leaves": 9, "leaf": 0.122, "stalk": 0.065, "twig": 0.17, "bare": 0.14, "crowd": 0.8, "fan": [12, 17, 84] },
+    { "slot": [0, 1024, 1024, 1024], "seed": 8, "leaves": 11, "leaf": 0.112, "stalk": 0.065, "twig": 0.22, "bare": 0.1, "crowd": 1.0, "fan": [8, 14, 88] },
+    { "slot": [1024, 1024, 1024, 1024], "seed": 13, "leaves": 8, "leaf": 0.126, "stalk": 0.065, "twig": 0.15, "bare": 0.18, "crowd": 0.7, "fan": [14, 19, 82] }
+  ],
+  "bend": { "arch": 46, "fold": 14, "twist": 16, "wave": 0.02 },
+  "tone": { "vary": 0.12, "under": 1.25, "shade": 0.6, "mean": [0.055, 0.1, 0.036], "even": 0.7 },
+  "twig": { "rgb": [0.12, 0.1, 0.07], "stalk_rgb": [0.2, 0.23, 0.09], "width": 0.0042 }
+}

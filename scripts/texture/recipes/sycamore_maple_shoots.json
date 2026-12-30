@@ -1,0 +1,21 @@
+{
+  "name": "sycamore_maple",
+  "out": "sycamore_maple_atlas",
+  "species": "Acer pseudoplatanus",
+  "leaves": [
+    { "of": "sources/sycamore_maple_twigs", "uv": [0.00488, 0.50488, 0.49512, 0.9585] },
+    { "of": "sources/sycamore_maple_twigs", "uv": [0.50488, 0.50488, 0.99512, 0.87549] },
+    { "of": "sources/sycamore_maple_twigs", "uv": [0.00488, 0.00488, 0.49512, 0.38477] },
+    { "of": "sources/sycamore_maple_twigs", "uv": [0.50488, 0.00488, 0.99512, 0.37354] }
+  ],
+  "size": 2048,
+  "pieces": [
+    { "slot": [0, 0, 1024, 1024], "seed": 4, "arrangement": "opposite", "leaves": 6, "leaf": 0.367, "leaf_var": 0.13, "twig": 0.646, "bare": 0.12, "crowd": 0.0, "fan": [8, 21, 74] },
+    { "slot": [1024, 0, 1024, 1024], "seed": 9, "arrangement": "opposite", "leaves": 5, "leaf": 0.367, "leaf_var": 0.13, "twig": 0.593, "bare": 0.12, "crowd": 0.0, "fan": [8, 23, 74] },
+    { "slot": [0, 1024, 1024, 1024], "seed": 15, "arrangement": "opposite", "leaves": 7, "leaf": 0.367, "leaf_var": 0.13, "twig": 0.716, "bare": 0.12, "crowd": 0.0, "fan": [8, 19, 74] },
+    { "slot": [1024, 1024, 1024, 1024], "seed": 22, "arrangement": "opposite", "leaves": 6, "leaf": 0.367, "leaf_var": 0.13, "twig": 0.628, "bare": 0.12, "crowd": 0.0, "fan": [8, 22, 74] }
+  ],
+  "bend": { "arch": 22, "fold": 6, "twist": 30, "wave": 0.0 },
+  "tone": { "vary": 0.16, "under": 1.0, "shade": 0.55 },
+  "twig": { "rgb": [0.1104, 0.092, 0.0644], "stalk_rgb": [0.12, 0.1, 0.07], "width": 0.0066 }
+}

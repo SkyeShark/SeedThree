@@ -1,0 +1,21 @@
+{
+  "name": "norway_maple",
+  "out": "norway_maple_atlas",
+  "species": "Acer platanoides",
+  "leaves": [
+    { "of": "sources/norway_maple_twigs", "uv": [0.00488, 0.50488, 0.49512, 0.90723] },
+    { "of": "sources/norway_maple_twigs", "uv": [0.50488, 0.50488, 0.99512, 0.97656] },
+    { "of": "sources/norway_maple_twigs", "uv": [0.00488, 0.00488, 0.49512, 0.47998] },
+    { "of": "sources/norway_maple_twigs", "uv": [0.50488, 0.00488, 0.99512, 0.40332] }
+  ],
+  "size": 2048,
+  "pieces": [
+    { "slot": [0, 0, 1024, 1024], "seed": 4, "arrangement": "opposite", "leaves": 6, "leaf": 0.388, "leaf_var": 0.13, "twig": 0.512, "bare": 0.12, "crowd": 0.0, "fan": [8, 21, 74] },
+    { "slot": [1024, 0, 1024, 1024], "seed": 9, "arrangement": "opposite", "leaves": 5, "leaf": 0.388, "leaf_var": 0.13, "twig": 0.467, "bare": 0.12, "crowd": 0.0, "fan": [8, 23, 74] },
+    { "slot": [0, 1024, 1024, 1024], "seed": 15, "arrangement": "opposite", "leaves": 7, "leaf": 0.388, "leaf_var": 0.13, "twig": 0.573, "bare": 0.12, "crowd": 0.0, "fan": [8, 19, 74] },
+    { "slot": [1024, 1024, 1024, 1024], "seed": 22, "arrangement": "opposite", "leaves": 6, "leaf": 0.388, "leaf_var": 0.13, "twig": 0.497, "bare": 0.12, "crowd": 0.0, "fan": [8, 22, 74] }
+  ],
+  "bend": { "arch": 22, "fold": 6, "twist": 24, "face": 26, "wave": 0.0 },
+  "tone": { "vary": 0.16, "under": 1.0, "shade": 0.55 },
+  "twig": { "rgb": [0.1104, 0.0828, 0.0552], "stalk_rgb": [0.12, 0.09, 0.06], "width": 0.0066 }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "london_plane",
+  "out": "london_plane_atlas",
+  "species": "Platanus x hispanica",
+  "leaves": [
+    { "of": "sources/london_plane_twigs", "uv": [0.03662, 0.50488, 0.46289, 0.99512] },
+    { "of": "sources/london_plane_twigs", "uv": [0.50488, 0.50488, 0.99512, 0.97559] },
+    { "of": "sources/london_plane_twigs", "uv": [0.04639, 0.00488, 0.45312, 0.49512] },
+    { "of": "sources/london_plane_twigs", "uv": [0.53418, 0.00488, 0.96582, 0.49512] }
+  ],
+  "size": 2048,
+  "pieces": [
+    { "slot": [0, 0, 1024, 1024], "seed": 4, "arrangement": "alternate", "leaves": 4, "leaf": 0.53, "leaf_var": 0.2, "twig": 0.262, "bare": 0.05, "crowd": 0.0, "fan": [6, 22, 74] },
+    { "slot": [1024, 0, 1024, 1024], "seed": 9, "arrangement": "alternate", "leaves": 3, "leaf": 0.53, "leaf_var": 0.2, "twig": 0.226, "bare": 0.05, "crowd": 0.0, "fan": [6, 25, 74] },
+    { "slot": [0, 1024, 1024, 1024], "seed": 15, "arrangement": "alternate", "leaves": 5, "leaf": 0.53, "leaf_var": 0.2, "twig": 0.31, "bare": 0.05, "crowd": 0.0, "fan": [6, 20, 74] },
+    { "slot": [1024, 1024, 1024, 1024], "seed": 22, "arrangement": "alternate", "leaves": 4, "leaf": 0.53, "leaf_var": 0.2, "twig": 0.25, "bare": 0.05, "crowd": 0.0, "fan": [6, 23, 74] }
+  ],
+  "bend": { "arch": 16, "fold": 6, "twist": 16, "wave": 0.0 },
+  "tone": { "vary": 0.1, "under": 1.0, "shade": 0.55 },
+  "twig": { "rgb": [0.1196, 0.092, 0.0644], "stalk_rgb": [0.13, 0.1, 0.07], "width": 0.0066 }
+}

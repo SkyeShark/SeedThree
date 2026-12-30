@@ -1,0 +1,21 @@
+{
+  "name": "common_lime",
+  "out": "common_lime_atlas",
+  "species": "Tilia x europaea",
+  "leaves": [
+    { "of": "sources/common_lime_twigs", "uv": [0.05811, 0.50488, 0.44189, 0.99512] },
+    { "of": "sources/common_lime_twigs", "uv": [0.55615, 0.50488, 0.94385, 0.99512] },
+    { "of": "sources/common_lime_twigs", "uv": [0.09229, 0.00488, 0.40771, 0.49512] },
+    { "of": "sources/common_lime_twigs", "uv": [0.52197, 0.00488, 0.97754, 0.49512] }
+  ],
+  "size": 2048,
+  "pieces": [
+    { "slot": [0, 0, 1024, 1024], "seed": 4, "arrangement": "alternate", "leaves": 6, "leaf": 0.349, "leaf_var": 0.13, "twig": 0.413, "bare": 0.08, "crowd": 0.0, "fan": [8, 13, 74] },
+    { "slot": [1024, 0, 1024, 1024], "seed": 9, "arrangement": "alternate", "leaves": 5, "leaf": 0.349, "leaf_var": 0.13, "twig": 0.374, "bare": 0.08, "crowd": 0.0, "fan": [8, 14, 74] },
+    { "slot": [0, 1024, 1024, 1024], "seed": 15, "arrangement": "alternate", "leaves": 7, "leaf": 0.349, "leaf_var": 0.13, "twig": 0.464, "bare": 0.08, "crowd": 0.0, "fan": [8, 12, 74] },
+    { "slot": [1024, 1024, 1024, 1024], "seed": 22, "arrangement": "alternate", "leaves": 6, "leaf": 0.349, "leaf_var": 0.13, "twig": 0.4, "bare": 0.08, "crowd": 0.0, "fan": [8, 13, 74] }
+  ],
+  "bend": { "arch": 22, "fold": 6, "twist": 24, "face": 26, "wave": 0.0 },
+  "tone": { "vary": 0.16, "under": 1.0, "shade": 0.55 },
+  "twig": { "rgb": [0.1104, 0.0782, 0.0552], "stalk_rgb": [0.12, 0.085, 0.06], "width": 0.0066 }
+}

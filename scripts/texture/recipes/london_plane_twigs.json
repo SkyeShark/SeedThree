@@ -1,0 +1,18 @@
+{
+  "name": "london_plane",
+  "out": "sources/london_plane_twigs",
+  "species": "Platanus x hispanica",
+  "leaves": [
+    { "of": "london_plane_single", "stalk": 0.25 }
+  ],
+  "size": 2048,
+  "pieces": [
+    { "slot": [0, 0, 1024, 1024], "seed": 3, "leaves": 10, "leaf": 0.155, "leaf_var": 0.16, "stalk": 0.055, "twig": 0.38, "bare": 0.08, "crowd": 0.2, "fan": [12, 11, 80] },
+    { "slot": [1024, 0, 1024, 1024], "seed": 6, "leaves": 9, "leaf": 0.1612, "leaf_var": 0.16, "stalk": 0.0578, "twig": 0.327, "bare": 0.08, "crowd": 0.2, "fan": [12, 11, 80] },
+    { "slot": [0, 1024, 1024, 1024], "seed": 9, "leaves": 11, "leaf": 0.1503, "leaf_var": 0.16, "stalk": 0.0522, "twig": 0.418, "bare": 0.08, "crowd": 0.2, "fan": [12, 11, 80] },
+    { "slot": [1024, 1024, 1024, 1024], "seed": 14, "leaves": 8, "leaf": 0.1628, "leaf_var": 0.16, "stalk": 0.0594, "twig": 0.289, "bare": 0.08, "crowd": 0.2, "fan": [12, 11, 80] }
+  ],
+  "bend": { "arch": 44, "fold": 14, "twist": 15, "wave": 0.02 },
+  "tone": { "vary": 0.12, "under": 1.45, "shade": 0.6, "mean": [0.066, 0.118, 0.04], "even": 0.8 },
+  "twig": { "rgb": [0.13, 0.1, 0.07], "stalk_rgb": [0.2, 0.2, 0.09], "width": 0.0052 }
+}

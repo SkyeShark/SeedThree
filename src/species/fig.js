@@ -21,6 +21,7 @@
 // (assets/leaves/fig_atlas_*): the single fig-leaf card, a fig-skin swatch and
 // its greener neck copy. Figs are atlas lathe fruit (core/fruit.js).
 
+import { levelsUpTo } from './broadleaf-controls.js';
 import { understoreyControls, fruitToggle } from './understorey-controls.js';
 
 const ATLAS = {
@@ -38,7 +39,7 @@ export const fig = {
   groundTexture: 'desert_ground_albedo.png',
   rockTexture: 'desert_rock_albedo.png',
   tileWorldSize: 1.1,
-  controls: understoreyControls([fruitToggle('Figs')]),
+  controls: levelsUpTo(3, understoreyControls([fruitToggle('Figs')])),
   // Big leaves in terminal pads (dogwood recipe): keep every pad at the card
   // rung and cross its cards so edge-on pads never vanish.
   preserveLod2Tips: true,

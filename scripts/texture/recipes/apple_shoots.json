@@ -1,0 +1,21 @@
+{
+  "name": "apple",
+  "out": "apple_atlas",
+  "species": "Malus domestica",
+  "leaves": [
+    { "of": "sources/apple_twigs", "uv": [0.00488, 0.50488, 0.49512, 0.99023] },
+    { "of": "sources/apple_twigs", "uv": [0.50488, 0.50488, 0.99512, 0.93555] },
+    { "of": "sources/apple_twigs", "uv": [0.02686, 0.00488, 0.47314, 0.49512] },
+    { "of": "sources/apple_twigs", "uv": [0.51514, 0.00488, 0.98486, 0.49512] }
+  ],
+  "size": 2048,
+  "pieces": [
+    { "slot": [0, 0, 1024, 1024], "seed": 4, "arrangement": "alternate", "leaves": 4, "leaf": 0.158, "leaf_var": 0.14, "twig": 0.185, "bare": 0.1, "crowd": 0.0, "fan": [8, 20, 78] },
+    { "slot": [1024, 0, 1024, 1024], "seed": 9, "arrangement": "alternate", "leaves": 3, "leaf": 0.158, "leaf_var": 0.14, "twig": 0.167, "bare": 0.1, "crowd": 0.0, "fan": [8, 21, 78] },
+    { "slot": [0, 1024, 1024, 1024], "seed": 15, "arrangement": "alternate", "leaves": 5, "leaf": 0.158, "leaf_var": 0.14, "twig": 0.21, "bare": 0.1, "crowd": 0.0, "fan": [8, 19, 78] },
+    { "slot": [1024, 1024, 1024, 1024], "seed": 22, "arrangement": "alternate", "leaves": 4, "leaf": 0.158, "leaf_var": 0.14, "twig": 0.179, "bare": 0.1, "crowd": 0.0, "fan": [8, 20, 78] }
+  ],
+  "bend": { "arch": 22, "fold": 6, "twist": 24, "face": 26, "wave": 0.0 },
+  "tone": { "vary": 0.16, "under": 1.0, "shade": 0.55 },
+  "twig": { "rgb": [0.1104, 0.0782, 0.0644], "stalk_rgb": [0.12, 0.085, 0.07], "width": 0.0066 }
+}

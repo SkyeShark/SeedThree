@@ -5,30 +5,36 @@
 // bundles of 3). Reddish scaly-plated bark. Conifer path (Weber-Penn conifer recipe — see
 // pine.js / morphology).
 
-import { broadleafControls } from './broadleaf-controls.js';
+import { levelsUpTo, shootControls } from './broadleaf-controls.js';
+
+// Ends of boughs with six to eight tufts, every needle at its real size (scripts/texture/compose_needles.py): place in the atlas,
+// width / length, length (m), the share of it that is needles
+const SIZE = 0.82;
+const BOUGHS = [
+  [[0.05225, 0.50488, 0.44727, 0.99512], 0.8054, 0.828, 0.207], [[0.50488, 0.50488, 0.99512, 0.93506], 1.1399, 0.751, 0.154],
+  [[0.03027, 0.00488, 0.46973, 0.49512], 0.8964, 0.889, 0.171], [[0.51416, 0.00488, 0.98584, 0.49512], 0.9622, 0.797, 0.175],
+].map(([uv, widthRatio, length, cover]) => ({ uv, widthRatio, size: length / SIZE, cover }));
 
 export const loblolly = {
   name: 'Loblolly Pine',
   latin: 'Pinus taeda',
   bark: 'loblolly_albedo.png',
-  leaf: 'loblolly_needle_albedo.png',
+  leaf: 'loblolly_tufts_albedo.png',
   biome: 'temperate',
   tileWorldSize: 1.2,
-  controls: broadleafControls,
+  controls: levelsUpTo(3, shootControls),
   // One view per LOD2 twig card: a branchlet is a narrow, see-through brush, as full from any side. Its two crossed
   // views added up where they do not overlap, and the card rung covered about 1.4 times the crown LOD0 covers at its
   // switch distance; one view covers about the same.
   crossedLod2Cards: false,
   foliage: {
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.2, clusterSizeVar: 0.3, clusterQuads: 2,
-    fine: 1.8, transmit: [0.24, 0.37, 0.06], // needles: thinner than a pixel from a few steps away, thick for the light
+    fine: 2, transmit: [0.24, 0.37, 0.06], // needles: thinner than a pixel from a few steps away, thick for the light
     tint: 0xffffff,
-    // Needles 15-23 cm, splayed all round the shoot: each branchlet is a bottle-brush tuft of needles from near
-    // its base to past its tip. Crossed sprays, as wide as the needles splay, lying nearly along the shoot and
-    // overlapping so they read as one brush (sprays fanned out wide read as a palmate leaf)
-    leavesPerBranch: 13, size: 0.7, widthRatio: 1.2, taper: 0.1, downAngle: 30, downAngleV: 15, droop: 12, droopV: 8,
-    bend: 0, startFrac: 0.25,
-    lengthScaled: 1,   // tufts in proportion to each branchlet's length: the short shoots at the top carry fewer, no pile
+    // Needles 15-20 cm, in threes, bursting from the last hand's breadth of every twig to all sides: a shaggy ball at its end,
+    // bare wood behind it. Cards lean every way about the twig, so that from no side one looks along them all.
+    pictures: BOUGHS, leafUV: BOUGHS[0].uv, widthRatio: BOUGHS[0].widthRatio, size: SIZE, sizeVar: 0.14, quads: 1, taper: 0,
+    fullness: 4.5, startFrac: 0.12, downAngle: 58, downAngleEnd: 18, downAngleV: 14, droop: 4, droopV: 6, bend: 0, lengthScaled: 1,
   },
   params: {
     scale: 30, scaleV: 3, levels: 3, ratio: 0.018, ratioPower: 1.4,

@@ -4,22 +4,31 @@
 // gray, tan, and olive "camouflage" bark and huge lobed leaves are diagnostic.
 // Sources: USDA Forest Service FEIS/Silvics; NC State Extension; Virginia Tech.
 
-import { broadleafControls } from './broadleaf-controls.js';
+import { shootControls } from './broadleaf-controls.js';
+
+// Four leafy shoots at their real size, 40 to 55 cm long with five to seven leaves of 13 to 20 cm, built from a photographed leaf
+// (scripts/texture/compose_shoots.py, recipes/american_sycamore_shoots.json): [u0, v0, u1, v1] in the atlas, width / length, metres.
+const SIZE = 0.96;
+const SHOOTS = [
+  [[0.00488, 0.50488, 0.49512, 0.98828], 1.0138, 0.966, 0.381], [[0.50488, 0.50488, 0.99512, 0.94336], 1.1182, 0.919, 0.322],
+  [[0.01367, 0.00488, 0.48633, 0.49512], 0.9644, 1.026, 0.385], [[0.53564, 0.00488, 0.96436, 0.49512], 0.8741, 0.914, 0.393],
+].map(([uv, widthRatio, length, cover]) => ({ uv, widthRatio, size: length / SIZE, cover }));
 
 export const americanSycamore = {
   name: 'American Sycamore',
   latin: 'Platanus occidentalis',
   bark: 'american_sycamore_albedo.png',
-  leaf: 'american_sycamore_single_albedo.png',
+  leaf: 'american_sycamore_atlas_albedo.png',
   biome: 'temperate',
   tileWorldSize: 2.2,
-  controls: broadleafControls,
+  controls: shootControls,
   terminalStemsAreGuides: true,
   foliage: {
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.6, clusterSizeVar: 0.32, clusterQuads: 2,
-    // leaf cards about twice a real leaf (10-20 cm), as across the library: at real size the crown stayed see-through
-    tint: 0xd8e2bc, leavesPerBranch: 13, size: 0.40, sizeVar: 0.22, widthRatio: 1.02, quads: 1,
-    taper: 0.08, startFrac: 0.06, downAngle: 54, droop: 14, bend: 0,
+    // Every card is a side shoot with its leaves at life size, one plane each.
+    pictures: SHOOTS, leafUV: SHOOTS[0].uv, widthRatio: SHOOTS[0].widthRatio,
+    tint: 0xffffff, fullness: 5, size: SIZE, sizeVar: 0.2, quads: 1,
+    taper: 0, startFrac: 0.06, downAngle: 52, downAngleV: 16, droop: 14, droopV: 10, bend: 0, level: 0.25,
     trunkClearRadius: 0.70,
     lengthScaled: 1,   // leaves spaced evenly along every shoot: a shorter shoot carries fewer, never a tuft
   },
@@ -46,16 +55,16 @@ export const americanSycamore = {
     lengthAbsolute: [null, null, 4.6, 1.25], lengthAbsoluteV: [0, 0, 0.8, 0.14],
     lengthMin: [0, 0, 3.4, 0.65], lengthMax: [null, 13.5, 6.0, 1.55],
     taper:     [1.0,  1.0,   1.0,    1.0],  curveRes: [14, 9, 6, 3],
-    curve:     [3,    22,    12,     4],    curveBack: [0, -18, -18, -10], curveV: [8, 34, 62, 48],
+    curve:     [3,    22,    12,     4],    curveBack: [0, -18, -18, -10], curveV: [8, 24, 48, 48],
     // every year's shoot grows on from a side bud (no end bud), so even the
     // big limbs run crooked, turning a little at each old joint
     zigzagAngle: [0, 7, 10, 7], zigzagAngleV: [0, 3, 3, 2],
-    downAngle: [0,    72,    70,     60],   downAngleV: [0, 14, 24, 22],
+    downAngle: [0,    68,    66,     60],   downAngleV: [0, 9, 18, 22],
     // the upper limbs climb only a little more steeply than the low ones: a
     // broad rounded top, not a spire of upright limbs
     downAngleProgress: [0, -18, -8, 0],
     rotate:    [0,    146,   90,     90],   rotateV: [0, 24, 38, 35],
-    branches:  [0,    10,    22,     40],   radialSegments: [16, 12, 7, 4],
+    branches:  [0,    18,    16,     30],   radialSegments: [16, 12, 7, 4],
     branchStart: [0, 0.08, 0.12, 0.08],
     branchEnd: [1, 0.84, 0.98, 0.98],
     // branches and shoots spaced evenly along their limb, not crowded at its end

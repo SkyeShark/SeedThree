@@ -1,5 +1,6 @@
 // Species registry. Add presets here and they appear in the UI dropdown.
 import { whiteOak } from './white-oak.js';
+import { northernRedOak } from './northern-red-oak.js';
 import { redMaple } from './red-maple.js';
 import { norwayMaple } from './norway-maple.js';
 import { sycamoreMaple } from './sycamore-maple.js';
@@ -30,6 +31,7 @@ import { americanSycamore } from './american-sycamore.js';
 import { floweringDogwood } from './flowering-dogwood.js';
 import { easternRedbud } from './eastern-redbud.js';
 import { pawpaw } from './pawpaw.js';
+import { sassafras } from './sassafras.js';
 import { weepingWillow } from './weeping-willow.js';
 import { creosote } from './creosote.js';
 import { blackbrush } from './blackbrush.js';
@@ -42,6 +44,7 @@ import { tamarisk } from './tamarisk.js';
 
 export const SPECIES = {
   whiteOak,
+  northernRedOak,
   redMaple,
   norwayMaple,
   sycamoreMaple,
@@ -70,6 +73,7 @@ export const SPECIES = {
   floweringDogwood,
   easternRedbud,
   pawpaw,
+  sassafras,
   weepingWillow,
   joshuaTree,
   saguaro,

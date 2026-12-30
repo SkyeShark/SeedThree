@@ -1,0 +1,33 @@
+{
+  "name": "pine",
+  "out": "ponderosa_tufts",
+  "size": 2048,
+  "needle": {
+    "length": 0.18,
+    "vary": 0.15,
+    "width": 0.0016,
+    "bundle": 3,
+    "spread": 7,
+    "bend": [-4, 22],
+    "rgb": [0.105, 0.128, 0.04],
+    "tone": 0.16,
+    "pale": [0.3, 1.25],
+    "old": [0.05, [0.2, 0.15, 0.05]],
+    "tip": [0.17, 0.15, 0.06],
+    "sheath": [0.012, [0.1, 0.065, 0.04]],
+    "inner": 0.4,
+    "rough": 0.55,
+    "through": 0.4
+  },
+  "twig": {
+    "rgb": [0.15, 0.1, 0.055],
+    "width": 0.009
+  },
+  "shade": 0.5,
+  "pieces": [
+    { "slot": [0, 0, 1024, 1024], "seed": 4, "twig": 0.5, "bare": 0.72, "bundles": 44, "lean": [96, 8], "sides": { "count": 6, "from": 0.22, "length": [0.22, 0.253, 0.17600000000000002], "peak": 0.4, "lean": [56, 34], "vary": 0.22, "rise": 24, "fork": 0, "bare": 0.45, "bundles": 46 } },
+    { "slot": [1024, 0, 1024, 1024], "seed": 9, "twig": 0.44, "bare": 0.72, "bundles": 44, "lean": [96, 8], "sides": { "count": 5, "from": 0.22, "length": [0.23, 0.2645, 0.18400000000000002], "peak": 0.4, "lean": [56, 34], "vary": 0.22, "rise": 24, "fork": 0, "bare": 0.45, "bundles": 48 } },
+    { "slot": [0, 1024, 1024, 1024], "seed": 16, "twig": 0.56, "bare": 0.72, "bundles": 44, "lean": [96, 8], "sides": { "count": 7, "from": 0.22, "length": [0.21, 0.24149999999999996, 0.168], "peak": 0.4, "lean": [56, 34], "vary": 0.22, "rise": 24, "fork": 0, "bare": 0.45, "bundles": 44 } },
+    { "slot": [1024, 1024, 1024, 1024], "seed": 25, "twig": 0.42, "bare": 0.72, "bundles": 44, "lean": [96, 8], "sides": { "count": 5, "from": 0.22, "length": [0.2, 0.22999999999999998, 0.16000000000000003], "peak": 0.4, "lean": [56, 34], "vary": 0.22, "rise": 24, "fork": 0, "bare": 0.45, "bundles": 50 } }
+  ]
+}

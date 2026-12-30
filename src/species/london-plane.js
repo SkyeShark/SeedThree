@@ -5,7 +5,16 @@
 // usually two strung on one long hanging stalk, through the winter. Textures made from photographs of the real tree
 // (scripts/texture/recipes/london_plane_*.json).
 
-import { broadleafControls } from './broadleaf-controls.js';
+import { shootControls } from './broadleaf-controls.js';
+
+// Four leafy shoots at their real size, 52 to 63 cm long with eight to eleven leaves of 15 to 16 cm,
+// built from a photographed leaf (scripts/texture/compose_shoots.py, recipes/london_plane_shoots.json): [u0, v0, u1, v1] in the
+// atlas, width / length, metres.
+const SIZE = 0.82;
+const SHOOTS = [
+  [[0.00488, 0.50488, 0.49512, 0.85107], 1.4153, 0.794, 0.298], [[0.5293, 0.50488, 0.97021, 0.99512], 0.8994, 0.933, 0.362],
+  [[0.00488, 0.00488, 0.49512, 0.37256], 1.333, 0.754, 0.399], [[0.50488, 0.00488, 0.99512, 0.34863], 1.427, 0.818, 0.32],
+].map(([uv, widthRatio, length, cover]) => ({ uv, widthRatio, size: length / SIZE, cover }));
 
 export const londonPlane = {
   name: 'London Plane',
@@ -13,33 +22,38 @@ export const londonPlane = {
   // other names the tree is tagged under (OpenStreetMap counts them separately: together the most mapped street tree)
   synonyms: ['Platanus × acerifolia', 'Platanus acerifolia', 'Platanus × hybrida', 'Platanus hispanica', 'Platanus hybrida'],
   bark: 'london_plane_albedo.png',
-  leaf: 'london_plane_single_albedo.png',
+  leaf: 'london_plane_atlas_albedo.png',
   biome: 'temperate',
   tileWorldSize: 1.18,  // the bark tile covers 1.18 m of real bark at its true scale (bark_tile_from_photo.py)
-  controls: broadleafControls,
+  controls: shootControls,
   // Hand-built fruit balls (scripts/bake_tree_fruit.py london_plane): two on a long hanging stalk.
-  // Drawn at 2.5x, in proportion to the LOD0 leaf cards (about four times a real leaf).
-  fruit: { mesh: 'london_plane_balls.glb', perBranch: 1, scale: 2.5, chance: 0.5, startFrac: 0.5, maxCount: 50, scaleVar: 0.15, tiltVar: 10 },
+  fruit: { mesh: 'london_plane_balls.glb', perBranch: 1, scale: 1.15, chance: 0.5, startFrac: 0.5, maxCount: 150, scaleVar: 0.15, tiltVar: 10 },
   foliage: {
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.4, clusterSizeVar: 0.3, clusterQuads: 2,
-    tint: 0xdfe8c8, leavesPerBranch: 18, size: 0.84, sizeVar: 0.2, downAngle: 55, bend: 0,
+    // Every card is a side shoot with its leaves at life size, one plane each, half turned to the sky. No tint: the picture
+    // has the leaf's own colour.
+    pictures: SHOOTS, leafUV: SHOOTS[0].uv, widthRatio: SHOOTS[0].widthRatio,
+    tint: 0xffffff, size: SIZE, sizeVar: 0.18, quads: 1, taper: 0, bend: 0,
+    fullness: 5, startFrac: 0.06, crowd: 0.2, downAngle: 50, downAngleV: 16, droop: 14, droopV: 10, level: 0.25,
     trunkClearRadius: 1.1,
-    lengthScaled: 1,   // leaves spaced evenly along every shoot: no pile on the short upper shoots
+    lengthScaled: 1,   // shoots spaced evenly along every twig: no pile on the short upper ones
   },
   params: {
-    scale: 24, scaleV: 4, levels: 3, ratio: 0.03, ratioPower: 1.3,
-    baseSize: 0.17, shape: 1 /* spherical: a broad, high dome */, flare: 0.6, attractionUp: 0.3,
+    scale: 24, scaleV: 4, levels: 4, ratio: 0.03, ratioPower: 1.3,
+    baseSize: 0.17, shape: 8, crown: [0.68, 0.95, 1, 0.93, 0.7, 0.22] /* its outline from foot to top, off photographs */, flare: 0.6, attractionUp: 0.3,
     baseSplits: 0, baseSplitAngle: 0,
-    //          trunk  L1 limb  L2 twig  L3
-    length:    [1.0,  0.64,    0.26,    0.14], lengthV: [0.0, 0.14, 0.08, 0.06],
-    taper:     [1.0,  1.0,     1.0,     1.0],  curveRes: [12, 8, 4, 3],
-    curve:     [3,    -10,     18,      0],    curveBack: [0, 26, 0, 0],   // limbs climb, then arch out and down
+    //          trunk  limb     bough    twig
+    length:    [1.0,  0.42,    0.26,    0.3], lengthV: [0.0, 0.04, 0.08, 0.06],
+    lengthAbsolute: [null, null, null, 0.95], lengthAbsoluteV: [0, 0, 0, 0.2], lengthMin: [0, 0, 1.5, 0.52],
+    taper:     [1.0,  1.0,     1.0,     1.0],  curveRes: [16, 8, 3, 2],
+    curve:     [3,    -10,     18,      -8],    curveBack: [0, 26, 0, 0],   // limbs climb, then arch out and down
     curveV:    [10,   40,      40,      40],
-    downAngle: [0,    62,      55,      58],   downAngleV: [0, 14, 14, 14],
-    downAngleProgress: [0, -20, 0, 0],         // the upper limbs climb steeply
+    downAngle: [0,    80,      55,      58],   downAngleV: [0, 14, 14, 14],
+    downAngleProgress: [0, -40, 0, 0],         // the upper limbs climb steeply
     rotate:    [0,    137,     137,     137],  rotateV: [0, 20, 20, 20],
-    branches:  [0,    42,      24,      0],    radialSegments: [14, 8, 6, 4],
-    // a twig every 42 cm along a limb, so a short upper limb carries a few, a long lower one many
-    branchSpacing: [0, 0, 0.42, 0], branchMin: [0, 0, 2, 0],
+    branches:  [0,    42,      18,      8],    radialSegments: [14, 8, 4, 3],
+    // a bough every 75 cm along a limb and a twig every 50 cm along a bough, so that a short
+    // upper limb carries a few, a long lower one many
+    branchSpacing: [0, 0, 0.75, 0.5], branchMin: [0, 0, 2, 2], branchStart: [0, null, 0.14, 0.12], branchEnd: [1, 0.97, 0.98, 0.98],
   },
 };

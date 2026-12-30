@@ -1,0 +1,18 @@
+{
+  "name": "small_leaved_lime",
+  "out": "sources/small_leaved_lime_twigs",
+  "species": "Tilia cordata",
+  "leaves": [
+    { "of": "small_leaved_lime_single", "stalk": 0.25 }
+  ],
+  "size": 2048,
+  "pieces": [
+    { "slot": [0, 0, 1024, 1024], "seed": 3, "leaves": 12, "leaf": 0.062, "leaf_var": 0.16, "stalk": 0.028, "twig": 0.22, "bare": 0.06, "crowd": 0.2, "fan": [14, 8, 66] },
+    { "slot": [1024, 0, 1024, 1024], "seed": 6, "leaves": 11, "leaf": 0.0645, "leaf_var": 0.16, "stalk": 0.0294, "twig": 0.189, "bare": 0.06, "crowd": 0.2, "fan": [14, 8, 66] },
+    { "slot": [0, 1024, 1024, 1024], "seed": 9, "leaves": 13, "leaf": 0.0601, "leaf_var": 0.16, "stalk": 0.0266, "twig": 0.242, "bare": 0.06, "crowd": 0.2, "fan": [14, 8, 66] },
+    { "slot": [1024, 1024, 1024, 1024], "seed": 14, "leaves": 9, "leaf": 0.0651, "leaf_var": 0.16, "stalk": 0.0302, "twig": 0.167, "bare": 0.06, "crowd": 0.2, "fan": [14, 8, 66] }
+  ],
+  "bend": { "arch": 40, "fold": 12, "twist": 15, "wave": 0.02 },
+  "tone": { "vary": 0.12, "under": 1.35, "shade": 0.6, "mean": [0.058, 0.102, 0.036], "even": 0.6 },
+  "twig": { "rgb": [0.12, 0.08, 0.055], "stalk_rgb": [0.19, 0.21, 0.08], "width": 0.0028 }
+}

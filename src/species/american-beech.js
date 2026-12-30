@@ -4,28 +4,33 @@
 // run out almost level, and so do the fine twigs on them: the foliage lies in flat shelves, one over the other. Leaves
 // 6-13 cm, elliptic, each of their straight, parallel side veins ending in a coarse single tooth, in two flat ranks
 // along a zigzag twig. Bark thin, smooth and silver-grey at any age, flecked with pale lichen. Textures made from
-// photographs of the real tree (scripts/texture/recipes/american_beech_*.json; the leaf card is a whole photographed
-// shoot of six leaves).
+// photographs of the real tree (scripts/texture/recipes/american_beech_*.json); the leaf cards are whole branchlets,
+// their leaves at life size.
 
-import { broadleafControls } from './broadleaf-controls.js';
+import { shootControls } from './broadleaf-controls.js';
+
+const SIZE = 0.71;
+const SHOOTS = [
+  [[0.05566, 0.50488, 0.44385, 0.99512], 0.7919, 0.767, 0.268], [[0.53271, 0.50488, 0.9668, 0.99512], 0.8852, 0.644, 0.304],
+  [[0.00488, 0.00488, 0.49512, 0.41211], 1.2046, 0.677, 0.323], [[0.55127, 0.00488, 0.94824, 0.49512], 0.8093, 0.742, 0.297],
+].map(([uv, widthRatio, length, cover]) => ({ uv, widthRatio, size: length / SIZE, cover }));
 
 export const americanBeech = {
   name: 'American Beech',
   latin: 'Fagus grandifolia',
   bark: 'american_beech_albedo.png',
-  leaf: 'american_beech_spray_albedo.png',
+  leaf: 'american_beech_atlas_albedo.png',
   biome: 'temperate',
   tileWorldSize: 1.37,  // the bark tile covers 1.37 m of real bark at its true scale (bark_tile_from_photo.py)
   impostorMinGain: 1,   // so dense a crown: the far impostor's density match may thicken it, never punch holes in it
-  controls: broadleafControls,
+  controls: shootControls,
   foliage: {
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.3, clusterSizeVar: 0.3, clusterQuads: 2,
-    // A card is a flat shoot, as beech grows it: six leaves on their twig, about twice life size. One plane each
-    // (quads 1): real shoots are flat, and twice as many of them close the crown at the same cost. No tint: the picture
-    // has the colour a real beech leaf reflects.
-    level: 0.75,          // shoots in two level ranks: the shelves of a beech
-    tint: 0xffffff, leavesPerBranch: 16, size: 0.44, sizeVar: 0.2, widthRatio: 1, quads: 1, taper: 0.12,
-    startFrac: 0.05, downAngle: 46, downAngleV: 14, droop: 16, bend: 0,
+    // Every card is a flat branchlet, as beech grows it, one plane each, in two level ranks: the shelves of a beech. Seen from the side
+    // they stay as the thin layers they are (edge). No tint: the picture has the colour a real beech leaf reflects.
+    pictures: SHOOTS, leafUV: SHOOTS[0].uv, widthRatio: SHOOTS[0].widthRatio, level: 0.6, edge: [0.02, 0.1],
+    tint: 0xffffff, fullness: 4.5, size: SIZE, sizeVar: 0.18, quads: 1, taper: 0,
+    startFrac: 0.05, downAngle: 46, downAngleV: 14, droop: 14, droopV: 8, bend: 0,
     trunkClearRadius: 1.0, // no leaves on the trunk column (height-tapered): the bole and the fork stand clear
     lengthScaled: 1,       // shoots spaced evenly along every twig: the short twigs carry fewer, no balls
   },

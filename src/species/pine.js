@@ -3,30 +3,35 @@
 // plated bark under an OPEN, oval crown with a rounded to flattened top. The limbs are
 // few and stout: the low ones leave the trunk drooping, sag, and turn up at their ends,
 // the upper ones climb. The needles (13-25 cm, in threes) crowd into dense brush-like
-// TUFTS on the upturned twig ends, the wood behind them bare, so the crown reads as dark
+// BOUGHS on the upturned twig ends, the wood behind them bare, so the crown reads as dark
 // clumps with sky between them. Weber-Penn with a straight trunk, a dome-shaped limb
 // profile and needle-spray cards crowded along the outer part of each twig. See docs/morphology.md.
 
-import { broadleafControls } from './broadleaf-controls.js';
+import { levelsUpTo, shootControls } from './broadleaf-controls.js';
+
+// Ends of boughs with six to eight tufts, every needle at its real size (scripts/texture/compose_needles.py): place in the atlas,
+// width / length, length (m), the share of it that is needles
+const SIZE = 0.83;
+const BOUGHS = [
+  [[0.04541, 0.50488, 0.45459, 0.99512], 0.8342, 0.881, 0.202], [[0.52637, 0.50488, 0.97314, 0.99512], 0.9118, 0.778, 0.214],
+  [[0.04102, 0.00488, 0.4585, 0.49512], 0.8512, 0.874, 0.231], [[0.55029, 0.00488, 0.94971, 0.49512], 0.8147, 0.796, 0.212],
+].map(([uv, widthRatio, length, cover]) => ({ uv, widthRatio, size: length / SIZE, cover }));
 
 export const pine = {
   name: 'Ponderosa Pine',
   latin: 'Pinus ponderosa',
   bark: 'pine_albedo.png',            // reddish plated conifer bark (Codex $imagegen → derived PBR)
-  leaf: 'pine_needle_albedo.png',     // flat needle-spray alpha card (Codex, chroma-keyed)
+  leaf: 'ponderosa_tufts_albedo.png', // whole tufts of needles
   biome: 'temperate',
   tileWorldSize: 1.2,                 // bark tile (m)
-  controls: broadleafControls,
+  controls: levelsUpTo(3, shootControls),
   foliage: {
     mode: 'leaves',
     clustersPerBranch: 3, clusterSize: 1.1, clusterSizeVar: 0.3, clusterQuads: 2,
-    tint: 0xffffff, fine: 1.6, transmit: [0.22, 0.33, 0.06], // needles: thinner than a pixel from a few steps away, thick for the light
-    // the needles live 3-5 years, so only the outer part of every twig is clothed: many fans of long needles
-    // (the card is one twig-end tuft, scripts/texture/recipes/pine_needle.json) crowded along it, pointing out along
-    // the shoot and held up, a bottlebrush tuft
-    leavesPerBranch: 24, size: 0.92, taper: 0.15, downAngle: 38, downAngleV: 14, droop: 8, bend: 0,
-    startFrac: 0.28,
-    lengthScaled: 1,   // tufts in proportion to each twig's length: the short shoots at the top carry fewer, no pile
+    tint: 0xffffff, fine: 2, transmit: [0.22, 0.33, 0.06], // needles: thinner than a pixel from a few steps away, thick for the light
+    // the needles live 3-5 years, so only the outer part of every twig is clothed: a dense brush at its end. Cards lean every way about the twig, so that from no side one looks along them all.
+    pictures: BOUGHS, leafUV: BOUGHS[0].uv, widthRatio: BOUGHS[0].widthRatio, size: SIZE, sizeVar: 0.14, quads: 1, taper: 0,
+    fullness: 6.6, startFrac: 0.12, downAngle: 58, downAngleEnd: 18, downAngleV: 14, droop: 4, droopV: 6, bend: 0, lengthScaled: 1,
   },
   params: {
     scale: 30, scaleV: 3, levels: 3, ratio: 0.02, ratioPower: 1.4,

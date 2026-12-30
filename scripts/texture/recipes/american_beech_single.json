@@ -1,0 +1,11 @@
+{
+  "name": "american_beech",
+  "from": "sources/american_beech_spray",
+  "grid": 900,
+  "wide": 0.33,
+  "leaves": [
+    [[362, 392], [57, 20]],
+    [[440, 549], [880, 192]],
+    [[412, 655], [26, 438]]
+  ]
+}

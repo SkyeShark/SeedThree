@@ -1,0 +1,21 @@
+{
+  "name": "quaking_aspen",
+  "out": "quaking_aspen_atlas",
+  "species": "Populus tremuloides",
+  "leaves": [
+    { "of": "sources/quaking_aspen_twigs", "uv": [0.07373, 0.50488, 0.42627, 0.99512] },
+    { "of": "sources/quaking_aspen_twigs", "uv": [0.52344, 0.50488, 0.97656, 0.99512] },
+    { "of": "sources/quaking_aspen_twigs", "uv": [0.05615, 0.00488, 0.44336, 0.49512] },
+    { "of": "sources/quaking_aspen_twigs", "uv": [0.5459, 0.00488, 0.9541, 0.49512] }
+  ],
+  "size": 2048,
+  "pieces": [
+    { "slot": [0, 0, 1024, 1024], "seed": 4, "arrangement": "alternate", "leaves": 6, "leaf": 0.248, "leaf_var": 0.13, "twig": 0.322, "bare": 0.08, "crowd": 0.0, "fan": [8, 14, 72] },
+    { "slot": [1024, 0, 1024, 1024], "seed": 9, "arrangement": "alternate", "leaves": 5, "leaf": 0.248, "leaf_var": 0.13, "twig": 0.293, "bare": 0.08, "crowd": 0.0, "fan": [8, 15, 72] },
+    { "slot": [0, 1024, 1024, 1024], "seed": 15, "arrangement": "alternate", "leaves": 7, "leaf": 0.248, "leaf_var": 0.13, "twig": 0.36, "bare": 0.08, "crowd": 0.0, "fan": [8, 13, 72] },
+    { "slot": [1024, 1024, 1024, 1024], "seed": 22, "arrangement": "alternate", "leaves": 6, "leaf": 0.248, "leaf_var": 0.13, "twig": 0.312, "bare": 0.08, "crowd": 0.0, "fan": [8, 14, 72] }
+  ],
+  "bend": { "arch": 22, "fold": 6, "twist": 24, "face": 26, "wave": 0.0 },
+  "tone": { "vary": 0.16, "under": 1.0, "shade": 0.55 },
+  "twig": { "rgb": [0.1196, 0.1058, 0.0828], "stalk_rgb": [0.13, 0.115, 0.09], "width": 0.0066 }
+}

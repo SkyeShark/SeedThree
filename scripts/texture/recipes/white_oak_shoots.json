@@ -1,0 +1,21 @@
+{
+  "name": "white_oak",
+  "out": "white_oak_atlas",
+  "species": "Quercus alba",
+  "leaves": [
+    { "of": "sources/white_oak_twigs", "uv": [0.00488, 0.50488, 0.49512, 0.93359] },
+    { "of": "sources/white_oak_twigs", "uv": [0.50488, 0.50488, 0.99512, 0.88867] },
+    { "of": "sources/white_oak_twigs", "uv": [0.00488, 0.00488, 0.49512, 0.42041] },
+    { "of": "sources/white_oak_twigs", "uv": [0.50488, 0.00488, 0.99512, 0.43018] }
+  ],
+  "size": 2048,
+  "pieces": [
+    { "slot": [0, 0, 1024, 1024], "seed": 4, "arrangement": "alternate", "leaves": 4, "leaf": 0.325, "leaf_var": 0.2, "twig": 0.313, "bare": 0.05, "crowd": 0.0, "fan": [6, 22, 74] },
+    { "slot": [1024, 0, 1024, 1024], "seed": 9, "arrangement": "alternate", "leaves": 3, "leaf": 0.325, "leaf_var": 0.2, "twig": 0.282, "bare": 0.05, "crowd": 0.0, "fan": [6, 25, 74] },
+    { "slot": [0, 1024, 1024, 1024], "seed": 15, "arrangement": "alternate", "leaves": 5, "leaf": 0.325, "leaf_var": 0.2, "twig": 0.354, "bare": 0.05, "crowd": 0.0, "fan": [6, 20, 74] },
+    { "slot": [1024, 1024, 1024, 1024], "seed": 22, "arrangement": "alternate", "leaves": 4, "leaf": 0.325, "leaf_var": 0.2, "twig": 0.302, "bare": 0.05, "crowd": 0.0, "fan": [6, 23, 74] }
+  ],
+  "bend": { "arch": 16, "fold": 6, "twist": 16, "wave": 0.0 },
+  "tone": { "vary": 0.1, "under": 1.0, "shade": 0.55 },
+  "twig": { "rgb": [0.1058, 0.0874, 0.069], "stalk_rgb": [0.115, 0.095, 0.075], "width": 0.0066 }
+}

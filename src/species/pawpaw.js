@@ -9,13 +9,14 @@
 import { broadleafControls } from './broadleaf-controls.js';
 
 const LEAF = [0.28, 0, 0.72, 1]; // the leaf fills the middle of its square picture (u0, v0, u1, v1)
+const BLADE = { fold: 11, curl: 48, rows: 2 }; // large and few: close by each is a bent leaf, not a flat card
 
 // The fruit of late summer, on request: a score of bunches, each of four oblong green berries, 8-13 cm, modelled
 // (scripts/bake_tree_fruit.py pawpaw). They hang where they show best, toward the outside of the crown, though much of a
-// real crop hides behind the leaves too. The mesh belongs to the species, so it is loaded with it; until the control asks
+// real crop hides behind the leaves too, and on last year's bare wood behind the shoots, as pawpaws do. The mesh belongs to the species, so it is loaded with it; until the control asks
 // for fruit the tree carries none of it.
 const BARE = { mesh: 'pawpaw_fruit.glb', perBranch: 1, chance: 0, maxCount: 0 };
-const BEARING = { ...BARE, chance: 0.06, maxCount: 22, startFrac: 0, scale: 1.12, scaleVar: 0.14, tiltVar: 10, outside: 0.9 };
+const BEARING = { ...BARE, wood: { radius: [0.0035, 0.012], every: 0.3 }, chance: 0.14, maxCount: 22, startFrac: 0, scale: 1.12, scaleVar: 0.14, tiltVar: 10, outside: 0.9 };
 const fruit = {
   key: 'fruit', name: 'Fruit', dropdown: { Off: 0, On: 1 },
   get: (s) => (s.fruit?.maxCount > 0 ? 1 : 0),
@@ -33,7 +34,7 @@ export const pawpaw = {
   crossedLod2Cards: false, // the shoots are flat: one card each covers what the leaves do, at any distance
   impostorSupersample: 2,  // level leaves are slivers from the side: at twice the resolution they land as coverage
   lodDistanceMultipliers: { lod1: 2.1, lod2: 3.7, billboard: 5.8 }, // large leaves on a light tree: the real ones show longer
-  controls: [...broadleafControls, fruit],
+  controls: [...broadleafControls.map((c) => (c.key === 'trunks' ? { ...c, name: 'Stems (a patch)', max: 9 } : c)), fruit],
   fruit: BARE,
   foliage: {
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 0.5, clusterSizeVar: 0.2, clusterQuads: 1,
@@ -43,20 +44,20 @@ export const pawpaw = {
     level: 0.85,          // left and right of the shoot, their faces turned up
     // 20-33 cm long, stalk included, every 4 cm along a shoot, hanging by half a right angle: a row of shingles.
     tint: 0xffffff, leavesPerBranch: 11, size: 0.265, sizeVar: 0.24, widthRatio: 0.47, quads: 1, taper: 0,
-    startFrac: 0.12, downAngle: 58, downAngleV: 15, droop: 56, droopV: 16, bend: 0,
+    startFrac: 0.12, downAngle: 58, downAngleV: 15, droop: 40, droopV: 15, bend: 0, blade: BLADE,
     lengthScaled: 1,      // leaves in proportion to each shoot's length
     // The end of the shoot: one leaf more, or two on a long one, going on where it points, so that the rows close in a
     // fan. (The far meshes keep half of an accent's `chance`; at 2 every one of these leaves stays.)
     accents: [{
       uv: LEAF, chance: 2, perBranch: 1.6, size: 0.24, sizeVar: 0.2, widthRatio: 0.47, quads: 1,
-      startFrac: 0.95, downAngle: 20, downAngleV: 12, droop: 44, droopV: 14, enabled: true,
+      startFrac: 0.95, downAngle: 20, downAngleV: 12, droop: 30, droopV: 13, enabled: true, blade: BLADE,
     }],
   },
   params: {
     scale: 6.2, scaleV: 0.8, levels: 4, ratio: 0.0092, ratioPower: 1.05,
     baseSize: 0.2, shape: 7 /* widest low down, drawn out above */, flare: 0.35,
     decurrentTrunk: true, decurrentTrunkExtension: 0.02,
-    baseSplitAngle: 9,    // with more than one trunk: stems of a patch, upright and straight
+    patch: { spread: 1.5, small: 0.5, lean: 5 }, // with more than one stem: a patch, upright and straight, the tallest in the middle
     // Boughs and shoots settle level, whichever way they set out: a pull up that grows with their lean and a pull down
     // that grows with their length (forceDir, by level) balance near the horizontal, the long ones a little lower than
     // the short. The limbs only bow under their load.

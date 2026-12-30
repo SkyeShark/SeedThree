@@ -1,0 +1,16 @@
+{
+  "name": "red_maple",
+  "out": "sources/red_maple_twigs",
+  "species": "Acer rubrum",
+  "leaves": [{ "of": "red_maple_single", "stalk": 0.2 }],
+  "size": 2048,
+  "pieces": [
+    { "slot": [0, 0, 1024, 1024], "seed": 2, "arrangement": "opposite", "leaves": 10, "leaf": 0.084, "stalk": 0.055, "twig": 0.17, "bare": 0.14, "crowd": 0.5, "fan": [24, 20, 78] },
+    { "slot": [1024, 0, 1024, 1024], "seed": 4, "arrangement": "opposite", "leaves": 9, "leaf": 0.088, "stalk": 0.06, "twig": 0.14, "bare": 0.18, "crowd": 0.4, "fan": [26, 22, 80] },
+    { "slot": [0, 1024, 1024, 1024], "seed": 7, "arrangement": "opposite", "leaves": 10, "leaf": 0.08, "stalk": 0.06, "twig": 0.18, "bare": 0.12, "crowd": 0.6, "fan": [22, 20, 82] },
+    { "slot": [1024, 1024, 1024, 1024], "seed": 11, "arrangement": "opposite", "leaves": 8, "leaf": 0.088, "stalk": 0.065, "twig": 0.12, "bare": 0.2, "crowd": 0.3, "fan": [28, 24, 80] }
+  ],
+  "bend": { "arch": 42, "fold": 12, "twist": 16, "wave": 0.02 },
+  "tone": { "vary": 0.12, "under": 1.5, "shade": 0.6, "mean": [0.062, 0.108, 0.042], "even": 0.7 },
+  "twig": { "rgb": [0.12, 0.07, 0.05], "stalk_rgb": [0.24, 0.07, 0.05], "width": 0.0034 }
+}

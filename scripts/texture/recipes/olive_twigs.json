@@ -1,0 +1,18 @@
+{
+  "name": "olive",
+  "out": "sources/olive_twigs",
+  "species": "Olea europaea",
+  "leaves": [
+    { "of": "olive_single", "uv": [0.45, 0.7, 0.55, 0.985] }
+  ],
+  "size": 2048,
+  "pieces": [
+    { "slot": [0, 0, 1024, 1024], "seed": 3, "arrangement": "opposite", "leaves": 21, "leaf": 0.058, "leaf_var": 0.22, "twig": 0.2, "bare": 0.05, "crowd": 0.1, "fan": [6, 6, 58] },
+    { "slot": [1024, 0, 1024, 1024], "seed": 6, "arrangement": "opposite", "leaves": 18, "leaf": 0.062, "leaf_var": 0.22, "twig": 0.17, "bare": 0.06, "crowd": 0.1, "fan": [8, 7, 56] },
+    { "slot": [0, 1024, 1024, 1024], "seed": 9, "arrangement": "opposite", "leaves": 24, "leaf": 0.055, "leaf_var": 0.22, "twig": 0.22, "bare": 0.05, "crowd": 0.1, "fan": [5, 5, 60] },
+    { "slot": [1024, 1024, 1024, 1024], "seed": 14, "arrangement": "opposite", "leaves": 15, "leaf": 0.06, "leaf_var": 0.25, "twig": 0.14, "bare": 0.06, "crowd": 0.1, "fan": [8, 8, 54] }
+  ],
+  "bend": { "arch": 24, "fold": 12, "twist": 40, "wave": 0.008, "turned": 0.34 },
+  "tone": { "vary": 0.14, "under": 3.0, "shade": 0.45, "mean": [0.056, 0.074, 0.042], "even": 0.6 },
+  "twig": { "rgb": [0.17, 0.155, 0.125], "stalk_rgb": [0.17, 0.17, 0.12], "width": 0.0024 }
+}

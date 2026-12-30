@@ -8,19 +8,28 @@
 // with its rosette of leaves, so the canopy is an even shell with the fruit
 // hanging through it — a dense fine twig lattice in winter.
 
-import { broadleafControls } from './broadleaf-controls.js';
+import { shootControls } from './broadleaf-controls.js';
+
+// Four leafy shoots at their real size, 18 to 23 cm long with eight to eleven leaves of 9 cm,
+// built from a photographed leaf (scripts/texture/compose_shoots.py, recipes/apple_shoots.json): [u0, v0, u1, v1] in the
+// atlas, width / length, metres.
+const SIZE = 0.34;
+const SHOOTS = [
+  [[0.00488, 0.50488, 0.49512, 0.98779], 1.0148, 0.31, 0.308], [[0.54492, 0.50488, 0.95459, 0.99512], 0.8361, 0.364, 0.328],
+  [[0.00488, 0.00488, 0.49512, 0.41455], 1.1964, 0.34, 0.347], [[0.53516, 0.00488, 0.96436, 0.49512], 0.8756, 0.343, 0.358],
+].map(([uv, widthRatio, length, cover]) => ({ uv, widthRatio, size: length / SIZE, cover }));
 
 export const apple = {
   name: 'Cultivated Apple',
   latin: 'Malus domestica',
   bark: 'apple_bark_albedo.png',
-  leaf: 'apple_single_albedo.png',
+  leaf: 'apple_atlas_albedo.png',
   biome: 'temperate',
   tileWorldSize: 1.2,
   // moss on the old orchard trunk's foot and crotches, its scaly bark kept damp under the low crown (tree.js
   // barkLayersFor)
   barkLayers: { moss: 0.3, mossHeight: 1.0 },
-  controls: broadleafControls,
+  controls: shootControls,
   // Deepest order = leaf-placement spurs, not renderable wood (beech recipe) —
   // keeps the twig lattice out of the tube mesh and the silhouette clean.
   terminalStemsAreGuides: true,
@@ -30,10 +39,12 @@ export const apple = {
   fruit: { mesh: 'apple.glb', perBranch: 2, chance: 0.7, startFrac: 0.3, maxCount: 170 },
   foliage: {
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 0.72, clusterSizeVar: 0.18, clusterQuads: 2,
-    tint: 0xc8dda5, leavesPerBranch: 18, size: 0.24, sizeVar: 0.2,
-    startFrac: 0.1, downAngle: 50, bend: 0,
+    // Every card is a side shoot with its leaves at life size, one plane each. No tint: the picture has the leaf's own colour.
+    pictures: SHOOTS, leafUV: SHOOTS[0].uv, widthRatio: SHOOTS[0].widthRatio,
+    tint: 0xffffff, fullness: 4.8, size: SIZE, sizeVar: 0.18, quads: 1, taper: 0,
+    startFrac: 0.06, downAngle: 50, downAngleV: 20, bend: 0,
     trunkClearRadius: 0.45,
-    lengthScaled: 1,   // leaves in proportion to each spur shoot's length: no pile on the short ones
+    lengthScaled: 1,   // shoots in proportion to each spur's length: no pile on the short ones
   },
   params: {
     // About five metres tall and six to seven across.

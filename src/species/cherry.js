@@ -8,16 +8,25 @@
 // open-textured, sky showing through. Smooth mahogany bark with horizontal
 // lenticel banding.
 
-import { broadleafControls } from './broadleaf-controls.js';
+import { shootControls } from './broadleaf-controls.js';
+
+// Four leafy shoots at their real size, 29 to 35 cm long with eight to eleven leaves of 11 cm, hanging from their stalks,
+// built from a photographed leaf (scripts/texture/compose_shoots.py, recipes/cherry_shoots.json): [u0, v0, u1, v1] in the
+// atlas, width / length, metres.
+const SIZE = 0.3;
+const SHOOTS = [
+  [[0.00488, 0.50488, 0.49512, 0.96826], 1.0574, 0.328, 0.264], [[0.50488, 0.50488, 0.99512, 0.95752], 1.0834, 0.295, 0.353],
+  [[0.02197, 0.00488, 0.47803, 0.49512], 0.9299, 0.349, 0.304], [[0.50488, 0.00488, 0.99463, 0.49512], 0.9985, 0.288, 0.323],
+].map(([uv, widthRatio, length, cover]) => ({ uv, widthRatio, size: length / SIZE, cover }));
 
 export const cherry = {
   name: 'Sweet Cherry',
   latin: 'Prunus avium',
   bark: 'cherry_bark_albedo.png',
-  leaf: 'cherry_single_albedo.png',
+  leaf: 'cherry_atlas_albedo.png',
   biome: 'temperate',
   tileWorldSize: 1.3,
-  controls: broadleafControls,
+  controls: shootControls,
   // Deepest order = leaf-placement twigs, not renderable wood (beech recipe).
   terminalStemsAreGuides: true,
   crossedLod2Cards: true, // LOD2's cards as crossed pairs: single ones left the crown at 0.8 of LOD0's at the switch
@@ -26,12 +35,13 @@ export const cherry = {
   fruit: { mesh: 'cherry_pair.glb', perBranch: 1, chance: 0.6, startFrac: 0.3, maxCount: 130 },
   foliage: {
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 0.68, clusterSizeVar: 0.2, clusterQuads: 2,
-    tint: 0xcce0a9, leavesPerBranch: 10, size: 0.3, sizeVar: 0.18,
-    widthRatio: 1,     // the card keeps the photographed leaf's outline: a broad blade about twice as long as wide
-    startFrac: 0.1, downAngle: 46, bend: 0,
-    droop: 30,         // the blades hang from their long stalks
+    // Every card is a side shoot with its leaves at life size, one plane each. No tint: the picture has the leaf's own colour.
+    pictures: SHOOTS, leafUV: SHOOTS[0].uv, widthRatio: SHOOTS[0].widthRatio,
+    tint: 0xffffff, fullness: 4, size: SIZE, sizeVar: 0.18, quads: 1, taper: 0,
+    startFrac: 0.06, downAngle: 46, downAngleV: 18, bend: 0,
+    droop: 26,         // the shoots of the outer crown hang a little under their leaves
     trunkClearRadius: 0.5,
-    lengthScaled: 1,   // leaves in proportion to each shoot's length: a short spur carries a few, never a ball
+    lengthScaled: 1,   // shoots in proportion to each twig's length: a short spur carries a few, never a ball
   },
   params: {
     scale: 8, scaleV: 0.8, levels: 4, ratio: 0.027, ratioPower: 1.3,
@@ -60,14 +70,14 @@ export const cherry = {
     whorlSize: [1,    3,           1,        1],
     rotate:    [0,    60,          165,      175],
     rotateV:   [0,    30,          22,       16],
-    branches:  [0,    15,          16,       14],
+    branches:  [0,    15,          22,       14],
     radialSegments: [10, 8, 5, 4],
     branchStart:     [0, 0.15, 0.12, 0.05],
     branchEnd:       [1, 0.9,  0.98, 0.98],
     branchDistPower: [1, 1.0,  0.90, 1.0],
     branchJitter:    [0, 0.018, 0.016, 0.014],
-    // Side branches every 55 cm along a limb and leafy shoots every 6.5 cm along those, so a
+    // Side branches every 40 cm along a limb and leafy twigs every 7 cm along those, so a
     // short upper limb carries a few and a long low one many: no pile at the top.
-    branchSpacing: [0, 0, 0.55, 0.065], branchMin: [0, 0, 2, 2],
+    branchSpacing: [0, 0, 0.4, 0.07], branchMin: [0, 0, 2, 2],
   },
 };

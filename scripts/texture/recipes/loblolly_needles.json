@@ -1,0 +1,33 @@
+{
+  "name": "loblolly",
+  "out": "loblolly_tufts",
+  "size": 2048,
+  "needle": {
+    "length": 0.175,
+    "vary": 0.13,
+    "width": 0.0015,
+    "bundle": 3,
+    "spread": 8,
+    "bend": [-6, 26],
+    "rgb": [0.088, 0.125, 0.04],
+    "tone": 0.15,
+    "pale": [0.3, 1.22],
+    "old": [0.03, [0.2, 0.14, 0.05]],
+    "tip": [0.16, 0.14, 0.06],
+    "sheath": [0.013, [0.1, 0.062, 0.036]],
+    "inner": 0.4,
+    "rough": 0.55,
+    "through": 0.4
+  },
+  "twig": {
+    "rgb": [0.13, 0.085, 0.05],
+    "width": 0.007
+  },
+  "shade": 0.5,
+  "pieces": [
+    { "slot": [0, 0, 1024, 1024], "seed": 3, "twig": 0.5, "bare": 0.72, "bundles": 44, "lean": [96, 8], "sides": { "count": 6, "from": 0.22, "length": [0.24, 0.27599999999999997, 0.192], "peak": 0.4, "lean": [56, 34], "vary": 0.22, "rise": 24, "fork": 0, "bare": 0.45, "bundles": 40 } },
+    { "slot": [1024, 0, 1024, 1024], "seed": 8, "twig": 0.44, "bare": 0.72, "bundles": 44, "lean": [96, 8], "sides": { "count": 5, "from": 0.22, "length": [0.25, 0.2875, 0.2], "peak": 0.4, "lean": [56, 34], "vary": 0.22, "rise": 24, "fork": 0, "bare": 0.45, "bundles": 42 } },
+    { "slot": [0, 1024, 1024, 1024], "seed": 14, "twig": 0.56, "bare": 0.72, "bundles": 44, "lean": [96, 8], "sides": { "count": 7, "from": 0.22, "length": [0.23, 0.2645, 0.18400000000000002], "peak": 0.4, "lean": [56, 34], "vary": 0.22, "rise": 24, "fork": 0, "bare": 0.45, "bundles": 38 } },
+    { "slot": [1024, 1024, 1024, 1024], "seed": 21, "twig": 0.42, "bare": 0.72, "bundles": 44, "lean": [96, 8], "sides": { "count": 5, "from": 0.22, "length": [0.22, 0.253, 0.17600000000000002], "peak": 0.4, "lean": [56, 34], "vary": 0.22, "rise": 24, "fork": 0, "bare": 0.45, "bundles": 44 } }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "name": "douglas_fir",
+  "out": "douglas_fir_sprays",
+  "size": 2048,
+  "needle": {
+    "length": 0.024,
+    "vary": 0.14,
+    "width": 0.0013,
+    "bend": [-4, 14],
+    "rgb": [0.06, 0.11, 0.053],
+    "tone": 0.17,
+    "pale": [0.24, 1.5],
+    "old": [0.012, [0.2, 0.12, 0.045]],
+    "tip": [0.09, 0.12, 0.05],
+    "inner": 0.5,
+    "rough": 0.5,
+    "through": 0.35
+  },
+  "twig": {
+    "rgb": [0.17, 0.1, 0.045],
+    "old_rgb": [0.13, 0.115, 0.1],
+    "width": 0.0055
+  },
+  "shade": 0.8,
+  "pieces": [
+    { "slot": [0, 0, 1024, 1024], "seed": 5, "twig": 0.74, "bare": 0.1, "per_cm": 17, "lean": [54, 12], "flat": 0.3, "sides": { "count": 20, "from": 0.08, "length": [0.26, 0.38, 0.08], "lean": [48, 28], "vary": 0.45, "rise": 18, "fork": 3 } },
+    { "slot": [1024, 0, 1024, 1024], "seed": 12, "twig": 0.84, "bare": 0.1, "per_cm": 17, "lean": [54, 12], "flat": 0.3, "sides": { "count": 22, "from": 0.08, "length": [0.2, 0.34, 0.08], "lean": [44, 26], "vary": 0.45, "rise": 18, "fork": 2.6 } },
+    { "slot": [0, 1024, 1024, 1024], "seed": 23, "twig": 0.64, "bare": 0.1, "per_cm": 17, "lean": [54, 12], "flat": 0.3, "sides": { "count": 17, "from": 0.08, "length": [0.24, 0.35, 0.09], "lean": [52, 30], "vary": 0.45, "rise": 18, "fork": 3 } },
+    { "slot": [1024, 1024, 1024, 1024], "seed": 31, "twig": 0.76, "bare": 0.1, "per_cm": 17, "lean": [54, 12], "flat": 0.3, "sides": { "count": 19, "from": 0.08, "length": [0.26, 0.4, 0.08], "lean": [46, 28], "vary": 0.45, "rise": 18, "fork": 2.8 } }
+  ]
+}

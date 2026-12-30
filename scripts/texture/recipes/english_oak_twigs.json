@@ -1,0 +1,16 @@
+{
+  "name": "english_oak",
+  "out": "sources/english_oak_twigs",
+  "species": "Quercus robur",
+  "leaves": ["english_oak_single"],
+  "size": 2048,
+  "pieces": [
+    { "slot": [0, 0, 1024, 1024], "seed": 3, "leaves": 11, "leaf": 0.11, "leaf_var": 0.16, "twig": 0.17, "bare": 0.1, "crowd": 1.2, "fan": [6, 12, 90] },
+    { "slot": [1024, 0, 1024, 1024], "seed": 6, "leaves": 10, "leaf": 0.1144, "leaf_var": 0.16, "twig": 0.146, "bare": 0.1, "crowd": 1.2, "fan": [6, 12, 90] },
+    { "slot": [0, 1024, 1024, 1024], "seed": 9, "leaves": 12, "leaf": 0.1067, "leaf_var": 0.16, "twig": 0.187, "bare": 0.1, "crowd": 1.2, "fan": [6, 12, 90] },
+    { "slot": [1024, 1024, 1024, 1024], "seed": 14, "leaves": 9, "leaf": 0.1155, "leaf_var": 0.16, "twig": 0.129, "bare": 0.1, "crowd": 1.2, "fan": [6, 12, 90] }
+  ],
+  "bend": { "arch": 28, "fold": 14, "twist": 15, "wave": 0.02 },
+  "tone": { "vary": 0.12, "under": 1.35, "shade": 0.6, "mean": [0.058, 0.102, 0.036], "even": 0.6 },
+  "twig": { "rgb": [0.1, 0.085, 0.065], "stalk_rgb": [0.18, 0.18, 0.08], "width": 0.0042 }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "american_beech",
+  "out": "american_beech_atlas",
+  "species": "Fagus grandifolia",
+  "leaves": [
+    { "of": "sources/american_beech_twigs", "uv": [0.05957, 0.50488, 0.43994, 0.99512] },
+    { "of": "sources/american_beech_twigs", "uv": [0.53711, 0.50488, 0.96289, 0.99512] },
+    { "of": "sources/american_beech_twigs", "uv": [0.1084, 0.00488, 0.39111, 0.49512] },
+    { "of": "sources/american_beech_twigs", "uv": [0.55225, 0.00488, 0.94727, 0.49512] }
+  ],
+  "size": 2048,
+  "pieces": [
+    { "slot": [0, 0, 1024, 1024], "seed": 4, "arrangement": "alternate", "leaves": 7, "leaf": 0.303, "leaf_var": 0.13, "twig": 0.423, "bare": 0.08, "crowd": 0.0, "fan": [8, 11, 68] },
+    { "slot": [1024, 0, 1024, 1024], "seed": 9, "arrangement": "alternate", "leaves": 6, "leaf": 0.303, "leaf_var": 0.13, "twig": 0.385, "bare": 0.08, "crowd": 0.0, "fan": [8, 12, 68] },
+    { "slot": [0, 1024, 1024, 1024], "seed": 15, "arrangement": "alternate", "leaves": 8, "leaf": 0.303, "leaf_var": 0.13, "twig": 0.472, "bare": 0.08, "crowd": 0.0, "fan": [8, 10, 68] },
+    { "slot": [1024, 1024, 1024, 1024], "seed": 22, "arrangement": "alternate", "leaves": 7, "leaf": 0.303, "leaf_var": 0.13, "twig": 0.41, "bare": 0.08, "crowd": 0.0, "fan": [8, 11, 68] }
+  ],
+  "bend": { "arch": 22, "fold": 6, "twist": 24, "face": 26, "wave": 0.0 },
+  "tone": { "vary": 0.16, "under": 1.0, "shade": 0.55 },
+  "twig": { "rgb": [0.1104, 0.0966, 0.0782], "stalk_rgb": [0.12, 0.105, 0.085], "width": 0.0066 }
+}

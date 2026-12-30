@@ -1,0 +1,16 @@
+{
+  "name": "european_ash",
+  "out": "sources/european_ash_twigs",
+  "species": "Fraxinus excelsior",
+  "leaves": ["european_ash_single"],
+  "size": 2048,
+  "pieces": [
+    { "slot": [0, 0, 1024, 1024], "seed": 3, "leaves": 8, "leaf": 0.26, "leaf_var": 0.16, "arrangement": "opposite", "twig": 0.26, "bare": 0.16, "crowd": 0.5, "fan": [24, 22, 80] },
+    { "slot": [1024, 0, 1024, 1024], "seed": 6, "leaves": 6, "leaf": 0.2704, "leaf_var": 0.16, "arrangement": "opposite", "twig": 0.224, "bare": 0.16, "crowd": 0.5, "fan": [24, 22, 80] },
+    { "slot": [0, 1024, 1024, 1024], "seed": 9, "leaves": 8, "leaf": 0.2522, "leaf_var": 0.16, "arrangement": "opposite", "twig": 0.286, "bare": 0.16, "crowd": 0.5, "fan": [24, 22, 80] },
+    { "slot": [1024, 1024, 1024, 1024], "seed": 14, "leaves": 6, "leaf": 0.273, "leaf_var": 0.16, "arrangement": "opposite", "twig": 0.198, "bare": 0.16, "crowd": 0.5, "fan": [24, 22, 80] }
+  ],
+  "bend": { "arch": 52, "fold": 16, "twist": 15, "wave": 0.02 },
+  "tone": { "vary": 0.12, "under": 1.35, "shade": 0.6, "mean": [0.066, 0.118, 0.04], "even": 0.6 },
+  "twig": { "rgb": [0.13, 0.12, 0.095], "stalk_rgb": [0.17, 0.2, 0.08], "width": 0.007 }
+}

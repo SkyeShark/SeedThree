@@ -1,0 +1,16 @@
+{
+  "name": "tulip_poplar",
+  "out": "sources/tulip_poplar_twigs",
+  "species": "Liriodendron tulipifera",
+  "leaves": [{ "of": "tulip_poplar_single", "stalk": 0.21 }],
+  "size": 2048,
+  "pieces": [
+    { "slot": [0, 0, 1024, 1024], "seed": 3, "leaves": 9, "leaf": 0.12, "stalk": 0.075, "twig": 0.24, "bare": 0.1, "crowd": 0.4, "fan": [12, 17, 80] },
+    { "slot": [1024, 0, 1024, 1024], "seed": 6, "leaves": 8, "leaf": 0.128, "stalk": 0.08, "twig": 0.2, "bare": 0.14, "crowd": 0.4, "fan": [14, 19, 82] },
+    { "slot": [0, 1024, 1024, 1024], "seed": 9, "leaves": 10, "leaf": 0.116, "stalk": 0.075, "twig": 0.26, "bare": 0.08, "crowd": 0.5, "fan": [10, 15, 84] },
+    { "slot": [1024, 1024, 1024, 1024], "seed": 14, "leaves": 7, "leaf": 0.132, "stalk": 0.08, "twig": 0.17, "bare": 0.16, "crowd": 0.3, "fan": [14, 22, 80] }
+  ],
+  "bend": { "arch": 44, "fold": 16, "twist": 14, "wave": 0.018 },
+  "tone": { "vary": 0.12, "under": 1.35, "shade": 0.6, "mean": [0.068, 0.12, 0.04], "even": 0.6 },
+  "twig": { "rgb": [0.11, 0.075, 0.05], "stalk_rgb": [0.19, 0.24, 0.08], "width": 0.0045 }
+}

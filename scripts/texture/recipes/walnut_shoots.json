@@ -1,0 +1,15 @@
+{
+  "name": "walnut",
+  "species": "Juglans regia",
+  "leaves": ["walnut_single"],
+  "size": 2048,
+  "pieces": [
+    { "slot": [0, 0, 1024, 1024], "seed": 3, "leaves": 7, "leaf": 0.3, "leaf_var": 0.16, "twig": 0.2, "bare": 0.2, "crowd": 0.8, "fan": [10, 20, 88] },
+    { "slot": [1024, 0, 1024, 1024], "seed": 6, "leaves": 6, "leaf": 0.312, "leaf_var": 0.16, "twig": 0.172, "bare": 0.2, "crowd": 0.8, "fan": [10, 20, 88] },
+    { "slot": [0, 1024, 1024, 1024], "seed": 9, "leaves": 8, "leaf": 0.291, "leaf_var": 0.16, "twig": 0.22, "bare": 0.2, "crowd": 0.8, "fan": [10, 20, 88] },
+    { "slot": [1024, 1024, 1024, 1024], "seed": 14, "leaves": 6, "leaf": 0.315, "leaf_var": 0.16, "twig": 0.152, "bare": 0.2, "crowd": 0.8, "fan": [10, 20, 88] }
+  ],
+  "bend": { "arch": 60, "fold": 16, "twist": 15, "wave": 0.02 },
+  "tone": { "vary": 0.12, "under": 1.35, "shade": 0.6, "mean": [0.058, 0.102, 0.036], "even": 0.6 },
+  "twig": { "rgb": [0.13, 0.115, 0.09], "stalk_rgb": [0.17, 0.2, 0.08], "width": 0.008 }
+}
