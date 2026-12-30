@@ -124,7 +124,7 @@ const DEFAULTS = {
   pictures: null,      // several pictures for one pile: [{ uv, widthRatio, size, share }, ...], pieces of the leaf atlas. Each
                        // leaf takes one at random by its `share` (1), every second one mirrored; `size` is a piece's real
                        // length against `size` above (1). One draw call a picture (splitPictures)
-  whorlSize: 1,        // >1 groups leaves at one node (opposite leaves use 2)
+  whorlSize: 1,        // >1 groups leaves at one node (opposite leaves use 2); 'all': one ring of all a twig has (the lobes of an umbrella leaf)
   rotate: 90,          // degrees advanced between successive whorl planes
   rotateV: 0,
   quads: 2,
@@ -132,6 +132,7 @@ const DEFAULTS = {
                        // and few of them; single cards only (quads 1)
   tint: 0x88a24a,
   flutterScale: 1,
+  windFloor: 0,        // the least a leaf's foot moves: at the ground nothing moves, and what does not move does not flutter either (a fern's fronds)
   alphaTest: 0.4,
   fine: false,          // needles: drawn by the share of a pixel they cover (by-share.js), so that a spray stays a spray
                         // where its needles are finer than a pixel. Cut at alphaTest it closed to a lobed leaf. A number:
@@ -463,7 +464,7 @@ export function buildFoliage(terminalStems, cfg, rng, material, centerUniform) {
   const guide = new Vector3();
   const droopAxis = new Vector3();
 
-  const leafWhorlSize = Math.max(1, Math.round(c.whorlSize ?? 1));
+  const leafWhorlSize = c.whorlSize === 'all' ? Math.max(1, c.leavesPerBranch) : Math.max(1, Math.round(c.whorlSize ?? 1));
   const leafWhorlNodes = Math.ceil(c.leavesPerBranch / leafWhorlSize);
   const leafRotate = ((c.rotate ?? 90) * Math.PI) / 180;
   const leafRotateV = (Math.max(0, c.rotateV ?? 0) * Math.PI) / 180;
@@ -555,9 +556,9 @@ export function buildFoliage(terminalStems, cfg, rng, material, centerUniform) {
       }
       qFrame.copy(oris[fseg]).slerp(oris[fseg + 1], ft); // branch frame: local +Y = tangent
       // twig's fork-continuous wind weight at this exact anchor point
-      windBase[idx] = stem.winds
+      windBase[idx] = Math.max(c.windFloor ?? 0, stem.winds
         ? stem.winds[fseg] * (1 - ft) + stem.winds[fseg + 1] * ft
-        : 0.9;
+        : 0.9);
 
       // qLeaf = frame · phyllo(about tangent Y) · downAngle(about X)
       if (leafWhorlSize > 1) {

@@ -13,7 +13,7 @@ export const rose = {
   name: 'Shrub Rose',
   latin: 'Rosa × hybrida',
   category: 'shrub',
-  bark: 'spicebush_albedo.png', barkTint: 0xa9c088,   // green canes
+  bark: 'rose_cane_albedo.png',
   leaf: 'rose_leaf_albedo.png',
   biome: 'temperate',
   tileWorldSize: 0.3,

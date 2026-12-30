@@ -38,6 +38,12 @@ test('no two shrubs of a species stand alike', () => {
   for (const species of SHRUBS) { const wide = spread(species); assert.ok(wide > 0.14, `${species}: eight seeds differ by ${(wide * 100).toFixed(0)} % in height`); }
 });
 
+test('no cane grows on under the ground: it lies down on it', () => {
+  for (const species of SHRUBS.filter((k) => SPECIES[k].params.arch > 0)) for (let seed = 1; seed <= 6; seed++) {
+    const low = Math.min(...generate({ species, seed }).group.userData.stems.flatMap((s) => s.points.map((p) => p.y))); assert.ok(low > -0.02, `${species} ${seed}: ${low.toFixed(2)} m`);
+  }
+});
+
 test('a small plant is as dense as a large one: its leaves go with the square of its size', () => {
   for (const species of ['sagebrush', 'spicebush', 'bilberry']) {
     const plants = Array.from({ length: 14 }, (_, i) => generate({ species, seed: i + 1 })).map(({ group, stats }) => { let n = 0; group.levels[0].object.traverse((o) => { if (o.isInstancedMesh && /^foliage/.test(o.name)) n += o.count; }); return { h: stats.summary.heightMeters, n: n / group.userData.stems.filter((s) => s.terminal).length }; }).sort((a, b) => a.h - b.h);

@@ -350,7 +350,8 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
       const sprayDensity = lv.rosetteDensity ?? 1;
       const sprays = species.foliage.clustersPerBranch ?? 2, fullCount = sprays > 0 ? Math.max(1, Math.round(sprays * size * size)) : 0; // (a small plant and a large one stand equally dense: their crowns' surface goes with the square of their size)
       const sprayKeep = Math.max(1, Math.round(fullCount * sprayDensity)) / fullCount;   // the rung's budget, as before
-      const cfg = { ...species.foliage, mode: 'clusters', clustersPerBranch: fullCount, bladeFlat: lv.name !== 'LOD0' };
+      const bent = species.foliage.blade?.far, cfg = { ...species.foliage, mode: 'clusters', clustersPerBranch: fullCount, bladeFlat: lv.name !== 'LOD0' && !bent };
+      if (bent && i > 0) cfg.blade = { ...species.foliage.blade, rows: bent[Math.min(i, bent.length) - 1] }; // (blade.far: rows of the middle and the far level; without it they lie flat)
       // Anchor sprays on the SAME decimated stem view the tube mesher renders
       // at this level: reduced LODs pull rings onto the gnarl's mean curve, and
       // cards anchored to the raw skeleton hover beside the smoothed twigs.

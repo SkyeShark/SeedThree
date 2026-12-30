@@ -1,0 +1,15 @@
+{
+ "name": "mayapple_atlas",
+ "species": "Podophyllum peltatum",
+ "note": "two lobes of its umbrella leaves side by side. Run from the repository's root, in this order",
+ "commands": [
+  "python scripts/texture/leaf_card_from_photo.py scripts/texture/recipes/mayapple_lobe_a.json",
+  "python scripts/texture/leaf_card_from_photo.py scripts/texture/recipes/mayapple_lobe_b.json",
+  "node scripts/texture/compose-leaf-atlas.mjs assets/leaves/mayapple_atlas_albedo.png --size 1024 --piece a=assets/leaves/sources/mayapple_lobe_a_albedo.png@6,6,500,1012:fit --piece b=assets/leaves/sources/mayapple_lobe_b_albedo.png@518,6,500,1012:fit",
+  "python scripts/texture/grade_leaf.py assets/leaves/mayapple_atlas_albedo.png 0.056 0.122 0.04",
+  "node scripts/texture/dilate-alpha.mjs assets/leaves/mayapple_atlas_albedo.png --passes 6 --fill",
+  "node scripts/texture/derive-pbr.mjs assets/leaves/mayapple_atlas_albedo.png --strength 2.2",
+  "node scripts/texture/derive-translucency.mjs assets/leaves/mayapple_atlas_albedo.png",
+  "node scripts/texture/derive-leaf-roughness.mjs assets/leaves/mayapple_atlas_albedo.png assets/leaves/mayapple_atlas_translucency.png --gloss 0.55"
+ ]
+}

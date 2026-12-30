@@ -50,6 +50,7 @@ const DEFAULTS = {
   minRadius: 0.02,
   radialSegs: 10,         // tube ring resolution
   segCurveRes: 4,         // rings along one (bent) segment — mesh detail, not forks
+  contLength: null,       // how long a stem's next run is where it does not part (m); null: as long as the last
   trunks: 1,              // multi-trunk is rare
   trunkSplayDeg: 14,
   stemVary: 0,            // 0..0.6: how much several stems differ in thickness, and the thin ones are younger: fewer forks
@@ -99,7 +100,7 @@ function perp(dir) {
   return new Vector3().crossVectors(dir, a).normalize();
 }
 
-const _arch = new Vector3();
+const _arch = new Vector3(), LYING = 0.04; // how high a cane lies that has come down to the ground (m)
 // Build one bent segment as a curved polyline of segCurveRes+1 points.
 // Curvature = armBend (a smooth elbow) + gnarliness jitter, then tropism, so
 // the segment bends WITHOUT introducing extra L-system forks.
@@ -122,6 +123,7 @@ function growSegment(origin, dir0, length, radius0, radius1, p, rng, resOverride
     }
     tropismInPlace(dir, p.curlUp / res);
     pos.addScaledVector(dir, length / res);
+    if (p.arch > 0 && dir.y < 0 && pos.y < LYING) { pos.y = LYING; dir.y = 0.02; dir.normalize(); } // (a cane that bows to the ground lies down on it)
     points.push(pos.clone());
     radii.push(radius0 + (radius1 - radius0) * (i / res));
   }
@@ -281,7 +283,7 @@ export function generateDichotomous(userParams, rng) {
       // angle — not a smooth curve. continuationKink sets that elbow (Joshua ~16°).
       cdir.applyAxisAngle(perp(cdir), (rng.vary(0, p.continuationKink ?? 8) * Math.PI) / 180).normalize();
       cdir = repelDir(endPos, tropism(cdir, p.curlUp * 0.4), length);
-      stem.children.push(grow(endPos, cdir, endRadius * (p.contRadiusKeep ?? 0.98), length, depth - 1, level, windTip, endRadius, false));
+      stem.children.push(grow(endPos, cdir, endRadius * (p.contRadiusKeep ?? 0.98), p.contLength ?? length, depth - 1, level, windTip, endRadius, false));
     };
     // SAGUARO: an arm may sprout only on the UPPER trunk (height gate) and only
     // from a low branch order (order gate) — so the column reliably gets a few

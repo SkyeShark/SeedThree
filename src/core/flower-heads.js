@@ -175,7 +175,8 @@ function headOf(k, seed, map) {
  *   headForm    another kind of head the species has (spec.forms, by its name)
  *   rim         how many showy florets stand round a flat head
  *   colour      which petals (a column of the picture), colourMix: how many heads have the next colour instead     petals  x: petals of a double flower
- * spec: { map, columns, gutter, parts, head: {...}, kinds, upright, perTwig, along: [from, to] on the twig's length (else at its end), fan: how far several lean apart, close }
+ * spec: { map, columns, gutter, parts, head: {...}, kinds, upright, perTwig, along: [from, to] on the twig's length (else at its end), fan: how far several lean apart, close,
+ *         at: 'forks' where a stem parts instead of at its end, nod: how far down they look there }
  * @returns {Map} for blooms.js buildBlooms
  */
 export function planHeads(terminals, stems, cfg, rng, spec) {
@@ -190,7 +191,8 @@ export function planHeads(terminals, stems, cfg, rng, spec) {
       rim: base.rim && (cfg.rim ?? base.rim.count) > 0 ? { ...base.rim, count: Math.max(0, Math.round((cfg.rim ?? base.rim.count) * v(0.8))), flower: { ...base.rim.flower, layers: base.rim.flower.layers.map((l) => ({ ...l, long: l.long * z, wide: l.wide * z })), centre: sized(base.rim.flower.centre) } } : null }, seed, map);
   })());
   const tips = terminals.map((s) => s.points[s.points.length - 1]), heart = tips.reduce((a, p) => a.addScaledVector(p, 1 / Math.max(1, tips.length)), new Vector3()); heart.y *= 0.75; const wideOut = tips.reduce((m, p) => Math.max(m, p.distanceTo(heart)), 1e-6);
-  for (const stem of terminals) {
+  const bearers = spec.at === 'forks' ? stems.filter((s) => s.children.length > 1) : terminals;
+  for (const stem of bearers) {
     const outer = lerp(0.35, 1.25, smooth(0.35, 0.8, stem.points[stem.points.length - 1].distanceTo(heart) / wideOut));   // (deep in the crown few twigs flower)
     const P = stem.points, many = Math.floor((spec.perTwig ?? 1) + rng.next() * 0.999), wind = stem.winds?.[stem.winds.length - 1] ?? 0.5, first = rng.range(0, TAU);
     for (let i = 0; i < Math.max(many, 3); i++) {              // (three draws at least, so that a dial for one leaves the others as they are)
@@ -200,7 +202,7 @@ export function planHeads(terminals, stems, cfg, rng, spec) {
       foot.copy(P[seg]).lerp(P[seg + 1], g); const r = stem.radii[Math.min(stem.radii.length - 1, seg + 1)];
       if (spec.fan && many > 1) { const [x] = across(dir, first + i * Math.PI); dir.addScaledVector(x, spec.fan * lerp(0.7, 1.2, tilt)).normalize(); } // (two from the twin buds at a twig's end)
       else if (spec.along || i) { const [x, z] = across(dir, az), lean = lerp(0.35, 1, tilt) * (spec.aside ?? 1); dir.addScaledVector(x, lean).addScaledVector(z, 0.2 * lean).normalize(); }
-      dir.lerp(Y, spec.upright ?? 0.35).normalize(); const piece = kind(Math.floor(which * kinds)), wide = piece.radius;
+      if (spec.at === 'forks') { const [x] = across(dir, az); dir.copy(x).multiplyScalar(0.9).addScaledVector(Y, -(spec.nod ?? 0.3)).normalize(); } else dir.lerp(Y, spec.upright ?? 0.35).normalize(); const piece = kind(Math.floor(which * kinds)), wide = piece.radius;
       middle.copy(foot).addScaledVector(dir, base.form === 'dome' ? piece.hub.y : piece.height * 0.6);
       if (set.some((o) => o.at.distanceTo(middle) < (o.wide + wide) * (spec.close ?? 0.8))) continue;                     // no head reaches into another
       set.push({ at: middle.clone(), wide }); foot.addScaledVector(dir, -Math.min(r, 0.004));

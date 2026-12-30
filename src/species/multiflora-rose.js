@@ -11,7 +11,7 @@ export const multifloraRose = {
   name: 'Multiflora Rose',
   latin: 'Rosa multiflora',
   category: 'shrub',
-  bark: 'spicebush_albedo.png', barkTint: 0xb7a07c,
+  bark: 'rose_cane_albedo.png',
   leaf: 'rose_leaf_albedo.png',
   biome: 'temperate',
   tileWorldSize: 0.3,

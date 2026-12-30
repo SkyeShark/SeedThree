@@ -1,0 +1,30 @@
+{
+ "name": "green_stalk",
+ "photo": {
+  "page": "https://www.inaturalist.org/observations/85682671",
+  "license": "CC0",
+  "note": "a mayapple's stalk, smooth and juicy"
+ },
+ "colours": {
+  "skin": [
+   116,
+   146,
+   66
+  ],
+  "pale": [
+   158,
+   180,
+   104
+  ],
+  "flush": [
+   150,
+   128,
+   78
+  ]
+ },
+ "size": 512,
+ "seed": 5,
+ "flush": 0.12,
+ "ribs": 0.6,
+ "rough": 0.5
+}

@@ -1,0 +1,435 @@
+{
+ "name": "sources/christmas_fern_frond_c",
+ "species": "Polystichum acrostichoides",
+ "source": {
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/240477393/original.jpg",
+  "file": "christmas_fern_inat240477393.jpg",
+  "page": "https://www.inaturalist.org/observations/140480284",
+  "license": "CC0",
+  "note": "a whole frond put together from one of its pinnae, photographed from the front: a small stocking with an ear at its foot, bristly teeth all round. The pairs, their lengths, angles and distances are those of fronds on photographs; the upper third narrowed, as on fronds that bear spores"
+ },
+ "green": {
+  "h": [
+   80,
+   200
+  ],
+  "s_min": 0.1,
+  "v_min": 0.12,
+  "close": 5
+ },
+ "inner": 22,
+ "hull": [
+  [
+   697,
+   958
+  ],
+  [
+   660,
+   952
+  ],
+  [
+   560,
+   962
+  ],
+  [
+   400,
+   974
+  ],
+  [
+   300,
+   1008
+  ],
+  [
+   220,
+   1048
+  ],
+  [
+   150,
+   1090
+  ],
+  [
+   130,
+   1122
+  ],
+  [
+   140,
+   1146
+  ],
+  [
+   200,
+   1162
+  ],
+  [
+   330,
+   1172
+  ],
+  [
+   480,
+   1168
+  ],
+  [
+   600,
+   1162
+  ],
+  [
+   684,
+   1152
+  ],
+  [
+   697,
+   1100
+  ],
+  [
+   699,
+   1030
+  ]
+ ],
+ "fg": [
+  [
+   600,
+   1050
+  ],
+  [
+   450,
+   1070
+  ],
+  [
+   300,
+   1100
+  ],
+  [
+   200,
+   1110
+  ]
+ ],
+ "base": [
+  692,
+  1040
+ ],
+ "tip": [
+  138,
+  1124
+ ],
+ "clean": {
+  "specks": 1.35,
+  "dark": 0.7,
+  "max_area": 300
+ },
+ "rim": 3,
+ "compound": {
+  "terminal": 0.02,
+  "top": 0.012,
+  "pairs": [
+   {
+    "gap": 0.006,
+    "scale": 0.458,
+    "angle": 49.6,
+    "scale2": 0.435,
+    "angle2": 45.7,
+    "shift": 0.0026
+   },
+   {
+    "gap": 0.0081,
+    "scale": 0.66,
+    "angle": 55.1,
+    "scale2": 0.645,
+    "angle2": 54.3,
+    "shift": 0.0032
+   },
+   {
+    "gap": 0.008,
+    "scale": 0.82,
+    "angle": 57.2,
+    "scale2": 0.858,
+    "angle2": 56.6,
+    "shift": 0.0036
+   },
+   {
+    "gap": 0.0079,
+    "scale": 1.027,
+    "angle": 61.5,
+    "scale2": 0.998,
+    "angle2": 64.5,
+    "shift": 0.0017
+   },
+   {
+    "gap": 0.0079,
+    "scale": 1.242,
+    "angle": 65.4,
+    "scale2": 1.143,
+    "angle2": 68.2,
+    "shift": 0.0038
+   },
+   {
+    "gap": 0.008,
+    "scale": 1.348,
+    "angle": 66.0,
+    "scale2": 1.333,
+    "angle2": 68.9,
+    "shift": 0.002
+   },
+   {
+    "gap": 0.0091,
+    "scale": 1.39,
+    "angle": 69.0,
+    "scale2": 1.5,
+    "angle2": 70.4,
+    "shift": 0.0029
+   },
+   {
+    "gap": 0.0096,
+    "scale": 1.547,
+    "angle": 73.2,
+    "scale2": 1.48,
+    "angle2": 75.2,
+    "shift": 0.0047
+   },
+   {
+    "gap": 0.0106,
+    "scale": 1.678,
+    "angle": 75.4,
+    "scale2": 1.627,
+    "angle2": 77.4,
+    "shift": 0.0042
+   },
+   {
+    "gap": 0.0102,
+    "scale": 1.7,
+    "angle": 76.4,
+    "scale2": 1.75,
+    "angle2": 79.1,
+    "shift": 0.0035
+   },
+   {
+    "gap": 0.0107,
+    "scale": 1.903,
+    "angle": 77.8,
+    "scale2": 1.847,
+    "angle2": 76.5,
+    "shift": 0.0035
+   },
+   {
+    "gap": 0.0115,
+    "scale": 1.975,
+    "angle": 76.8,
+    "scale2": 1.933,
+    "angle2": 77.2,
+    "shift": 0.0047
+   },
+   {
+    "gap": 0.0269,
+    "scale": 4.54,
+    "angle": 79.2,
+    "scale2": 4.707,
+    "angle2": 77.4,
+    "shift": 0.0091
+   },
+   {
+    "gap": 0.0278,
+    "scale": 4.61,
+    "angle": 80.9,
+    "scale2": 4.93,
+    "angle2": 81.0,
+    "shift": 0.0135
+   },
+   {
+    "gap": 0.0281,
+    "scale": 4.982,
+    "angle": 81.2,
+    "scale2": 4.633,
+    "angle2": 83.6,
+    "shift": 0.0133
+   },
+   {
+    "gap": 0.028,
+    "scale": 4.737,
+    "angle": 84.7,
+    "scale2": 4.772,
+    "angle2": 81.5,
+    "shift": 0.0057
+   },
+   {
+    "gap": 0.0284,
+    "scale": 4.975,
+    "angle": 86.9,
+    "scale2": 5.162,
+    "angle2": 84.0,
+    "shift": 0.0059
+   },
+   {
+    "gap": 0.0298,
+    "scale": 5.128,
+    "angle": 86.7,
+    "scale2": 5.055,
+    "angle2": 83.1,
+    "shift": 0.0107
+   },
+   {
+    "gap": 0.0307,
+    "scale": 5.118,
+    "angle": 84.0,
+    "scale2": 5.278,
+    "angle2": 87.8,
+    "shift": 0.0076
+   },
+   {
+    "gap": 0.0305,
+    "scale": 5.312,
+    "angle": 84.8,
+    "scale2": 5.347,
+    "angle2": 86.2,
+    "shift": 0.0124
+   },
+   {
+    "gap": 0.0319,
+    "scale": 4.963,
+    "angle": 85.5,
+    "scale2": 4.985,
+    "angle2": 87.9,
+    "shift": 0.013
+   },
+   {
+    "gap": 0.0296,
+    "scale": 5.26,
+    "angle": 87.1,
+    "scale2": 4.933,
+    "angle2": 87.1,
+    "shift": 0.0147
+   },
+   {
+    "gap": 0.0308,
+    "scale": 5.082,
+    "angle": 90.8,
+    "scale2": 5.252,
+    "angle2": 89.8,
+    "shift": 0.01
+   },
+   {
+    "gap": 0.0306,
+    "scale": 5.175,
+    "angle": 90.7,
+    "scale2": 5.015,
+    "angle2": 88.0,
+    "shift": 0.0095
+   },
+   {
+    "gap": 0.0308,
+    "scale": 4.96,
+    "angle": 86.8,
+    "scale2": 5.032,
+    "angle2": 92.1,
+    "shift": 0.0135
+   },
+   {
+    "gap": 0.0311,
+    "scale": 5.085,
+    "angle": 90.6,
+    "scale2": 5.025,
+    "angle2": 89.6,
+    "shift": 0.0071
+   },
+   {
+    "gap": 0.029,
+    "scale": 4.75,
+    "angle": 93.7,
+    "scale2": 4.93,
+    "angle2": 91.4,
+    "shift": 0.0112
+   },
+   {
+    "gap": 0.028,
+    "scale": 4.81,
+    "angle": 93.4,
+    "scale2": 4.745,
+    "angle2": 90.6,
+    "shift": 0.009
+   },
+   {
+    "gap": 0.0281,
+    "scale": 4.8,
+    "angle": 91.1,
+    "scale2": 4.52,
+    "angle2": 92.1,
+    "shift": 0.0115
+   },
+   {
+    "gap": 0.0287,
+    "scale": 4.657,
+    "angle": 96.9,
+    "scale2": 4.522,
+    "angle2": 91.5,
+    "shift": 0.01
+   },
+   {
+    "gap": 0.027,
+    "scale": 4.312,
+    "angle": 96.4,
+    "scale2": 4.385,
+    "angle2": 93.8,
+    "shift": 0.008
+   },
+   {
+    "gap": 0.0277,
+    "scale": 4.112,
+    "angle": 95.6,
+    "scale2": 4.232,
+    "angle2": 94.6,
+    "shift": 0.0091
+   },
+   {
+    "gap": 0.0248,
+    "scale": 4.375,
+    "angle": 97.5,
+    "scale2": 4.283,
+    "angle2": 95.4,
+    "shift": 0.0084
+   }
+  ],
+  "rachis_width": [
+   0.009,
+   0.0035
+  ],
+  "petiole_end": 0.995
+ },
+ "petiole": {
+  "sample": [
+   [
+    690,
+    1240
+   ],
+   [
+    700,
+    1260
+   ],
+   [
+    668,
+    700
+   ]
+  ],
+  "width": [
+   0.02,
+   0.016
+  ],
+  "curve": 0,
+  "gain": 1.25
+ },
+ "tint": "ffffff",
+ "grade": {
+  "lum": 0.075,
+  "hue": 118,
+  "hue_pull": 0.7,
+  "sat": 0.95
+ },
+ "light": {
+  "sigma": 0.15,
+  "strength": 0.9,
+  "chroma": 0.5
+ },
+ "card": {
+  "size": 2048,
+  "top": 0.012,
+  "side": 0.03,
+  "blade_bottom": 0.95,
+  "petiole_end": 0.995
+ }
+}

@@ -352,6 +352,20 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
 - **Fruit:** early July, **shining red berries of 1–1.3 cm, each on an open five-pointed star** of hairy sepals, eight or so to a cluster, ripening one after the other.
 - **Signature:** red fur, and berries on stars.
 
+### 47. Christmas Fern — *Polystichum acrostichoides*
+- **Form:** evergreen, rocky wooded slopes: a **fountain of 15–40 fronds, 30–75 cm long, 8–12 cm wide, out of one scaly crown**; upright within, arching, the oldest flat on the ground after winter. Old plants have several crowns.
+- **Fronds:** once feathered, twenty to thirty-five pairs of leathery, bristle-toothed pinnae, 3–5 cm, **each a small stocking with an ear at its foot, pointing up the frond**; dark, glossy, the stalk pale and scaly.
+- **Fertile fronds:** taller, the **upper third suddenly narrowed**, brown with spores beneath.
+- **Spring:** silver-haired fiddleheads (not modelled).
+- **Signature:** a dark green shuttlecock among dead leaves.
+
+### 48. Mayapple — *Podophyllum peltatum*
+- **Form:** colonies of a metre to many metres from one creeping root; **smooth pale green stalks of 30–45 cm**, each with one umbrella, or parted near its top into two.
+- **Leaves:** **umbrellas 20–38 cm wide, the stalk at their middle, five to nine deep lobes**, each notched at its end and bent down; fresh green, matt. They come up folded in April and are gone by late August.
+- **Flower:** May, one to a fork, **nodding under the leaves**: six to nine waxy white petals, 5–7 cm, a ring of yellow stamens.
+- **Fruit:** a green, in August yellow, egg of 4–5 cm.
+- **Signature:** a low roof of umbrellas over the leaf litter.
+
 ### 14. Prickly Pear — *Opuntia* (bonus)
 - **Form:** Low spreading shrubby **clump of flattened oval paddle pads (cladodes) chained edge-to-edge**, essentially no woody trunk. Genus 3–20 ft tall × 3–15 ft wide. *O. engelmannii* dense clumps to 3.5 m; *O. humifusa* ground mat ~6–12 in.
 - **Growth:** **Chain-of-pads:** new pads bud from areoles along the **upper edge of older pads at varying angles** → branching chain (each pad a node). Params: from an old pad's top/edge areoles spawn 1–4 child pads, each rotated ±30–60° in/out of plane to fill volume; terminal *engelmannii* pads orient E–W to sun; pads pile/lean, mounding; oldest basal pads semi-woody. Pad sizes 10–40 cm × to 23 cm × ~2 cm.

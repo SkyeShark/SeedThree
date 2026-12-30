@@ -1,0 +1,17 @@
+{
+ "name": "christmas_fern_atlas",
+ "species": "Polystichum acrostichoides",
+ "note": "four fronds side by side, each put together by the recipe of its name from one photographed pinna: two evergreen ones, a fertile one whose upper third is narrowed, a shorter one. Run from the repository's root, in this order",
+ "commands": [
+  "python scripts/texture/leaf_card_from_photo.py scripts/texture/recipes/christmas_fern_frond_a.json",
+  "python scripts/texture/leaf_card_from_photo.py scripts/texture/recipes/christmas_fern_frond_b.json",
+  "python scripts/texture/leaf_card_from_photo.py scripts/texture/recipes/christmas_fern_frond_c.json",
+  "python scripts/texture/leaf_card_from_photo.py scripts/texture/recipes/christmas_fern_frond_d.json",
+  "node scripts/texture/compose-leaf-atlas.mjs assets/leaves/christmas_fern_atlas_albedo.png --size 2048 --piece a=assets/leaves/sources/christmas_fern_frond_a_albedo.png@8,8,496,2032:fit --piece b=assets/leaves/sources/christmas_fern_frond_b_albedo.png@520,8,496,2032:fit --piece c=assets/leaves/sources/christmas_fern_frond_c_albedo.png@1032,8,496,2032:fit --piece d=assets/leaves/sources/christmas_fern_frond_d_albedo.png@1544,8,496,2032:fit",
+  "python scripts/texture/grade_leaf.py assets/leaves/christmas_fern_atlas_albedo.png 0.034 0.076 0.03",
+  "node scripts/texture/dilate-alpha.mjs assets/leaves/christmas_fern_atlas_albedo.png --passes 6 --fill",
+  "node scripts/texture/derive-pbr.mjs assets/leaves/christmas_fern_atlas_albedo.png --strength 2.2",
+  "node scripts/texture/derive-translucency.mjs assets/leaves/christmas_fern_atlas_albedo.png",
+  "node scripts/texture/derive-leaf-roughness.mjs assets/leaves/christmas_fern_atlas_albedo.png assets/leaves/christmas_fern_atlas_translucency.png --gloss 0.42"
+ ]
+}

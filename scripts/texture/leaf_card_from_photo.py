@@ -248,10 +248,11 @@ def compose_compound(rgb_r, m_r, big, cp, S, pet_col):
     for pr in cp['pairs']:                                  # from the top pair down
         y += pr['gap']
         L = Lt * pr['scale']
-        places += [(y, pr['angle'], L, False), (y, -pr['angle'], L, True)]
+        # (the two of a pair may differ: `shift` moves the left one down the rachis, `scale2`, `angle2` are its own)
+        places += [(y, pr['angle'], L, False), (y + pr.get('shift', 0), -pr.get('angle2', pr['angle']), Lt * pr.get('scale2', pr['scale']), True)]
     card = np.zeros((S, S, 3), np.float32)
     acc = np.zeros((S, S), np.float32)
-    for (yy, ang, L, flip) in reversed(places):              # the lowest pair first, the terminal leaflet on top
+    for (yy, ang, L, flip) in sorted(places, key=lambda q: -q[0]):              # the lowest pair first, the terminal leaflet on top
         M = cv2.getRotationMatrix2D((big / 2, big / 2), -ang, L * S / L_px)
         M[0, 2] += S / 2 - big / 2
         M[1, 2] += yy * S - big / 2

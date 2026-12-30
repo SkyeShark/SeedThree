@@ -57,6 +57,8 @@ import { boxwood } from './boxwood.js';
 import { wildHydrangea } from './wild-hydrangea.js';
 import { multifloraRose } from './multiflora-rose.js';
 import { wineberry } from './wineberry.js';
+import { christmasFern } from './christmas-fern.js';
+import { mayapple } from './mayapple.js';
 import { lavender } from './lavender.js';
 import { oleander } from './oleander.js';
 import { hibiscus } from './hibiscus.js';
@@ -93,6 +95,8 @@ export const SPECIES = {
   wineberry,
   multifloraRose,
   wildHydrangea,
+  christmasFern,
+  mayapple,
   hydrangea,
   rhododendron,
   lilac,

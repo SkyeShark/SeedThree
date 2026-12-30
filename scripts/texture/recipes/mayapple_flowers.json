@@ -1,0 +1,242 @@
+{
+ "name": "mayapple_flowers",
+ "species": "Podophyllum peltatum",
+ "column": 128,
+ "height": 256,
+ "gutter": 3,
+ "seed": 71,
+ "photos": [
+  {
+   "page": "https://www.inaturalist.org/observations/160661457",
+   "license": "CC0",
+   "note": "the white flower, waxy, a ring of yellow stamens"
+  },
+  {
+   "page": "https://www.inaturalist.org/observations/85682671",
+   "license": "CC0",
+   "note": "green fruits in July"
+  }
+ ],
+ "columns": [
+  {
+   "part": "petal",
+   "note": "waxy white",
+   "along": [
+    [
+     0,
+     [
+      222,
+      226,
+      188
+     ]
+    ],
+    [
+     0.3,
+     [
+      236,
+      236,
+      222
+     ]
+    ],
+    [
+     1,
+     [
+      242,
+      242,
+      236
+     ]
+    ]
+   ],
+   "margin": [
+    [
+     244,
+     244,
+     240
+    ],
+    0.5,
+    0.4
+   ],
+   "veins": {
+    "n": 7,
+    "tone": 0.955,
+    "width": 0.03,
+    "fork": 0.45
+   },
+   "cloud": 0.05,
+   "ruffle": 0.6,
+   "rough": 0.5,
+   "through": 0.9
+  },
+  {
+   "part": "bud",
+   "note": "a green bud",
+   "along": [
+    [
+     0,
+     [
+      128,
+      156,
+      74
+     ]
+    ],
+    [
+     1,
+     [
+      196,
+      208,
+      150
+     ]
+    ]
+   ],
+   "cloud": 0.07,
+   "ruffle": 0,
+   "rough": 0.55,
+   "through": 0.35
+  },
+  {
+   "part": "fruit",
+   "note": "green",
+   "along": [
+    [
+     0,
+     [
+      112,
+      150,
+      50
+     ]
+    ],
+    [
+     0.6,
+     [
+      128,
+      166,
+      58
+     ]
+    ],
+    [
+     1,
+     [
+      118,
+      150,
+      56
+     ]
+    ]
+   ],
+   "cloud": 0.07,
+   "ruffle": 0,
+   "rough": 0.35,
+   "through": 0.15
+  },
+  {
+   "part": "fruit",
+   "note": "ripe, yellow",
+   "along": [
+    [
+     0,
+     [
+      206,
+      186,
+      80
+     ]
+    ],
+    [
+     0.6,
+     [
+      222,
+      200,
+      92
+     ]
+    ],
+    [
+     1,
+     [
+      200,
+      172,
+      76
+     ]
+    ]
+   ],
+   "cloud": 0.09,
+   "ruffle": 0,
+   "rough": 0.4,
+   "through": 0.2
+  },
+  {
+   "part": "stalk",
+   "note": "stalks",
+   "along": [
+    [
+     0,
+     [
+      140,
+      162,
+      84
+     ]
+    ],
+    [
+     1,
+     [
+      156,
+      176,
+      98
+     ]
+    ]
+   ],
+   "streaks": 0.05,
+   "cloud": 0.05,
+   "ruffle": 0,
+   "rough": 0.5,
+   "through": 0.2
+  },
+  {
+   "part": "centre",
+   "note": "stamens and the green ovary",
+   "along": [
+    [
+     0,
+     [
+      180,
+      190,
+      90
+     ]
+    ],
+    [
+     0.5,
+     [
+      222,
+      190,
+      60
+     ]
+    ],
+    [
+     1,
+     [
+      214,
+      170,
+      52
+     ]
+    ]
+   ],
+   "spots": {
+    "n": 30,
+    "rgb": [
+     160,
+     120,
+     30
+    ],
+    "at": [
+     0.3,
+     1
+    ],
+    "wide": 1.6,
+    "size": 0.04,
+    "strong": 0.5
+   },
+   "cloud": 0.1,
+   "grain": 0.06,
+   "ruffle": 0,
+   "rough": 0.65,
+   "through": 0.4
+  }
+ ]
+}

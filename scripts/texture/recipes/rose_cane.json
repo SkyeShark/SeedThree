@@ -1,0 +1,38 @@
+{
+ "name": "rose_cane",
+ "photo": {
+  "page": "https://www.inaturalist.org/observations/178056546",
+  "license": "CC0",
+  "note": "an old cane, green where it is young, brown-red where the sun falls on it, small pale pores"
+ },
+ "colours": {
+  "skin": [
+   98,
+   122,
+   58
+  ],
+  "pale": [
+   136,
+   152,
+   86
+  ],
+  "flush": [
+   134,
+   84,
+   60
+  ]
+ },
+ "size": 512,
+ "seed": 9,
+ "flush": 0.42,
+ "ribs": 0.9,
+ "dots": {
+  "n": 150,
+  "rgb": [
+   176,
+   160,
+   120
+  ]
+ },
+ "rough": 0.55
+}
