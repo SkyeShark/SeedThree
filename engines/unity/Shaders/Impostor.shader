@@ -13,6 +13,7 @@ Shader "SeedThree/Impostor"
         _Roughness("Roughness near, far", Vector) = (0.6, 0.9, 0, 0)
         _Transmission("Light through leaves (linear)", Vector) = (0.7, 1.2, 0.1, 0)
         _Translucency("Its ambient, distortion, power, scale", Vector) = (0.1, 0.3, 3.5, 0.7)
+        _Glow("What sunlit leaves throw on the others; 1: and a leaf shines only on its sunlit side", Vector) = (0, 0, 0, 0)
         _Tone01("Tone: cosine, value, cosine, value", Vector) = (-1, 1, -0.75, 1)
         _Tone23("Tone", Vector) = (-0.5, 1, -0.25, 1)
         _Tone45("Tone", Vector) = (0.5, 1, 1, 1)

@@ -93,7 +93,7 @@ export function foliageWindPosition(withFlutter = true, flutterScale = 1) {
   // pre-rotated) → the cross stays welded. aThickness itself must stay random —
   // it also drives SSS thickness color (zeroing it shifted the leaf color).
   if (!withFlutter) return positionLocal.add(base);
-  const rnd = attribute('aThickness', 'float'); // 0.4..1 per instance
+  const rnd = attribute('aThickness', 'vec4').x; // 0.4..1 per instance
   const local = positionGeometry.y.max(0.0);
   const flutterT = time.mul(windSpeed).mul(5.2).add(rnd.mul(37.7));
   // Gate flutter by the anchor's wind weight (carried in aWindVec's length ≈

@@ -5,7 +5,7 @@
 
 import { MeshStandardNodeMaterial, MeshSSSNodeMaterial, DoubleSide, Vector3, Color } from 'three/webgpu';
 import { attribute, texture, uniform, varying, uv, vec2, vec3, float, mix, smoothstep, clamp, fract, floor, sin, cos, hash, dFdx, dFdy, normalMap, normalViewGeometry, positionView, positionGeometry, shadow, screenCoordinate, textureSize, fwidth, positionWorld, normalWorldGeometry } from 'three/tsl';
-import { sampled } from './by-share.js';
+import { keepsAlpha, sampled } from './by-share.js';
 import { barkWindPosition, instancedBarkWindPosition } from './wind.js';
 import { noises } from './noise-volume.js';
 
@@ -84,7 +84,7 @@ export function makeAreoleMaterial(assets = {}, sunLight = null, { instanced = f
     const young = uv(), old = young.add(vec2(0.25, 0)), k = smoothstep(0.42, 0.74, age.add(own.sub(0.5).mul(0.3)));
     const a = texture(map, young), b = texture(map, old), cover = mix(a.a, b.a, k).mul(1.07).min(1); // (a cushion is whole: at a hair under 1 it showed the samples' pattern)
     mat.colorNode = vec3(mix(a.rgb.mul(a.a), b.rgb.mul(b.a), k).div(cover.max(1e-3))).mul(own.sub(0.5).mul(0.24).add(1)).mul(uniform(mat.color));
-    mat.alphaToCoverage = true;
+    mat.alphaToCoverage = true; keepsAlpha(mat);
     const texels = vec2(textureSize(texture(map), 0)), step = dFdx(young).mul(texels).length().max(dFdy(young).mul(texels).length()); // (the picture's texels in one pixel)
     const share = mix(float(CUT), fract(fract(screenCoordinate.x.floor().mul(0.06711056).add(screenCoordinate.y.floor().mul(0.00583715))).mul(52.9829189)).mul(0.94).add(0.03), smoothstep(8, 24, step));
     mat.opacityNode = mix(cover.sub(share).mul(8).add(0.5).clamp(0, 1), cover, sampled);

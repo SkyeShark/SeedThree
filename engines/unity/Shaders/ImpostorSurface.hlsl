@@ -7,7 +7,7 @@
 #define SEEDTHREE_OWN_DEPTH // the depth written is the surface's, not the quad's
 
 CBUFFER_START(UnityPerMaterial)
-float4 _Sphere, _Views, _Switch, _Crown, _Roughness, _Transmission, _Translucency, _Tone01, _Tone23, _Tone45;
+float4 _Sphere, _Views, _Switch, _Crown, _Roughness, _Transmission, _Translucency, _Glow, _Tone01, _Tone23, _Tone45;
 CBUFFER_END
 Texture2D _Albedo, _NormalDepth;
 SamplerState seedthree_trilinear_clamp_sampler; // (Unity makes the sampler that its name says)
@@ -77,6 +77,7 @@ PlantPoint PlantPointAt(Varyings i, bool front)
     o.opacity = s.opacity;
     o.roughness = SeedThreeRoughness(_Roughness.xy, s.lod);
     o.through = _Transmission.rgb * (s.leaf * i.whole.z);
+    o.leaf = smoothstep(0.004, 0.03, s.leaf);
     o.sheen = i.whole.z;
     o.ownShade = SeedThreeOwnShade(s.position, InPlant(SunDirection()), _Crown.x);
     // one step of the 8-bit heights nearer the sun, times the texels a pixel averages

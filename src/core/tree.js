@@ -7,7 +7,7 @@ import { Group, LOD, Mesh, MeshStandardNodeMaterial, Vector3 } from 'three/webgp
 import { Rng } from './rng.js';
 import { generateSkeleton } from './weber-penn.js';
 import { buildBranchGeometry, estimateBranchTriangles } from './branch-mesh.js';
-import { buildFoliage, keepSpraySubset, keepStemLeaves, buildAccentCards } from './leaf-cards.js';
+import { buildFoliage, keepSpraySubset, keepStemLeaves, buildAccentCards, splitPictures } from './leaf-cards.js';
 import { buildCardFoliage, stableStemSubset, crossedTwigCards } from './branch-cards.js';
 import { planYuccaLeaves, buildYuccaLeaves, skirtCover, shootTaper, snowSeats } from './yucca-leaves.js';
 import { planBlooms } from './yucca-blooms.js';
@@ -17,12 +17,18 @@ import { planCactus, buildCactusBody, buildAreoleRows, cactusSnowSeats } from '.
 import { makeCactusSkinMaterial } from './cactus-material.js';
 import { cactusExports } from './cactus-export.js';
 import { buildFruits, hangFruit, planFruit, placeFruit } from './fruit.js';
+import { woodPieces } from './on-wood.js';
 import {
   layoutCrown, buildCrownGeometry, buildFrondCardFoliage, mergeIndexedGeometries, FROND_LOD_SPECS, FROND_DEFAULTS,
 } from './frond-builder.js';
 
 // The joints a rung can show: metres of radius of the slightest limb that wears a collar, and its extra rings.
 const JOINTS = [{ least: 0.045, rings: 4 }, { least: 0.09, rings: 2 }, { least: 0.09, rings: 0 }];
+// What is slight on a tree whose trunk is 28 cm in radius or more; on a slighter one as much less (a redbud's limbs are 2 cm).
+const jointsOf = (stems, rung) => {
+  const trunk = stems[0], at = trunk ? trunk.radii[Math.min(trunk.radii.length - 1, Math.round(trunk.radii.length * 0.2))] : 1, joints = JOINTS[Math.min(rung, 2)];
+  return { ...joints, least: joints.least * Math.min(1, at / 0.28) };
+};
 
 // Branch/trunk mesh-quality slider: the DEFAULT position, used as the
 // normalization anchor everywhere the slider is consumed. At the default the
@@ -338,7 +344,7 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
       const sprayDensity = lv.rosetteDensity ?? 1;
       const fullCount = species.foliage.clustersPerBranch ?? 2;
       const sprayKeep = Math.max(1, Math.round(fullCount * sprayDensity)) / fullCount;   // the rung's budget, as before
-      const cfg = { ...species.foliage, mode: 'clusters', clustersPerBranch: fullCount };
+      const cfg = { ...species.foliage, mode: 'clusters', clustersPerBranch: fullCount, bladeFlat: lv.name !== 'LOD0' };
       // Anchor sprays on the SAME decimated stem view the tube mesher renders
       // at this level: reduced LODs pull rings onto the gnarl's mean curve, and
       // cards anchored to the raw skeleton hover beside the smoothed twigs.
@@ -359,10 +365,12 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
           if (parentFol && sprayKeep < 1) keepSpraySubset(parentFol, sprayKeep);
         }
       }
-      if (fol || parentFol) {
+      // Flowers (foliage.accents), on the twigs or, with `wood`, on the bark of older stems: from the skeleton itself, so that each
+      // stays where it is on every rung.
+      const flowers = species.foliage.accents?.length ? buildAccentCards(terminalStems, cfg, new Rng(`${species.name}:${seed}:accents0`), assets.clusterMat, { stems, tag: `${species.name}:${seed}`, rung: i }) : [];
+      if (fol || parentFol || flowers.length) {
         const grp = new Group();
-        for (const m of [fol, parentFol]) {
-          if (!m) continue;
+        for (const m of [...[fol, parentFol].flatMap((pile) => (pile ? [pile, ...splitPictures(pile)] : [])), ...flowers]) {
           m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; leafInstances += o.count || 0; } });
           grp.add(m);
         }
@@ -428,7 +436,7 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
   lod.userData = {
     species: species.name, seed,
     foliageWind: meanFoliageWind(terminalStems), // the far impostor sways its foliage by this
-    ...(species.foliage?.mergeExportPiles && { exportMergePiles: true }), // export-glb.js opt-in
+    ...((species.foliage?.mergeExportPiles || species.foliage?.pictures) && { exportMergePiles: true }), // export-glb.js opt-in
     mobileBuilt: !!lodOpts.mobileTarget, // reuse only when the mobile state matches (LOD distances differ)
     stemCount: stems.length, tipCount: terminalStems.length,
     leafInstances: stats[0].leafInstances, levels: stats,
@@ -613,7 +621,7 @@ function buildFrondTree(species, seed, assets, lodOpts) {
 import { barkWindPosition, instancedBarkWindPosition, sunDirectionUniform } from './wind.js';
 import {
   texture, mix, smoothstep, positionWorld, uniform, float, vec2, vec3, uv, fract, abs, attribute, floor, clamp, max,
-  dot, normalize, dFdx, dFdy, hash, luminance, normalMap as normalMapNode, normalWorld, instanceIndex, step, materialColor,
+  dot, normalize, dFdx, dFdy, hash, luminance, normalMap as normalMapNode, normalWorld, instanceIndex, step, materialColor, Fn,
 } from 'three/tsl';
 import { snowed } from './snow.js';
 import { mx_fractal_noise_float, mx_noise_float } from 'three/tsl';
@@ -622,6 +630,8 @@ import { mx_fractal_noise_float, mx_noise_float } from 'three/tsl';
 //  - Break-up: the maps are read twice, at two offsets that change cell by cell along a slow noise, and switched by a
 //    height blend on the bark's own relief (one read's crevices meet the other's plates), so no plate repeats up the
 //    trunk and no seam ghosts. The reads keep the trunk UV's own gradients, so the mips never jump at a seam.
+//  - Young wood: the tile is a trunk's bark, and a twig wears neither its furrows nor its contrast. The thinner the
+//    wood, the calmer it gets, in the tile's own mean colour or in one the species names (a box elder's green twigs).
 //  - Variation over metres: value and warmth drift on a slower noise.
 //  - Weathering by where the bark is: grime and splashed soil at the foot; moss on the faces that look up and away
 //    from the sun, densest low on the trunk and in its crevices first (temperate), or pale dust on the up-facing
@@ -630,9 +640,13 @@ import { mx_fractal_noise_float, mx_noise_float } from 'three/tsl';
 // every rung of a tree and its impostor carry the same pattern; a forest copy offsets the noise per instance.
 // assets.barkLayers (BARK_LAYER_DEFAULTS merged with the species' own, main.js barkLayersFor) turns them on.
 export const BARK_LAYER_DEFAULTS = {
+  join: true,                       // a limb wears its bough's bark where it leaves it, and lets it go along the plates (branch-mesh.js aJoin)
   breakup: 1,                       // 0 = the plain tile
   cell: 0.6,                        // m: the scale of the noise the offsets change along: under the tile's own size, so
                                     // no stretch of wood holds a whole repeat of one offset
+  young: 0.8,                       // how much thin wood loses of the old bark's furrows and contrast (0..1)
+  youngBelow: [0.012, 0.06],        // m: the radius up to which wood is young, and from which it is old
+  youngColor: null,                 // linear: the twigs' own colour; null = the tile's mean
   macro: 0.12,                      // value drift over metres (±)
   macroScale: 3.0,                  // m
   grime: 0.35,                      // darkening at the foot (0..1)
@@ -646,12 +660,12 @@ export const BARK_LAYER_DEFAULTS = {
 };
 
 // The bark layers a species gets: none where the bark carries its own (a cactus skin, a thatch sleeve, a palm's bark
-// atlas) or on a shrub's thin stems. Every other tree's tile breaks up by its own bark varying (the offset cells, the
+// atlas) or on a shrub's thin stems, unless it asks for them. Every other tree's tile breaks up by its own bark varying (the offset cells, the
 // slow drift in tone, the grime at the foot); dust on the dry ones; moss only where a species sets it (its barkLayers:
 // the species that carry it in their range). A species' own barkLayers object adds to that; false turns them off.
 export function barkLayersFor(species) {
   if (!species || species.barkLayers === false || species.cactus || species.thatchBark || species.params?.barkAtlas
-    || species.category === 'shrub') return null;
+    || (species.category === 'shrub' && !species.barkLayers)) return null;
   const dry = species.biome === 'desert';
   return { ...(dry ? { dust: 0.45, grime: 0.25 } : {}), ...(species.barkLayers ?? {}) };
 }
@@ -661,26 +675,33 @@ function barkLayerNodes(maps, cfg, perInstance = false) {
   const P = attribute('position', 'vec3');
   const seed = perInstance ? vec3(hash(instanceIndex), hash(instanceIndex.add(7)), hash(instanceIndex.add(13))).mul(97) : vec3(0);
   const uv0 = uv();
-  const gx = dFdx(uv0), gy = dFdy(uv0);
-  const read = (tex, off) => texture(tex, uv0.add(off)).grad(gx, gy);
-  // break-up: index k along a slow noise; the reads at offsets of cells i and i + 1, blended across each cell's
-  // last fifth by the bark's own height
-  let col = texture(maps.map), nrm = maps.normalMap ? texture(maps.normalMap).rgb : null;
-  let rgh = maps.roughnessMap ? texture(maps.roughnessMap).r : float(1);
-  let h = luminance(col.rgb);
-  if (c.breakup > 0) {
+  // The bark at a place in its tile: { rgb, h, nrm, rgh }. Break-up: index k along a slow noise; the reads at offsets of cells i and i + 1, blended
+  // across each cell's last fifth by the bark's own height
+  const barkAt = (at) => {
+    const gx = dFdx(at), gy = dFdy(at), read = (tex, off) => texture(tex, off ? at.add(off) : at).grad(gx, gy);
+    if (!(c.breakup > 0)) { const rgb = read(maps.map).rgb; return { rgb, h: luminance(rgb), nrm: maps.normalMap ? read(maps.normalMap).rgb : null, rgh: maps.roughnessMap ? read(maps.roughnessMap).r : float(1) }; }
     const k = mx_noise_float(P.div(c.cell).add(seed)).mul(0.5).add(0.5).mul(11);
     const i = floor(k), f = fract(k);
     const oA = vec2(hash(i), hash(i.add(31))), oB = vec2(hash(i.add(1)), hash(i.add(32)));
-    const cA = read(maps.map, oA), cB = read(maps.map, oB);
-    const hA = luminance(cA.rgb), hB = luminance(cB.rgb);
-    const w = clamp(f.sub(0.5).mul(5).add(hB.sub(hA).mul(3)).add(0.5), 0, 1);
-    col = mix(cA, cB, w);
-    h = mix(hA, hB, w);
-    if (maps.normalMap) nrm = mix(read(maps.normalMap, oA).rgb, read(maps.normalMap, oB).rgb, w);
-    if (maps.roughnessMap) rgh = mix(read(maps.roughnessMap, oA).r, read(maps.roughnessMap, oB).r, w);
+    const cA = read(maps.map, oA).rgb, cB = read(maps.map, oB).rgb, hA = luminance(cA), hB = luminance(cB);
+    const w = clamp(f.sub(0.5).mul(5).add(hB.sub(hA).mul(3)).add(0.5), 0, 1), both = (tex) => mix(read(tex, oA), read(tex, oB), w);
+    return { rgb: mix(cA, cB, w), h: mix(hA, hB, w), nrm: maps.normalMap ? both(maps.normalMap).rgb : null, rgh: maps.roughnessMap ? both(maps.roughnessMap).r : float(1) };
+  };
+  const own = barkAt(uv0);
+  // Where a limb leaves its bough it wears the bough's bark (branch-mesh.js aJoin), which gives way to its own along the plates: whichever stands higher
+  // there holds on longer. Built in only where the geometry has joints.
+  const join = attribute('aJoin', 'vec3'), theirs = c.join ? barkAt(join.xy) : null;
+  const kept = theirs && clamp(join.z.mul(2).sub(1).mul(1.3).add(theirs.h.sub(own.h).div(max(theirs.h.add(own.h), 0.02)).mul(1.6)).add(0.5), 0, 1).mul(smoothstep(0, 0.06, join.z));
+  const joined = (key) => (theirs && own[key] ? Fn((_, builder) => (builder.geometry.hasAttribute('aJoin') ? mix(own[key], theirs[key], kept) : own[key]))() : own[key]);
+  let rgb = joined('rgb'), nrm = joined('nrm'), rgh = joined('rgh');
+  const h = joined('h');
+  if (c.young > 0) {
+    const thin = Fn((_, builder) => (builder.geometry.hasAttribute('aStemCenter') ? smoothstep(c.youngBelow[0], c.youngBelow[1], P.sub(attribute('aStemCenter', 'vec3')).length()).oneMinus().mul(c.young) : float(0)))();
+    const mean = texture(maps.map, uv0).level(10).rgb, calm = mix(float(1), h.div(max(luminance(mean), 1e-3)), 0.35);
+    rgb = mix(rgb, (c.youngColor ? vec3(...c.youngColor) : mean).mul(calm), thin);
+    if (nrm) nrm = mix(nrm, vec3(0.5, 0.5, 1).add(nrm.sub(0.5).mul(0.3)), thin);
+    rgh = mix(rgh, float(0.8), thin.mul(0.6));
   }
-  let rgb = col.rgb;
   // variation over metres: value, and a drift between cool grey and warm
   const m1 = mx_fractal_noise_float(P.div(c.macroScale).add(seed.mul(0.37)), 2, 2.0, 0.5, 1.0);
   const m2 = mx_noise_float(P.div(c.macroScale * 1.7).add(seed.mul(0.71)).add(vec3(5.3, 1.7, 9.1)));
@@ -1094,6 +1115,7 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
 
   const rng = new Rng(`${species.name}:${seed}`);
   const { stems, tips } = generateSkeleton(species.params, rng);
+  for (const s of stems) if (s.foot) s.foot.sink = species.plantSink ?? 0.2; // a trunk's foot spreads over the ground, not in it
   const maxLevel = stems[0]?.maxLevel ?? 0;
   const terminalStems = stems.filter((s) => s.level === s.maxLevel);
   const barkMat = assets.barkMat ?? makeBarkMaterial(assets);
@@ -1112,6 +1134,7 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
   // the quads or the later rung's instance wind attrs overwrite the earlier's.
   const placedCardGeometries = new Set();
   let fruitPlan = null; // fruit that seeks the outside: planned on LOD0, drawn on LOD1 (fruit.js)
+  let fruitPlaces = null; // fruit on older wood (fruit.wood): its places, one list for every rung
   const thinGuideRoots = (roots, prune) => {
     const byParent = new Map();
     for (const stem of roots) {
@@ -1202,6 +1225,9 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
     // them in `levelTerminals` for foliage/pruning/wind, but never send them to the
     // tube mesher — even Show Leaves=false must not resurrect the old willow rods.
     if (guideLevel != null) meshStems = meshStems.filter((s) => s.level !== guideLevel);
+    // An end twig thinner than half a pixel from where this level begins is left out, and its triangles go to the leaves: the
+    // twigs were most of the wood, and LOD1 paid for them with every second leaf.
+    if (lv.leafKeep != null || lv.keepTwigs) meshStems = meshStems.filter((s) => s.level !== maxLevel || s.radii[0] > lv.distance * 0.00025);
 
     // Foliage FIRST — its triangle count feeds the branch budget solver.
     let foliage = null;
@@ -1260,7 +1286,7 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
         const rngTag = cfg.mode === 'willowCurtains' && i < 2
           ? 'willow-direct' : lv.leafKeep != null ? 'foliage0' : `foliage${i}`;
         const frng = new Rng(`${species.name}:${seed}:${rngTag}`);
-        foliage = buildFoliage(levelTerminals, cfg, frng, fMat, fCenter);
+        foliage = buildFoliage(levelTerminals, i && cfg.blade ? { ...cfg, bladeFlat: true } : cfg, frng, fMat, fCenter);
         if (foliage) leafInstances = foliage.userData.vineCount ?? foliage.count ?? 0;
       }
     }
@@ -1299,7 +1325,10 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
         : { ...species.fruit, maxCount: Math.round((species.fruit.maxCount ?? 120) * keep) };
       const fruitGeo = i > 0 && atlasFruit ? assets.fruitGeoLow : assets.fruitGeo;
       let fruitStems = levelTerminals;
-      if (guideLevel != null) {
+      if (species.fruit.wood) { // on older wood (on-wood.js): the same places for every rung
+        fruitPlaces ??= woodPieces(stems, species.fruit.wood); const drawn = new Set(meshStems.map((s) => s.id)); fruitStems = fruitPlaces.filter((p) => drawn.has(p.of.id));
+      }
+      if (guideLevel != null && !species.fruit.wood) {
         const deepestWood = Math.max(...meshStems.map((s) => s.level));
         fruitStems = meshStems.filter((s) => s.level === deepestWood);
       }
@@ -1329,13 +1358,12 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
     // Accent cards (atlas flowers — pomegranate, tamarisk): extra leaf-material
     // card sets on a fraction of the twigs. Mesh levels only (the LOD2 card
     // bake carries them); LOD1 keeps half. Counted into folTris like fruit.
-    if (species.foliage?.accents?.length && assets.leafMat && !useCards && leavesOn) {
-      const arng = new Rng(`${species.name}:${seed}:accents${i}`);
-      const acfg = i === 0 ? species.foliage : {
-        ...species.foliage,
-        accents: species.foliage.accents.map((a) => ({ ...a, chance: (a.chance ?? 0.3) * 0.5 })),
-      };
-      for (const m of buildAccentCards(levelTerminals, acfg, arng, assets.leafMat)) {
+    const accents = species.foliage?.accents?.filter((a) => !useCards || a?.wood);
+    if (accents?.length && assets.leafMat && leavesOn) {
+      const arng = new Rng(`${species.name}:${seed}:accents0`); // (every rung the near one's: none jumps at the switch)
+      const acfg = i === 0 ? species.foliage : { ...species.foliage, bladeFlat: true, ...(useCards && { accents: species.foliage.accents.map((a) => (a?.wood ? a : null)) }) };
+      const tree = { stems, drawn: new Set(meshStems.map((s) => s.id)), twigs: levelTerminals === terminalStems ? null : new Set(levelTerminals), tag: `${species.name}:${seed}`, rung: i };
+      for (const m of buildAccentCards(terminalStems, acfg, arng, assets.leafMat, tree)) {
         m.castShadow = true; m.receiveShadow = true;
         leafInstances += m.count;
         folTris += geoTris(m.geometry) * m.count;
@@ -1351,8 +1379,8 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
     // its gaps, so a strict outside-first cut hollowed it out to bare limbs.
     if (lv.leafKeep != null && foliage?.isInstancedMesh && lv.budgetFrac && total0 > 0 && leafTris > 0) {
       const woodAt = estimateBranchTriangles(meshStems, {
-        tileWorldSize: species.tileWorldSize ?? 1.5, radialScale: lv.radialScale, ringStride: lv.ringStride,
-        terminalSides: lv.terminalSides, terminalRingStride: lv.terminalRingStride, joints: JOINTS[Math.min(i, 2)],
+        tileWorldSize: species.tileWorldSize ?? 1.5, tileThin: species.tileThin, radialScale: lv.radialScale, ringStride: lv.ringStride,
+        terminalSides: lv.terminalSides, terminalRingStride: lv.terminalRingStride, joints: jointsOf(stems, i), foot: Math.min(i, 2),
       });
       const budget = total0 * lv.budgetFrac - woodAt - (folTris - leafTris);
       // With the twig cards baked (the app's LOD2 set), a twig whose leaves the
@@ -1400,12 +1428,13 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
     // count a staircase, not a linear function of radialScale. Search that exact
     // staircase analytically, then allocate only the selected geometry once.
     const gopts = {
-      tileWorldSize: species.tileWorldSize ?? 1.5,
+      tileWorldSize: species.tileWorldSize ?? 1.5, tileThin: species.tileThin,
       radialScale: lv.radialScale,
       ringStride: lv.ringStride,
       terminalSides: lv.terminalSides,      // mobile near: twigs as 3-sided prisms
       terminalRingStride: lv.terminalRingStride,
-      joints: JOINTS[Math.min(i, 2)],       // how limbs grow out of each other (branch-mesh.js)
+      joints: jointsOf(stems, i),       // how limbs grow out of each other (branch-mesh.js)
+      foot: Math.min(i, 2),             // how finely the trunk's foot is drawn
     };
     let solvedOpts = gopts;
     if (lv.budgetFrac && total0 > 0) {
@@ -1451,6 +1480,7 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
         ringStride: solved.ringStride,
       };
     }
+    for (const m of splitPictures(foliage)) level.add(m); // (a pile of several leaf pictures: a mesh each, now that it is final)
     const geo = buildBranchGeometry(meshStems, solvedOpts);
     geo.computeBoundingBox();
     const branches = new Mesh(geo, barkMat);
@@ -1471,7 +1501,7 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
   lod.userData = {
     species: species.name, seed,
     foliageWind: meanFoliageWind(terminalStems), // the far impostor sways its foliage by this
-    ...(species.foliage?.mergeExportPiles && { exportMergePiles: true }), // export-glb.js opt-in
+    ...((species.foliage?.mergeExportPiles || species.foliage?.pictures) && { exportMergePiles: true }), // export-glb.js opt-in
     stemCount: stems.length, tipCount: tips.length,
     leafInstances: levelStats[0]?.leafInstances ?? 0,
     levels: levelStats,

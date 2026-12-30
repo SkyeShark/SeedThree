@@ -13,6 +13,7 @@
 // entry (which the WebGPU docs warn against).
 
 import { Vector3, Quaternion } from 'three/webgpu';
+import { Rng } from './rng.js';
 
 const UP = new Vector3(0, 1, 0);
 const X = new Vector3(1, 0, 0);
@@ -53,7 +54,14 @@ const DEFAULTS = {
   ratioPower: 1.2,             // pipe-model child-radius falloff
   baseSize: 0.25,              // fraction of trunk that is bare before branching
   shape: 2,                    // hemispherical crown
-  flare: 0.6,                  // trunk-base swell
+  // Shape 8 takes the crown's own outline, as a photograph shows it: how far it reaches from the trunk at even heights from its foot
+  // to its top, 1 = where it is widest, which length[1] gives as a share of the trunk's length. Every limb then grows just so long
+  // that it ends there, however it leans and bends.
+  crown: [0.7, 0.97, 1, 0.88, 0.62, 0.16],
+  flare: 0.6,                  // how much the trunk widens to its foot
+  foot: null,                  // the foot itself, where a species knows better than `flare` tells: { height } in metres,
+                               // { spread } wider at the ground as a share of the trunk, { roots } how many ribs, { ribs }
+                               // 0..1 how much of it is in them. false: only the old plain swell
   lobes: 0, lobeDepth: 0,      // ribbed cross-section (cacti)
   attractionUp: 0.5,           // vertical tropism strength
   attractionUpMinLevel: 2,     // lowest level tropism applies to (1 = forks curl up)
@@ -66,6 +74,9 @@ const DEFAULTS = {
   forceMinLevel: 0,             // leave trunk/scaffolds rigid while guiding fine twigs
   forceLevelScale: null,        // optional per-level multiplier (heavy limbs sag less than fine shoots)
   baseSplits: 0,               // extra trunks from the base (decurrent multi-leader)
+  patch: null,                 // { spread, small, lean }: those trunks as a patch of stems, not one splayed base. They stand up
+                               // to `spread` metres apart, the tallest in the middle, the outermost `small` times its height
+                               // (0.55), each with its own thickness, foot and share of limbs, leaning out by `lean` degrees (5)
   baseSplitAngle: 20,
   // Optional true low fork: one shared bole reaches trunkForkHeight, then
   // divides into joined level-0 leaders. Unlike baseSplits this never clones a
@@ -212,8 +223,22 @@ export function generateSkeleton(userParams, rng) {
       });
     }
   } else {
-    const nTrunks = 1 + (p.baseSplits | 0);
-    for (let t = 0; t < nTrunks; t++) {
+    const nTrunks = 1 + (p.baseSplits | 0), patch = nTrunks > 1 ? p.patch : null, turned = patch ? rng.range(0, 360) : 0;
+    for (let t = 0; patch && t < nTrunks; t++) {
+      const out = Math.sqrt(t / (nTrunks - 1)), az = turned + t * 137.5 + rng.vary(0, 24), far = patch.spread * out * (1 + rng.vary(0, 0.18));
+      const size = t ? (1 + ((patch.small ?? 0.55) - 1) * out) * (1 + rng.vary(0, 0.12)) : 1, a = (az * Math.PI) / 180;
+      buildStem({
+        level: 0,
+        origin: new Vector3(Math.sin(a) * far, 0, Math.cos(a) * far),
+        orient: new Quaternion().multiply(qAround(Y, az)).multiply(qAround(X, (patch.lean ?? 5) * out + rng.vary(0, 2.5))),
+        length: trunkLen * size,
+        radius: trunkRadius * size,
+        childCountOverride: Math.max(1, (p.branches?.[1] ?? 0) * size),
+        decurrentEligible: true, // (each is a small tree of its own)
+        p, rng, stems, tips,
+      });
+    }
+    for (let t = 0; !patch && t < nTrunks; t++) {
       const orient = new Quaternion();
       if (nTrunks > 1) {
         // Splay multiple leaders out from the base.
@@ -239,11 +264,44 @@ export function generateSkeleton(userParams, rng) {
   return { stems, tips, params: p };
 }
 
+// A trunk's foot (branch-mesh.js footWidth): some roots about it, no two alike. Drawn from a source of its own, so that the
+// tree above it stays the one its seed always grew.
+function footOf(p, radius, length) {
+  const own = p.foot ?? {}, rng = new Rng(`foot:${length.toFixed(5)}`), n = Math.max(3, Math.round(own.roots ?? rng.range(4.6, 7.4))), turn = rng.range(0, Math.PI * 2);
+  return {
+    sink: 0, // (tree.js: how deep the plant stands in the ground)
+    height: own.height ?? Math.min(1.6, Math.max(0.1, radius * (1.7 + 0.8 * Math.min(1, p.flare)))),
+    spread: own.spread ?? 0.62 * Math.min(1.4, p.flare) ** 0.7,
+    ribs: own.ribs ?? 0.68,
+    roots: Array.from({ length: n }, (_, i) => ({
+      at: turn + ((i + rng.range(-0.26, 0.26)) / n) * Math.PI * 2, wide: (Math.PI / n) * rng.range(0.62, 0.9), much: rng.range(0.55, 1.2), high: rng.range(0.6, 1.2),
+    })),
+  };
+}
+
+// How many times as long a limb has to grow to end on its crown's outline (params.crown).
+function toOutline(points, { foot, top, wide, reach }) {
+  const o = points[0], high = Math.max(0.1, top.y - foot.y), n = reach.length - 1;
+  const beyond = (k) => {
+    let far = -Infinity;
+    for (let i = 1; i < points.length; i++) {
+      const x = o.x + (points[i].x - o.x) * k, y = o.y + (points[i].y - o.y) * k, z = o.z + (points[i].z - o.z) * k, u = (y - foot.y) / high;
+      const at = Math.max(0, Math.min(1, u)) * n, j = Math.min(n - 1, Math.floor(at)), r = (reach[j] + (reach[j + 1] - reach[j]) * (at - j)) * wide * Math.max(0, 1 - (u > 1 ? (u - 1) * 12 : Math.max(0, -u) * 18));
+      far = Math.max(far, Math.hypot(x - foot.x - (top.x - foot.x) * u, z - foot.z - (top.z - foot.z) * u) - r);
+    }
+    return far;
+  };
+  let a = 0.02, b = a;
+  while (b < 4 && beyond(b) < 0) { a = b; b += 0.05; }
+  for (let i = 0; i < 12; i++) { const m = (a + b) / 2; if (beyond(m) < 0) a = m; else b = m; }
+  return a;
+}
+
 function buildStem({
   level, origin, orient, length, radius, p, rng, stems, tips, parentId,
   curveResOverride, curveScale = 1, taperOverride, suppressChildren = false,
   skipBaseFlare = false, flareBase, windBase = 0.05, childCountOverride,
-  decurrentEligible = false, openTip = false, role = null,
+  decurrentEligible = false, openTip = false, role = null, crown = null,
 }) {
   const curveRes = Math.max(2, curveResOverride ?? (p.curveRes[level] | 0));
   const segLen = length / curveRes;
@@ -321,6 +379,12 @@ function buildStem({
     orients.push(o.clone());
   }
 
+  if (crown) {
+    const k = toOutline(points, crown), thick = Math.min(k ** p.ratioPower, crown.thickest / radius);
+    for (let i = 0; i < points.length; i++) { points[i].sub(origin).multiplyScalar(k).add(origin); radii[i] = Math.max(0.002, radii[i] * thick); }
+    length *= k; radius *= thick;
+  }
+
   // Terminal guides may describe a curved hanging spray whose render card uses
   // the guide's arc length along its chord. Shorten the whole guide uniformly
   // when that card would cross the species' scalloped ground-clearance floor.
@@ -352,11 +416,12 @@ function buildStem({
     }
     resolvedLength = arcLength;
   }
-  // Base flare on the trunk: swell the lowest points.
+  // The trunk's foot: a slight swell over its lowest part, and at the ground the roots (drawn by branch-mesh.js).
+  const foot = level === 0 && !skipBaseFlare && p.foot !== false && (p.flare > 0 || p.foot) ? footOf(p, radius, length) : null;
   if (level === 0 && !skipBaseFlare && p.flare > 0) {
     for (let i = 0; i < points.length; i++) {
       const z = i / (points.length - 1);
-      if (z < 0.15) radii[i] *= 1 + p.flare * (1 - z / 0.15);
+      if (z < 0.15) radii[i] *= 1 + (foot ? 0.4 * p.flare * (1 - z / 0.15) ** 2 : p.flare * (1 - z / 0.15));
     }
   }
 
@@ -394,6 +459,7 @@ function buildStem({
     maxLevel: p.levels - 1,
     openTip,
     role,
+    ...(foot ? { foot } : null),
   };
   // Branch topology (DFS insertion order): id = index in `stems`, parentId points
   // at the stem this one grew from (-1 for a trunk). Lets a consumer gather a
@@ -442,6 +508,7 @@ function buildStem({
   // strict area preservation.
   const forkRadius = radius * (p.forkRadiusKeep ?? 0.85);
 
+  const outline = level === 0 && p.shape === 8 ? { foot: points[0].clone().lerp(points.at(-1), offsetStart), top: points.at(-1), reach: p.crown } : null;
   let jitterNode = -1, nodeJitter = 0;
   let maxChildFrac = -Infinity;
   for (let c = 0; c < nChildren; c++) {
@@ -534,6 +601,7 @@ function buildStem({
       windBase: winds[si] * (1 - st) + winds[si + 1] * st, // inherit sway at the fork
       // fork children flare their base to the parent radius here → joined split
       flareBase: tipC > 0.5 ? pradiusHere : undefined,
+      crown: outline && { ...outline, wide: childLen, thickest: pradiusHere * 0.9 },
       p, rng, stems, tips,
       parentId: stem.id, // topology link — lets consumers gather whole subtrees
     });

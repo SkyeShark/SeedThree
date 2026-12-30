@@ -64,8 +64,8 @@ test('small leaves keep their coverage where a box chain loses it', () => {
 
 test('SeedThree foliage atlases hold level 0 coverage at their own cutoff', async () => {
   for (const [file, cutoff] of [
-    ['creosote_albedo.png', 0.4], ['douglas_fir_needle_albedo.png', 0.4],
-    ['blackbrush_albedo.png', 0.52], ['loblolly_needle_albedo.png', 0.4],
+    ['creosote_albedo.png', 0.4], ['douglas_fir_sprays_albedo.png', 0.4],
+    ['blackbrush_albedo.png', 0.52], ['loblolly_tufts_albedo.png', 0.4],
   ]) {
     const chain = buildCoverageMips(await leaf(file), { cutoff, srgb: true });
     let worstBox = 0;
@@ -77,7 +77,7 @@ test('SeedThree foliage atlases hold level 0 coverage at their own cutoff', asyn
         `${file} level ${k} (${width}px): ${chain.coverage[k].toFixed(4)} vs ${chain.coverage[0].toFixed(4)}`);
       if (Math.min(width, height) >= 16) worstBox = Math.max(worstBox, Math.abs(chain.boxCoverage[k] - chain.coverage[0]));
     }
-    if (file.startsWith('douglas')) assert.ok(worstBox > 0.04, `box drift on needles ${worstBox}`);
+    if (file.startsWith('douglas')) assert.ok(worstBox > 0.025, `box drift on needles ${worstBox}`);
   }
 });
 

@@ -377,7 +377,8 @@ export function applyCoverageMips(texture, opts = {}) {
  * the albedo gets coverage-preserving alpha at `cutoff`, the companions are averaged
  * with the albedo's alpha as their weights, so a leaf's normals and roughness at
  * every level describe the same texels its colour does. Null entries are skipped;
- * a companion of another size falls back to its own alpha.
+ * a companion half or a quarter as large takes the weights from the level of its own
+ * size on, one of any other size falls back to its own alpha.
  * @returns {{albedo: object|null, companions: Array<object|null>, ms: number}}
  */
 export function applyCoverageMipSet(albedo, companions = [], opts = {}) {
@@ -386,9 +387,9 @@ export function applyCoverageMipSet(albedo, companions = [], opts = {}) {
   const out = [];
   for (const tex of companions) {
     if (!tex) { out.push(null); continue; }
-    const sameSize = base && tex.image?.width === albedo.image?.width && tex.image?.height === albedo.image?.height;
-    out.push(applyCoverageMips(tex, sameSize
-      ? { weights: base.alpha, preserveCoverage: false, srgb: tex.colorSpace === SRGBColorSpace, levels: base.held }
+    const down = base ? base.levels.findIndex((l) => l.width === tex.image?.width && l.height === tex.image?.height) : -1;
+    out.push(applyCoverageMips(tex, down >= 0
+      ? { weights: base.alpha.slice(down), preserveCoverage: false, srgb: tex.colorSpace === SRGBColorSpace, levels: Math.max(1, base.held - down) }
       : { cutoff: opts.cutoff, preserveCoverage: false }));
   }
   const t1 = typeof performance !== 'undefined' ? performance.now() : Date.now();

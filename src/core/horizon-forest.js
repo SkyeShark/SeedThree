@@ -30,7 +30,7 @@ import {
   sin, time, mix, select, step, smoothstep, interleavedGradientNoise, screenCoordinate,
 } from 'three/tsl';
 import { drawByShare } from './by-share.js';
-import { impostorOf, bakeImpostor, calibrateImpostorCoverage, calibrateImpostorTone, calibrateCardTone, calibrateCardCoverage, meanFoliageRoughness } from './impostor.js';
+import { bakeSamples, impostorOf, bakeImpostor, calibrateImpostorCoverage, calibrateImpostorTone, calibrateCardTone, calibrateCardCoverage, meanFoliageRoughness } from './impostor.js';
 import { shineThrough, TRANSMIT } from './leaf-light.js';
 import { forestBarkMaterial, buildTree, MESHQ_DEFAULT } from './tree.js';
 import { bakeBranchCards, cardToneNode } from './branch-cards.js';
@@ -184,10 +184,11 @@ function mergedCardMaterial(srcMat, viewPos = null) {
   if (srcMat.maskShadowNode && !ud.byShare) mat.maskShadowNode = srcMat.maskShadowNode;
   const dtMap = srcMat.userData.gltfDiffuseTransmission?.map;
   const leafThick = srcMat.userData.leafThickness; // each leaf's own thickness, where the bake carries it
-  mat.thicknessColorNode = (dtMap ? texture(dtMap).r : float(1))
+  const own = srcMat.userData.gltfDiffuseTransmission?.color ?? TRANSMIT;
+  mat.thicknessColorNode = (dtMap ? texture(dtMap).rgb : float(1))
     .mul(leafThick ? texture(leafThick).r.mul(leafThick.userData.meanScale ?? 1) : card.x)
-    .mul(uniform(new Color().setRGB(...TRANSMIT))).mul(tone);
-  shineThrough(mat);
+    .mul(uniform(new Color().setRGB(...own))).mul(tone);
+  shineThrough(mat, undefined, undefined, { transmit: own });
   mat.mrtNode = cardOutputs();
   srcMat.addEventListener('dispose', () => { mat.dispose(); mergedMats.delete(srcMat); });
   mergedMats.set(srcMat, mat);
@@ -575,7 +576,7 @@ export async function growForestSpecies(renderer, o) {
   const source = tree.levels.find((l) => l.object.userData.lodName === 'LOD0').object;
   const center = (cards?.centerUniform?.value ?? new Vector3(0, 6, 0)).clone();
   const opts = {
-    name: sp.name, lodName: 'LOD3', grid: o.grid, frameSize: o.frameSize, supersample: sp.impostorSupersample,
+    name: sp.name, lodName: 'LOD3', grid: o.grid, frameSize: o.frameSize, supersample: bakeSamples(sp),
     transmit: sp.impostorLight?.color ?? sp.foliage?.transmit, roughness: meanFoliageRoughness(assets), windWeight: tree.userData.foliageWind,
     light: sp.impostorLight, limbs: sp.impostorLimbs, selfShadowFloor: sp.foliage?.selfShadowFloor,
     canopy: center.toArray(),

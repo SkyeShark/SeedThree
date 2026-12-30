@@ -30,15 +30,15 @@
 // picture's heights to the limb it meets, and the three pictures vote instead of taking turns.
 
 import {
-  BufferAttribute, BufferGeometry, Box3, ClampToEdgeWrapping, Color, DoubleSide, InstancedInterleavedBuffer, InstancedMesh,
-  InterleavedBufferAttribute, LinearFilter, LinearMipmapLinearFilter, LOD, Matrix4, Mesh, MeshSSSNodeMaterial, NoColorSpace,
-  Sphere, SRGBColorSpace, Vector3, WebGLCoordinateSystem,
+  AddEquation, BufferAttribute, BufferGeometry, Box3, ClampToEdgeWrapping, Color, CustomBlending, DoubleSide, InstancedInterleavedBuffer, InstancedMesh,
+  InterleavedBufferAttribute, LinearFilter, LinearMipmapLinearFilter, LOD, Matrix4, MaxEquation, Mesh, MeshSSSNodeMaterial, NoColorSpace, OneFactor,
+  Sphere, SRGBColorSpace, Vector3, WebGLCoordinateSystem, ZeroFactor,
 } from 'three/webgpu';
 import {
   Break, Fn, If, Loop, abs, attribute, cameraFar, cameraNear, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, cameraWorldMatrix,
-  clamp, cross, dFdx, dFdy, dot, exp2, float, floor, hash, interleavedGradientNoise, length, lightPosition, lightShadowMatrix,
+  clamp, cross, dFdx, dFdy, diffuseColor, dot, exp2, float, floor, hash, interleavedGradientNoise, length, lightPosition, lightShadowMatrix,
   lightTargetPosition, log2, max, min, mix, modelWorldMatrix, modelWorldMatrixInverse, normalMap, normalView,
-  normalViewGeometry, normalize, positionPrevious, screenCoordinate, select, smoothstep, sqrt, step, texture, uint, uniform, uv,
+  normalViewGeometry, normalize, positionPrevious, positionView, positionViewDirection, screenCoordinate, select, smoothstep, sqrt, step, texture, uint, uniform, uv,
   varying, varyingProperty, vec2, vec3, vec4, vertexColor, vertexIndex, viewZToLogarithmicDepth,
 } from 'three/tsl';
 
@@ -140,7 +140,11 @@ function distancesFromCoverage(levels) {
 // ---- the leaves of the nearer levels ---------------------------------------------
 
 // Light through a leaf (three's subsurface model): brightest with the sun behind it, a little of it on every side.
-function shineThrough(mat, color, { ambient = 0.16, distortion = 0.3, power = 6, scale = 3 } = {}) {
+// `crown` { glow, gloss, leafy }: and how a crown's leaves light each other. `glow`: what the sunlit ones throw on the others from
+// every side, a share of the sun's light before any shadow (beside 0.43 of a leaf's own colour, which they throw back); `leafy`: the share of leaf in what is drawn. `gloss(L, V)`: the
+// share of the mirror light left: a leaf shows it only from the side the lamp shines on, though its shading is the crown's. Without: many leaves seen as one.
+function shineThrough(mat, color, { ambient = 0.16, distortion = 0.3, power = 6, scale = 3 } = {}, crown = null) {
+  mat.crown = crown;
   mat.thicknessColorNode = color;
   mat.thicknessAmbientNode = uniform(ambient);
   mat.thicknessDistortionNode = uniform(distortion);
@@ -149,12 +153,33 @@ function shineThrough(mat, color, { ambient = 0.16, distortion = 0.3, power = 6,
   mat.thicknessAttenuationNode = float(1);
 }
 
+class LeafMaterial extends MeshSSSNodeMaterial {
+  setupLightingModel(builder) {
+    const model = super.setupLightingModel(builder), { crown } = this;
+    if (!crown) return model;
+    const direct = model.direct.bind(model);
+    model.direct = (light, b) => {
+      const { reflectedLight, lightDirection, lightColor, lightNode } = light, mirror = reflectedLight.directSpecular;
+      const share = crown.gloss ? crown.gloss(lightDirection, positionViewDirection) : crown.leafy?.oneMinus() ?? null;
+      direct({ ...light, reflectedLight: { ...reflectedLight, directSpecular: { addAssign: (l) => share && mirror.addAssign(l.mul(share)) } } }, b);
+      if (!crown.gloss) mirror.addAssign(lightColor.mul(mirrorOfMany(lightDirection, positionViewDirection)).mul(crown.leafy ?? 1));
+      const sun = lightNode?.light?.isDirectionalLight ? lightNode.baseColorNode ?? lightNode.colorNode : null;
+      if (sun) reflectedLight.directDiffuse.addAssign(sun.mul(diffuseColor.rgb.mul(0.43).add(uniform(new Color(...crown.glow)))).mul(diffuseColor.rgb).div(Math.PI).mul(crown.leafy ?? 1));
+    };
+    return model;
+  }
+}
+// The mirror light of leaves of every lean seen as one (twig cards, the impostor), a factor on the lamp's light: spread evenly over the lit side of the
+// crown (by its one round normal it would gather in a white patch). And the share of it that one leaf shows.
+const mirrorOfMany = (L, V) => sqrt(clamp(dot(L, V), -1, 1).add(1).div(2)).oneMinus().pow(5).mul(0.96).add(0.04).div(4 * Math.PI).mul(clamp(dot(normalView, L).mul(2).add(0.5), 0, 1));
+const glossOfOne = (L, V) => { const face = normalize(cross(dFdx(positionView), dFdy(positionView))); return smoothstep(0, 0.04, dot(face, L).mul(dot(face, V))); };
+
 // GLTFLoader leaves out the light that comes through a leaf (KHR_materials_diffuse_transmission). And it turns the normals
 // round on the back of a double-sided face, which is wrong for leaf cards: theirs are the crown's, bent outward, for both
 // sides; turned round, every second leaf faces into the crown and goes black. (Leaves that are real blades do turn.)
-function leafMaterial(from, light, picture, { translucency, center = [0, 0, 0] } = {}) {
+function leafMaterial(from, light, picture, { translucency, crownGlow, center = [0, 0, 0] } = {}) {
   const { map, color, normalMap: relief, normalScale, roughnessMap, roughness, metalness, vertexColors, alphaTest, side, name } = from;
-  const mat = new MeshSSSNodeMaterial({ map, color, normalMap: relief, normalScale, roughnessMap, roughness, metalness, vertexColors, alphaTest, side, name });
+  const mat = new LeafMaterial({ map, color, normalMap: relief, normalScale, roughnessMap, roughness, metalness, vertexColors, alphaTest, side, name });
   const { alphaCutoffs: cuts, alphaShadow = 1, alphaHaze: haze, tone: curve, shadowFloor, lightThrough: own, byShare: share } = from.userData;
   // cards that picture whole twigs shade each other less than the leaves they stand for: a tone, as the impostor has one
   const tone = curve ? Fn((_, builder) => toneFrom(normalize(cameraPosition.sub(modelWorldMatrix.mul(vec4(...center, 1)).xyz)), curve, builder))() : float(1);
@@ -162,7 +187,7 @@ function leafMaterial(from, light, picture, { translucency, center = [0, 0, 0] }
   // (0.7: the leaves' mean thickness. Leaves unlike a broad leaf bring numbers of their own, dimmed where they stand in the dark.)
   let through = uniform(own ? new Color(...own.color) : new Color(...tint).multiplyScalar(part * 0.7)).mul(tone);
   if (own && vertexColors) through = through.mul(vertexColor().g);
-  shineThrough(mat, picture ? texture(picture).rgb.mul(through) : through, own ?? translucency);
+  shineThrough(mat, picture ? texture(picture).rgb.mul(through) : through, own ?? translucency, !own && crownGlow ? { glow: crownGlow, gloss: curve ? null : glossOfOne } : null);
   if (shadowFloor != null) floorShadow(mat, shadowFloor);
   if (alphaTest > 0) mat.normalNode = normalize(relief ? normalViewGeometry.add(normalMap(texture(relief)).sub(normalView).mul(0.9)) : normalViewGeometry);
   if (share && map) return drawnByShare(mat, map, share, alphaTest || 0.4, tone);
@@ -188,6 +213,9 @@ const sampled = /*@__PURE__*/ uniform(0).onRenderUpdate(({ renderer }) => (rende
 // Needles and spines are thinner than a pixel from a few steps away, and a cut would make solid lobes of them or drop them. So
 // from where their picture's texels run together they are drawn by the share of a pixel they cover: over its samples, or, where
 // it has one (a shadow map), by a pattern. Each card has a pattern of its own, or the gaps of one would lie over the next one's.
+// (The share travels in the colour's alpha, which a canvas with an alpha of its own keeps: the page would shine through every needle. So the
+// picture keeps the larger alpha of the two, the 1 of whatever solid stands behind.)
+const keepsAlpha = (mat) => Object.assign(mat, { blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: ZeroFactor, blendEquationAlpha: MaxEquation, blendSrcAlpha: OneFactor, blendDstAlpha: OneFactor });
 function drawnByShare(mat, map, times, cutAt, tone) {
   const at = uv().mul(vec2(map.image.width, map.image.height)), fine = smoothstep(1.5, 4, max(length(dFdx(at)), length(dFdy(at))));
   const card = varying(float(vertexIndex.div(uint(4)).mod(uint(61)))).setInterpolation('flat'), pattern = interleavedGradientNoise(screenCoordinate.xy.add(card.mul(5.588238)));
@@ -195,7 +223,7 @@ function drawnByShare(mat, map, times, cutAt, tone) {
   mat.colorNode = vec4(texel.rgb.mul(uniform(mat.color)).mul(tone), 1);
   if (mat.vertexColors) mat.colorNode = mat.colorNode.mul(vec4(vertexColor().rgb, 1));
   mat.alphaTest = 0;
-  mat.alphaToCoverage = true;
+  mat.alphaToCoverage = true; keepsAlpha(mat);
   mat.opacityNode = mix(step(cut, share), share.add(pattern.sub(0.5).mul(2).mul(min(share, share.oneMinus())).mul(fine)), sampled);
   mat.maskNode = share.greaterThan(mix(cut, float(0.03), sampled));
   mat.maskShadowNode = share.greaterThan(cut);
@@ -274,7 +302,7 @@ export function picturesToward(d, grid) {
 const SOURCE = new WeakMap(); // impostor material -> the atlases and numbers it was made of
 
 // A material whose specular light is dimmed by the node `sheen`, and all light of the sun by `sunShare` (a forest's, below).
-class ImpostorMaterial extends MeshSSSNodeMaterial {
+class ImpostorMaterial extends LeafMaterial {
   setupLightingModel(builder) {
     const model = super.setupLightingModel(builder), direct = model.direct.bind(model);
     model.direct = (light, b) => {
@@ -496,12 +524,12 @@ function impostorMaterial(albedo, normalDepth, data, forest = false) {
   mat.sheen = vOwn.z;
   mat.maskNode = alpha.greaterThan(mix(float(0.5), float(0), sampled)); // (over the pixel's samples; where it has one, all or nothing)
   mat.maskShadowNode = cover.greaterThan(limbs ? ofLimbs : mix(ofLimbs, threshold, leaf));
-  mat.alphaToCoverage = true;
+  mat.alphaToCoverage = true; keepsAlpha(mat);
   mat.normalNode = normalize(cameraViewMatrix.mul(vec4(normal, 0)).xyz);
   mat.metalnessNode = float(0);
   // a texel of a deeper level averages many leaves' normals: what the filter took from them the roughness gives back
   mat.roughnessNode = sqrt(mix(uniform(roughness ** 2), uniform(farRoughness ** 2), clamp(lod.div(3), 0, 1)));
-  shineThrough(mat, uniform(new Color(...transmission)).mul(nd.w).mul(vOwn.z), data.translucency);
+  shineThrough(mat, uniform(new Color(...transmission)).mul(nd.w).mul(vOwn.z), data.translucency, data.crownGlow ? { glow: data.crownGlow, leafy: smoothstep(0.004, 0.03, nd.w) } : null);
 
   // The depth and the place in the shadow map are the surface's, not the quad's. In the shadow map it looks from one step of
   // the 8-bit heights nearer the sun, times the texels a pixel averages.

@@ -5,7 +5,7 @@
 
 CBUFFER_START(UnityPerMaterial)
 float4 _Sphere, _Crown, _Color, _Picture, _Cuts0, _Cuts1, _Cuts2, _Haze;
-float4 _Roughness, _Transmission, _Translucency, _Tone01, _Tone23, _Tone45;
+float4 _Roughness, _Transmission, _Translucency, _Glow, _Tone01, _Tone23, _Tone45;
 CBUFFER_END
 Texture2D _BaseMap, _NormalMap, _ThroughMap;
 SamplerState sampler_BaseMap;
@@ -92,6 +92,7 @@ PlantPoint PlantPointAt(Varyings i, bool front)
     o.opacity = cut > 0.0 ? saturate((base.a - cut) / (byShare ? 0.125 : max(fwidth(base.a), 1e-4)) + 0.5) : 1.0;
     o.roughness = _Roughness.x;
     o.through = _Transmission.rgb * _ThroughMap.Sample(sampler_BaseMap, i.uv).rgb * i.inCrown.w * lerp(1.0, i.color.g, _Transmission.w);
+    o.leaf = 1.0;
     o.sheen = 1.0;
     o.ownShade = SeedThreeOwnShade(i.inCrown.xyz, InPlant(SunDirection()), _Crown.x);
     o.shadowPosition = o.position;

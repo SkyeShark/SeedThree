@@ -49,7 +49,7 @@ export function makeBloomMaterial(assets, { instanced = false } = {}) {
   if (assets.bloomRoughness && assets.bloomTexture) {
     const own = texture(assets.bloomRoughness); mat.aoNode = own.r;
     mat.thicknessColorNode = texture(assets.bloomTexture).rgb.mul(own.b);
-    shineThrough(mat, { ambient: 0.05, distortion: 0.4, power: 1.3, scale: 0.28 });
+    shineThrough(mat, { ambient: 0.05, distortion: 0.4, power: 1.3, scale: 0.28 }, null); // (petals and fruit in the round: normals of their own)
   }
   mat.metalnessNode = float(0);
   mat.positionNode = instanced ? instancedBarkWindPosition() : barkWindPosition();

@@ -13,7 +13,7 @@ import { makeCactusSkinMaterial, makeAreoleMaterial } from './core/cactus-materi
 import { buildEnvironment } from './core/environment.js';
 import { buildTerrainArrays, buildTerrainMaterial } from './core/terrain-material.js';
 import { buildVolumetricClouds } from './core/clouds.js';
-import { bakeImpostor, createImpostor, disposeBillboard, impostorOf, meanFoliageRoughness, calibrateImpostorCoverage, calibrateImpostorTone, calibrateCardTone, calibrateCardCoverage } from './core/impostor.js';
+import { bakeImpostor, bakeSamples, createImpostor, disposeBillboard, impostorOf, meanFoliageRoughness, calibrateImpostorCoverage, calibrateImpostorTone, calibrateCardTone, calibrateCardCoverage } from './core/impostor.js';
 import { IMPOSTOR_DEFAULTS } from './core/impostor-layout.js';
 import { applyFoliageAssetMips, applyCoverageMips } from './core/coverage-mips.js';
 import { serializeSource } from './core/bake-transfer.js';
@@ -758,7 +758,7 @@ async function main() {
     if (!shaped.foliage || (shaped.foliage.leavesPerBranch ?? 1) <= 0) return null;
     // Mobile bakes EXTRA whole-limb card sets (its LOD3/LOD4 collapse limbs into
     // cards), so the toggle keys its own cache entry.
-    const bakeShape = JSON.stringify({ params: shaped.params, foliage: shaped.foliage, guideLevel: shaped.guideLevel ?? null, terminalStemsAreGuides: !!shaped.terminalStemsAreGuides });
+    const bakeShape = JSON.stringify({ params: shaped.params, foliage: shaped.foliage, guideLevel: shaped.guideLevel ?? null, terminalStemsAreGuides: !!shaped.terminalStemsAreGuides, fruit: shaped.fruit ?? null });
     const key = `${species.name}|${bakeShape}|${optState.cardRes}|${optState.cardVariants}|${optState.mobileTarget ? 'm' : 'd'}`;
     let cards = cardCache.get(key);
     if (cards) return cards;
@@ -1024,7 +1024,7 @@ async function main() {
       const opts = {
         name: species.name, lodName: `LOD${geomLevels.length}`,
         grid: optState.impostorGrid, frameSize: optState.impostorFrame,
-        supersample: species.impostorSupersample, // fine-leaved species: foliage finer than a bake texel kept as coverage
+        supersample: bakeSamples(species), // fine-leaved species: foliage finer than a bake texel kept as coverage
         // The far LOD's translucency is re-tinted with the SPECIES transmit — the
         // broadleaf-green default re-tinted grey desert shrubs at range.
         transmit: species.impostorLight?.color ?? species.foliage?.transmit,
@@ -1809,9 +1809,14 @@ async function main() {
   postProcessing.render(); // first frame even if backgrounded (always via pipeline)
   let fpsFrames = 0;
   let fpsT0 = performance.now();
+  let drawnAt = 0;
   const drawFrame = () => {
-    fpsFrames++;
+    // While a far picture is baked, off-thread but on the same card, the page draws 40 times a second. Undamped, a fast
+    // screen drew 240 and left the bake so little of the card that a big tree's took minutes.
     const now = performance.now();
+    if (baking && now - drawnAt < 24) return;
+    drawnAt = now;
+    fpsFrames++;
     if (now - fpsT0 >= 500) {
       fpsDisplay = Math.round((fpsFrames * 1000) / (now - fpsT0));
       fpsFrames = 0;

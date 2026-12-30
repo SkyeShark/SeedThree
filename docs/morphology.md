@@ -21,9 +21,11 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
 ### 2. Northern Red Oak — *Quercus rubra*
 - **Form:** 60–90 ft (18–27 m); spread 60–75 ft. Round, broadly rounded, symmetrical — cleaner than white oak. Alternate; excurrent young → decurrent with age; straight bole in forest.
 - **Branching:** Stout branches at near-right angles (~70–90°), relatively straight (vs white oak gnarl); medium-high density, even rounded canopy; keeps central stem longer.
+  Built as one leader to the top with 28 limbs round it: the low ones rise some 25° and are bare for their inner third, the
+  top ones some 50°, so the crown (24–27 m, nine tenths as wide) is widest at its middle and closes in a dome.
 - **Bark:** Dark gray/gray-brown with signature **smooth shiny pale-gray stripes down ridge centers ("ski tracks")**; wide flat-topped ridges, shallow furrows. Prompt: *"dark gray oak bark with wide flat-topped vertical ridges separated by shallow furrows, smooth shiny pale-gray stripes running down the center of each ridge like ski tracks, continuous vertical striping."*
-- **Foliage:** Oblong, **7–11 bristle-tipped lobes**, sinuses 1/3–1/2 to midrib; 5–8 in. Dark green above. Fall russet-to-bright-red, reliable. Even medium-coarse dark canopy.
-- **Signature:** Bristle-tipped lobes; shiny vertical striped bark; round symmetrical crown; saucer-cap acorns.
+- **Foliage:** Oblong, **7–11 bristle-tipped lobes**, sinuses 1/3–1/2 to midrib; 5–8 in. Dull dark green above. Fall russet-to-bright-red, reliable. Even medium-coarse dark canopy. The leaves crowd at the **ends of the shoots, held out all round the clustered buds in loose bunches**; the leaf card is a whole photographed bunch of nine, with single leaves between.
+- **Signature:** Bristle-tipped lobes; shiny vertical striped bark; round symmetrical crown; saucer-cap acorns. Bunch, leaf (one atlas) and bark: `northern_red_oak_*`; the relief of the bark is `bark_relief.py`'s.
 
 ### 3. Red Maple — *Acer rubrum*
 - **Form:** 40–70 ft (12–21 m); spread 30–50 ft. Pyramidal/oval → rounded/oval, ascending branches. **OPPOSITE** leaves/branches. Fast, neat, dense.

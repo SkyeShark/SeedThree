@@ -86,11 +86,13 @@ float3 PlantLight(PlantPoint p, float4 clipPosition)
 #endif
 
     // (Unity's lights hold the 1 / pi of diffuse light already; the other two are without it, and take a pi to make up for that)
-    float3 front = p.color + SeedThreeSheen(toCamera, toLight, p.normal, p.roughness) * (p.sheen * UNITY_PI);
+    float3 front = p.color + SeedThreeSheen(toCamera, toLight, p.normal, p.roughness) * (p.sheen * UNITY_PI * (1.0 - _Glow.w * p.leaf));
     float3 behind = p.through * SeedThreeShine(toCamera, toLight, p.normal, _Translucency) * UNITY_PI;
+    behind += SeedThreeMany(toCamera, toLight, p.normal) * (UNITY_PI * _Glow.w * p.leaf); // (what a crown's leaves mirror knows no one normal either)
     float3 color = _LightColor0.rgb * arriving * (front * saturate(dot(p.normal, toLight)) + behind);
 
 #if !defined(SEEDTHREE_ADDED_LIGHT)
+    color += _LightColor0.rgb * (_Glow.rgb + 0.43 * _Glow.w * p.color) * p.color * (p.leaf * (1.0 - _WorldSpaceLightPos0.w)); // (the crown's own glow knows no shadow)
     Unity_GlossyEnvironmentData mirror;
     mirror.roughness = p.roughness;
     mirror.reflUVW = reflect(-toCamera, p.normal);

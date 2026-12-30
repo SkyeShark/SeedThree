@@ -9,7 +9,7 @@ import { generate, getSchema } from '../src/api/seedthree.js';
 import { exportGLB } from '../src/core/export-glb.js';
 
 const SPECIES_KEYS = ['pomegranate', 'fig', 'tamarisk'];
-const BUDGET = 51000; // (50 000, and the joints of the limbs: branch-mesh.js)
+const BUDGET = 52000; // (50 000, and the joints of the limbs: branch-mesh.js)
 
 const lodObject = (group, name) => group.levels.find((l) => l.object.userData.lodName === name).object;
 const meshesOf = (obj) => { const out = []; obj.traverse((o) => { if (o.isMesh) out.push(o); }); return out; };

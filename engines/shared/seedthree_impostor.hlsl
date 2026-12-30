@@ -7,7 +7,7 @@
 //   for each corner  SeedThreeQuad       where it stands
 //                    SeedThreeAtSwitch, SeedThreeTone    the same for the whole plant
 //   for each pixel   SeedThreeSurfaceAt  colour, opacity, normal and position of what the pixel sees
-//                    SeedThreeRoughness, SeedThreeSheen, SeedThreeShine, SeedThreeOwnShade     what its light needs besides
+//                    SeedThreeRoughness, SeedThreeSheen, SeedThreeMany, SeedThreeShine, SeedThreeOwnShade     what its light needs besides
 // Lengths are counted in radii of the sphere from its centre. `eye` is the camera in that measure with w = 1, or, for a
 // parallel view and for the sun that draws its shadow map, the direction toward it with w = 0.
 
@@ -279,6 +279,14 @@ float SeedThreeSheen(float3 toCamera, float3 toSun, float3 normal, float roughne
     float a2 = roughness * roughness * roughness * roughness, spread = nh * nh * (a2 - 1.0) + 1.0;
     float seen = 0.5 / max(nl * sqrt(a2 + (1.0 - a2) * nv * nv) + nv * sqrt(a2 + (1.0 - a2) * nl * nl), 1e-4);
     return (0.04 + 0.96 * pow(1.0 - vh, 5.0)) * seen * a2 / (3.14159265 * spread * spread);
+}
+
+// The same from leaves of every lean seen as one, a factor on the sun alone: wherever one stands some of them throw it at the
+// viewer, evenly over the lit side of the crown (by the crown's one round normal it gathers in a white patch at its rim).
+float SeedThreeMany(float3 toCamera, float3 toSun, float3 normal)
+{
+    float between = sqrt((clamp(dot(toCamera, toSun), -1.0, 1.0) + 1.0) * 0.5);
+    return (0.04 + 0.96 * pow(1.0 - between, 5.0)) / (4.0 * 3.14159265) * saturate(dot(normal, toSun) * 2.0 + 0.5);
 }
 
 // The light that comes through a leaf, a factor on `transmission` x leaf x the sun: most with the sun behind it, a little on

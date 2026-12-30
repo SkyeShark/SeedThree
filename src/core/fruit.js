@@ -106,9 +106,18 @@ const DEFAULTS = {
   outside: 0,       // 0..1: how far the fruit seeks the outside of the crown, where it shows. 0 hangs it anywhere along
                     // the fruiting twigs; above 0 the candidate places are ranked, this share by how little foliage lies
                     // between them and the outside, the rest by chance (planFruit)
+  skin: null,       // [u, v]: another skin of the same fruit, so far along its picture (berries green in June, red in September)
   sockets: null,    // spray-cluster shrubs: [u, v] points on the twigs pictured on the spray card (u across the card,
                     // v up from its base on the stem); the fruit may hang from those points on every spray (planFruit)
 };
+
+// A build's own copy of the fruit: the per-instance attributes live on it, and it wears the skin asked for (cfg.skin).
+function ownGeometry(geometry, skin) {
+  const geo = geometry.clone(), uv = geo.attributes.uv;
+  geo.userData.shared = false;
+  if (skin) for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + skin[0], uv.getY(i) + skin[1]);
+  return geo;
+}
 
 /**
  * Place fruit instances on terminal stems (same anchoring as buildFoliage).
@@ -140,8 +149,7 @@ export function buildFruits(terminalStems, cfg, rng, geometry, material, obstacl
   const bodyDrop = -bb.min.y * 0.55;
   const bodyR = Math.max((bb.max.x - bb.min.x), (bb.max.z - bb.min.z), -bb.min.y) * 0.5;
 
-  const geo = geometry.clone(); // per-build instanced attributes live on the clone
-  geo.userData.shared = false;
+  const geo = ownGeometry(geometry, c.skin);
   const m = new Matrix4();
   const q = new Quaternion();
   const qFrame = new Quaternion();
@@ -437,7 +445,7 @@ export function planFruit(stems, cfg, rng, geometry, { foliage = null, obstacles
       ...cd, yaw: rng.range(0, Math.PI * 2), tilt: (rng.vary(0, c.tiltVar) * Math.PI) / 180, s: sc * (1 + rng.vary(0, c.scaleVar)),
     });
   }
-  return { entries };
+  return { entries, skin: c.skin };
 }
 
 /**
@@ -451,8 +459,7 @@ export function placeFruit(plan, geometry, material, { keep = 1, cards = null, s
   const want = keep >= 1 ? plan.entries.length : Math.max(1, Math.round(plan.entries.length * keep));
   const meshes = foliageMeshes(cards);
   const allowed = stems ? new Set(stems) : null;
-  const geo = geometry.clone();
-  geo.userData.shared = false;
+  const geo = ownGeometry(geometry, plan.skin);
   const windVec = new Float32Array(want * 3), anchorPos = new Float32Array(want * 3);
   const mesh = new InstancedMesh(geo, material, want);
   mesh.name = 'fruit';

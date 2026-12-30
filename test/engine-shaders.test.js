@@ -27,6 +27,7 @@ const INTRINSICS = {
   ...Object.fromEntries(['abs', 'floor', 'min', 'max'].map((name) => [name, each(Math[name])])),
   saturate: each((x) => Math.min(1, Math.max(0, x))),
   lerp: each((a, b, t) => a + (b - a) * t),
+  dot, sqrt: Math.sqrt, pow: Math.pow, clamp: each((x, a, b) => Math.min(b, Math.max(a, x))),
   length: (a) => Math.hypot(...a),
   normalize: (a) => a.map((x) => x / Math.hypot(...a)),
   cross: ([a, b, c], [x, y, z]) => [b * z - c * y, c * x - a * z, a * y - b * x],
@@ -251,4 +252,12 @@ test('Unity: a material\'s properties are the shader\'s numbers and pictures, an
     known.push(...properties.filter((name) => !/^_(Tone[24]|Cuts[12])/.test(name))); // (set in a loop, with the first of them)
   }
   assert.deepEqual(set, [...new Set(known)].sort());
+});
+
+test('what a crown of leaves of every lean mirrors is spread evenly: a little from the front, more against the sun, nothing on the dark side', () => {
+  const { SeedThreeMany } = readHLSL(readFileSync(new URL('../engines/shared/seedthree_impostor.hlsl', import.meta.url), 'utf8')), sun = [0.6, 0.8, 0];
+  const all = 1 / (4 * Math.PI), up = [0, 1, 0];
+  for (const [viewer, normal, share] of [[sun, up, 0.04], [[-0.6, -0.8, 0], up, 1], [[0.8, -0.6, 0], up, 0.04 + 0.96 * (1 - Math.SQRT1_2) ** 5], [sun, [-0.6, -0.8, 0], 0], [sun, [0.8, -0.6, 0], 0.02]]) {
+    assert.ok(Math.abs(SeedThreeMany(viewer, sun, normal) - share * all) < 1e-6, `${viewer}, ${normal}: ${SeedThreeMany(viewer, sun, normal) / all}`);
+  }
 });

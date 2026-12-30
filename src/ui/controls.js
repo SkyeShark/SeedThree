@@ -4,6 +4,7 @@
 
 import GUI from 'lil-gui';
 import { mountPanelFX } from './panel-fx.js';
+import { filled } from '../core/fullness.js';
 
 // Resolved by the build, so a page served from a sub-path (GitHub Pages) finds them too.
 const LOGO = new URL('../../assets/ui/logo.png', import.meta.url).href;
@@ -13,7 +14,7 @@ const WORDMARK = new URL('../../assets/ui/wordmark.png', import.meta.url).href;
 // control schemas can reference it.
 export const CROWN_SHAPES = {
   Conical: 0, Spherical: 1, Hemispherical: 2, Cylindrical: 3,
-  'Tapered cyl.': 4, Flame: 5, 'Inverse conical': 6, 'Tend flame': 7,
+  'Tapered cyl.': 4, Flame: 5, 'Inverse conical': 6, 'Tend flame': 7, 'Own outline': 8,
 };
 
 // Each species declares its OWN control schema (species.controls: an array of
@@ -127,6 +128,7 @@ export function applySpeciesControls(species, c) {
     if (c.leafQuads !== undefined) s.foliage.quads = c.leafQuads;
   }
   if (c.showLeaves === false) s.foliage = false;
+  if (s.foliage) s.foliage = filled(s); // (after every dial: as many leaves as fill the crown they make)
   return s;
 }
 

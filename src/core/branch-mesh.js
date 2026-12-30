@@ -30,9 +30,12 @@ function tangentAt(points, i, out) {
 //   - a stem that goes on from another's END starts on that very ring, turned as it is, its bark running on, and bends into
 //     its own direction over its first girth;
 //   - a stem that leaves another's SIDE wears a collar where it comes out: wider, most along the bough and beneath, and lit as
-//     the bough beside it is, so that the two grow into each other.
+//     the bough beside it is, so that the two grow into each other. And it wears the bough's bark there: aJoin holds, for each vertex near
+//     the joint, the place in the bark tile that the bough's own surface has at that spot, and how much of it shows (the bark material lets
+//     the one give way to the other along the plates of the bark, tree.js).
 
 const smooth = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+const JOIN = 1.25; // the bough's bark runs out on a limb over so many of the limb's radii
 
 // How a stem hangs on its parent, or null where it is too slight to show ({ least } metres of radius).
 function jointOf(stem, byId, { least = 0.045, rings = 4 }) {
@@ -54,7 +57,26 @@ function jointOf(stem, byId, { least = 0.045, rings = 4 }) {
   const more = Math.max(0, Math.min(0.5, (R * 0.97) / r - 1));                  // never stouter than what carries it
   const up = axis.clone().addScaledVector(d, -axis.dot(d)); if (up.lengthSq() > 1e-6) up.normalize();
   const c = Math.abs(cot), marks = rings > 2 && r >= 2 * least ? [-0.7 * c, 0.3, 0.9 + 0.6 * c, 2 + 0.8 * c] : [0, 1.1 + 0.6 * c];
-  return { fork: false, R, r, axis, foot, up, cot, out, more, marks: marks.map((k) => out + k * r) };
+  return { fork: false, R, r, axis, foot, up, cot, out, more, toward: d, marks: marks.map((k) => out + k * r) };
+}
+
+// The bough's own bark where a limb leaves it: writes (u, v, how much of it shows) for a place on the limb, `past` girths of the limb out of the bough.
+function boughBark(bark, joint) {
+  if (!bark) return null;
+  const { points, fN, fB, uScale, tileV, v } = bark, d = new Vector3(), q = new Vector3(); let at = 0, arc = 0, best = Infinity, run = 0;
+  for (let i = 0; i < points.length - 1; i++) {
+    d.subVectors(points[i + 1], points[i]); const long = d.length(), t = Math.max(0, Math.min(1, q.subVectors(joint.foot, points[i]).dot(d) / Math.max(1e-12, long * long)));
+    const far = q.copy(points[i]).addScaledVector(d, t).distanceToSquared(joint.foot); if (far < best) { best = far; at = i; arc = run + t * long; } run += long;
+  }
+  const N = fN[at], B = fB[at], turn = (p) => { d.subVectors(p, joint.foot); d.addScaledVector(joint.axis, -d.dot(joint.axis)); return Math.atan2(d.dot(B), d.dot(N)); };
+  const height = (p) => q.subVectors(p, joint.foot).dot(joint.axis), seat = new Vector3().copy(joint.foot).addScaledVector(joint.toward, joint.out), middle = turn(seat), level = height(seat), e = new Vector3();
+  return (p, past, out) => {
+    // As if the limb had been drawn out of the bough's own skin: at the seam the place it leaves, and from there on inward to the middle of that patch,
+    // so that nothing jumps at the seam and nothing is stretched along the limb.
+    const on = Math.max(0, past), k = 1 - Math.min(0.8, on / 1.5); e.copy(p).addScaledVector(joint.toward, -on * joint.r);
+    const a = turn(e) - middle, round = middle + Math.atan2(Math.sin(a), Math.cos(a)) * k, up = level + (height(e) - level) * k; // (either way from the limb's middle, not back to the bark's own seam)
+    out.push((round / (2 * Math.PI)) * uScale, (arc + up) / tileV + v, 1 - smooth(past / JOIN));
+  };
 }
 
 // The arc lengths of a stem's kept rings, and those a joint adds between them (none where there is a ring already).
@@ -70,22 +92,65 @@ function addedRings(points, kept, joint) {
   return joint.marks.filter((s) => s > near && s < arcs[arcs.length - 1] - near && !arcs.some((a) => Math.abs(a - s) < near));
 }
 
+// ---- the foot of a trunk ---------------------------------------------------------
+//
+// Over its last metre a trunk spreads into its roots: slowly at first, steeply at the ground, and not evenly but in ribs,
+// each toward its own root. stem.foot (weber-penn.js footOf) says how: { height, spread, ribs, roots: [{ at, wide, much, high }],
+// sink: how deep the plant stands in the ground, from where the height counts }. Drawn with rings of its own and, close by, with
+// more sides than the trunk above, for a few hundred triangles; from afar evenly, for a few sides would make spurs of the ribs.
+
+const FOOT = [
+  { rings: [0.04, 0.1, 0.19, 0.31, 0.47, 0.7, 1], sides: 3 },
+  { rings: [0.1, 0.28, 0.58, 1], sides: 2 },
+  { rings: [0.22, 0.55, 1], sides: 1, even: true },
+];
+const footStep = (stem, rung) => (stem.foot && stem.level === 0 && rung != null ? FOOT[Math.min(rung, FOOT.length - 1)] : null);
+
+// A trunk is what one stands before, so its sides follow its girth, at every rung, whatever the budget leaves the limbs.
+const trunkRadius = (stems) => stems.reduce((r, s) => (s.level === 0 ? Math.max(r, s.radii[0]) : r), 0);
+function sidesOf(stem, opts, trunkR) {
+  if (stem.level === stem.maxLevel && opts.terminalSides) return Math.max(3, Math.round(opts.terminalSides));
+  const least = stem.level === 0 && opts.foot != null ? Math.round(Math.min(16, 6 + 26 * trunkR) * [1, 0.62, 0.45][Math.min(opts.foot, 2)]) : 3;
+  return Math.max(3, least, Math.round(stem.radialSegments * (opts.radialScale ?? 1)));
+}
+
+/** How much wider than its trunk a foot is, `s` metres up the stem, toward `theta`; `even`: the same all round. */
+export function footWidth(foot, s, theta, even = false) {
+  const above = Math.max(0, s - (foot.sink ?? 0)), fall = (high) => { const t = 1 - above / (foot.height * high); return t > 0 ? t * t * Math.sqrt(t) : 0; };
+  let rib = 0;
+  for (const root of foot.roots) {
+    if (even) { rib += root.much * root.wide * 0.282 * fall(root.high); continue; } // (what they come to all round)
+    let d = theta - root.at; d -= 2 * Math.PI * Math.round(d / (2 * Math.PI)); d /= root.wide;
+    if (d * d < 9) rib += root.much * Math.exp(-d * d) * fall(root.high);
+  }
+  return 1 + foot.spread * ((1 - foot.ribs) * fall(1) + foot.ribs * 1.7 * rib);
+}
+
+// The arc lengths of all a stem's rings: those kept of its own, a joint's and a foot's, in order; and how many of them
+// belong to the foot.
+function ringArcs(points, kept, joint, stem, step) {
+  const arcs = [0]; for (let k = 1; k < kept.length; k++) arcs.push(arcs[k - 1] + points[kept[k]].distanceTo(points[kept[k - 1]]));
+  const more = addedRings(points, kept, joint), end = arcs[arcs.length - 1];
+  const sink = stem.foot?.sink ?? 0;
+  if (step) for (const k of step.rings) { const s = sink + k * stem.foot.height; if (s < end * 0.9 && ![...arcs, ...more].some((a) => a > 0 && Math.abs(a - s) < 0.03 * stem.foot.height)) more.push(s); }
+  const all = more.length ? [...arcs, ...more].sort((a, b) => a - b) : arcs, top = step ? (sink + stem.foot.height) * 1.0001 : -1;
+  return { all, more, feet: step ? all.filter((s) => s <= top).length : 0 };
+}
+
 /**
  * Exact index-triangle count for buildBranchGeometry without allocating vertex
  * buffers. LOD budget solving calls this many times across radialScale's
  * quantized plateaus, then meshes only the selected result once.
  */
 export function estimateBranchTriangles(stems, opts = {}) {
-  const radialScale = opts.radialScale ?? 1;
+  const trunkR = trunkRadius(stems);
   const ringStride = Math.max(1, Math.round(opts.ringStride ?? 1));
   let triangles = 0;
   const byId = opts.joints ? new Map(stems.map((s) => [s.id, s])) : null;
 
   for (const stem of stems) {
     const isTerminal = stem.level === stem.maxLevel;
-    const sides = (isTerminal && opts.terminalSides)
-      ? Math.max(3, Math.round(opts.terminalSides))
-      : Math.max(3, Math.round(stem.radialSegments * radialScale));
+    const sides = sidesOf(stem, opts, trunkR);
     const stride = (isTerminal && opts.terminalRingStride)
       ? Math.max(ringStride, Math.round(opts.terminalRingStride))
       : ringStride;
@@ -93,8 +158,11 @@ export function estimateBranchTriangles(stems, opts = {}) {
     const rings = stride > 1 && sourceRings > 2
       ? Math.ceil((sourceRings - 1) / stride) + 1
       : sourceRings;
-    const joint = byId ? jointOf(stem, byId, opts.joints) : null;
-    triangles += 2 * (rings + addedRings(stem.points, keptRings(stem.points, stride), joint).length - 1) * sides;
+    const joint = byId ? jointOf(stem, byId, opts.joints) : null, step = footStep(stem, opts.foot);
+    if (step) {
+      const { all, feet } = ringArcs(stem.points, keptRings(stem.points, stride), joint, stem, step), m = feet > 1 ? step.sides : 1;
+      triangles += 2 * sides * (all.length - Math.max(1, feet) - (feet > 1 ? 1 : 0)) + 2 * sides * m * Math.max(0, feet - 1) + (feet > 1 ? sides * (m + 1) : 0);
+    } else triangles += 2 * (rings + addedRings(stem.points, keptRings(stem.points, stride), joint).length - 1) * sides;
 
     const tipRadius = stem.radii[stem.radii.length - 1];
     if (tipRadius > 0.012 && !stem.openTip) triangles += sides;
@@ -106,15 +174,17 @@ export function estimateBranchTriangles(stems, opts = {}) {
 /**
  * @param {Array} stems  from generateSkeleton()
  * @param {object} opts   { tileWorldSize } — world meters per bark tile repeat
+ *                        { tileThin }     — that size on limbs up to 5 cm of radius, as a share of the trunk's (1); it
+ *                                           grows to the full size at 15 cm: a bark's blocks and ridges shrink with the wood
  *                        { radialScale }  — LOD: scale ring vertex counts (min 3 sides)
  *                        { ringStride }   — LOD: keep every Nth cross-section
  *                        { joints }       — how stems grow out of each other (above): { least } the slightest stem's
  *                                           radius, { rings } extra ones a joint: 4 (2 on stems under twice that
  *                                           radius), 2, or 0: only forks
+ *                        { foot }         — how finely a trunk's foot is drawn (above): 0 near, 1, 2 far; none: not at all
  */
 export function buildBranchGeometry(stems, opts = {}) {
-  const tileWorldSize = opts.tileWorldSize ?? 1.5;
-  const radialScale = opts.radialScale ?? 1;
+  const tileWorldSize = opts.tileWorldSize ?? 1.5, trunkR = trunkRadius(stems);
   const ringStride = Math.max(1, Math.round(opts.ringStride ?? 1));
 
   const positions = [];
@@ -125,6 +195,7 @@ export function buildBranchGeometry(stems, opts = {}) {
   const indices = [];
   let vertBase = 0;
   const byId = opts.joints ? new Map(stems.map((s) => [s.id, s])) : null, ends = new Map();
+  const joins = opts.joints ? [] : null, laid = new Map(); // the bough's bark on its limbs; and how each stem's own lies on it
 
   const radial = new Vector3();
   const pos = new Vector3();
@@ -139,9 +210,7 @@ export function buildBranchGeometry(stems, opts = {}) {
     // terminalSides (3 = triangular tube) + terminalRingStride (4 ⇒ most twigs
     // keep just base+tip, i.e. dead straight along their chord — which is also
     // what keeps the chord-hugging foliage-only cards attached to them).
-    const seg = (isTerminal && opts.terminalSides)
-      ? Math.max(3, Math.round(opts.terminalSides))
-      : Math.max(3, Math.round(stem.radialSegments * radialScale));
+    const seg = sidesOf(stem, opts, trunkR);
     const stride = (isTerminal && opts.terminalRingStride)
       ? Math.max(ringStride, Math.round(opts.terminalRingStride))
       : ringStride;
@@ -159,7 +228,9 @@ export function buildBranchGeometry(stems, opts = {}) {
       points = P; radii = R;
     }
     const joint = byId ? jointOf(stem, byId, opts.joints) : null, from = joint?.fork ? ends.get(stem.parentId) : null;
-    if (joint) for (const s of addedRings(stem.points, keptRings(stem.points, stride), joint)) {
+    const step = footStep(stem, opts.foot), arcs = joint || step ? ringArcs(stem.points, keptRings(stem.points, stride), joint, stem, step) : null;
+    const feet = arcs && arcs.feet > 1 ? arcs.feet : 0, footSeg = feet ? seg * step.sides : seg; // the foot's rings have more sides
+    if (arcs) for (const s of arcs.more) {
       // one ring more, on the line between its neighbours
       if (points === stem.points) { points = [...points]; radii = [...radii]; stemWinds = stemWinds && [...stemWinds]; }
       let i = 0, a = 0, step = points[1].distanceTo(points[0]);
@@ -168,7 +239,8 @@ export function buildBranchGeometry(stems, opts = {}) {
       points.splice(i + 1, 0, points[i].clone().lerp(points[i + 1], t)); radii.splice(i + 1, 0, radii[i] * (1 - t) + radii[i + 1] * t); stemWinds?.splice(i + 1, 0, stemWinds[i] * (1 - t) + stemWinds[i + 1] * t);
     }
     const rings = points.length;
-    const ringVerts = seg + 1; // duplicate seam vertex (last == first around)
+    const sidesAt = (i) => (i < feet ? footSeg : seg), ringAt = [0]; // where each ring's vertices start; one more than its
+    for (let i = 0; i < rings; i++) ringAt.push(ringAt[i] + sidesAt(i) + 1); // sides: the seam's is there twice (last == first around)
 
     // Rotation-minimizing frame (parallel transport) along the stem: a per-ring
     // (normal, binormal) that does NOT inherit the generator's phyllotaxy/split
@@ -200,17 +272,17 @@ export function buildBranchGeometry(stems, opts = {}) {
     // instead of converging into a radial fan where the trunk tapers. Baked into
     // UVs, so it exports cleanly to glTF/other engines.
     const refIdx = Math.min(rings - 1, Math.max(0, Math.floor(rings * 0.25)));
-    const circumference = 2 * Math.PI * radii[refIdx];
+    const circumference = 2 * Math.PI * radii[refIdx], tile = tileWorldSize * (1 - (1 - (opts.tileThin ?? 1)) * (1 - smooth((radii[refIdx] - 0.05) / 0.1)));
     // EVEN texel density across every branch size, without stretch:
     //  - thick stems: integer wrap (perfectly seamless around, ~tile-sized texels)
     //  - thin stems (< 3/4 tile around): FRACTIONAL wrap — the twig samples a
     //    proportionally narrow strip of the bark tile, so density stays exactly
     //    uniform. Cost: a micro-seam (the strip's width) along one edge, invisible
     //    at twig scale. The old max(1,·) floor stretched twigs up to ~50:1.
-    const wraps = circumference / tileWorldSize;
+    const wraps = circumference / tile;
     const uScale = from ? from.uScale : wraps >= 0.75 ? Math.max(1, Math.round(wraps)) : wraps;
     // V tiles by the true world width of one U tile → texels are EXACTLY square
-    // on every stem (equals tileWorldSize on twigs, within integer-rounding of
+    // on every stem (equals the tile's size on twigs, within integer-rounding of
     // it on thick stems), so no vertical stretch anywhere.
     const tileV = Math.max(0.02, circumference / uScale);
     // A stem that leaves the ground at a lean (a base split, a shrub's stems) meets it in a LEVEL cut: its first ring,
@@ -221,6 +293,8 @@ export function buildBranchGeometry(stems, opts = {}) {
     const levelBase = stem.level === 0 && Math.abs(points[0].y) < 0.02 && baseTan.y > 0.5 && baseTan.y < 0.9999;
     let vAlong = 0;
     let lastWind = 0.05;
+    if (joins && stem.level < stem.maxLevel) laid.set(stem.id, { points, fN, fB, uScale, tileV, v: from?.v ?? 0 });
+    const bough = joins && joint && !joint.fork ? boughBark(laid.get(stem.parentId), joint) : null;
     for (let i = 0; i < rings; i++) {
       if (i > 0) vAlong += points[i].distanceTo(points[i - 1]);
       const v = vAlong / tileV + (from?.v ?? 0);
@@ -237,8 +311,11 @@ export function buildBranchGeometry(stems, opts = {}) {
         : Math.min(1, 0.15 + 0.85 * (0.5 * levelFrac + 0.5 * levelFrac * alongFrac + 0.15 * alongFrac));
       lastWind = wind;
 
-      for (let j = 0; j <= seg; j++) {
-        const theta = (j / seg) * Math.PI * 2;
+      const sides = sidesAt(i), footed = i < feet && vAlong < (stem.foot.sink ?? 0) + stem.foot.height * 1.4;
+      // (the foot's further corners leave the trunk's flat sides gradually, or its upper edge would stand out from them)
+      const round01 = footed && sides > seg ? smooth(1.6 * (1 - (vAlong - (stem.foot.sink ?? 0)) / stem.foot.height)) : 1;
+      for (let j = 0; j <= sides; j++) {
+        const theta = (j / sides) * Math.PI * 2;
         const cos = Math.cos(theta), sin = Math.sin(theta);
         // Ribbed cross-section for cacti (odd lobe counts recommended).
         const lobeMod = lobes > 0 ? 1 + lobeDepth * Math.cos(lobes * theta) : 1;
@@ -250,7 +327,15 @@ export function buildBranchGeometry(stems, opts = {}) {
           const q = radial.dot(joint.up); past = (vAlong - joint.out) / joint.r - q * joint.cot;
           rr *= 1 + joint.more * (0.62 + 0.38 * q * q) * Math.exp(-Math.abs(past) / 0.6);
         }
+        if (footed) rr *= footWidth(stem.foot, vAlong, theta, step.even);
+        if (round01 < 1) { const side = (2 * Math.PI) / seg, flat = Math.cos(side / 2) / Math.cos((theta % side) - side / 2); rr *= flat + (1 - flat) * round01; }
         pos.copy(points[i]).addScaledVector(radial, rr);
+        if (footed) { // its slope up the trunk and round it
+          const h = stem.foot.height * 0.01, s = Math.max(vAlong, (stem.foot.sink ?? 0) + h), wide = (at, a) => footWidth(stem.foot, at, a, step.even), up = r * (wide(s + h, theta) - wide(s - h, theta)) / (2 * h);
+          const round = r * (wide(vAlong, theta + 0.02) - wide(vAlong, theta - 0.02)) / 0.04 / rr;
+          own.copy(axN).multiplyScalar(-sin).addScaledVector(axB, cos); tangentAt(points, i, tan);
+          radial.addScaledVector(own, -round).addScaledVector(tan, -up).normalize();
+        }
         if (collared) { // lit as the bough beside it
           own.subVectors(pos, joint.foot); own.addScaledVector(joint.axis, -own.dot(joint.axis));
           if (own.lengthSq() > 1e-12) radial.lerp(own.normalize(), 0.9 * Math.exp(-Math.max(0, past) / 0.8)).normalize();
@@ -259,18 +344,27 @@ export function buildBranchGeometry(stems, opts = {}) {
 
         positions.push(pos.x, pos.y, pos.z);
         normals.push(radial.x, radial.y, radial.z);
-        uvs.push((j / seg) * uScale, v);
+        uvs.push((j / sides) * uScale, v);
         winds.push(wind);
         centers.push(points[i].x, points[i].y, points[i].z);
+        if (joins) { if (bough && collared) bough(pos, past, joins); else joins.push(0, 0, 0); }
       }
     }
 
     // Stitch quads between consecutive rings.
     for (let i = 0; i < rings - 1; i++) {
-      for (let j = 0; j < seg; j++) {
-        const a = vertBase + i * ringVerts + j;
+      const low = vertBase + ringAt[i], high = vertBase + ringAt[i + 1], fine = sidesAt(i) / sidesAt(i + 1);
+      if (fine > 1) { // the foot's last ring under the trunk's first: a fan to each of the trunk's sides
+        for (let j = 0; j < seg; j++) {
+          for (let k = 0; k < fine; k++) indices.push(low + j * fine + k, high + j + (k * 2 >= fine ? 1 : 0), low + j * fine + k + 1);
+          indices.push(high + j, high + j + 1, low + j * fine + Math.ceil(fine / 2));
+        }
+        continue;
+      }
+      for (let j = 0; j < sidesAt(i); j++) {
+        const a = low + j;
         const b = a + 1;
-        const c = a + ringVerts;
+        const c = high + j;
         const d = c + 1;
         indices.push(a, c, b, b, c, d);
       }
@@ -294,7 +388,7 @@ export function buildBranchGeometry(stems, opts = {}) {
       tangentAt(points, rings - 1, tan); // outward tip normal (the whole cap faces +tangent)
       const axN = fN[rings - 1], axB = fB[rings - 1];
       const capUVr = tipR / tileWorldSize;
-      const capBase = vertBase + rings * ringVerts; // first cap-ring vertex index
+      const capBase = vertBase + ringAt[rings]; // first cap-ring vertex index
       for (let j = 0; j <= seg; j++) {
         const theta = (j / seg) * Math.PI * 2;
         const cos = Math.cos(theta), sin = Math.sin(theta);
@@ -320,7 +414,7 @@ export function buildBranchGeometry(stems, opts = {}) {
       extraVerts = (seg + 1) + 1;
     }
 
-    vertBase += rings * ringVerts + extraVerts;
+    vertBase += ringAt[rings] + extraVerts;
   }
 
   const geo = new BufferGeometry();
@@ -329,6 +423,8 @@ export function buildBranchGeometry(stems, opts = {}) {
   geo.setAttribute('uv', new BufferAttribute(new Float32Array(uvs), 2));
   geo.setAttribute('aWind', new BufferAttribute(new Float32Array(winds), 1));
   geo.setAttribute('aStemCenter', new BufferAttribute(new Float32Array(centers), 3));
+  if (joins?.some((x) => x !== 0)) geo.setAttribute('aJoin', new BufferAttribute(new Float32Array(joins), 3));
+  else geo.deleteAttribute('aJoin'); // (a geometry used again)
   geo.setIndex(indices);
   geo.computeBoundingSphere();
   return geo;

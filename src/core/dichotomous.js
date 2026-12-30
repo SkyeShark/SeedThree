@@ -51,6 +51,11 @@ const DEFAULTS = {
   segCurveRes: 4,         // rings along one (bent) segment — mesh detail, not forks
   trunks: 1,              // multi-trunk is rare
   trunkSplayDeg: 14,
+  stemVary: 0,            // 0..0.6: how much several stems differ in thickness, and the thin ones are younger: fewer forks
+  whips: null,            // { count, radius, height, lean, spread }: that many thin straight shoots of this year and the last between the
+                          // stems, so thick at the ground and so tall (m), leaning outward by about `lean` (deg), over `spread` metres
+  arch: 0,                // how far every segment leans over outward, away from upright (deg): stems that hang over under their load
+  fineEnds: 0,            // 0..1: how much of its thickness a stem loses over its last run, so that it ends as a twig does and not as a cut pole
   rootCrownRadius: 0,     // >0: multiple stems rise from a ring this wide (m) rather than one point (coppice stools, clumps)
   tileWorldSize: 0.8,     // bark UV tile (m)
   trunkLean: 0,           // palms: initial lean of a SINGLE trunk off vertical (deg); curlUp bends it back up
@@ -88,6 +93,7 @@ function perp(dir) {
   return new Vector3().crossVectors(dir, a).normalize();
 }
 
+const _arch = new Vector3();
 // Build one bent segment as a curved polyline of segCurveRes+1 points.
 // Curvature = armBend (a smooth elbow) + gnarliness jitter, then tropism, so
 // the segment bends WITHOUT introducing extra L-system forks.
@@ -103,6 +109,10 @@ function growSegment(origin, dir0, length, radius0, radius1, p, rng, resOverride
     dir.applyAxisAngle(bendAxis, bendPer);
     if (p.gnarliness > 0) {
       dir.applyAxisAngle(perp(dir), (rng.vary(0, p.gnarliness) * Math.PI) / 180 / res);
+    }
+    if (p.arch) { // about the level axis across its own heading
+      _arch.set(dir.z, 0, -dir.x);
+      if (_arch.lengthSq() > 1e-6) dir.applyAxisAngle(_arch.normalize(), (p.arch * Math.PI) / 180 / res);
     }
     tropismInPlace(dir, p.curlUp / res);
     pos.addScaledVector(dir, length / res);
@@ -158,7 +168,7 @@ function makeStem(seg, level, maxLevel, windBase, flexGain, p) {
  * @returns {{ stems, terminalStems, geometry }}
  */
 export function generateDichotomous(userParams, rng) {
-  const p = { ...DEFAULTS, ...userParams };
+  let p = { ...DEFAULTS, ...userParams };
   const stems = [];
   const terminalStems = [];
   // Expected column height (per-segment climb × segment count) — arms sprout above a
@@ -350,7 +360,18 @@ export function generateDichotomous(userParams, rng) {
     // windBase 0: the ground-contact ring is PINNED. Any base weight makes the
     // trunk slide laterally against the ground plane in the wind — invisible
     // on a fat Joshua trunk, an obvious "broken ankle" on 2 cm shrub stems.
-    grow(base, dir, p.trunkRadius, trunkLen, p.forkGenerations, 0, 0, 0, false, true);
+    const age = nTrunks > 1 && p.stemVary > 0 ? 1 + rng.vary(0, p.stemVary) : 1;
+    grow(base, dir, p.trunkRadius * age, trunkLen, Math.max(1, Math.min(p.forkGenerations, Math.round(p.forkGenerations * (0.45 + 0.55 * age)))), 0, 0, 0, false, true);
+  }
+  if (p.whips?.count > 0) {
+    const { count, radius = 0.004, height = 1, lean = 10, spread = Math.max(0.08, p.rootCrownRadius) } = p.whips, own = p;
+    p = { ...p, branchiness: 0.12, gnarliness: 3, armBend: 2, continuationKink: 3, curlUp: 0.05, minRadius: Math.min(p.minRadius, radius * 0.5), trunkSegRes: 2, segRadiusKeep: 0.82, trunkFlare: 0.3 };
+    for (let w = 0; w < count; w++) {
+      const az = rng.range(0, Math.PI * 2), r = spread * Math.sqrt(rng.next()), tall = height * rng.range(0.6, 1.25);
+      const dir = UP.clone().applyAxisAngle(X, (lean * rng.range(0.3, 1.5) * Math.PI) / 180).applyAxisAngle(UP, az).normalize();
+      grow(new Vector3(Math.sin(az) * r, 0, Math.cos(az) * r), dir, radius * rng.range(0.7, 1.3), tall / 3, 3, 0, 0, 0, false, true);
+    }
+    p = own;
   }
 
   // Post-scale the wind field (bark aWind + foliage/fruit anchors all read
@@ -358,6 +379,10 @@ export function generateDichotomous(userParams, rng) {
   // parent tip weight equalling the child base weight — survives untouched.
   if ((p.windWeightScale ?? 1) !== 1) {
     for (const s of stems) s.winds = s.winds.map((w) => w * p.windWeightScale);
+  }
+
+  if (p.fineEnds) for (const { children, radii } of stems) if (!children.length) {
+    for (let i = 1, n = radii.length - 1; i <= n; i++) radii[i] = Math.max(0.0007, radii[i] * (1 - p.fineEnds * (i / n) ** 1.2));
   }
 
   const geometry = buildMergedMesh(stems, p);
@@ -588,12 +613,12 @@ export function buildMergedMesh(stems, params, targetGeo = null) {
       if (p.softForks) joints.push([lastBase, childFirst.first]);
     }
     // ROUNDED CAP on terminal tips: close the open tube end with a short dome (no
-    // hollow hole).
+    // hollow hole). On a twig thinner than a pencil one point does: forty triangles each were a third of a shrub.
     if (kids.length === 0) {
       const capR = sv.radii[sv.radii.length - 1] * (p.taperOf ? p.taperOf(stem, 0) : 1);
       const capC = sv.points[sv.points.length - 1];
       const capWind = sv.winds[sv.winds.length - 1];
-      const nDome = 3;
+      const nDome = capR < 0.006 ? 0 : 3;
       let prev = lastBase, capVY = vY;
       for (let s = 1; s <= nDome; s++) {
         const ang = (s / (nDome + 1)) * (Math.PI / 2);
@@ -623,7 +648,7 @@ export function buildMergedMesh(stems, params, targetGeo = null) {
         out.center.push(capC.x, capC.y, capC.z);
         if (p.coverOf) out.cover.push(p.coverOf(stem, 0), j / seg, -capR);
       }
-      stitch(prev, apexBase);
+      if (nDome) stitch(prev, apexBase); else for (let j = 0; j < seg; j++) out.idx.push(prev + j, apexBase + j, prev + j + 1);
     }
     return { first: rings[0], last: lastBase, endRef: ref };
   }

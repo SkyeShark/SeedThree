@@ -52,7 +52,7 @@ test('pawpaw is a small tree with one straight leader and a pyramidal crown, its
     assert.ok(heightMeters > 4.5 && heightMeters < 9, `height seed ${seed}: ${heightMeters}`);
     assert.ok(Math.max(widthMeters, depthMeters) / heightMeters < 0.95, `narrower than tall seed ${seed}`);
     const [lod0, lod1, lod2] = stats.perLod.map((lod) => lod.triangles);
-    assert.ok(lod0 > 14000 && lod0 < 45000, `LOD0 seed ${seed}: ${lod0}`);
+    assert.ok(lod0 > 14000 && lod0 < 62000, `LOD0 seed ${seed}: ${lod0}`); // (eight triangles a leaf: large ones, bent)
     assert.ok(lod1 < lod0 * 0.75 && lod2 < lod0 * 0.45, `lighter levels seed ${seed}: ${lod1 / lod0}, ${lod2 / lod0}`);
   }
 });

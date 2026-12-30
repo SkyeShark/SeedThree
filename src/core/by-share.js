@@ -5,7 +5,15 @@
 // that smooths its edges another way) a pattern of pixels lets it through. Either way every card lays a pattern of its own:
 // with one for all, the gaps of the card in front lie over the gaps of every card behind it, and a crown never closes.
 
+import { AddEquation, CustomBlending, MaxEquation, OneFactor, ZeroFactor } from 'three/webgpu';
 import { uniform, uv, vec2, float, texture, textureSize, dFdx, dFdy, mix, step, fract, varying, screenCoordinate, interleavedGradientNoise } from 'three/tsl';
+
+/**
+ * Alpha to coverage takes the share from the colour's alpha, and that alpha is written into the picture as well. On a canvas with an alpha of its
+ * own (three's default) the page then shines through every needle: pale ghosts before a solid sky. So the picture keeps the larger alpha of
+ * the two, the 1 of whatever solid stands behind.
+ */
+export const keepsAlpha = (mat) => Object.assign(mat, { blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: ZeroFactor, blendEquationAlpha: MaxEquation, blendSrcAlpha: OneFactor, blendDstAlpha: OneFactor });
 
 /** 1 while a pass with several samples a pixel is drawn, else 0. Asked at every render, for three keeps one shader for a
  *  material whatever passes draw it: decided while the shader is built, it was wrong once antialiasing was switched. */
@@ -38,7 +46,7 @@ export function drawByShare(mat, by) {
   const pattern = ownPattern(card), pass = mix(cut, pattern.mul(0.94).add(0.03), fine);
   // more here and less there, by the card's own pattern, and the same in the mean: so cards one behind the other add up
   const spread = pattern.sub(0.5).mul(2).mul(share.min(share.oneMinus())).mul(fine);
-  mat.alphaTest = 0; mat.alphaTestNode = null; mat.alphaToCoverage = true;
+  mat.alphaTest = 0; mat.alphaTestNode = null; mat.alphaToCoverage = true; keepsAlpha(mat);
   mat.opacityNode = mix(step(pass, share), share.add(spread), sampled);
   const there = share.greaterThan(mix(pass, float(0.03), sampled));
   mat.maskNode = gone ? there.and(gone.not()) : there;

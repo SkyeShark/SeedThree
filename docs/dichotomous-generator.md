@@ -102,6 +102,12 @@ Multi-stem shrubs splay their stems by `trunkSplayDeg`, all from one point unles
 wide, on the side it leans toward, so the sheaf opens from a stool's rim (the
 coppiced hornbeam) instead of a single crotch.
 
+A real shrub's stems are not of one age. `stemVary` (0 to 0.6) makes some thicker and some thinner, and the thin ones fork
+less; `whips: { count, radius, height, lean, spread }` puts thin straight shoots of this year and the last between them (raspberry canes, a
+spicebush's foot). `arch` leans every segment outward by so many degrees, each stem to its own side; `armBend` alone turns all steep stems
+about one axis of the world, so that every seed leaned the same way (the raspberry by a third of its width). A twig thinner than a pencil
+ends in a single point instead of a dome: forty triangles each had been a third of a shrub.
+
 ## 6. Saguaro: the same stems, a body of their own
 The L-system grows a saguaro in its arm-asymmetric mode (`armAsymmetric`): the
 main axis goes on, and at some junctions one or two arms bud out sideways and

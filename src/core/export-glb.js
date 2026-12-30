@@ -10,7 +10,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { impostorOf, toneKnotsOf, TONE_KNOTS } from './impostor.js';
 import { encodePNG } from './png.js';
-import { LEAF_LIGHT } from './leaf-light.js';
+import { crownGlow, LEAF_LIGHT } from './leaf-light.js';
 
 // GLTFExporter plugin: writes KHR_materials_diffuse_transmission (the glTF leaf/
 // paper translucency extension) from material.userData.gltfDiffuseTransmission,
@@ -52,6 +52,9 @@ class DiffuseTransmissionExtension {
  *   transmission   linear RGB: the light through a leaf is this x the atlas' translucency (normal/depth A)
  *   translucency   { ambient, distortion, power, scale } of the light through the leaves: (pow(saturate(dot(V, -normalize(L +
  *                  N * distortion))), power) * scale + ambient) * light, V to the viewer, L to the light
+ *   crownGlow      linear RGB: with 0.43 of the leaf's own colour added, what the sunlit leaves throw on the others from every side,
+ *                  as a share of the sun's light before any shadow, on leaves only; and where it is given, the leaves' mirror light (specular) is taken times
+ *                  1 - acos(dot(V, L)) / pi, the share of them that turn the same side to the viewer and the sun
  *   tone           { cosines, values }: a piecewise-linear factor on all of its light (albedo, translucency and specular)
  *                  over dot(V, L), both from the plant's centre. One surface a pixel shades itself less than layers of leaves
  *                  do; measured against the level before it. (The app's own tone leaves the specular out and is lower for it.)
@@ -70,6 +73,7 @@ export function impostorFields(h, distances) {
     roughness: round(u.uLeafRoughness.value), farRoughness: round(u.uRoughness.value),
     transmission: [hue.r, hue.g, hue.b].map((v) => round(v)),
     translucency: (({ ambient, distortion, power, scale }) => ({ ambient, distortion, power, scale }))(h.options.light ?? LEAF_LIGHT),
+    ...(!h.options.light && { crownGlow: crownGlow(h.options.transmit ?? undefined).map((v) => round(v)) }),
     tone: { cosines: TONE_KNOTS, values: (h.toneCalibration?.whole ?? toneKnotsOf(u)).map((v) => round(v)) },
     ...(h.options.limbs && { limbs: h.options.limbs }),
     opacity: round(h.opacity),

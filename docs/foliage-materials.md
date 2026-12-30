@@ -71,6 +71,25 @@ light without the 1/π of its diffuse light, so its numbers are small: `ambient 
 (At `scale 3`, `power 6` it was forty times as bright: every backlit crown burned out to white.) What passes a leaf is a
 yellower green than what it throws back, with hardly any blue: `TRANSMIT` is `(0.36, 0.62, 0.06)`.
 
+**Its mirror light.** A crown is shaded by round normals, so against the sun every leaf at its rim lies in grazing light, where
+GGX's Fresnel rise mirrors most of it: the rim shone white, though the viewer sees the side of the leaf the sun does not reach. three's
+direct light takes its `f90` as 1 whatever the material says, so `shineThrough` wraps the lighting model and takes the direct
+specular times a share: 1 or 0, by whether the leaf's own face turns the same side to sun and viewer. Pictures of many leaves
+(twig cards, impostors, the far forest) have one round normal for all, and a glossy leaf's mirror light (roughness 0.4) gathered round it in
+one white patch. Leaves of every lean have none: each throws the sun somewhere else, so what a crown mirrors is spread evenly over its lit side,
+`F(θ) / 4π`, θ half the angle between sun and viewer (`mirrorOfMany`). It takes the place of the direct specular there.
+
+**The light inside a crown** (`crownGlow`). A leaf passes on about 12, 28 and 7 % of the red, green and blue that falls on it,
+half of it either way, and about half the leaves around any one are in the sun: they light it from every side with some 5, 9 and
+2 % of the sun's light. What they throw back has the leaf's own colour, being of its kind (pink among a redbud's blossoms), what they
+let through is the species' `transmit`: `0.43 x base colour + 0.073 x transmit`. Without it a crown's shaded side has the blue sky alone and turns a cold black. It is added to the direct diffuse light
+from the sun as it is before any shadow (`lightNode.baseColorNode`), on leaves only.
+
+**Each leaf's own face.** The dome normal alone lights all leaves of a crown alike, up close a flat pale sheet. So the instance
+attribute `aThickness` carries, beside the leaf's thickness, its blade's normal (`yzw`), the same for both cards of a crossed pair;
+turned to the side that looks out of the crown it takes a 0.6 share of the shading close by, 0.3 from 40 m on. Thickness also sets how much a leaf
+differs in lightness and hue (`foliage.vary`), and seen from beneath it is paler and duller (`foliage.underside`).
+
 - **Per-texel translucency map** (`scripts/texture/derive-translucency.mjs`): whole leaf blade
   transmits (bright), veins/midrib dark (luminance high-pass), soft edge cut at alpha<0.35.
   Derived from the leaf's own texture → perfectly co-registered (do NOT generate a separate
@@ -429,7 +448,9 @@ crown), and past 12 × 12 views the gain is small; 12 × 128 costs about half th
 44.7 MB (2 views × 4 channels × 1024², mipped). Both are panel options (*Impostor views*,
 *Impostor view res*). (The table was measured on an earlier version of the coverage chain and the
 view pick, which move its numbers, the fir's most; it has not been re-run.) A 2× supersampled bake
-was tried and dropped: it made the oak denser than LOD0 and the fir sparser, for 3× the bake time.
+was tried and dropped while a card was one large leaf: it made the oak denser than LOD0 and the fir sparser, for 3× the bake time. With whole
+shoots on the cards (leaves at life size, half a bake texel wide) it is the rule (`bakeSamples`): with one sample a texel the oak's far
+picture kept 0.56 of the pixels its twig cards cover, with two 1.1, which the density calibration then evens out.
 
 **Against the crossed cards it replaces** (app lens, fov 50, 1280 × 720):
 - **from above** the crossed cards vanished (0.01–0.05 of LOD2's pixels at 89°); the impostor has
@@ -596,6 +617,54 @@ move across the crown, measured as about LOD0's own frame-to-frame change. The f
 sways at ~0.6 of LOD0's amplitude. Not tested: MSAA off (the soft band
 about each texel's threshold then has no samples), the WebGL2 fallback backend, and
 `bakeImpostorLevel` under eidoverse's Deno engine.
+## Leafy shoots: leaves at life size
+
+One leaf a card is not enough for a crown: a tree of 15 m has some hundred thousand leaves, a model some ten to twenty thousand cards, so
+single leaves had to be three to four times too large, and the whole tree looked like a small one. A card that carries a shoot of six to
+thirteen leaves closes the crown with the leaves at their real size, in about the same triangles.
+
+- **The pictures** (`scripts/texture/compose_shoots.py`): each leaf is a photographed one, bent along its midrib and down to its tip, set on a
+  drawn twig by the species' arrangement (alternate or opposite, stalks, how the last leaves fan out, how far each leans over: `face`), seen from above through a
+  depth buffer at three samples a texel each way. Upper leaves cover the lower ones and take light from them (ambient occlusion out to
+  3 cm, in the colour, because the card is lit as one surface). The normal map holds each leaf's own lean and relief, so the leaves of a card catch the
+  light differently. Four shoots an atlas, 2048², each foot at the middle of its rectangle's lower edge.
+- **On the tree** (`foliage.pictures`, `splitPictures` in `core/leaf-cards.js`): every card draws one picture by its `share`, every second
+  one turned half about its own length, which mirrors it. While a level still thins its leaves they are one mesh, so whichever stay
+  keep their picture; then it is parted into one mesh a picture, all with the one leaf material. The export merges them again.
+- **Branchlets in two steps.** A shoot of ten small leaves covers too little to fill a crown. One recipe grows the shoots (`<name>_twigs.json`) into the
+  git-ignored `assets/leaves/sources/`, a second one takes those as its leaves and grows branchlets of half a metre to a metre (`<name>_shoots.json`).
+  Loose ones, with gaps between the shoots: a branchlet without gaps reads as one large leaf from afar.
+- **Single leaves** come from a photograph (`leaf_card_from_photo.py`) or out of the picture of a whole shoot (`cut_leaves.py`: hornbeam, beech).
+- **How many** (`core/fullness.js`): the species gives the layers of leaf its crown holds (`foliage.fullness`); the count follows from the area the
+  crown's shoots cover seen from the side and what one card covers of it. Published crowns, measured between their leaves from eye height, showed 8 to 40 % sky;
+  these show 6 to 19 %, in most species with fewer triangles.
+- **Twigs.** The shoots need fine twigs to sit on: one more level of 0.45 to 0.95 m, 5 to 12 shoots each. From LOD1 on a twig thinner than half a pixel at
+  the level's distance is not drawn (its shoots bring their own), and what it cost goes to the leaves: LOD1 keeps up to nine tenths of them.
+- **On edge.** A flat card seen from its side draws a whole shoot as one long streak. Turning there its alpha cut rises until nothing passes
+  (between 14 and 3 degrees), so it thins out instead. Single leaves keep theirs: they are thin on edge in life as well.
+- **How many.** About three layers of leaves over the crown's area look like a summer crown: cards x length² x width / length x the covered
+  share of the picture (the tool prints it), divided by the area the crown covers.
+
+### Needle shoots
+
+The conifers had one flat feather a card, the right length and still wrong: its tidy outline read as a leaf from eight metres on. What
+photographs show is depth. A pine's tuft is a ball, open for its outer half and dark at its heart; a fir's twigs are slender brushes,
+swept forward, that fork and hang.
+
+- **The pictures** (`scripts/texture/compose_needles.py`): each needle is a round strip in space, 1.3 to 1.6 mm thick, bent a little toward the
+  twig's end, in threes with their brown sleeve on the pines. A pine's stand off the twig evenly over the ball, from 100 degrees at the back of the
+  tuft to straight ahead. Those that point at the viewer come out short, near ones cover those behind, and their feet lie in
+  shade (`inner`, `shade`).
+- **Half as many needles a card, more cards a tuft.** With all of a tuft's needles in every picture its middle closed into a solid patch with lobes.
+  With a quarter, and eight cards that lean 46 degrees outward at the tuft's back and 14 at its tip, it stays open at the
+  edge from every side.
+- **`fine` is 2 for them** (2.2 for the fir): a picture holds a quarter of its tuft, so far away two stand behind one another where it
+  shows one.
+- They thin out on edge like the shoots of leaves, by their share instead of a cut.
+- **Alpha.** What is drawn by its share writes that share into the picture's alpha, and on a canvas with an alpha of its own (three's default) the page
+  shone through every needle: pale ghosts. The app never showed it, its picture passing through a post chain. `keepsAlpha` (`by-share.js`, and in the
+  loader) blends the alpha alone by its maximum, so whatever solid stands behind stays solid.
+
 ## Leaf atlas + atlas fruit (pomegranate, fig, tamarisk)
 
 An optional second way to carry fruit and flowers, beside the orchard path
@@ -666,7 +735,7 @@ tamarisk are built this way:
   `derive-translucency` with the flower rect at `--gain 0.8` (pale petals do
   transmit; zeroing them rendered the spikes dark brown).
 - **Needles (`foliage.fine`)**: a fir's needle is 2 mm wide, thinner than a pixel from a few steps
-  away. Cut at a fixed alpha, a spray closed into a lobed leaf (the Douglas fir looked like an oak, the
+  away. Cut at a fixed alpha, a spray closes into a lobed leaf (the Douglas fir looked like an oak, the
   loblolly like a maple). With `fine` the picture's mipmaps hold plain means and each card is drawn by
   the share of a pixel it covers (`src/core/by-share.js`): alpha to coverage, and in a pass with one
   sample a pixel (bakes, shadow map) a dither. Every card shifts that share by a pattern of its own, so

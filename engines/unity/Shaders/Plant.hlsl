@@ -29,6 +29,7 @@ struct PlantPoint            // what a pixel shows, for the light to fall on; al
     float opacity;           // how much of the pixel it fills; where a pixel has one sample, it is drawn from 0.5 on
     float roughness;
     float3 through;          // the colour of the light that comes through a leaf from behind
+    float leaf;              // 1 on leaves, 0 on wood: the leaves of a crown light each other
     float sheen;             // a factor on what its skin throws back
     float ownShade;          // the share of the sun that arrives where no shadow map reaches
     float3 shadowPosition;   // the place that is looked up in the shadow map

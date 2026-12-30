@@ -27,8 +27,9 @@ import { drawByShare } from './by-share.js';
 import { Rng } from './rng.js';
 import { generateSkeleton } from './weber-penn.js';
 import { buildBranchGeometry } from './branch-mesh.js';
-import { buildFoliage, addThicknessAttribute, buildAccentCards, leafLengthRef, recoloured } from './leaf-cards.js';
+import { buildFoliage, addThicknessAttribute, buildAccentCards, leafLengthRef, recoloured, splitPictures } from './leaf-cards.js';
 import { buildFruits } from './fruit.js';
+import { woodPieces } from './on-wood.js';
 import { snowed } from './snow.js';
 import { cardOutputs } from './card-outputs.js';
 import { bakeGroupToTextures } from './impostor.js';
@@ -324,7 +325,7 @@ async function bakeLeafThickness(renderer, group, views, size) {
     const src = o.material;
     const m = new MeshBasicNodeMaterial({ side: DoubleSide });
     m.alphaTest = src.alphaTest || src.userData?.coverageCut || 0;
-    const thick = o.geometry.getAttribute('aThickness') ? attribute('aThickness', 'float') : float(0);
+    const thick = o.geometry.getAttribute('aThickness') ? attribute('aThickness', 'vec4').x : float(0);
     m.colorNode = vec4(vec3(thick), src.map ? texture(src.map).a : float(1));
     swapped.push([o, src]);
     o.material = m;
@@ -429,7 +430,7 @@ export function makeCardMaterial(t, centerUniform, opts = {}) {
   // Needles: their picture holds how much of each texel they fill (pictureTwigs), and that share is drawn (by-share.js)
   if (opts.fine) {
     const there = texture(t.albedo).a, edge = mat.userData.edgeFadeTerm;
-    drawByShare(mat, { share: cover ? there.mul(cover).min(1) : there, card: attribute('aThickness', 'float'), gone: edge ? edge.greaterThan(1) : null });
+    drawByShare(mat, { share: cover ? there.mul(cover).min(1) : there, card: attribute('aThickness', 'vec4').x, gone: edge ? edge.greaterThan(1) : null });
   }
   // the set's calibrated tone against LOD0's leaves (calibrateCardTone), on the colour and the backlight alike
   const tone = opts.tone ? cardToneNode(opts.tone, centerUniform) : null;
@@ -440,11 +441,11 @@ export function makeCardMaterial(t, centerUniform, opts = {}) {
   }
   if (tone) mat.userData.cardTone = opts.tone;
   // the leaves' own thickness where the bake carries it (bakeLeafThickness), else the card's one per instance
-  const thicknessColor = texture(t.trans).r
-    .mul(t.thick ? texture(t.thick).r.mul(t.thick.userData.meanScale ?? 1) : attribute('aThickness', 'float')).mul(transmit);
+  const thicknessColor = texture(t.trans).rgb
+    .mul(t.thick ? texture(t.thick).r.mul(t.thick.userData.meanScale ?? 1) : attribute('aThickness', 'vec4').x).mul(transmit);
   mat.thicknessColorNode = tone ? thicknessColor.mul(tone) : thicknessColor;
   if (t.thick) mat.userData.leafThickness = t.thick; // the forest twins read the same
-  shineThrough(mat);
+  shineThrough(mat, undefined, undefined, { transmit: tr });
   mat.userData.gltfDiffuseTransmission = { factor: 1.0, color: tr, map: t.trans };
   // Flat proxy cards are receivers neither for N8AO darkening nor crossed-plane
   // crease artifacts. Keep their bent normal in the MRT, but write aomask=0.
@@ -599,7 +600,7 @@ async function pictureTwigs(renderer, species, assets, opts) {
 
     let twigGeo = null;
     if (!opts.foliageOnly && branchStems.length) {
-      twigGeo = buildBranchGeometry(branchStems, { tileWorldSize: species.tileWorldSize ?? 1.5 });
+      twigGeo = buildBranchGeometry(branchStems, { tileWorldSize: species.tileWorldSize ?? 1.5, tileThin: species.tileThin });
       // the plain tile: the bark layers' ground, up and sun are the tree's, not the bake frame's (tree.js)
       group.add(new Mesh(twigGeo, assets.barkMat?.userData?.plainTwin ?? assets.barkMat));
     }
@@ -703,7 +704,7 @@ async function pictureTwigs(renderer, species, assets, opts) {
       } : {}),
     };
     const leaves = buildFoliage(bakeStems, bakeCfg, frng, assets.leafMat, null);
-    if (leaves) content.add(leaves);
+    if (leaves) content.add(leaves, ...splitPictures(leaves));
     // Fruit bakes INTO the cards (orchard species): the reduced LODs delete
     // the real fruit instances, so without this the tree visibly de-fruits at
     // the LOD2 switch. Anchored on the same (possibly straightened) stems the
@@ -712,13 +713,13 @@ async function pictureTwigs(renderer, species, assets, opts) {
     if (species.fruit && assets.fruitGeo && assets.fruitMat && !species.fruit.atlas) {
       const fruitRng = new Rng(`${species.name}:cards:fruit:${vi}`);
       const perCard = { ...species.fruit, bakeCard: true, maxCount: 5, perBranch: 1 };
-      const fruit = buildFruits(bakeStems, perCard, fruitRng, assets.fruitGeo, assets.fruitMat);
+      const fruit = buildFruits(species.fruit.wood ? woodPieces(bakeStems, species.fruit.wood) : bakeStems, perCard, fruitRng, assets.fruitGeo, assets.fruitMat);
       if (fruit) content.add(fruit);
     }
     // Accent cards (atlas flowers) bake into the cards like fruit.
     if (species.foliage?.accents?.length && assets.leafMat) {
       const baked = { ...species.foliage, accents: species.foliage.accents.filter((a) => a.cardBake !== false) };
-      for (const m of buildAccentCards(bakeStems, baked, new Rng(`${species.name}:cards:accents:${vi}`), assets.leafMat)) content.add(m);
+      for (const m of buildAccentCards(bakeStems, baked, new Rng(`${species.name}:cards:accents:${vi}`), assets.leafMat, { stems: bakeStems, tag: `${species.name}:cards:${vi}`, rung: 0 })) content.add(m);
     }
     if (holder?.children.length) group.add(holder);
     if (!group.children.length) continue; // foliage-only exemplar with no leaves → nothing to bake
@@ -1147,12 +1148,12 @@ export function forestCardMaterial(srcMat) {
     ? mix(cardToneNode(srcMat.userData.cardTone, anchor.add(vec3(0, uFarCrown.y.mul(treeScale), 0))), float(1), farW) : float(1);
   const leafTexel = texture(srcMat.map);
   mat.colorNode = vec4(snowed(leafTexel.rgb.mul(tint.mul(tone)), nWorld.y, 0.55), srcMat.userData.byShare ? 1 : leafTexel.a);
-  const transmit = uniform(new Color().setRGB(...TRANSMIT));
+  const own = srcMat.userData.gltfDiffuseTransmission?.color ?? TRANSMIT, transmit = uniform(new Color().setRGB(...own));
   const dtMap = srcMat.userData.gltfDiffuseTransmission?.map;
   const leafThick = srcMat.userData.leafThickness; // each leaf's own, where the bake carries it (bakeLeafThickness)
-  mat.thicknessColorNode = (dtMap ? texture(dtMap).r : uniform(1))
-    .mul(leafThick ? texture(leafThick).r.mul(leafThick.userData.meanScale ?? 1) : attribute('aThickness', 'float')).mul(transmit).mul(tone);
-  shineThrough(mat);
+  mat.thicknessColorNode = (dtMap ? texture(dtMap).rgb : uniform(1))
+    .mul(leafThick ? texture(leafThick).r.mul(leafThick.userData.meanScale ?? 1) : attribute('aThickness', 'vec4').x).mul(transmit).mul(tone);
+  shineThrough(mat, undefined, undefined, { transmit: own });
   // A crossed pair's two views sway without flutter: the grove draws each view's thickness (the flutter's phase)
   // afresh, so fluttering they would part at the seam.
   mat.positionNode = foliageWindPosition(!srcMat.userData.pairedView);

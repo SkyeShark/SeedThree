@@ -199,7 +199,7 @@ function captureMaterial(srcMesh, channel) {
     m.colorNode = vec4(vec3(r), alpha);
   } else { // 'trans'
     const dtMap = src.userData?.gltfDiffuseTransmission?.map;
-    m.colorNode = vec4(vec3(dtMap ? texture(dtMap).r : float(0)), alpha);
+    m.colorNode = vec4(dtMap ? texture(dtMap).rgb : vec3(0), alpha);
   }
   return m;
 }
@@ -453,6 +453,13 @@ function atlasBytes(px, side, half, flipped) {
   }
   return out;
 }
+
+/**
+ * How many samples each way a species' far picture is baked with (bakeImpostorAtlas opts.supersample). Its own `impostorSupersample`, else two where its
+ * cards carry whole shoots (foliage.pictures): a view shows a tree of 38 m in 128 texels, leaves at life size are half of one, and with a single sample
+ * a shoot was there or not. The white oak's far picture held 0.56 of the pixels its near rung covers; with two it holds 1.1.
+ */
+export const bakeSamples = (species) => species?.impostorSupersample ?? (species?.foliage?.pictures ? 2 : 1);
 
 /**
  * Bake `sourceRoot` (LOD0, in the tree's own frame, base at the origin) from

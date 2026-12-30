@@ -59,7 +59,7 @@ import {
 } from 'three/tsl';
 import { windStrength, windDir, swayAt, sunDirectionUniform } from './wind.js';
 import { shineThrough, TRANSMIT } from './leaf-light.js';
-import { sampled } from './by-share.js';
+import { keepsAlpha, sampled } from './by-share.js';
 import { snowCover, snowColor } from './snow.js';
 import { cardOutputs } from './card-outputs.js';
 
@@ -535,7 +535,7 @@ export function makeImpostorMaterial(tex, p) {
   // viewer sees are the ones that cast, and the crown passes the light its gaps pass, where the
   // vote's cut one level coarser cast a solid blob (the far crowns self-shadowed darker).
   mat.alphaTest = 0;
-  mat.alphaToCoverage = true;
+  mat.alphaToCoverage = true; keepsAlpha(mat);
   let alphaOut = null; // the alpha the pixel's samples are covered by (the tone calibration's white probe)
   const least = mix(float(0.5), float(0), sampled); // (a pass with one sample a pixel draws it whole or not at all)
   if (BD) {
@@ -575,7 +575,7 @@ export function makeImpostorMaterial(tex, p) {
   mat.roughnessNode = sqrt(leafR2.add(uRoughness.mul(uRoughness).sub(leafR2).mul(clamp(lod.div(3), 0, 1))));
   mat.metalnessNode = float(0);
   mat.thicknessColorNode = uTransmitHue.mul(thick).mul(tone);
-  shineThrough(mat, p.light); // (leaves unlike a broad leaf bring numbers of their own, as on the near rungs)
+  shineThrough(mat, p.light, p.light ? null : undefined, { leafy, transmit: p.transmit }); // (leaves unlike a broad leaf bring numbers of their own, as on the near rungs)
   // the receiver moves toward the sun by the depth steps its footprint spans: a texel
   // of mip level `lod` averages 2^lod x 2^lod texels' depths, deeper into the crown
   // than its front leaves (at a constant bias the far crown self-shadowed more with

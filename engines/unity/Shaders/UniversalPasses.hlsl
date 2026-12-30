@@ -72,8 +72,9 @@ float3 LitBy(Light light, PlantPoint p, float3 toCamera)
     if (!IsMatchingLightLayer(light.layerMask, GetMeshRenderingLayer())) return 0.0;
 #endif
     // (Unity's lights hold the 1 / pi of diffuse light already; the other two are without it, and take a pi to make up for that)
-    float3 front = p.color + SeedThreeSheen(toCamera, light.direction, p.normal, p.roughness) * (p.sheen * PI);
+    float3 front = p.color + SeedThreeSheen(toCamera, light.direction, p.normal, p.roughness) * (p.sheen * PI * (1.0 - _Glow.w * p.leaf));
     float3 behind = p.through * SeedThreeShine(toCamera, light.direction, p.normal, _Translucency) * PI;
+    behind += SeedThreeMany(toCamera, light.direction, p.normal) * (PI * _Glow.w * p.leaf); // (what a crown's leaves mirror knows no one normal either)
     return light.color * (light.distanceAttenuation * light.shadowAttenuation) * (front * saturate(dot(p.normal, light.direction)) + behind);
 }
 
@@ -97,7 +98,7 @@ float3 PlantLight(PlantPoint p, float4 positionCS)
     float beyond = 1.0;
 #endif
     sun.shadowAttenuation = lerp(_Crown.y, 1.0, sun.shadowAttenuation * lerp(1.0, p.ownShade, beyond));
-    float3 direct = LitBy(sun, p, toCamera);
+    float3 direct = LitBy(sun, p, toCamera) + sun.color * (_Glow.rgb + 0.43 * _Glow.w * p.color) * p.color * p.leaf; // (the crown's own glow knows no shadow)
 
 #if defined(_ADDITIONAL_LIGHTS) || defined(_ADDITIONAL_LIGHTS_VERTEX)
     #if USE_FORWARD_PLUS || USE_CLUSTER_LIGHT_LOOP

@@ -167,6 +167,7 @@ namespace SeedThree
                 {
                     through = Linear(own.color, 1); // (its fourth number: times the vertex colour)
                     material.SetVector("_Translucency", new Vector4(own.ambient, own.distortion, own.power, own.scale));
+                    material.SetVector("_Glow", Vector4.zero);
                 }
                 material.SetVector("_Transmission", through);
                 materials[m.name] = material;
@@ -185,6 +186,8 @@ namespace SeedThree
             material.SetVector("_Crown", new Vector4(plant.opacity, shadowFloor));
             var through = plant.translucency;
             material.SetVector("_Translucency", new Vector4(through.ambient, through.distortion, through.power, through.scale));
+            var glow = plant.crownGlow;
+            material.SetVector("_Glow", glow?.Length == 3 ? new Vector4(glow[0], glow[1], glow[2], 1) : Vector4.zero);
             for (int i = 0; i < 6 && tone?.values?.Length == 6; i += 2)
                 material.SetVector($"_Tone{i}{i + 1}", new Vector4(tone.cosines[i], tone.values[i], tone.cosines[i + 1], tone.values[i + 1]));
             EditorUtility.SetDirty(material);
@@ -249,7 +252,7 @@ namespace SeedThree
         {
             public string format, model, albedo, normalDepth;
             public int version, grid, frameSize, maxMip;
-            public float[] center, distances, transmission;
+            public float[] center, distances, transmission, crownGlow;
             public float radius, coverGain, roughness, farRoughness, opacity, shadowFloor;
             public Translucency translucency;
             public Tone tone;
