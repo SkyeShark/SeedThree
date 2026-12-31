@@ -59,7 +59,7 @@ export const christmasFern = {
     stalk: 0.25, pairs: 31, reach: 0.104,
     fertile: 0.22, spent: 0.4, lastYear: 0.3, wilted: 4, loss: 1, stubs: 9, shag: 1, crooks: 0,
     alphaTest: 0.42, tint: 0xffffff,
-    transmit: [0.086, 0.121, 0.01],          // thick and tough: little light comes through
+    transmit: [0.121, 0.13, 0.021],          // thick and tough: little light comes through
     vary: 0.12, underside: 0.35,
     sway: 0.16, flutterScale: 0.5,           // each frond sways as one, from its foot; its leaflets hardly tremble
   },

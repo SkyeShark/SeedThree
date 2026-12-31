@@ -15,13 +15,21 @@ import { crownGlow, LEAF_LIGHT } from './leaf-light.js';
 // GLTFExporter plugin: writes KHR_materials_diffuse_transmission (the glTF leaf/
 // paper translucency extension) from material.userData.gltfDiffuseTransmission,
 // since r184's exporter doesn't emit this extension natively.
+//
+// By the extension's rules the factor is the part of a surface's diffuse light that goes through it, taken from what it throws back. So a leaf that lets a tenth
+// through is not written as factor 1 and a dark colour (it would throw nothing back, and be black from the front wherever those rules are kept) but as a small
+// factor and a bright colour: a quarter, or as much as its brightest colour needs. The product, which our own loaders read, is the same.
+const splitThrough = ({ factor = 1, color }) => {
+  if (!color || factor < 1) return { factor, color };
+  const part = Math.min(1, Math.max(0.25, ...color)); return { factor: part, color: color.map((c) => +(c / part).toFixed(4)) };
+};
 class DiffuseTransmissionExtension {
   constructor(writer) { this.writer = writer; this.name = 'KHR_materials_diffuse_transmission'; }
   async writeMaterialAsync(material, materialDef) {
     const dt = material.userData && material.userData.gltfDiffuseTransmission;
     if (!dt) return;
-    const ext = { diffuseTransmissionFactor: dt.factor ?? 1 };
-    if (dt.color) ext.diffuseTransmissionColorFactor = dt.color;
+    const { factor, color } = splitThrough(dt), ext = { diffuseTransmissionFactor: factor };
+    if (color) ext.diffuseTransmissionColorFactor = color;
     if (dt.map) ext.diffuseTransmissionColorTexture = { index: await this.writer.processTextureAsync(dt.map) };
     materialDef.extensions = materialDef.extensions || {};
     materialDef.extensions[this.name] = ext;
@@ -136,7 +144,7 @@ class PicturesExtension {
     if (normal) materialDef.normalTexture = await put(normal);
     if (!through) return;
     (materialDef.extensions ??= {}).KHR_materials_diffuse_transmission = {
-      diffuseTransmissionFactor: through.factor, diffuseTransmissionColorFactor: through.color,
+      diffuseTransmissionFactor: splitThrough(through).factor, diffuseTransmissionColorFactor: splitThrough(through).color,
       ...(shine && { diffuseTransmissionColorTexture: await put(shine) }),
     };
     this.writer.extensionsUsed.KHR_materials_diffuse_transmission = true;

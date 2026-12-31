@@ -35,7 +35,7 @@ export const wildHydrangea = {
     },
   },
   foliage: {
-    transmit: [0.217, 0.292, 0.022], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
+    transmit: [0.183, 0.279, 0.014], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     // Every card is one leaf at life size, stalk and all, bent along and across.
     pictures: [{ uv: LEAF, widthRatio: 0.6887, size: 1, share: 1 }], leafUV: LEAF, widthRatio: 0.6887,
     clustersPerBranch: 9, clusterSize: 0.165, clusterSizeVar: 0.32, clusterQuads: 1,

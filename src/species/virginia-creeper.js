@@ -44,7 +44,7 @@ export const virginiaCreeper = {
     pictures: LEAVES[0], picturePer: 'twig', leafUV: LEAVES[0][0].uv, widthRatio: LEAVES[0][0].widthRatio,
     clustersPerBranch: 5, clusterSize: 0.1, clusterSizeVar: 0.16, clusterQuads: 1,
     blade: { fold: 10, curl: 26, rows: 1, far: [1, 1] },
-    alphaTest: 0.42, tint: 0xffffff, transmit: [0.83, 0.195, 0.071], // (the light through a leaf has the leaf's own colour in the picture)
+    alphaTest: 0.42, tint: 0xffffff, transmit: [0.83, 0.203, 0.071], // (the light through a leaf has the leaf's own colour in the picture)
     whorlSize: 'all', rotate: 37, rotateV: 20,
     downAngle: 76, downAngleV: 9, droop: 15, droopV: 9, startFrac: 0.995,
     parentSprays: 0, lengthScaled: 0, windFloor: 0.06, flutterScale: 2,

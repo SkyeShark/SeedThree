@@ -36,7 +36,7 @@ export const multifloraRose = {
     },
   },
   foliage: {
-    transmit: [0.119, 0.176, 0.021], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
+    transmit: [0.113, 0.174, 0.017], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     pictures: [{ uv: LEAF, widthRatio: 0.4705, size: 1, share: 1 }], leafUV: LEAF, widthRatio: 0.4705,
     clustersPerBranch: 20, clusterSize: 0.112, clusterSizeVar: 0.28, clusterQuads: 1,
         alphaTest: 0.42, tint: 0xffffff,

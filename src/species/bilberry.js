@@ -36,7 +36,7 @@ export const bilberry = {
     clusterQuads: 2,
     alphaTest: 0.44,
     tint: 0xbcd794,
-    transmit: [0.416, 0.358, 0.049],
+    transmit: [0.383, 0.348, 0.046],
     downAngle: 28,
     downAngleV: 14,
     droop: 12,

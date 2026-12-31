@@ -47,7 +47,7 @@ export const hibiscus = {
     },
   },
   foliage: {
-    transmit: [0.124, 0.202, 0.011], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
+    transmit: [0.114, 0.199, 0.008], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     pictures: [{ uv: LEAF, widthRatio: 0.6, size: 1, share: 1 }], leafUV: LEAF, widthRatio: 0.6, // (the photographed one hangs a little turned: here at its full width)
    
     clustersPerBranch: 17, clusterSize: 0.115, clusterSizeVar: 0.28, clusterQuads: 1,

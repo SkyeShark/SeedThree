@@ -36,7 +36,9 @@ out, wears `_skin_far`, a picture that has them.
   keep the normals of the file (do not let the importer recompute them), and use them unturned on **both** sides of a leaf. An
   engine that turns the normal round on the back of a double-sided face lights every second leaf from inside the crown, and
   it goes black. (Leaves that are real blades, the Joshua tree's and the yuccas', have no alpha cut and light by their faces.)
-- **Light through leaves** is in `KHR_materials_diffuse_transmission`: colour x factor x picture (linear values). Few engines
+- **Light through leaves** is in `KHR_materials_diffuse_transmission`: colour x factor x picture (linear values), as shares of the light that falls on the
+  leaf; 0.7 of it on average, as leaves differ in thickness. The factor is a quarter for most, so that a
+  program that keeps the extension's rules (what goes through is not thrown back) still draws the leaf's front. Few engines
   read it; without it a crown against the sun is dark.
 - **Leaves far away.** A texel of a mipmap is a share of leaf and gap, and under one alpha cut dense cards close up with
   distance and sparse ones vanish. An engine that can keep the coverage while it makes its mipmaps should. For one that can't,

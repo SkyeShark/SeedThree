@@ -29,7 +29,7 @@ export const commonLime = {
   // Hand-built bracts (scripts/bake_tree_fruit.py common_lime): four larger nutlets under a long bract.
   fruit: { mesh: 'common_lime_bracts.glb', perBranch: 1, scale: 1.15, chance: 0.5, startFrac: 0.5, maxCount: 180, scaleVar: 0.15, tiltVar: 15 },
   foliage: {
-    transmit: [0.178, 0.24, 0.013], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
+    transmit: [0.166, 0.235, 0.011], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.2, clusterSizeVar: 0.3, clusterQuads: 2,
     // Every card is a side shoot with its leaves at life size, one plane each, half turned to the sky. No tint: the picture
     // has the leaf's own colour.

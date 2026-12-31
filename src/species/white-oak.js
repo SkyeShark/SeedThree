@@ -33,7 +33,7 @@ export const whiteOak = {
     { key: 'fullness', name: 'Crown fullness', min: 0.5, max: 12, step: 0.1, get: (s) => s.foliage.fullness, set: (s, v) => { s.foliage.fullness = v; } },
   ],
   foliage: {
-    transmit: [0.211, 0.265, 0.051], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
+    transmit: [0.194, 0.265, 0.052], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.0, clusterSizeVar: 0.3, clusterQuads: 2,
     // Every card is a side shoot with its leaves at life size, one plane each, half turned to the sky, more of them toward
     // the twig's end. No tint: the picture has the colour a white oak leaf reflects.

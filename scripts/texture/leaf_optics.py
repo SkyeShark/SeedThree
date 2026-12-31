@@ -7,7 +7,7 @@ Reads assets/leaves/<picture>_albedo.png, _translucency.png and _roughness.png a
 The colour. A photograph of a leaf holds two lights: what comes out of its tissue, and what its wax mirrors, about 4 % of whatever is
 around it, white or sky blue. A renderer adds the mirror light itself, by where sun, sky and viewer stand; left in the picture it is paint,
 the same from every side, and greys the leaf. Leaf green swallows nearly all blue, so the blue in a leaf's picture is that mirror light:
-it is taken off all three colours. (Not on felted, frosted or silver leaves, whose hairs do scatter blue: "sheen": false.)
+it is taken off all three colours. (Not on felted, frosted or silver leaves, whose hairs do scatter blue: "sheen": false; "green": on the green ones of a picture alone.)
 A photograph's exposure is anybody's guess, so the mean of the green tissue is then brought to what leaves of the kind reflect
 ("reflects": linear red, green, blue, measured in an integrating sphere, the mirror light not counted).
 
@@ -77,7 +77,9 @@ def optics(rgba, old, plates, reflects=None, sheen=True, table=None):
     petal = smooth(0.55, 0.75, lo / np.maximum(hi, 1e-4)) * smooth(0.2, 0.35, hi); wood = (old < 0.12) & (hi < 0.6)
     leaf = inside & ~wood & (petal < 0.5); green = leaf & (g > r * 1.02) & (g > b * 1.15); facts = {'green': float(green.sum() / max(1, inside.sum()))}
     off = np.zeros_like(hi)
-    if sheen: off = np.minimum(soften(np.clip((lo - 0.05 * hi) / 0.95, 0, 0.06), max(1, rgba.shape[0] / 1024)), lo * 0.97) * (1 - petal) * ~wood
+    if sheen: # (and never so much that the leaf has less red than any has: a third of its green)
+        off = np.minimum(np.minimum(soften(np.clip((lo - 0.05 * hi) / 0.95, 0, 0.06), max(1, rgba.shape[0] / 1024)), lo * 0.97), np.maximum(r - 0.34 * g, 0) / 0.66) * (1 - petal) * ~wood
+        if sheen == 'green': off = off * smooth(0, 0.3, (g - r) / np.maximum(g, 1e-4)) # (a bronzed or a dead leaf keeps its grey)
     own = c - off[..., None]; facts['sheen'] = float(off[green].mean()) if green.any() else 0.0; facts['was'] = c[green].mean(0) if green.any() else c[inside].mean(0)
     if reflects is not None and green.any():
         gain = np.clip(np.array(reflects) / np.maximum(own[green].mean(0), 1e-4), (0.35, 0.35, 0.0), (2.4, 1.6, 1.6)); own = np.where((wood | (petal > 0.5))[..., None], own, own * gain); facts['gain'] = gain

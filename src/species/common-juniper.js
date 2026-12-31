@@ -29,6 +29,7 @@ export const commonJuniper = {
       [0.148, 0.538], [0.549, 0.544], [0.366, 0.615], [0.604, 0.649], [0.421, 0.787]],
   },
   foliage: {
+    many: true, // a picture holds hundreds of its small leaves
     clustersPerBranch: 5,
     clusterSize: 0.34,
     clusterSizeVar: 0.32,

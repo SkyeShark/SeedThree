@@ -30,7 +30,7 @@ export const europeanAsh = {
   // Hand-built key bunches (scripts/bake_tree_fruit.py european_ash).
   fruit: { mesh: 'european_ash_keys.glb', perBranch: 1, scale: 1.15, chance: 0.45, startFrac: 0.6, maxCount: 150, scaleVar: 0.15, tiltVar: 12 },
   foliage: {
-    transmit: [0.164, 0.224, 0.013], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
+    transmit: [0.151, 0.225, 0.014], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.5, clusterSizeVar: 0.3, clusterQuads: 2,
     // Every card is a side shoot with its leaves at life size, one plane each, half turned to the sky. No tint: the picture
     // has the leaf's own colour.

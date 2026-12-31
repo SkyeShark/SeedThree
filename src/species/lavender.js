@@ -38,6 +38,7 @@ export const lavender = {
     },
   },
   foliage: {
+    many: true, // a picture holds hundreds of its small leaves
     transmit: [0.168, 0.186, 0.13], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     pictures: SHOOTS, leafUV: SHOOTS[0].uv, widthRatio: SHOOTS[0].widthRatio,
     clustersPerBranch: 5, clusterSize: SIZE, clusterSizeVar: 0.22, clusterQuads: 2,

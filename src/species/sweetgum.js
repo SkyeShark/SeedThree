@@ -21,7 +21,7 @@ export const sweetgum = {
   barkLayers: { cell: 1.8 }, // its long ridges run on: the break-up's default cell would cut them across every few hand's breadths
   controls: shootControls,
   foliage: {
-    transmit: [0.252, 0.279, 0.022], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
+    transmit: [0.227, 0.292, 0.016], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.25, clusterSizeVar: 0.3, clusterQuads: 2,
     // Every card is a side shoot with its star leaves at life size, crowded toward the twig's end, one plane each.
     pictures: SHOOTS, leafUV: SHOOTS[0].uv, widthRatio: SHOOTS[0].widthRatio,

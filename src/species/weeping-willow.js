@@ -34,7 +34,7 @@ export const weepingWillow = {
   // The density match may thicken the impostor, never punch holes in it.
   impostorMinGain: 1,
   foliage: {
-    transmit: [0.311, 0.335, 0.283], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
+    transmit: [0.31, 0.335, 0.283], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'willowCurtains', tint: 0xd2e3ad,
     // Desktop draws no grouped-sheet rung: LOD1's vines hold until the impostor (tree.js, main.js). Each feeder's
     // crossed pair of sheets read as separate smooth curtain strips with gaps between them, against LOD0's and LOD1's

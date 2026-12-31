@@ -42,7 +42,7 @@ export const olive = {
     outside: 0.8,
   },
   foliage: {
-    transmit: [0.227, 0.249, 0.169], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
+    transmit: [0.21, 0.27, 0.117], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.0, clusterSizeVar: 0.3, clusterQuads: 2,
     // Every card is a branchlet of several shoots with its leaves at life size, one plane each. No tint: the picture has the leaf's own colour.
     pictures: SHOOTS, leafUV: SHOOTS[0].uv, widthRatio: SHOOTS[0].widthRatio,

@@ -29,7 +29,7 @@ export const londonPlane = {
   // Hand-built fruit balls (scripts/bake_tree_fruit.py london_plane): two on a long hanging stalk.
   fruit: { mesh: 'london_plane_balls.glb', perBranch: 1, scale: 1.15, chance: 0.5, startFrac: 0.5, maxCount: 150, scaleVar: 0.15, tiltVar: 10 },
   foliage: {
-    transmit: [0.189, 0.252, 0.048], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
+    transmit: [0.183, 0.252, 0.045], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.4, clusterSizeVar: 0.3, clusterQuads: 2,
     // Every card is a side shoot with its leaves at life size, one plane each, half turned to the sky. No tint: the picture
     // has the leaf's own colour.

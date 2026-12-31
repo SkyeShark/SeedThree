@@ -30,7 +30,7 @@ export const norwayMaple = {
   // hanging from the outer twigs as they do from June to autumn.
   fruit: { mesh: 'norway_maple_samaras.glb', perBranch: 1, scale: 1.15, chance: 0.5, startFrac: 0.55, maxCount: 180, scaleVar: 0.15, tiltVar: 18 },
   foliage: {
-    transmit: [0.217, 0.277, 0.02], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
+    transmit: [0.202, 0.276, 0.021], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.25, clusterSizeVar: 0.3, clusterQuads: 2,
     // Every card is a side shoot with its leaves at life size, one plane each, half turned to the sky. No tint: the picture
     // has the leaf's own colour.

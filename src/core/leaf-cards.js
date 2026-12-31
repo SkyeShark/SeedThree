@@ -134,6 +134,7 @@ const DEFAULTS = {
   flutterScale: 1,
   windFloor: 0,        // the least a leaf's foot moves: at the ground nothing moves, and what does not move does not flutter either (a fern's fronds)
   alphaTest: 0.4,
+  many: false,          // each picture holds a hundred small leaves or thread-thin twigs of every lean: lit as many (leaf-light.js), not as one leaf
   fine: false,          // needles: drawn by the share of a pixel they cover (by-share.js), so that a spray stays a spray
                         // where its needles are finer than a pixel. Cut at alphaTest it closed to a lobed leaf. A number:
                         // how many needles stand one behind the other. A picture shows a shoot's flat, but they stand all
@@ -281,7 +282,7 @@ export function makeFoliageMaterial(assets, cfg) {
   // (foliage.underside): from below, and wherever the crown turns a leaf over, that side shows.
   if (tex && single && (c.vary > 0 || c.underside > 0)) {
     const seenFromBelow = () => smoothstep(-0.12, 0.12, dot(upperSide(normalize(domeWorld)), cameraPosition.sub(positionWorld).normalize())).oneMinus();
-    const colour = mat.colorNode, rough = c.fine ? materialRoughness : mix(max(materialRoughness, 0.7), materialRoughness, near); // (from afar a waxy leaf is a pixel: its glint, spread over all its neighbours' leans)
+    const colour = mat.colorNode, rough = c.fine || c.many ? materialRoughness : mix(max(materialRoughness, 0.7), materialRoughness, near); // (from afar a waxy leaf is a pixel: its glint, spread over all its neighbours' leans)
     mat.colorNode = Fn((_, builder) => {
       if (!knowsItsFace(builder)) return vec3(colour);
       const own = attribute('aThickness', 'vec4').x.sub(0.4).div(0.6), warm = own.mul(7.31).fract();
@@ -294,7 +295,7 @@ export function makeFoliageMaterial(assets, cfg) {
   const relief = texNormal ? normalMap(texture(texNormal)).sub(normalView) : float(0);
   // the side of a leaf that the viewer sees, its veins on it (read by the light as well: leaf-light.js lightLeaves)
   const leafSide = () => { const face = faceView(); return face.mul(sign(dot(face, positionViewDirection))).add(relief.mul(0.9)).normalize(); };
-  mat.normalNode = Fn((_, builder) => (single && knowsItsFace(builder) ? domeView.add(leafSide().mul(c.fine ? float(OWN_FACE[1]) : mix(float(OWN_FACE[1]), float(OWN_FACE[0]), near))).normalize() : normalize(domeView.add(relief.mul(0.9)))))();
+  mat.normalNode = Fn((_, builder) => (single && knowsItsFace(builder) ? domeView.add(leafSide().mul(c.fine || c.many ? float(OWN_FACE[1]) : mix(float(OWN_FACE[1]), float(OWN_FACE[0]), near))).normalize() : normalize(domeView.add(relief.mul(0.9)))))();
   if (c.atlasFruit) {
     // Atlas fruit (fruit.js makeAtlasFruitGeometry) shares this material (no
     // separate fruit material). Fruit is SOLID geometry: it carries a
@@ -324,7 +325,7 @@ export function makeFoliageMaterial(assets, cfg) {
   const perTexel = texTranslucency ? texture(texTranslucency).rgb : float(1);
   mat.thicknessColorNode = perTexel.mul(attribute('aThickness', 'vec4').x).mul(transmit);
   lightLeaves(mat, (builder) => {
-    if (!single || c.fine || !knowsItsFace(builder)) return null; // (a tuft of needles is many leaves of every lean, at any distance)
+    if (!single || c.fine || c.many || !knowsItsFace(builder)) return null; // (a tuft of needles is many leaves of every lean, at any distance)
     const leaf = subBuild(leafSide(), 'NORMAL', 'vec3'), fruit = c.atlasFruit ? attribute('aThickness', 'vec4').x.mul(20).clamp(0, 1) : null; // (fruit in the leaves' atlas is solid, lit by its own surface)
     return { near: fruit ? near.max(fruit.oneMinus()) : near, side: fruit ? mix(normalView, leaf, fruit).normalize() : leaf, out: domeView };
   });

@@ -60,6 +60,7 @@ export const tamarisk = {
   // (the finest twigs are wood like the rest, one thin straight piece each: for a while they were left out, and the leaves hung in the air beside the boughs)
   crossedLod2Cards: false,
   foliage: {
+    many: true, // a picture holds hundreds of its small leaves
     mode: 'leaves', leafUV: ATLAS.plume,
     singleSidedExport: true, // GLB export: dome-normal cards keep their outward normal on both faces (export-glb.js)
     mergeExportPiles: true, // GLB export: leaves + accents + atlas fruit write ONE leaves primitive (export-glb.js)
@@ -68,7 +69,7 @@ export const tamarisk = {
     lengthScaled: 1, // branchlets in proportion to each twiglet's length: no heaped shoots anywhere in the crown
     taper: 0.15, startFrac: 0.15, downAngle: 25, downAngleV: 20, droop: 85, droopV: 20, bend: 0,
     trunkClearRadius: 0.35,
-    transmit: [0.576, 0.411, 0.287], // olive / straw-green backlight
+    transmit: [0.513, 0.394, 0.172], // olive / straw-green backlight
     selfShadowFloor: 0.4, shadowAlphaCut: 0.6, alphaDitherMip: 1.5, alphaDitherRange: [0.04, 0.7], // light passes through the crown (leaf-cards.js)
     accents: [
       { uv: ATLAS.flower, widthRatio: 0.565, size: 0.42, sizeVar: 0.25, chance: 0.35, perBranch: 1, startFrac: 0.85, downAngle: 60, droop: 70, quads: 2, enabled: false },

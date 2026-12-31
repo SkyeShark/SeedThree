@@ -48,7 +48,7 @@ export const americanHolly = {
   foliage: {
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 0.6, clusterSizeVar: 0.25, clusterQuads: 2,
     pictures: SHOOTS, leafUV: SHOOTS[0].uv, widthRatio: SHOOTS[0].widthRatio,
-    transmit: [0.073, 0.106, 0.023], // thick leather: a third of the light a thin leaf lets through
+    transmit: [0.071, 0.106, 0.021], // thick leather: a third of the light a thin leaf lets through
     tint: 0xffffff, fullness: 4.6, size: SIZE, sizeVar: 0.2, quads: 1, taper: 0,
     startFrac: 0.06, downAngle: 54, downAngleV: 20, droop: 6, droopV: 14, bend: 0,
     level: 0.5,              // the shoots spread left and right, their leaves turned to the light

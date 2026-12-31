@@ -32,7 +32,7 @@ export const englishOak = {
   // Hand-built acorns (scripts/bake_tree_fruit.py english_oak): two on a 5 cm peduncle, summer green.
   fruit: { mesh: 'english_oak_acorns.glb', perBranch: 1, scale: 1.15, chance: 0.5, startFrac: 0.55, maxCount: 180, scaleVar: 0.15, tiltVar: 15 },
   foliage: {
-    transmit: [0.17, 0.218, 0.035], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
+    transmit: [0.159, 0.214, 0.028], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.3, clusterSizeVar: 0.3, clusterQuads: 2,
     // Every card is a side shoot with its leaves at life size, one plane each, half turned to the sky. No tint: the picture
     // has the leaf's own colour.

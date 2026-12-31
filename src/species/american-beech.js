@@ -25,7 +25,7 @@ export const americanBeech = {
   impostorMinGain: 1,   // so dense a crown: the far impostor's density match may thicken it, never punch holes in it
   controls: shootControls,
   foliage: {
-    transmit: [0.214, 0.286, 0.025], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
+    transmit: [0.203, 0.287, 0.024], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.3, clusterSizeVar: 0.3, clusterQuads: 2,
     // Every card is a flat branchlet, as beech grows it, one plane each, in two level ranks: the shelves of a beech. Seen from the side
     // they stay as the thin layers they are (edge). No tint: the picture has the colour a real beech leaf reflects.

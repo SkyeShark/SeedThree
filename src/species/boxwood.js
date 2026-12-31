@@ -28,7 +28,7 @@ export const boxwood = {
   ],
   advancedControls: shrubAdvancedControls(),
   foliage: {
-    transmit: [0.059, 0.096, 0.003], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
+    transmit: [0.062, 0.119, 0.005], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     pictures: SHOOTS, leafUV: SHOOTS[0].uv, widthRatio: SHOOTS[0].widthRatio,
     clustersPerBranch: 11, clusterSize: SIZE, clusterSizeVar: 0.18, clusterQuads: 1,
     alphaTest: 0.42, tint: 0xffffff,

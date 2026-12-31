@@ -34,7 +34,7 @@ export const rhododendron = {
     },
   },
   foliage: {
-    transmit: [0.063, 0.108, 0.004], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
+    transmit: [0.055, 0.105, 0.003], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     // Every card is one leaf at life size, bent along and across; they crowd toward the shoot's end, all round it, and turn their faces up.
     pictures: [{ uv: LEAF, widthRatio: 0.3563, size: 1, share: 1 }], leafUV: LEAF, widthRatio: 0.3563,
     clustersPerBranch: 18, clusterSize: 0.16, clusterSizeVar: 0.28, clusterQuads: 1,

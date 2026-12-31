@@ -26,7 +26,7 @@ export const northernRedOak = {
   impostorSupersample: 2, // lobes finer than a bake texel: at twice the resolution they land as coverage
   controls: shootControls,
   foliage: {
-    transmit: [0.313, 0.321, 0.035], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
+    transmit: [0.205, 0.301, 0.03], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 0.9, clusterSizeVar: 0.25, clusterQuads: 2,
     // Every card is a branchlet, one plane each: they stand all round the shoot, half turned to the sky. No tint: the picture has the colour a
     // real red oak leaf reflects.

@@ -34,7 +34,7 @@ export const wineberry = {
     },
   },
   foliage: {
-    transmit: [0.097, 0.153, 0.01], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
+    transmit: [0.089, 0.149, 0.008], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     pictures: [{ uv: LEAF, widthRatio: 0.7825, size: 1, share: 1 }], leafUV: LEAF, widthRatio: 0.7825,
     clustersPerBranch: 11, clusterSize: 0.185, clusterSizeVar: 0.28, clusterQuads: 1,
     blade: { fold: 10, curl: 28, rows: 1 },

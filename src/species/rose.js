@@ -49,7 +49,7 @@ export const rose = {
     },
   },
   foliage: {
-    transmit: [0.119, 0.176, 0.021], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
+    transmit: [0.113, 0.174, 0.017], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     pictures: [{ uv: LEAF, widthRatio: 0.4705, size: 1, share: 1 }], leafUV: LEAF, widthRatio: 0.4705,
     clustersPerBranch: 24, clusterSize: 0.125, clusterSizeVar: 0.25, clusterQuads: 1,
     blade: { fold: 8, curl: 30, rows: 1 },

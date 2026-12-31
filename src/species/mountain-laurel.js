@@ -34,7 +34,7 @@ export const mountainLaurel = {
     },
   },
   foliage: {
-    transmit: [0.083, 0.143, 0.003], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
+    transmit: [0.081, 0.142, 0.003], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     // Every card is one leaf at life size, stiff and flat; they crowd at the shoot's end, all round it.
     pictures: [{ uv: LEAF, widthRatio: 0.3701, size: 1, share: 1 }], leafUV: LEAF, widthRatio: 0.3701,
     clustersPerBranch: 21, clusterSize: 0.105, clusterSizeVar: 0.26, clusterQuads: 1,

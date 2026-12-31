@@ -34,7 +34,7 @@ export const lilac = {
     },
   },
   foliage: {
-    transmit: [0.119, 0.188, 0.029], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
+    transmit: [0.113, 0.186, 0.024], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     pictures: [{ uv: LEAF, widthRatio: 0.7205, size: 1, share: 1 }], leafUV: LEAF, widthRatio: 0.7205,
     clustersPerBranch: 18, clusterSize: 0.11, clusterSizeVar: 0.3, clusterQuads: 1,
     blade: { fold: 16, curl: 22, rows: 1 },

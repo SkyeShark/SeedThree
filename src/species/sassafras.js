@@ -29,7 +29,7 @@ export const sassafras = {
   controls: broadleafControls,
   impostorMinGain: 1,   // the far picture keeps every leaf of the flat clouds: thinned at the switch, square holes showed in them
   foliage: {
-    transmit: [0.198, 0.264, 0.032], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
+    transmit: [0.195, 0.263, 0.029], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 0.6, clusterSizeVar: 0.25, clusterQuads: 2,
     // Every card is one of this year's shoots with its leaves at life size, up to seven to a twig, more of them toward its
     // end. Close by it is bent like a roof, both its sides hanging, as the leaves droop round a shoot's end. No tint: the picture has the

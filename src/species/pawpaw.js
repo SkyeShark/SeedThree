@@ -37,7 +37,7 @@ export const pawpaw = {
   controls: [...broadleafControls.map((c) => (c.key === 'trunks' ? { ...c, name: 'Stems (a patch)', max: 9 } : c)), fruit],
   fruit: BARE,
   foliage: {
-    transmit: [0.183, 0.267, 0.016], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
+    transmit: [0.183, 0.266, 0.016], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 0.5, clusterSizeVar: 0.2, clusterQuads: 1,
     leafUV: LEAF,
     mergeExportPiles: true, // GLB export: the leaves at the shoots' ends join the others in one leaves primitive (export-glb.js)
