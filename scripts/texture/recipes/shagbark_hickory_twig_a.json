@@ -1,0 +1,38 @@
+{
+ "name": "shagbark_hickory_twig_a",
+ "species": "Carya ovata",
+ "source": {
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/196067069/original.jpeg",
+  "file": "shagbark_hickory_inat196067069.jpeg",
+  "page": "https://www.inaturalist.org/observations/116169766",
+  "license": "CC0",
+  "note": "a shoot that forks before the clear sky of early May, its buds just swelling: the thick scaly end buds and the small ones below them"
+ },
+ "foot": [858, 1345],
+ "tip": [1765, 375],
+ "wide": 0.36,
+ "size": [640, 1024],
+ "soft": [0.07, 0.17],
+ "mean": [
+  0.125,
+  0.105,
+  0.086
+ ],
+ "erase": [
+  [
+   [870, 1384],
+   [1010, 1384],
+   [1010, 1500],
+   [760, 1500],
+   [790, 1440],
+   [846, 1412]
+  ],
+  [
+   [440, 880],
+   [640, 880],
+   [640, 1535],
+   [440, 1535]
+  ]
+ ],
+ "keep": 1200
+}

@@ -1,0 +1,49 @@
+{
+ "name": "shagbark_hickory_leaves",
+ "out": "sources/shagbark_hickory_leaves",
+ "species": "Carya ovata",
+ "note": "six whole leaves of five leaflets, 22 to 29 cm long with their stalks, the three outer leaflets the larger, each leaflet one of the seven photographed ones",
+ "leaves": [
+  "shagbark_hickory_leaflet_end_a",
+  "shagbark_hickory_leaflet_side_a",
+  "shagbark_hickory_leaflet_side_b",
+  "shagbark_hickory_leaflet_low_a",
+  "shagbark_hickory_leaflet_end_b",
+  "shagbark_hickory_leaflet_side_c",
+  "shagbark_hickory_leaflet_low_b"
+ ],
+ "size": 2048,
+ "pieces": [
+  { "slot": [  0,  0,  682,  1024 ], "seed": 3, "arrangement": "feather", "leaves": 5, "leaf": 0.142, "leaf_var": 0.05, "stalk": 0.001, "twig": 0.13, "bare": 0.4, "crowd": 1.6, "fan": [  0,  54,  70 ], "sizes": [  0.6,  0.93,  1 ], "each": [  [   3,   6  ],  [   [    1,    5   ],   [    2,    5   ]  ],  [   0,   4  ] ]
+  },
+  { "slot": [  682,  0,  682,  1024 ], "seed": 5, "arrangement": "feather", "leaves": 5, "leaf": 0.128, "leaf_var": 0.05, "stalk": 0.001, "twig": 0.12, "bare": 0.4, "crowd": 1.6, "fan": [  0,  54,  70 ], "sizes": [  0.55,  0.9,  1 ], "each": [  [   3,   6  ],  [   [    1,    5   ],   [    2,    5   ]  ],  [   0,   4  ] ]
+  },
+  { "slot": [  1364,  0,  682,  1024 ], "seed": 9, "arrangement": "feather", "leaves": 5, "leaf": 0.15, "leaf_var": 0.05, "stalk": 0.001, "twig": 0.14, "bare": 0.4, "crowd": 1.6, "fan": [  0,  50,  64 ], "sizes": [  0.6,  0.93,  1 ], "each": [  [   3,   6  ],  [   [    1,    5   ],   [    2,    5   ]  ],  [   0,   4  ] ]
+  },
+  { "slot": [  0,  1024,  682,  1024 ], "seed": 14, "arrangement": "feather", "leaves": 5, "leaf": 0.12, "leaf_var": 0.05, "stalk": 0.001, "twig": 0.105, "bare": 0.4, "crowd": 1.6, "fan": [  0,  54,  70 ], "sizes": [  0.62,  0.95,  1 ], "each": [  [   3,   6  ],  [   [    1,    5   ],   [    2,    5   ]  ],  [   0,   4  ] ]
+  },
+  { "slot": [  682,  1024,  682,  1024 ], "seed": 17, "arrangement": "feather", "leaves": 5, "leaf": 0.135, "leaf_var": 0.05, "stalk": 0.001, "twig": 0.135, "bare": 0.4, "crowd": 1.6, "fan": [  0,  58,  76 ], "sizes": [  0.6,  0.93,  1 ], "each": [  [   3,   6  ],  [   [    1,    5   ],   [    2,    5   ]  ],  [   0,   4  ] ]
+  },
+  { "slot": [  1364,  1024,  682,  1024 ], "seed": 22, "arrangement": "feather", "leaves": 5, "leaf": 0.112, "leaf_var": 0.05, "stalk": 0.001, "twig": 0.11, "bare": 0.4, "crowd": 1.6, "fan": [  0,  54,  70 ], "sizes": [  0.5,  0.86,  1 ], "each": [  [   3,   6  ],  [   [    1,    5   ],   [    2,    5   ]  ],  [   0,   4  ] ]
+  }
+ ],
+ "bend": {
+  "arch": 20,
+  "fold": 13,
+  "twist": 9,
+  "face": 9,
+  "wave": 0.012
+ },
+ "tone": {
+  "vary": 0.07,
+  "under": 1.4,
+  "shade": 0.4,
+  "mean": [ 0.066, 0.118, 0.034 ],
+  "even": 0.6
+ },
+ "twig": {
+  "rgb": [ 0.17, 0.19, 0.065 ],
+  "stalk_rgb": [ 0.17, 0.19, 0.065 ],
+  "width": 0.0032
+ }
+}

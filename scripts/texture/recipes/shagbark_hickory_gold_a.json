@@ -1,0 +1,102 @@
+{
+ "name": "shagbark_hickory_gold_a",
+ "species": "Carya ovata",
+ "source": {
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/331261648/original.jpg",
+  "file": "shagbark_hickory_inat331261648.jpg",
+  "page": "https://www.inaturalist.org/observations/189148767",
+  "license": "CC0",
+  "note": "the end leaflet of a leaf at the end of October: golden yellow with small brown spots, its tip brown; one hole painted over"
+ },
+ "cut": "colour",
+ "green": {
+  "h": [12, 78],
+  "s_min": 0.25,
+  "v_min": 0.22,
+  "close": 3
+ },
+ "inner": 7,
+ "min_area": 60,
+ "hull": [
+  [573.5, 1092.2],
+  [569.0, 1093.0],
+  [542.5, 1108.8],
+  [517.0, 1132.2],
+  [487.5, 1151.8],
+  [453.0, 1181.2],
+  [421.8, 1212.5],
+  [400.8, 1249.8],
+  [382.0, 1328.8],
+  [384.5, 1377.8],
+  [388.0, 1416.2],
+  [395.8, 1460.0],
+  [424.0, 1580.2],
+  [432.8, 1639.8],
+  [435.5, 1643.8],
+  [440.5, 1642.0],
+  [453.8, 1601.2],
+  [462.8, 1582.5],
+  [502.8, 1513.5],
+  [544.0, 1431.0],
+  [558.8, 1391.8],
+  [571.0, 1351.0],
+  [579.0, 1311.2],
+  [584.0, 1276.5],
+  [584.0, 1240.5],
+  [594.0, 1206.0],
+  [594.0, 1163.2],
+  [590.0, 1129.0],
+  [576.2, 1095.5]
+ ],
+ "base": [570, 1100],
+ "tip": [437, 1640],
+ "clone": [
+  [
+   516,
+   1270,
+   20,
+   -34,
+   40
+  ],
+  [
+   448,
+   1378,
+   14,
+   22,
+   40
+  ],
+  [
+   465,
+   1410,
+   8,
+   20,
+   10
+  ]
+ ],
+ "rim": 2,
+ "petiole": {
+  "sample": [],
+  "width": [0.003, 0.003],
+  "curve": 0,
+  "gain": 1
+ },
+ "tint": "ffffff",
+ "grade": {
+  "lum": 0.3,
+  "hue": 45,
+  "hue_pull": 0,
+  "sat": 1
+ },
+ "light": {
+  "sigma": 0.08,
+  "strength": 0.5,
+  "chroma": 0
+ },
+ "card": {
+  "size": 1024,
+  "top": 0.01,
+  "side": 0.01,
+  "blade_bottom": 0.985,
+  "petiole_end": 0.987
+ }
+}

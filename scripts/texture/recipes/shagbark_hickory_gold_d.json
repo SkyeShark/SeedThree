@@ -1,0 +1,92 @@
+{
+ "name": "shagbark_hickory_gold_d",
+ "species": "Carya ovata",
+ "source": {
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/331261648/original.jpg",
+  "file": "shagbark_hickory_inat331261648.jpg",
+  "page": "https://www.inaturalist.org/observations/189148767",
+  "license": "CC0",
+  "note": "the leaflet beside it"
+ },
+ "cut": "colour",
+ "green": {
+  "h": [12, 78],
+  "s_min": 0.25,
+  "v_min": 0.22,
+  "close": 3
+ },
+ "inner": 7,
+ "min_area": 60,
+ "hull": [
+  [308.0, 669.2],
+  [310.2, 673.8],
+  [357.8, 698.2],
+  [383.2, 715.8],
+  [415.0, 734.5],
+  [448.2, 748.8],
+  [488.5, 752.0],
+  [531.8, 748.8],
+  [611.2, 718.8],
+  [650.2, 709.0],
+  [744.0, 700.5],
+  [746.0, 697.8],
+  [745.0, 694.2],
+  [742.8, 693.0],
+  [691.2, 683.2],
+  [642.5, 664.8],
+  [605.0, 641.2],
+  [573.0, 616.0],
+  [541.5, 608.2],
+  [511.8, 593.2],
+  [481.8, 591.0],
+  [428.2, 599.2],
+  [392.5, 616.8],
+  [362.5, 636.8],
+  [338.0, 656.5],
+  [311.0, 666.0]
+ ],
+ "base": [742, 697],
+ "tip": [312, 670],
+ "clone": [
+  [
+   365,
+   655,
+   10,
+   30,
+   16
+  ],
+  [
+   490,
+   629,
+   8,
+   20,
+   14
+  ]
+ ],
+ "rim": 2,
+ "petiole": {
+  "sample": [],
+  "width": [0.003, 0.003],
+  "curve": 0,
+  "gain": 1
+ },
+ "tint": "ffffff",
+ "grade": {
+  "lum": 0.3,
+  "hue": 45,
+  "hue_pull": 0,
+  "sat": 1
+ },
+ "light": {
+  "sigma": 0.08,
+  "strength": 0.5,
+  "chroma": 0
+ },
+ "card": {
+  "size": 1024,
+  "top": 0.01,
+  "side": 0.01,
+  "blade_bottom": 0.985,
+  "petiole_end": 0.987
+ }
+}

@@ -1,0 +1,73 @@
+{
+ "name": "shagbark_hickory_gold_c",
+ "species": "Carya ovata",
+ "source": {
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/331261648/original.jpg",
+  "file": "shagbark_hickory_inat331261648.jpg",
+  "page": "https://www.inaturalist.org/observations/189148767",
+  "license": "CC0",
+  "note": "a side leaflet of another leaf on the same twig, seen from above"
+ },
+ "cut": "colour",
+ "green": {
+  "h": [12, 78],
+  "s_min": 0.25,
+  "v_min": 0.22,
+  "close": 3
+ },
+ "inner": 7,
+ "min_area": 60,
+ "hull": [
+  [522.2, 417.0],
+  [521.2, 421.5],
+  [536.2, 446.5],
+  [542.0, 480.2],
+  [546.0, 521.2],
+  [556.2, 561.8],
+  [571.2, 591.8],
+  [596.2, 622.0],
+  [627.5, 648.2],
+  [657.5, 668.2],
+  [689.0, 684.0],
+  [718.2, 693.8],
+  [747.5, 700.0],
+  [759.5, 693.2],
+  [761.0, 687.0],
+  [759.0, 648.8],
+  [751.8, 608.5],
+  [733.8, 573.2],
+  [708.8, 533.2],
+  [683.2, 497.5],
+  [593.0, 442.0],
+  [546.8, 421.2],
+  [527.0, 416.2]
+ ],
+ "base": [750, 694],
+ "tip": [525, 420],
+ "rim": 2,
+ "petiole": {
+  "sample": [],
+  "width": [0.003, 0.003],
+  "curve": 0,
+  "gain": 1
+ },
+ "tint": "ffffff",
+ "grade": {
+  "lum": 0.3,
+  "hue": 45,
+  "hue_pull": 0,
+  "sat": 1
+ },
+ "light": {
+  "sigma": 0.08,
+  "strength": 0.5,
+  "chroma": 0
+ },
+ "card": {
+  "size": 1024,
+  "top": 0.01,
+  "side": 0.01,
+  "blade_bottom": 0.985,
+  "petiole_end": 0.987
+ }
+}

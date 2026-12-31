@@ -28,6 +28,7 @@ picture would be cut to the leaves' yellow light: "brightest": 99.8 lets only 0.
 Where a picture holds dead leaves beside living ones, "dry" names them ([[from, to], ...], shares of its width): they keep the colour they have.
 Where red and yellow stand among the green ones, the cup of a flower, a leaf that has turned, "keep": "red" leaves alone what is redder than green.
 "ground": 16 evens out the colours under nothing, far from any leaf, in blocks of so many texels: a picture of many loose shoots weighs a fifth less.
+"steps": 2 writes the colours, and the relief in <picture>_normal.png, in steps of two out of 255: the last bit is noise, and weighs a seventh.
 """
 import json, os, sys
 import numpy as np
@@ -124,6 +125,9 @@ def main():
         print(f"{name:27s} plates {q['plates']:<4} was {n3(f['was'])} | own colour {n3(f['reflects'])} | through {n3(f['through'])} | transmit {transmit}")
         if dry: continue
         rgb, alpha = (display(own) * 255 + 0.5).astype(np.uint8), np.asarray(colour)[..., 3]; rgb = plain_ground(rgb, alpha, q['ground']) if 'ground' in q else rgb
+        if 'steps' in q:
+            coarse = lambda a: np.clip(np.round(a / q['steps']) * q['steps'], 0, 255).astype(np.uint8); rgb = coarse(rgb)
+            Image.fromarray(coarse(np.asarray(Image.open(f'{source}/{name}_normal.png').convert('RGB')).astype(np.float32)), 'RGB').save(f'{LEAVES}/{name}_normal.png', optimize=True)
         Image.fromarray(np.dstack([rgb, alpha]), 'RGBA').save(f'{LEAVES}/{name}_albedo.png', optimize=True)
         share = Image.fromarray((np.clip(through / peak, 0, 1) * 255 + 0.5).astype(np.uint8), 'RGB').resize(size, Image.BOX)
         share.quantize(256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(f'{LEAVES}/{name}_translucency.png', optimize=True)

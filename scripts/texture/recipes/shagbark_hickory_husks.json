@@ -1,0 +1,19 @@
+{
+ "name": "shagbark_hickory_husks",
+ "species": "Carya ovata",
+ "tool": "scripts/make_husked_nuts.py",
+ "photos": {
+  "tree": { "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/90849384/original.jpeg", "file": "shagbark_hickory_inat90849384.jpeg", "page": "https://www.inaturalist.org/observations/56981583", "license": "CC0", "note": "a nut on the tree in August: one of the four parts of its husk faces the camera, from the little star at its end to its foot" },
+  "pair": { "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/546113186/original.jpg", "file": "shagbark_hickory_inat546113186.jpg", "page": "https://www.inaturalist.org/observations/303008151", "license": "CC0", "note": "two nuts on one stalk at the end of July, seen from the side" },
+  "open": { "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/154470058/original.jpeg", "file": "shagbark_hickory_inat154470058.jpeg", "page": "https://www.inaturalist.org/observations/93218845", "license": "CC0", "note": "a husk that has split along its four seams: the cut through its thick wall, and the dark within" }
+ },
+ "parts": [
+  { "photo": "tree",
+    "seams": [ [[1250, 905], [1180, 925], [1110, 925], [1050, 905], [1018, 880], [985, 866], [955, 785], [931, 700], [925, 610], [927, 540], [935, 450], [955, 385]],
+               [[1370, 830], [1412, 760], [1424, 680], [1428, 600], [1418, 530], [1385, 455], [1312, 402], [1200, 362], [1100, 348], [1015, 356], [970, 375]] ] },
+  { "photo": "pair",
+    "seams": [ [[987, 700], [973, 679], [923, 629], [858, 579], [787, 536], [716, 507], [651, 487], [580, 470], [516, 464], [473, 468], [423, 496]],
+               [[987, 764], [951, 800], [894, 832], [816, 850], [730, 853], [630, 846], [566, 828], [498, 793], [444, 750], [415, 721], [383, 650]] ] }
+ ],
+ "wall": { "photo": "open", "edges": [ [[868, 560], [848, 650], [840, 750], [836, 850], [845, 930]], [[918, 560], [914, 650], [910, 750], [908, 850], [906, 930]] ] }
+}

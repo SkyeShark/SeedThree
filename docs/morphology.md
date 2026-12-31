@@ -505,6 +505,23 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
   the rest of the crop is pictured from the same bunches.
 - **Signature:** crooked limbs under a light crown; roped bark; feathers of blunt leaflets; white clusters, dark pods. Leaves, flowers, pods, thorns and bark: `black_locust_*`.
 
+### 97. Shagbark Hickory — *Carya ovata*
+- **Form:** 20–28 m, of dry slopes, old pastures and wood edges. **A straight trunk that can be followed far up**, 40–70 cm through, clear for a quarter to a third of its height; the crown oblong
+  and never even: clumps of leaves like caps on single limbs, bays of sky between them.
+- **Branching:** few limbs, stout and crooked. **The lowest leave the trunk level or sink, and their ends turn up again**; from there to the top they climb more and more steeply. Twigs stout, 6–8 mm, each
+  ending in one big bud.
+- **Bark:** the plant's own mark. **Warm grey plates, 3–14 cm wide and 15–60 cm long, 3–8 mm thick, held at their upper end or their middle, the lower end swinging 2–20 cm out**, long and pointed, one over the other
+  in layers; every fourth curls at its upper end too; brown behind and in the gaps. Three trunks photographed in even light make the tile, with their whole plates laid into it one by one
+  (`bark_from_photos.py`, `loose`), and out of the same outlines grow plates that stand off the trunk: geometry with a broken edge near by, bent strips higher up, the picture alone far off
+  (`src/core/bark-plates.js`). Which, where and how far each curls comes from the seed, how many and how large from the girth of the wood; limbs under 13 cm and trunks under 16 cm are smooth and
+  grey. *How shaggy* goes from none to the wildest.
+- **Foliage:** alternate, **leaves of 20–35 cm with five leaflets**, the end one and the two beside it 11–17 cm long and broadest above their middle, the lowest pair half as large; four to seven
+  leaves crowd at the end of a shoot, the leaflets sagging from their stalks' ends. Composed of seven photographed leaflets (`compose_shoots.py`, `feather`, then `hanging_shoots.py`), at life size.
+- **The year** (the *Season* control, June's by default): in May the **inner scales of the bud, as long as a finger, rose and yellow-green, curl back** under a tuft of leaves still half shut, and
+  yellow-green catkins of 10–12 cm hang in threes; in September **round nuts of 35–45 mm in thick green husks with four seams**, singly or in twos, here and there one that has split
+  (`scripts/make_husked_nuts.py`; *Catkins and nuts* says how many); October is **golden**, spotted with brown; in winter every twig carries its scaly bud.
+- **Signature:** the shingled trunk, rough against the sky up into the first limbs; tufts of five-fingered leaves; four-seamed nuts. Leaves, catkins, scales, twigs, nuts and bark: `shagbark_hickory_*`.
+
 ### 57. New York Fern — *Amauropelta noveboracensis* (long *Thelypteris*)
 - **Form:** open woods, wherever a gap lets light in: **loose patches of a metre to many, thirty to sixty fronds on a square metre**, two to four rising together from a root that creeps just under the litter;
   knee-high at most, all leaning the same way, to the light.

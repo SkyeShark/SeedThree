@@ -43,6 +43,8 @@ The recipe:
           many metres are the shape of that one trunk, not of its bark, and are taken out (a hollow would come back with
           every repeat, and the tree has a shape of its own).
   gloss   mean: the roughness, on average, if the measured one is off; spread: 1 as measured.
+  store   { colours, relief, gloss }: the tile at a third of its weight: the colour in so many colours of its own (up to 256, palette.py), relief and gloss
+          so many texels wide, in steps of three and of two out of 255, whose last bit is noise.
 It prints how deep the relief is in millimetres (summed up from the measured slopes) and how well the tile closes.
 """
 import site; site.ENABLE_USER_SITE = True; site.addsitedir(site.getusersitepackages())
@@ -448,6 +450,16 @@ def save(name, col, n, rough, folder, keep=False):
         print(f'  {os.path.basename(path)}  {os.path.getsize(path) / 1e6:.2f} MB')
 
 
+def light(name, col, n, rough, folder, how):
+    """The finished tile stored lightly (`store`): the relief is made smaller as slopes, or its steep edges would sink."""
+    import palette
+    a = (np.clip(lin_to_srgb(col), 0, 1) * 255 + 0.5).astype(np.uint8); own = palette.means(a.reshape(-1, 3), how['colours'], False); own = own[np.argsort(own @ LUM)]; colour = Image.fromarray(palette.spread(a, own), 'P'); colour.putpalette(list(own.ravel()) + [0] * (768 - own.size))
+    small = lambda m, k: cv2.resize(m, (how[k], how[k]), interpolation=cv2.INTER_AREA); s = np.dstack([small(n[:, :, :2] / np.maximum(n[:, :, 2:], 0.12), 'relief'), np.ones((how['relief'],) * 2, np.float32)]); s /= np.linalg.norm(s, axis=2, keepdims=True)
+    relief = Image.fromarray(np.clip(np.round(s * 127.5 / 3) * 3 + 128, 0, 255).astype(np.uint8)); gloss = Image.fromarray(np.clip(np.round(small(np.float32(rough), 'gloss') * 127.5) * 2, 0, 255).astype(np.uint8), 'L')
+    for what, im in (('albedo', colour), ('normal', relief), ('roughness', gloss)):
+        path = os.path.join(folder, f'{name}_{what}.png'); im.save(path, optimize=True); print(f'  {os.path.basename(path)}  {im.width} texels, {os.path.getsize(path) / 1e6:.2f} MB')
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('recipe')
@@ -458,7 +470,7 @@ def main():
     o = ap.parse_args(); r = json.load(open(o.recipe, encoding='utf-8'))
     col, n, rough = make(r, o.source)
     if not o.dry:
-        os.makedirs(o.into, exist_ok=True); save(r['name'], col, n, rough, o.into, r['colour'].get('keep', False))
+        os.makedirs(o.into, exist_ok=True); light(r['name'], col, n, rough, o.into, r['store']) if 'store' in r else save(r['name'], col, n, rough, o.into, r['colour'].get('keep', False))
     if o.preview:
         low = np.tan(np.radians(25)); both = [relit(col, n, (x, 0.25, low)) for x in (-1, 1)]
         Image.fromarray((lin_to_srgb(np.concatenate(both, 1)) * 255 + 0.5).astype(np.uint8)).save(o.preview, quality=92)

@@ -19,6 +19,7 @@ test('no picture in parts/ is one a plant asks for', () => {
 });
 
 test('the page stays well under a gigabyte', () => {
-  let bytes = 0; const walk = (d) => { for (const e of readdirSync(d, { withFileTypes: true })) if (e.isDirectory()) { if (!['parts', 'sources', 'source'].includes(e.name)) walk(`${d}/${e.name}`); } else bytes += statSync(`${d}/${e.name}`).size; };
-  walk(`${root}assets`); assert.ok(bytes < 965e6, /* (GitHub Pages takes a gigabyte; as lossless WebP the page would be a fifth smaller) */ `${Math.round(bytes / 1e6)} MB of pictures and models`);
+  // as it is served: the build turns every PNG into lossless WebP (scripts/build/webp-pictures.mjs), 0.83 of its weight over all of them. GitHub Pages takes a gigabyte
+  let bytes = 0; const walk = (d) => { for (const e of readdirSync(d, { withFileTypes: true })) if (e.isDirectory()) { if (!['parts', 'sources', 'source'].includes(e.name)) walk(`${d}/${e.name}`); } else bytes += statSync(`${d}/${e.name}`).size * (e.name.endsWith('.png') ? 0.84 : 1); };
+  walk(`${root}assets`); assert.ok(bytes < 900e6, `${Math.round(bytes / 1e6)} MB of pictures and models`);
 });

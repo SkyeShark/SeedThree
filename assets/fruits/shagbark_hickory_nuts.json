@@ -1,0 +1,87 @@
+{
+  "asset": "shagbark_hickory_nuts",
+  "source": "scripts/make_husked_nuts.py: nuts in a husk of four parts, in the skin of photographed ones",
+  "forms": {
+    "one": {
+      "triangles": 216,
+      "dimensionsMeters": [
+        0.03822,
+        0.04776,
+        0.03784
+      ]
+    },
+    "two": {
+      "triangles": 432,
+      "dimensionsMeters": [
+        0.07394,
+        0.03854,
+        0.03715
+      ]
+    },
+    "open": {
+      "triangles": 376,
+      "dimensionsMeters": [
+        0.04308,
+        0.04764,
+        0.04292
+      ]
+    },
+    "one_light": {
+      "triangles": 60,
+      "dimensionsMeters": [
+        0.03781,
+        0.04508,
+        0.03774
+      ]
+    },
+    "two_light": {
+      "triangles": 120,
+      "dimensionsMeters": [
+        0.07436,
+        0.03821,
+        0.03785
+      ]
+    },
+    "open_light": {
+      "triangles": 156,
+      "dimensionsMeters": [
+        0.04562,
+        0.04626,
+        0.04547
+      ]
+    },
+    "one_far": {
+      "triangles": 8,
+      "dimensionsMeters": [
+        0.03972,
+        0.03584,
+        0.03964
+      ]
+    },
+    "two_far": {
+      "triangles": 16,
+      "dimensionsMeters": [
+        0.06292,
+        0.03208,
+        0.04071
+      ]
+    },
+    "open_far": {
+      "triangles": 8,
+      "dimensionsMeters": [
+        0.03948,
+        0.03659,
+        0.03935
+      ]
+    }
+  },
+  "maps": [
+    "base_color",
+    "normal",
+    "roughness"
+  ],
+  "mapSize": [
+    392,
+    160
+  ]
+}

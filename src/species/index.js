@@ -32,6 +32,7 @@ import { apple } from './apple.js';
 import { cherry } from './cherry.js';
 import { blackCherry } from './black-cherry.js';
 import { blackLocust } from './black-locust.js';
+import { shagbarkHickory } from './shagbark-hickory.js';
 import { commonJuniper } from './common-juniper.js';
 import { bilberry } from './bilberry.js';
 import { raspberry } from './raspberry.js';
@@ -122,6 +123,7 @@ export const SPECIES = {
   europeanAsh,
   walnut,
   blackWalnut,
+  shagbarkHickory,
   tulipPoplar,
   sweetgum,
   americanBeech,

@@ -9,6 +9,7 @@
 
 import { BufferGeometry, BufferAttribute, Vector3 } from 'three/webgpu';
 import { drawOldWood, oldWoodTriangles } from './old-wood.js';
+import { plateTriangles, standPlates } from './bark-plates.js';
 
 const WORLD_UP = new Vector3(0, 1, 0);
 const WORLD_X = new Vector3(1, 0, 0);
@@ -160,6 +161,20 @@ function wayOf(stem, opts) {
   put(P[last], r[last], w?.[last]); const result = way.points.length > P.length ? way : stem; ways.set(stem, result); return result;
 }
 
+/** A stem's skin as it has just been drawn, for what sits on it: skin.at(s, turn) the place `s` metres up it and `turn` round it, { p, n: straight out, centre, wind }; skin.turn(s, to) the angle at which it faces `to`. */
+function skinOf(positions, first, { points, fN, fB, ringAt, sidesAt, winds, wind }) {
+  const arc = [0]; for (let i = 1; i < points.length; i++) arc.push(arc[i - 1] + points[i].distanceTo(points[i - 1]));
+  const ring = (s) => { let i = 1; while (i < arc.length - 1 && arc[i] < s) i++; return i - 1; }, way = new Vector3();
+  const on = (i, turn) => { const f = (((turn / (2 * Math.PI)) % 1) + 1) % 1 * sidesAt(i), j = Math.min(sidesAt(i) - 1, Math.floor(f)), k = (first + ringAt[i] + j) * 3; return new Vector3().fromArray(positions, k).lerp(way.fromArray(positions, k + 3), f - j); };
+  return {
+    turn: (s, to) => { const i = ring(s); return Math.atan2(to.dot(fB[i]), to.dot(fN[i])); },
+    at: (s, turn) => {
+      const i = ring(s), t = Math.max(0, Math.min(1, (s - arc[i]) / Math.max(1e-9, arc[i + 1] - arc[i]))), p = on(i, turn).lerp(on(i + 1, turn), t), centre = points[i].clone().lerp(points[i + 1], t), n = p.clone().sub(centre);
+      way.subVectors(points[i + 1], points[i]).normalize(); return { p, n: n.addScaledVector(way, -n.dot(way)).normalize(), centre, wind: winds ? winds[i] + (winds[i + 1] - winds[i]) * t : wind };
+    },
+  };
+}
+
 /**
  * Exact index-triangle count for buildBranchGeometry without allocating vertex
  * buffers. LOD budget solving calls this many times across radialScale's
@@ -190,6 +205,7 @@ export function estimateBranchTriangles(stems, opts = {}) {
 
     const tipRadius = stem.radii[stem.radii.length - 1];
     if (tipRadius > 0.012 && !stem.openTip) triangles += sides;
+    if (opts.plates) triangles += plateTriangles(stem, opts.plates);
   }
 
   return triangles;
@@ -207,6 +223,7 @@ export function estimateBranchTriangles(stems, opts = {}) {
  *                                           radius), 2, or 0: only forks
  *                        { foot }         — how finely a trunk's foot is drawn (above): 0 near, 1, 2 far; none: not at all
  *                        { bows }         — thick wood goes round its corners in bows (above): for a level one stands before
+ *                        { plates }       — bark that stands off it in loose plates: { plan, rung, byHand } (bark-plates.js)
  */
 export function buildBranchGeometry(stems, opts = {}) {
   const tileWorldSize = opts.tileWorldSize ?? 1.5, trunkR = trunkRadius(stems);
@@ -428,14 +445,14 @@ export function buildBranchGeometry(stems, opts = {}) {
         pos.copy(tp).addScaledVector(radial, rr);
         positions.push(pos.x, pos.y, pos.z);
         normals.push(tan.x, tan.y, tan.z);
-        uvs.push(0.5 + capUVr * cos, 0.5 + capUVr * sin); bared?.push(0, 0.5, 0);
+        uvs.push(0.5 + capUVr * cos, 0.5 + capUVr * sin); bared?.push(0, 0.5, 0); joins?.push(0, 0, 0);
         winds.push(lastWind);
         centers.push(tp.x, tp.y, tp.z);
       }
       const centerIdx = capBase + (seg + 1);
       positions.push(tp.x, tp.y, tp.z);
       normals.push(tan.x, tan.y, tan.z);
-      uvs.push(0.5, 0.5); bared?.push(0, 0.5, 0);
+      uvs.push(0.5, 0.5); bared?.push(0, 0.5, 0); joins?.push(0, 0, 0);
       winds.push(lastWind);
       centers.push(tp.x, tp.y, tp.z);
       // Ring verts wind CLOCKWISE around +tangent (radial spins N→B about −T), so
@@ -445,6 +462,7 @@ export function buildBranchGeometry(stems, opts = {}) {
     }
 
     vertBase += ringAt[rings] + extraVerts;
+    if (opts.plates?.plan.has(stem.id)) vertBase += standPlates(stem, opts.plates, skinOf(positions, vertBase - ringAt[rings] - extraVerts, { points, fN, fB, ringAt, sidesAt, winds: stemWinds, wind: lastWind }), { positions, normals, uvs, winds, centers, indices, joins, bared }, vertBase);
   }
 
   const geo = new BufferGeometry();

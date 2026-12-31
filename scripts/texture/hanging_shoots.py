@@ -35,6 +35,10 @@ and the recipe "hang": { "fold": 42 }, how far the halves fall from the middle l
       "leafless": true,              the bare shoot of winter, "thorns" and all
       "feathered": true,             its leaves are feathered ones: the stalk is drawn on through them to the last pair of leaflets
       "over": true,                  the finished piece stands on its head: a cluster of flowers alone, for a card that is turned to the ground
+      "hang": { "fold": 46 },        what this piece alone has of the recipe's "hang": young leaves that are still half shut
+      "stuck": [{ "of": "..._catkin_a", "at": [[0, 0.7, 0.11, 180, 0.004], ...] }]     pictures that sit on the twigs as they are, catkins, the scales of an opened bud, a winter shoot's side twigs: on
+                                     which twig (as in "spikes"), where on it, how long (m), whither (degrees from upright, to the right; 180 hangs), how far before the twig (m); "anchor": [x, y]
+                                     the place in the picture that is held there, in shares of it from its lower left (its foot); "mean", "even" as in "wears"
 
 and a recipe "thorns": { "of": "..._leaves", "uv": [...], "long": 0.017 }, a pair of thorns at every leaf's foot, their picture from small_leaves.py, so many metres long; "share": at so many of the leaves (1).
 
@@ -186,7 +190,7 @@ def upright(piece, hang, wood, leaves, rng, turn, count, root=0.0):
 def grow(piece, recipe, leaves):
     """the shoot, and the one beside it, in metres, their foot at the origin, standing up along +y, seen from +z: a list of (kind, P, uv, N)"""
     rng = np.random.default_rng(piece.get('seed', 1))
-    hang = {'fold': 42, 'twist': 16, 'wave': 0.014, **recipe.get('hang', {})}
+    hang = {'fold': 42, 'twist': 16, 'wave': 0.014, **recipe.get('hang', {}), **piece.get('hang', {})}
     wood = {'rgb': [0.1, 0.085, 0.06], 'stalk_rgb': [0.16, 0.19, 0.07], 'width': 0.0045, **recipe.get('twig', {})}
     if 'thorns' in recipe:
         wood['thorns'] = {'long': 0.017, **recipe['thorns'], 'leaf': WORN.setdefault('thorns', worn({k: recipe['thorns'][k] for k in ('of', 'uv', 'mean', 'even') if k in recipe['thorns']}))}
@@ -202,9 +206,32 @@ def grow(piece, recipe, leaves):
     for twig, *one in piece.get('hung', []):
         more, wood['stalk_rgb'] = bunches(lines[twig], [one], piece['of'], piece.get('skin', 0), count)
         parts, count = parts + more, count + len(more)
+    for one in piece.get('stuck', []):
+        more = stuck(lines, one, count, rng)
+        parts, count = parts + more, count + len(more)
     if piece.get('over'):
         parts = [(kind, P * [-1, -1, 1], uv, N * [-1, -1, 1], *rest) for kind, P, uv, N, *rest in parts]
     return parts, wood
+
+
+def stuck(lines, one, count, rng):
+    """pictures that sit on the twigs as they are, a little round across, so that the light finds them so; numbered from `count` on"""
+    key = json.dumps({k: v for k, v in one.items() if k != 'at'})
+    if key not in WORN:
+        WORN[key] = worn({k: v for k, v in one.items() if k in ('of', 'uv', 'mean', 'even')})
+    leaf, parts = WORN[key], []
+    ax, ay = one.get('anchor', [leaf.mid / leaf.w, 0.0])
+    x, y = np.linspace(0, 1, 7), np.linspace(0, 1, 9)
+    for twig, at, long, way, front in one['at']:
+        a, size = np.radians(way), np.array([leaf.w / leaf.h, 1.0]) * long
+        along, across = np.array([np.sin(a), np.cos(a), 0]), np.array([np.cos(a), -np.sin(a), 0])
+        foot = np.array([np.interp(at, np.linspace(0, 1, len(lines[twig])), lines[twig][:, k]) for k in range(3)]) + [0, 0, front]
+        u, v = np.meshgrid(x, y)
+        lean = np.radians(50) * (2 * x - 1)
+        P = foot + across * ((u - ax) * size[0])[..., None] + along * ((v - ay) * size[1])[..., None]
+        N = np.broadcast_to(across * np.sin(lean)[:, None] + np.array([0, 0, 1.0]) * np.cos(lean)[:, None], P.shape).copy()
+        parts.append((count + len(parts), P, np.stack(np.broadcast_arrays((x * leaf.w)[None], ((1 - y) * leaf.h)[:, None]), -1), N, leaf))
+    return parts
 
 
 class Key(shoots.Leaf):

@@ -27,6 +27,8 @@ Needs Python 3 with numpy, opencv-python and pillow. The recipe:
           "stalk": 0.0,                      further stalk between the twig and the picture (m)
           "arrangement": "alternate",        or "opposite", or "spiral": all round the twig, so that some point at the viewer; or "feather": the
                                              "leaves" are the leaflets of one feathered leaf, in even pairs along its stalk, the last one alone at its tip
+          "sizes": [0.6, 0.9, 1],            (of a feathered leaf) how large the leaflets are at each place along it, against "leaf": a hickory's lowest pair is the smallest
+          "each": [[4], [[1], [2]], [0]],    and which of "leaves" stand there: a list for a place, or one for its left side and one for its right
           "twig": 0.3,                       the twig's length (m)
           "bare": 0.25, "crowd": 1.3,        the share of it without leaves at its foot; how much they gather at its end
           "kink": 0.012,                     how far it goes to and fro from leaf to leaf (a share of its length)
@@ -297,7 +299,7 @@ def grow(piece, recipe, leaves):
             if count >= n:
                 break
             hand = (1 if (i + first) % 2 else -1) if not pairs else (1 if k else -1)
-            size = piece['leaf'] * (1 + rng.normal(0, piece.get('leaf_var', 0.15))) * (0.78 + 0.3 * np.sin(np.pi * min(1, 0.25 + 0.6 * t[i])))
+            size = piece['leaf'] * (1 + rng.normal(0, piece.get('leaf_var', 0.15))) * (piece['sizes'][i] if 'sizes' in piece else 0.78 + 0.3 * np.sin(np.pi * min(1, 0.25 + 0.6 * t[i])))
             turn = np.radians(min(most, last + more * (nodes - 1 - i)) + rng.normal(0, 7))
             if pairs and i % 2 and not feather:
                 turn *= 0.62                                              # every other pair stands across the first: turned more along
@@ -311,7 +313,8 @@ def grow(piece, recipe, leaves):
                 hand = 1 if np.sin(spin) >= 0 else -1
                 azimuth, high = np.arctan2(np.sin(turn) * np.sin(spin), np.cos(turn)), np.arcsin(np.sin(turn) * np.cos(spin))
             stalk = piece.get('stalk', 0) * rng.uniform(0.75, 1.2)
-            kinds = piece.get('of', range(len(leaves)))
+            kinds = piece['each'][i] if 'each' in piece else piece.get('of', range(len(leaves)))
+            kinds = kinds[k] if isinstance(kinds, list) and isinstance(kinds[0], list) else kinds
             leaf = leaves[kinds[int(rng.integers(len(kinds)))]]
             down = high - np.radians(bend['arch']) * rng.uniform(0.6, 1.4)
             roll, own = np.radians(rng.normal(0, bend['face'])) + hand * 0.12, int(rng.integers(1 << 30))

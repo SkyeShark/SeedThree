@@ -1,0 +1,97 @@
+{
+ "name": "shagbark_hickory_leaflet_end_a",
+ "species": "Carya ovata",
+ "source": {
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/675699338/original.jpg",
+  "file": "shagbark_hickory_leaf_inat675699338.jpg",
+  "page": "https://www.inaturalist.org/observations/369894021",
+  "license": "CC0",
+  "note": "the end leaflet of a leaf of five in the shade of a wood in early June, held upright before a sleeve, upper side to the viewer: broadest above its middle, finely toothed. Its last centimetre lies outside the picture and is drawn in to a point"
+ },
+ "cut": "colour",
+ "green": {
+  "h": [62, 160],
+  "s_min": 0.2,
+  "v_min": 0.33,
+  "close": 3
+ },
+ "inner": 9,
+ "min_area": 400,
+ "hull": [
+  [913.5, 1176.0],
+  [910.2, 1177.5],
+  [900.5, 1193.5],
+  [883.8, 1232.8],
+  [844.5, 1302.0],
+  [829.8, 1340.5],
+  [757.2, 1485.5],
+  [733.8, 1542.2],
+  [720.2, 1587.2],
+  [711.5, 1631.5],
+  [711.5, 1688.8],
+  [729.5, 1797.5],
+  [770.5, 1915.5],
+  [798.5, 1962.5],
+  [818.0, 1984.8],
+  [893.0, 2047.0],
+  [933.0, 2012.8],
+  [970.5, 1987.2],
+  [1013.2, 1954.5],
+  [1041.2, 1908.5],
+  [1096.8, 1770.0],
+  [1105.8, 1724.8],
+  [1110.5, 1671.0],
+  [1105.8, 1604.5],
+  [1092.0, 1558.8],
+  [1078.5, 1504.5],
+  [1051.2, 1459.0],
+  [1031.8, 1415.5],
+  [1000.5, 1362.2],
+  [982.5, 1326.2],
+  [969.2, 1285.5],
+  [947.2, 1232.8],
+  [928.2, 1204.0],
+  [917.0, 1178.0]
+ ],
+ "base": [913.6, 1180.9],
+ "tip": [895, 2046],
+ "clean": {
+  "specks": 1.35,
+  "max_area": 300
+ },
+ "clone": [
+  [
+   838,
+   1343,
+   8,
+   16,
+   16
+  ]
+ ],
+ "rim": 3,
+ "petiole": {
+  "sample": [],
+  "width": [0.004, 0.004],
+  "curve": 0,
+  "gain": 1
+ },
+ "tint": "ffffff",
+ "grade": {
+  "lum": 0.1,
+  "hue": 95,
+  "hue_pull": 0.25,
+  "sat": 1
+ },
+ "light": {
+  "sigma": 0.07,
+  "strength": 0.85,
+  "chroma": 0.3
+ },
+ "card": {
+  "size": 1024,
+  "top": 0.012,
+  "side": 0.012,
+  "blade_bottom": 0.985,
+  "petiole_end": 0.987
+ }
+}

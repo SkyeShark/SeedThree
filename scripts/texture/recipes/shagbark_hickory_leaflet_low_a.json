@@ -1,0 +1,80 @@
+{
+ "name": "shagbark_hickory_leaflet_low_a",
+ "species": "Carya ovata",
+ "source": {
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/675699338/original.jpg",
+  "file": "shagbark_hickory_leaf_inat675699338.jpg",
+  "page": "https://www.inaturalist.org/observations/369894021",
+  "license": "CC0",
+  "note": "the right one of the small lowest pair of the same leaf"
+ },
+ "cut": "colour",
+ "green": {
+  "h": [62, 160],
+  "s_min": 0.2,
+  "v_min": 0.33,
+  "close": 3
+ },
+ "inner": 9,
+ "min_area": 400,
+ "hull": [
+  [927.2, 944.4],
+  [928.0, 948.7],
+  [944.2, 967.2],
+  [962.2, 998.9],
+  [989.2, 1034.9],
+  [1063.0, 1099.7],
+  [1100.8, 1123.2],
+  [1145.5, 1138.2],
+  [1201.2, 1150.4],
+  [1257.2, 1150.4],
+  [1300.8, 1144.2],
+  [1383.8, 1121.4],
+  [1462.8, 1132.2],
+  [1467.2, 1129.7],
+  [1465.5, 1124.7],
+  [1421.8, 1106.2],
+  [1387.0, 1075.9],
+  [1349.5, 1038.4],
+  [1267.2, 974.4],
+  [1212.8, 942.7],
+  [1167.2, 919.9],
+  [1121.8, 901.7],
+  [1067.0, 896.9],
+  [1009.0, 897.2],
+  [972.0, 906.7],
+  [944.8, 924.9]
+ ],
+ "base": [933.6, 946.4],
+ "tip": [1463.6, 1128.2],
+ "clean": {
+  "specks": 1.35,
+  "max_area": 300
+ },
+ "rim": 3,
+ "petiole": {
+  "sample": [],
+  "width": [0.004, 0.004],
+  "curve": 0,
+  "gain": 1
+ },
+ "tint": "ffffff",
+ "grade": {
+  "lum": 0.1,
+  "hue": 95,
+  "hue_pull": 0.25,
+  "sat": 1
+ },
+ "light": {
+  "sigma": 0.07,
+  "strength": 0.85,
+  "chroma": 0.3
+ },
+ "card": {
+  "size": 1024,
+  "top": 0.012,
+  "side": 0.012,
+  "blade_bottom": 0.985,
+  "petiole_end": 0.987
+ }
+}

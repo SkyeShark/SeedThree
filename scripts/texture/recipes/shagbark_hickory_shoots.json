@@ -1,0 +1,1078 @@
+{
+ "name": "shagbark_hickory",
+ "out": "shagbark_hickory_shoots",
+ "species": "Carya ovata",
+ "tool": "scripts/texture/hanging_shoots.py",
+ "note": "In this order: leaf_card_from_photo.py on shagbark_hickory_leaflet_*.json, _gold_*.json, _catkin_*.json and _cup.json, cut_from_sky.py on _twig_*.json, and the three derive-*.mjs on what comes out; compose_shoots.py on shagbark_hickory_leaves.json and _gold.json (whole leaves of five leaflets, into assets/leaves/sources); hanging_shoots.py on this file; leaf_optics.py on leaf_optics.json, shagbark_hickory_shoots",
+ "leaves": [
+  {
+   "of": "sources/shagbark_hickory_leaves",
+   "uv": [
+    0.00488,
+    0.50488,
+    0.32812,
+    0.90869
+   ]
+  },
+  {
+   "of": "sources/shagbark_hickory_leaves",
+   "uv": [
+    0.33789,
+    0.50488,
+    0.66113,
+    0.875
+   ]
+  },
+  {
+   "of": "sources/shagbark_hickory_leaves",
+   "uv": [
+    0.6709,
+    0.50488,
+    0.99414,
+    0.84766
+   ]
+  },
+  {
+   "of": "sources/shagbark_hickory_leaves",
+   "uv": [
+    0.00488,
+    0.00488,
+    0.32812,
+    0.34717
+   ]
+  },
+  {
+   "of": "sources/shagbark_hickory_leaves",
+   "uv": [
+    0.33789,
+    0.00488,
+    0.66113,
+    0.38916
+   ]
+  },
+  {
+   "of": "sources/shagbark_hickory_leaves",
+   "uv": [
+    0.6709,
+    0.00488,
+    0.99414,
+    0.36865
+   ]
+  }
+ ],
+ "size": 2048,
+ "pieces": [
+  {
+   "slot": [
+    0,
+    0,
+    1000,
+    760
+   ],
+   "seed": 81,
+   "pairs": 7,
+   "twig": 0.47,
+   "bare": 0.54,
+   "lean": [
+    5,
+    4
+   ],
+   "arch": 20,
+   "set": "alternate",
+   "leaf": 0.255,
+   "leaf_var": 0.13,
+   "stalk": 0.004,
+   "stand": [
+    30,
+    86
+   ],
+   "sag": [
+    30,
+    72
+   ],
+   "young": 0.68,
+   "kink": 0.01,
+   "feathered": true,
+   "beside": [
+    {
+     "from": 0.36,
+     "lean": [
+      -46,
+      10
+     ],
+     "arch": -22,
+     "twig": 0.27,
+     "pairs": 6,
+     "bare": 0.4,
+     "thick": 0.8
+    },
+    {
+     "from": 0.5,
+     "lean": [
+      44,
+      -12
+     ],
+     "arch": 20,
+     "twig": 0.24,
+     "pairs": 6,
+     "bare": 0.38,
+     "thick": 0.8
+    },
+    {
+     "from": 0.6,
+     "lean": [
+      -18,
+      34
+     ],
+     "arch": -16,
+     "twig": 0.19,
+     "pairs": 5,
+     "bare": 0.34,
+     "thick": 0.8
+    },
+    {
+     "from": 0.27,
+     "lean": [
+      52,
+      14
+     ],
+     "arch": 26,
+     "twig": 0.23,
+     "pairs": 6,
+     "bare": 0.42,
+     "thick": 0.8
+    },
+    {
+     "from": 0.7,
+     "lean": [
+      28,
+      -30
+     ],
+     "arch": 14,
+     "twig": 0.16,
+     "pairs": 5,
+     "bare": 0.3,
+     "thick": 0.8
+    }
+   ]
+  },
+  {
+   "slot": [
+    1000,
+    0,
+    1048,
+    760
+   ],
+   "seed": 82,
+   "pairs": 7,
+   "twig": 0.48,
+   "bare": 0.54,
+   "lean": [
+    -8,
+    -4
+   ],
+   "arch": -18,
+   "set": "alternate",
+   "leaf": 0.255,
+   "leaf_var": 0.13,
+   "stalk": 0.004,
+   "stand": [
+    30,
+    86
+   ],
+   "sag": [
+    30,
+    72
+   ],
+   "young": 0.68,
+   "kink": 0.01,
+   "feathered": true,
+   "beside": [
+    {
+     "from": 0.35,
+     "lean": [
+      44,
+      12
+     ],
+     "arch": 24,
+     "twig": 0.28,
+     "pairs": 6,
+     "bare": 0.4,
+     "thick": 0.8
+    },
+    {
+     "from": 0.46,
+     "lean": [
+      -48,
+      -10
+     ],
+     "arch": -22,
+     "twig": 0.25,
+     "pairs": 6,
+     "bare": 0.38,
+     "thick": 0.8
+    },
+    {
+     "from": 0.58,
+     "lean": [
+      22,
+      36
+     ],
+     "arch": 18,
+     "twig": 0.19,
+     "pairs": 5,
+     "bare": 0.34,
+     "thick": 0.8
+    },
+    {
+     "from": 0.32,
+     "lean": [
+      -42,
+      14
+     ],
+     "arch": -12,
+     "twig": 0.24,
+     "pairs": 6,
+     "bare": 0.4,
+     "thick": 0.8
+    },
+    {
+     "from": 0.7,
+     "lean": [
+      -26,
+      -30
+     ],
+     "arch": -14,
+     "twig": 0.16,
+     "pairs": 5,
+     "bare": 0.3,
+     "thick": 0.8
+    }
+   ]
+  },
+  {
+   "slot": [
+    0,
+    760,
+    1000,
+    700
+   ],
+   "seed": 83,
+   "pairs": 7,
+   "twig": 0.44,
+   "bare": 0.54,
+   "lean": [
+    10,
+    6
+   ],
+   "arch": 24,
+   "set": "alternate",
+   "leaf": 0.255,
+   "leaf_var": 0.13,
+   "stalk": 0.004,
+   "stand": [
+    30,
+    86
+   ],
+   "sag": [
+    30,
+    72
+   ],
+   "young": 0.68,
+   "kink": 0.01,
+   "feathered": true,
+   "beside": [
+    {
+     "from": 0.38,
+     "lean": [
+      -42,
+      -14
+     ],
+     "arch": -24,
+     "twig": 0.27,
+     "pairs": 6,
+     "bare": 0.38,
+     "thick": 0.8
+    },
+    {
+     "from": 0.54,
+     "lean": [
+      38,
+      26
+     ],
+     "arch": 20,
+     "twig": 0.19,
+     "pairs": 5,
+     "bare": 0.34,
+     "thick": 0.8
+    },
+    {
+     "from": 0.3,
+     "lean": [
+      48,
+      8
+     ],
+     "arch": 24,
+     "twig": 0.24,
+     "pairs": 6,
+     "bare": 0.42,
+     "thick": 0.8
+    },
+    {
+     "from": 0.66,
+     "lean": [
+      -20,
+      32
+     ],
+     "arch": -14,
+     "twig": 0.17,
+     "pairs": 5,
+     "bare": 0.32,
+     "thick": 0.8
+    }
+   ]
+  }
+ ],
+ "others": [
+  {
+   "slot": [
+    1000,
+    760,
+    500,
+    700
+   ],
+   "seed": 85,
+   "pairs": 9,
+   "twig": 0.4,
+   "bare": 0.12,
+   "lean": [
+    -3,
+    0
+   ],
+   "arch": 8,
+   "set": "alternate",
+   "leaf": 0.23,
+   "leaf_var": 0.13,
+   "stalk": 0.004,
+   "stand": [
+    24,
+    56
+   ],
+   "sag": [
+    12,
+    40
+   ],
+   "young": 0.68,
+   "kink": 0.01,
+   "feathered": true,
+   "beside": [],
+   "hangs": true
+  },
+  {
+   "slot": [
+    0,
+    1460,
+    640,
+    588
+   ],
+   "seed": 21,
+   "pairs": 6,
+   "twig": 0.34,
+   "bare": 0.84,
+   "lean": [
+    3,
+    4
+   ],
+   "arch": 14,
+   "set": "alternate",
+   "leaf": 0.125,
+   "leaf_var": 0.16,
+   "stalk": 0.085,
+   "stand": [
+    14,
+    120
+   ],
+   "sag": [
+    128,
+    178
+   ],
+   "young": 0.8,
+   "kink": 0.01,
+   "feathered": false,
+   "beside": [
+    {
+     "from": 0.34,
+     "lean": [
+      -40,
+      8
+     ],
+     "arch": -26,
+     "twig": 0.22,
+     "pairs": 6,
+     "bare": 0.8,
+     "thick": 0.8
+    },
+    {
+     "from": 0.5,
+     "lean": [
+      44,
+      -8
+     ],
+     "arch": 28,
+     "twig": 0.2,
+     "pairs": 5,
+     "bare": 0.78,
+     "thick": 0.8
+    }
+   ],
+   "hang": {
+    "fold": 48,
+    "twist": 20
+   },
+   "wears": [
+    {
+     "of": "sources/shagbark_hickory_leaves",
+     "uv": [
+      0.00488,
+      0.50488,
+      0.32812,
+      0.90869
+     ],
+     "stalk": 0.33,
+     "mean": [
+      0.15,
+      0.18,
+      0.04
+     ],
+     "even": 0.35
+    },
+    {
+     "of": "sources/shagbark_hickory_leaves",
+     "uv": [
+      0.33789,
+      0.50488,
+      0.66113,
+      0.875
+     ],
+     "stalk": 0.33,
+     "mean": [
+      0.165,
+      0.185,
+      0.045
+     ],
+     "even": 0.35
+    },
+    {
+     "of": "sources/shagbark_hickory_leaves",
+     "uv": [
+      0.6709,
+      0.50488,
+      0.99414,
+      0.84766
+     ],
+     "stalk": 0.33,
+     "mean": [
+      0.14,
+      0.18,
+      0.04
+     ],
+     "even": 0.35
+    },
+    {
+     "of": "sources/shagbark_hickory_leaves",
+     "uv": [
+      0.00488,
+      0.00488,
+      0.32812,
+      0.34717
+     ],
+     "stalk": 0.33,
+     "mean": [
+      0.17,
+      0.18,
+      0.05
+     ],
+     "even": 0.35
+    },
+    {
+     "of": "sources/shagbark_hickory_leaves",
+     "uv": [
+      0.33789,
+      0.00488,
+      0.66113,
+      0.38916
+     ],
+     "stalk": 0.33,
+     "mean": [
+      0.15,
+      0.185,
+      0.04
+     ],
+     "even": 0.35
+    },
+    {
+     "of": "sources/shagbark_hickory_leaves",
+     "uv": [
+      0.6709,
+      0.00488,
+      0.99414,
+      0.36865
+     ],
+     "stalk": 0.33,
+     "mean": [
+      0.16,
+      0.19,
+      0.045
+     ],
+     "even": 0.35
+    }
+   ],
+   "stuck": [
+    {
+     "of": "shagbark_hickory_cup",
+     "mean": [
+      0.33,
+      0.145,
+      0.105
+     ],
+     "even": 0.3,
+     "anchor": [
+      0.5,
+      0.9
+     ],
+     "at": [
+      [
+       0,
+       0.845,
+       0.062,
+       6,
+       0.012
+      ],
+      [
+       1,
+       0.8,
+       0.056,
+       -20,
+       0.012
+      ],
+      [
+       2,
+       0.78,
+       0.052,
+       24,
+       0.012
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "slot": [
+    640,
+    1460,
+    250,
+    588
+   ],
+   "seed": 5,
+   "twig": 0.018,
+   "bare": 0,
+   "pairs": 1,
+   "leafless": true,
+   "over": true,
+   "lean": [
+    194,
+    0
+   ],
+   "arch": 0,
+   "thick": 0.2,
+   "beside": [
+    {
+     "lean": [
+      160,
+      14
+     ],
+     "twig": 0.024
+    },
+    {
+     "lean": [
+      172,
+      -30
+     ],
+     "twig": 0.012
+    }
+   ],
+   "stuck": [
+    {
+     "of": "shagbark_hickory_catkin_a",
+     "mean": [
+      0.17,
+      0.215,
+      0.03
+     ],
+     "at": [
+      [
+       0,
+       1,
+       0.116,
+       184,
+       0.004
+      ],
+      [
+       1,
+       1,
+       0.108,
+       176,
+       0.012
+      ],
+      [
+       1,
+       1,
+       0.121,
+       181,
+       0.008
+      ],
+      [
+       2,
+       1,
+       0.098,
+       183,
+       0.001
+      ]
+     ]
+    },
+    {
+     "of": "shagbark_hickory_catkin_b",
+     "mean": [
+      0.15,
+      0.2,
+      0.03
+     ],
+     "at": [
+      [
+       0,
+       1,
+       0.105,
+       177,
+       0.006
+      ],
+      [
+       0,
+       1,
+       0.092,
+       191,
+       0.002
+      ],
+      [
+       1,
+       1,
+       0.095,
+       169,
+       0.01
+      ],
+      [
+       2,
+       1,
+       0.112,
+       178,
+       0.003
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "slot": [
+    890,
+    1460,
+    640,
+    588
+   ],
+   "seed": 31,
+   "pairs": 7,
+   "twig": 0.46,
+   "bare": 0.54,
+   "lean": [
+    6,
+    4
+   ],
+   "arch": 18,
+   "set": "alternate",
+   "leaf": 0.255,
+   "leaf_var": 0.13,
+   "stalk": 0.004,
+   "stand": [
+    34,
+    92
+   ],
+   "sag": [
+    36,
+    84
+   ],
+   "young": 0.68,
+   "kink": 0.01,
+   "feathered": true,
+   "beside": [
+    {
+     "from": 0.36,
+     "lean": [
+      -46,
+      10
+     ],
+     "arch": -20,
+     "twig": 0.27,
+     "pairs": 6,
+     "bare": 0.4,
+     "thick": 0.8
+    },
+    {
+     "from": 0.52,
+     "lean": [
+      42,
+      -10
+     ],
+     "arch": 18,
+     "twig": 0.23,
+     "pairs": 6,
+     "bare": 0.36,
+     "thick": 0.8
+    },
+    {
+     "from": 0.6,
+     "lean": [
+      -16,
+      34
+     ],
+     "arch": -16,
+     "twig": 0.19,
+     "pairs": 5,
+     "bare": 0.34,
+     "thick": 0.8
+    }
+   ],
+   "wears": [
+    {
+     "of": "sources/shagbark_hickory_gold",
+     "uv": [
+      0.00488,
+      0.50488,
+      0.49512,
+      0.99121
+     ],
+     "mean": [
+      0.36,
+      0.225,
+      0.02
+     ],
+     "even": 0.15
+    },
+    {
+     "of": "sources/shagbark_hickory_gold",
+     "uv": [
+      0.5542,
+      0.50488,
+      0.94531,
+      0.99512
+     ],
+     "mean": [
+      0.33,
+      0.185,
+      0.018
+     ],
+     "even": 0.15
+    },
+    {
+     "of": "sources/shagbark_hickory_gold",
+     "uv": [
+      0.02783,
+      0.00488,
+      0.47217,
+      0.49512
+     ],
+     "mean": [
+      0.33,
+      0.235,
+      0.022
+     ],
+     "even": 0.15
+    },
+    {
+     "of": "sources/shagbark_hickory_gold",
+     "uv": [
+      0.5625,
+      0.00488,
+      0.93701,
+      0.49512
+     ],
+     "mean": [
+      0.37,
+      0.205,
+      0.018
+     ],
+     "even": 0.15
+    }
+   ],
+   "hang": {
+    "fold": 26
+   },
+   "tone": {
+    "under": 1.0
+   }
+  },
+  {
+   "slot": [
+    1500,
+    760,
+    548,
+    700
+   ],
+   "seed": 33,
+   "pairs": 7,
+   "twig": 0.46,
+   "bare": 0.54,
+   "lean": [
+    -6,
+    0
+   ],
+   "arch": -14,
+   "set": "alternate",
+   "leaf": 0.255,
+   "leaf_var": 0.13,
+   "stalk": 0.004,
+   "stand": [
+    30,
+    84
+   ],
+   "sag": [
+    40,
+    92
+   ],
+   "young": 0.68,
+   "kink": 0.01,
+   "feathered": true,
+   "beside": [
+    {
+     "from": 0.38,
+     "lean": [
+      36,
+      10
+     ],
+     "arch": 20,
+     "twig": 0.26,
+     "pairs": 6,
+     "bare": 0.4,
+     "thick": 0.8
+    },
+    {
+     "from": 0.54,
+     "lean": [
+      -34,
+      -10
+     ],
+     "arch": -16,
+     "twig": 0.21,
+     "pairs": 6,
+     "bare": 0.36,
+     "thick": 0.8
+    }
+   ],
+   "wears": [
+    {
+     "of": "sources/shagbark_hickory_gold",
+     "uv": [
+      0.5625,
+      0.00488,
+      0.93701,
+      0.49512
+     ],
+     "mean": [
+      0.37,
+      0.205,
+      0.018
+     ],
+     "even": 0.15
+    },
+    {
+     "of": "sources/shagbark_hickory_gold",
+     "uv": [
+      0.02783,
+      0.00488,
+      0.47217,
+      0.49512
+     ],
+     "mean": [
+      0.33,
+      0.235,
+      0.022
+     ],
+     "even": 0.15
+    },
+    {
+     "of": "sources/shagbark_hickory_gold",
+     "uv": [
+      0.5542,
+      0.50488,
+      0.94531,
+      0.99512
+     ],
+     "mean": [
+      0.33,
+      0.185,
+      0.018
+     ],
+     "even": 0.15
+    },
+    {
+     "of": "sources/shagbark_hickory_gold",
+     "uv": [
+      0.00488,
+      0.50488,
+      0.49512,
+      0.99121
+     ],
+     "mean": [
+      0.36,
+      0.225,
+      0.02
+     ],
+     "even": 0.15
+    }
+   ],
+   "hang": {
+    "fold": 28
+   },
+   "tone": {
+    "under": 1.0
+   }
+  },
+  {
+   "slot": [
+    1530,
+    1460,
+    300,
+    588
+   ],
+   "seed": 41,
+   "twig": 0.24,
+   "bare": 0.2,
+   "pairs": 5,
+   "leafless": true,
+   "lean": [
+    6,
+    0
+   ],
+   "arch": 10,
+   "kink": 0.02,
+   "stuck": [
+    {
+     "of": "shagbark_hickory_twig_a",
+     "at": [
+      [
+       0,
+       0.985,
+       0.215,
+       4,
+       0.0
+      ]
+     ]
+    },
+    {
+     "of": "shagbark_hickory_twig_b",
+     "at": [
+      [
+       0,
+       0.55,
+       0.15,
+       -42,
+       -0.001
+      ],
+      [
+       0,
+       0.78,
+       0.11,
+       48,
+       -0.001
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "slot": [
+    1830,
+    1460,
+    218,
+    588
+   ],
+   "seed": 42,
+   "twig": 0.27,
+   "bare": 0.2,
+   "pairs": 5,
+   "leafless": true,
+   "lean": [
+    -5,
+    0
+   ],
+   "arch": -8,
+   "kink": 0.02,
+   "stuck": [
+    {
+     "of": "shagbark_hickory_twig_b",
+     "at": [
+      [
+       0,
+       0.985,
+       0.17,
+       -8,
+       0.0
+      ],
+      [
+       0,
+       0.5,
+       0.13,
+       36,
+       -0.001
+      ],
+      [
+       0,
+       0.72,
+       0.1,
+       -46,
+       -0.001
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "bend": {
+  "arch": 40,
+  "fold": 16,
+  "twist": 12,
+  "face": 16,
+  "wave": 0.01
+ },
+ "hang": {
+  "fold": 24,
+  "twist": 13,
+  "wave": 0.012
+ },
+ "tone": {
+  "vary": 0.13,
+  "under": 1.35,
+  "shade": 0.6,
+  "even": 0.0
+ },
+ "twig": {
+  "rgb": [
+   0.115,
+   0.098,
+   0.075
+  ],
+  "stalk_rgb": [
+   0.17,
+   0.19,
+   0.065
+  ],
+  "width": 0.0075
+ }
+}

@@ -223,7 +223,7 @@ export function webGLB(name, encode = null) {
     const triple = (a, keep = null) => { const out = new Float32Array(n * 3); used.forEach((v, i) => { if (!keep || keep[i]) for (let c = 0; c < 3; c++) out[i * 3 + c] = a.getComponent(v, c); }); return out; };
     if (aJoin && !leaf) { // (its place in the bough's bark counts wherever a triangle shows some of it)
       const near = new Uint8Array(n); let any = false;
-      for (let i = 0; i < list.length; i += 3) if ([0, 1, 2].some((k) => aJoin.getZ(used[list[i + k]]) > 0)) { any = true; for (let k = 0; k < 3; k++) near[list[i + k]] = 1; }
+      for (let i = 0; i < list.length; i += 3) if ([0, 1, 2].some((k) => aJoin.getZ(used[list[i + k]]) !== 0)) { any = true; for (let k = 0; k < 3; k++) near[list[i + k]] = 1; }
       if (any) attributes._JOIN = accessor(triple(aJoin, near), 3, { metres: STEP });
     }
     if (aDead && !leaf) attributes._DEAD = accessor(Uint8Array.from(triple(aDead), unorm8), 3, { normalized: true });

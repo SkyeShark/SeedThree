@@ -1,0 +1,89 @@
+{
+ "name": "shagbark_hickory_catkin_b",
+ "species": "Carya ovata",
+ "source": {
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/513168685/original.jpg",
+  "file": "shagbark_hickory_inat513168685.jpg",
+  "page": "https://www.inaturalist.org/observations/285496825",
+  "license": "CC0",
+  "note": "another of the same twig"
+ },
+ "cut": "colour",
+ "green": {
+  "h": [40, 95],
+  "s_min": 0.25,
+  "v_min": 0.4,
+  "close": 3
+ },
+ "inner": 99,
+ "min_area": 60,
+ "hull": [
+  [1150.0, 692.0],
+  [1147.8, 695.8],
+  [1139.8, 833.2],
+  [1136.0, 955.2],
+  [1137.8, 1026.0],
+  [1154.0, 1130.8],
+  [1166.2, 1157.0],
+  [1168.2, 1158.0],
+  [1184.0, 1150.5],
+  [1178.2, 1105.5],
+  [1169.8, 1058.2],
+  [1165.0, 1010.8],
+  [1168.0, 889.0],
+  [1176.0, 792.0],
+  [1178.0, 738.8],
+  [1171.8, 693.0]
+ ],
+ "base": [1160, 692],
+ "tip": [1172, 1152],
+ "clone": [
+  [
+   1156,
+   880,
+   20,
+   -2,
+   62
+  ],
+  [
+   1166,
+   868,
+   14,
+   -4,
+   70
+  ],
+  [
+   1146,
+   892,
+   14,
+   2,
+   60
+  ]
+ ],
+ "rim": 0,
+ "petiole": {
+  "sample": [],
+  "width": [0.003, 0.003],
+  "curve": 0,
+  "gain": 1
+ },
+ "tint": "ffffff",
+ "grade": {
+  "lum": 0.26,
+  "hue": 66,
+  "hue_pull": 0,
+  "sat": 1
+ },
+ "light": {
+  "sigma": 0.08,
+  "strength": 0.5,
+  "chroma": 0
+ },
+ "card": {
+  "size": 512,
+  "top": 0.01,
+  "side": 0.01,
+  "blade_bottom": 0.985,
+  "petiole_end": 0.987
+ }
+}

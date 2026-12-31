@@ -29,7 +29,8 @@ The recipe:
           plates: { ... }: a bark of plates between fissures: bark_relief.py's own block (depth_mm, plate_mm, ...)
           flakes: { size, gaps, curl_mm, low_mm, tuck_mm, step_mm, tilt_deg, depth_mm, chip_mm }: a bark of scales that lie over one another
                   and curl off the trunk, as a black cherry's: each about `size` ([across, up], mm), held along its middle, its side edges
-                  lifted by about curl_mm, its lower end by low_mm, its upper end tucked tuck_mm under the next (see `flakes`)
+                  lifted by about curl_mm, its lower end by low_mm, its upper end tucked tuck_mm under the next (see `flakes`); merge_mm: [across, up],
+                  over how far two scales run into one another where no gap parts them (4.5 mm; a shagbark's long plates want more, or the step between them is a dent)
           ropes: { wide, share, stand, deep, crack, chip, uneven }: a bark of stout ropes that part and join again, as a black locust's: each about
                   so many mm wide, its back so many mm above its foot, the furrows between them (that share of the bark) so many mm deeper still;
                   crack: how deep the thin cracks across the backs go; chip: their grain; uneven: by how much their height wanders (see `ropes`)
@@ -37,8 +38,14 @@ The recipe:
           layers: { of, step, smooth }: a bark that sheds thin plates: so many layers, told apart by colour, each so many mm thick
           skin: { scan: { library, id, resolution, metres }, strength, form }: the measured grain that lies under all of them
           steepest: walls steeper than about this rise to one bend off below it (1.6; none if left out)
-  colour  as in bark_from_scan.py (white_balance, lum, even, calm, vivid, contrast, shade)
+  loose   whole plates laid over the finished tile, for a bark that sheds them long before they fall, a shagbark hickory's: { plates: [{ name, photo: which
+          one, outline: [[x, y], ...] on it, unrolled, in centimetres, at: [x, y] its middle in the tile, in centimetres from the upper left, turn: degrees,
+          clockwise, mirror, again: true for one that lies there already, turned about: it is not written down a second time }], thick_mm, rise_mm: [lower, upper end], curl_mm: its sides, dark: how much of the light it keeps from the bark beside it,
+          even: how far a plate's own brightness is drawn to the bark's (0.6) }.
+          --plates writes their outlines in the tile for the species: near by the same plates stand off the trunk (src/core/bark-plates.js)
+  colour as in bark_from_scan.py (white_balance, lum, even, calm, vivid, contrast, shade)
   gloss   mean: the smooth bark's roughness; rough: that of pores, scars and cracks
+  store   { colours, relief, gloss }, as in bark_from_scan.py: a large tile at a third of its weight
 """
 import site; site.ENABLE_USER_SITE = True; site.addsitedir(site.getusersitepackages())
 import argparse, json, math, os, sys
@@ -176,7 +183,7 @@ def flakes(tone, F, px):
         z[y, x] = F.get('step_mm', 2) * (0.7 * (own[0, k] * 2 - 1) + 0.3 * shade[k]) + np.tan(np.radians(F.get('tilt_deg', 5))) * (own[1, k] * 2 - 1) * u * W \
             + big * (F.get('curl_mm', 6) * (0.25 + np.where(u < 0, own[2, k], own[3, k])) * np.abs(u) ** 2.2 + F.get('low_mm', 5) * (0.3 + own[4, k]) * smooth(0.45, 1.05, v) ** 1.6) \
             - F.get('tuck_mm', 3) * (0.5 + 0.7 * own[5, k]) * (1 - smooth(0.0, 0.34, v))
-    parted = smooth(0.02, 0.16, soft(gap, 3.5 * px)); z = z * parted + soft(z, 4.5 * px) * (1 - parted); z = soft(z, 0.8 * px)
+    over = F.get('merge_mm', [4.5, 4.5]); parted = smooth(0.02, 0.16, soft(gap, 3.5 * px)); z = z * parted + soft(z, over[0] * px, over[1] * px) * (1 - parted); z = soft(z, 0.8 * px)
     z = z * (1 - gap) + np.minimum(z - 1, soft(z, 14 * px) - F.get('depth_mm', 7)) * gap
     return (soft(z, 0.5 * px) + F.get('chip_mm', 0.6) * np.clip(soft(tone, 0.5 * px) - soft(tone, 2.6 * px), -0.7, 0.5) * (1 - gap)).astype(np.float32), gap.astype(np.float32)
 
@@ -205,12 +212,49 @@ def ledges(tone, high, px):
     lo, top = np.percentile(z, [3, 97]); return np.clip((z - lo) / (top - lo), -0.15, 1.15)
 
 
+# ---- whole plates laid over it -----------------------------------------------------
+
+def laid_over(t, sheet, starts, L, scale):
+    """Whole plates out of the photographs, cut along their outlines and laid over the finished tile `t`, each at its place (`loose`). A plate is held in its middle and curls
+    off the trunk at both ends and a little at its sides; its own cracks and crust keep the relief they have on the sheet. Heights in millimetres. Returns the plates' outlines in
+    the tile, in metres from its upper left corner: from the same places the plates that stand off the trunk near by take their skins (src/core/bark-plates.js)."""
+    size, px = t['rough'].shape[0], scale / 1000; low, high = L.get('rise_mm', [9, 6]); told = []; mean = float((t['colour'] @ LUM).mean())
+    for p in L['plates']:
+        q = np.float32(p['outline']) * scale / 100 + np.float32([starts[p['photo']], 0]); mid = (q.min(0) + q.max(0)) / 2; a = math.radians(p.get('turn', 0))
+        to = np.float32([[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]]) @ np.diag(np.float32([-1 if p.get('mirror') else 1, 1])); P = (q - mid) @ to.T
+        at = np.round(np.float32(p['at']) * scale / 100); room = int(14 * px); x0, y0 = np.floor(P.min(0)).astype(int) - room; x1, y1 = np.ceil(P.max(0)).astype(int) + room
+        X, Y = np.meshgrid(np.arange(x0, x1, dtype=np.float32), np.arange(y0, y1, dtype=np.float32)); S = np.dstack([X, Y]) @ np.linalg.inv(to).T.astype(np.float32) + mid
+        take = lambda v: cv2.remap(v, S[:, :, 0], S[:, :, 1], cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE); rows, cols = (np.arange(y0, y1) + int(at[1])) % size, (np.arange(x0, x1) + int(at[0])) % size; here = np.ix_(rows, cols)
+        fine = np.zeros((X.shape[0] * 4, X.shape[1] * 4), np.uint8); cv2.fillPoly(fine, [np.round((P - [x0, y0] + 0.5) * 4).astype(np.int32)], 255); m = cv2.resize(fine, X.shape[::-1], interpolation=cv2.INTER_AREA).astype(np.float32) / 255; on = m > 0.5
+        off = cv2.distanceTransform((~on).astype(np.uint8), cv2.DIST_L2, 5) / px
+        # how it stands: v from its upper end (0) to its lower (1), u from its middle line to its sides
+        v = np.clip((Y - P[:, 1].min()) / np.ptp(P[:, 1]), 0, 1); wide = np.maximum(on.sum(1), 1); centre = np.where(on.any(1), (on * X).sum(1) / wide, 0); u = np.clip(np.abs(X - centre[:, None]) / (wide[:, None] / 2), 0, 1.2)
+        ends = low * smooth(0.55, 1.0, v) ** 1.4 + high * smooth(0.4, 0.0, v) ** 1.4; z = take(sheet['height']); share = soft(m, 12 * px, 40 * px); own = np.clip(z - soft(z * m, 12 * px, 40 * px) / np.maximum(share, 0.05), -4, 3)
+        ground = t['height'][here]; z = soft(ground, 30 * px) + L.get('thick_mm', 5) + ends + L.get('curl_mm', 2) * u ** 2.2 + own; both = soft((ground * (1 - m) + z * m).astype(np.float32), 0.4 * px)
+        gx = cv2.Scharr(both, cv2.CV_32F, 1, 0, borderType=cv2.BORDER_REPLICATE) / 32 * px; gy = cv2.Scharr(both, cv2.CV_32F, 0, 1, borderType=cv2.BORDER_REPLICATE) / 32 * px
+        w = smooth(2.0, 1.0, off)[:, :, None]; t['slope'][here] = t['slope'][here] * (1 - w) + np.dstack([-gx, gy]) * w; t['height'][here] = both
+        under = 1 - L.get('dark', 0.45) * np.exp(-off / (3 + 0.5 * ends)); skin = np.maximum(take(sheet['colour']), 1e-4); skin = skin * (mean / float((skin[on] @ LUM).mean())) ** L.get('even', 0.6); t['colour'][here] = (t['colour'][here] * under[:, :, None]) * (1 - m[:, :, None]) + skin * m[:, :, None]; t['rough'][here] = t['rough'][here] * (1 - m) + take(sheet['rough']) * m
+        if not p.get('again'):
+            told.append((p['name'], (P + at) / scale))
+    return told
+
+
+def written(told, metres, name, path, coarse=0.0012):
+    """The outlines as a module the species reads: whole millimetres in the tile, right and down from its upper left corner."""
+    rows = []
+    for key, q in told:
+        few = cv2.approxPolyDP(np.float32(q)[:, None], coarse, True)[:, 0]; rows.append(f"  ['{key}', [{', '.join(str(int(round(v * 1000))) for v in few.ravel())}]],")
+    open(path, 'w', encoding='utf-8', newline='\n').write(f"// The whole plates in the picture of this bark (assets/bark/{name}_albedo.png, {metres} m a side): each its name and its outline, x and y in millimetres from the picture's\n// upper left corner. They were cut from photographs of real trunks and laid into the tile together with it: scripts/texture/bark_from_photos.py, recipes/{name}_bark.json (`loose`).\n// src/core/bark-plates.js grows the plates that stand off the trunk from them.\nexport default [\n" + '\n'.join(rows) + '\n];\n')
+    print(f'  {os.path.basename(path)}  {len(told)} plates, {sum(r.count(",") // 2 for r in rows)} corners')
+
+
 # ---- all together ------------------------------------------------------------------
 
 def side_by_side(r, scale, folder, seen=None):
-    """All the photographs' bark on one sheet, with its relief: what bark_from_scan.py calls a scan. And its clean parts, in metres."""
-    parts, clean, at, gap = [], [], 0, 8
+    """All the photographs' bark on one sheet, with its relief: what bark_from_scan.py calls a scan. And its clean parts, in metres; and where on it each photograph begins."""
+    parts, clean, at, gap, starts = [], [], 0, 8, []
     for p in r['photos']:
+        starts.append(at)
         col = unrolled(p, r.get('light', {}), scale, folder); print(f"  {p['file']}: {col.shape[1] / scale:.2f} x {col.shape[0] / scale:.2f} m of bark"); z, cork = forms(col, r['forms'], scale)
         both = [(col, z, cork)] + ([tuple(np.ascontiguousarray(v[:, ::-1]) for v in (col, z, cork))] if p.get('mirror') else []); w = col.shape[1] / scale
         parts += both; clean += [[at / scale + (2 * w + gap / scale - c[2]), c[1], at / scale + (2 * w + gap / scale - c[0]), min(c[3], col.shape[0] / scale)] for c in ([min(k, w) if i % 2 == 0 else k for i, k in enumerate(q)] for q in p.get('clean', [[0, 0, 9, 9]]))] if len(both) > 1 else []
@@ -230,15 +274,19 @@ def side_by_side(r, scale, folder, seen=None):
                 q = int(k * step * scale); cv2.line(sheet, (half, q), (half + wide, q), (0, 230, 255), 1); cv2.putText(sheet, f'{k * step:.2f}', (half + 3, q - 3), 0, 0.5, (0, 230, 255), 1, cv2.LINE_AA)
         for c in clean: cv2.rectangle(sheet, (int(c[0] * scale), int(c[1] * scale)), (int(c[2] * scale), int(c[3] * scale)), (60, 60, 255), 2)
         cv2.imwrite(seen, sheet, [cv2.IMWRITE_JPEG_QUALITY, 88])
-    return m, clean
+    return m, clean, starts
 
 
-def make(r, photos, scans, seen=None):
+def make(r, photos, scans, seen=None, plates=None):
     size = r.get('size', 1024); C = r['cut']; scale = size / C['metres']; mm = 1000 / scale
-    m, clean = side_by_side(r, scale, photos, seen)
+    m, clean, starts = side_by_side(r, scale, photos, seen)
     if seen and not r['forms']:
         return None
-    m, price = scan.cut(m, {'cut': {**C, 'from': clean}}, size, scale); m.pop('spread', None); K = r['forms'].get('skin')
+    sheet = m; m, price = scan.cut(m, {'cut': {**C, 'from': clean}}, size, scale); m.pop('spread', None); K = r['forms'].get('skin')
+    if 'loose' in r:
+        m = {k: np.ascontiguousarray(v) for k, v in m.items()}; told = laid_over(m, sheet, starts, r['loose'], scale)
+        if plates:
+            written(told, C['metres'], r['name'], plates)
     if K:
         s = K['scan']; own = {'scan': s, 'cut': {'metres': C['metres'], 'join': C.get('join', 0.12), **({'at': K['at']} if 'at' in K else {})}}
         g = scan.scaled(scan.fetch(s, scans), *(int(round(k * scale)) for k in s['metres'])); g['slope'] = g['slope'] - blur(g['slope'], K.get('form', 0.05) * scale / 5.3); g, _ = scan.cut(g, own, size, scale)
@@ -259,12 +307,13 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument('recipe'); ap.add_argument('--preview', help='also save the finished bark in a low sun from the left and from the right')
     ap.add_argument('--unrolled', help='also save the photographs unrolled, their relief beside them, under a grid in metres'); ap.add_argument('--source', default=os.path.join(ROOT, 'assets', 'bark', 'source'), help='where the photographs are kept')
     ap.add_argument('--scans', default=None, help='where the scans are kept (as --source)'); ap.add_argument('--dry', action='store_true', help='leave the tile in assets/bark as it is'); ap.add_argument('--into', default=os.path.join(ROOT, 'assets', 'bark'))
-    o = ap.parse_args(); r = json.load(open(o.recipe, encoding='utf-8')); made = make(r, o.source, o.scans or o.source, o.unrolled)
+    ap.add_argument('--plates', help='also write the outlines of the plates laid over it (`loose`) as a module for the species, src/species/<name>-plates.js')
+    o = ap.parse_args(); r = json.load(open(o.recipe, encoding='utf-8')); made = make(r, o.source, o.scans or o.source, o.unrolled, o.plates)
     if made is None:
         return
     col, n, rough = made
     if not o.dry:
-        scan.save(r['name'], col, n, rough, o.into)
+        scan.light(r['name'], col, n, rough, o.into, r['store']) if 'store' in r else scan.save(r['name'], col, n, rough, o.into)
     if o.preview:
         low = np.tan(np.radians(25)); both = [relit(col, n, (x, 0.25, low)) for x in (-1, 1)]
         Image.fromarray((lin_to_srgb(np.concatenate(both, 1)) * 255 + 0.5).astype(np.uint8)).save(o.preview, quality=92)

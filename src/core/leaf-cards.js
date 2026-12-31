@@ -117,7 +117,7 @@ const DEFAULTS = {
   downAngle: 52,        // leaf pitch off the branch (deg) — always forward of the tangent
   downAngleV: 18,
   downAngleEnd: null,   // its pitch at the shoot's end, where another (deg): a pine's tuft opens from sideways to straight ahead
-  droop: 22,            // gravity droop toward the ground (deg) — FloraSynth-style sag; negative: shoots that turn up to the sky
+  droop: 22,            // gravity droop toward the ground (deg) — FloraSynth-style sag; 180: they hang plumb; negative: shoots that turn up to the sky
   droopV: 12,
   bend: 0,             // 0..1 bend toward light; >0 can rake leaves back toward the base
   level: 0,            // 0..1 two ranks left and right of the twig, blades turned level by this share of the way: the
@@ -654,14 +654,14 @@ export function buildFoliage(terminalStems, cfg, stream, material, centerUniform
         q.multiply(qb);
       }
 
-      // Gravity droop (FloraSynth foliageAngle): sag each leaf toward the ground (or, below 0, up to the sky, at most to it).
+      // Gravity droop (FloraSynth foliageAngle): sag each leaf toward the ground (or, below 0, up to the sky, at most to it; of 180, right down to the ground and no farther).
       if (c.droop) {
         n.set(0, 1, 0).applyQuaternion(q);       // current leaf length direction
         droopAxis.crossVectors(n, DOWN);
         if (droopAxis.lengthSq() > 1e-6) {
           droopAxis.normalize();
           const sag = (c.droop + rng.vary(0, c.droopV)) * Math.PI / 180;
-          qb.setFromAxisAngle(droopAxis, c.droop > 0 ? sag : Math.max(sag, -Math.acos(Math.min(1, Math.max(-1, n.y)))));
+          qb.setFromAxisAngle(droopAxis, c.droop >= 180 ? Math.acos(Math.min(1, Math.max(-1, -n.y))) : c.droop > 0 ? sag : Math.max(sag, -Math.acos(Math.min(1, Math.max(-1, n.y)))));
           q.premultiply(qb);
         }
       }

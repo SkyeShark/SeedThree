@@ -36,6 +36,8 @@ export const BARK_LAYER_DEFAULTS = {
   mossColor: [0.052, 0.066, 0.018], // linear: the shaded cushions
   mossLight: [0.125, 0.148, 0.04],  // linear: their sunlit yellow-green tips
   mossHeight: 2.2,                  // m: densest below, thinning out by about twice that (it still sits on up-facing limbs)
+  plates: false,                    // the wood's mesh has loose plates of bark on it, told by aJoin (bark-plates.js): each keeps to its own place in the tile, and their backs are browner
+  plateBack: [0.7, 0.545, 0.43],    // what the inner side of such a plate throws back, against the tile's own mean
   dust: 0,                          // 0..1, dry climates
   dustColor: [0.42, 0.36, 0.28],    // linear
 };
@@ -52,6 +54,7 @@ export function barkLayersFor(species) {
     || (species.category === 'shrub' && !species.barkLayers)) return null;
   const dry = species.biome === 'desert';
   const layers = { ...(dry ? { dust: 0.45, grime: 0.25 } : {}), ...(species.barkLayers ?? {}) };
+  if (species.loosePlates) layers.plates = true; // (bark that stands off in plates: bark-plates.js)
   if (layers.moss > 0) layers.mossTile = Math.max(1, Math.round((species.tileWorldSize ?? 1.5) / MOSS_METRES)); // (whole tiles of it on one of the bark's, so that it meets itself where the bark does)
   return layers;
 }
@@ -69,7 +72,7 @@ const reliefOf = (down) => (rgb) => (down ? vec3(rgb.x, rgb.y.oneMinus(), rgb.z)
  */
 export function barkLayerNodes(maps, cfg, { sun, wood: bare = null, seed = vec3(0), P = attribute('position', 'vec3'), radius = null, down = false }) {
   const c = { ...BARK_LAYER_DEFAULTS, ...cfg }, relief = reliefOf(down);
-  const uv0 = uv();
+  const uv0 = uv(), plate = c.plates ? Fn((_, builder) => (builder.geometry.hasAttribute('aJoin') ? attribute('aJoin', 'vec3') : vec3(0, 1, 0)))() : null, onPlate = plate && step(plate.z, -0.5); // (1 on a loose plate)
   // The bark at a place in its tile: { rgb, h, nrm, rgh }. Break-up: index k along a slow noise; the reads at offsets of cells i and i + 1, blended
   // across each cell's last fifth by the bark's own height
   const barkAt = (at) => {
@@ -77,7 +80,7 @@ export function barkLayerNodes(maps, cfg, { sun, wood: bare = null, seed = vec3(
     if (!(c.breakup > 0)) { const rgb = read(maps.map).rgb; return { rgb, h: luminance(rgb), nrm: maps.normalMap ? relief(read(maps.normalMap).rgb) : null, rgh: maps.roughnessMap ? read(maps.roughnessMap).r : float(1) }; }
     const k = mx_noise_float(P.div(c.cell).add(seed)).mul(0.5).add(0.5).mul(11);
     const i = floor(k), f = fract(k);
-    const oA = vec2(hash(i), hash(i.add(31))), oB = vec2(hash(i.add(1)), hash(i.add(32)));
+    const own = (off) => (onPlate ? off.mul(onPlate.oneMinus()) : off), oA = own(vec2(hash(i), hash(i.add(31)))), oB = own(vec2(hash(i.add(1)), hash(i.add(32))));
     const cA = read(maps.map, oA).rgb, cB = read(maps.map, oB).rgb, hA = luminance(cA), hB = luminance(cB);
     const w = clamp(f.sub(0.5).mul(5).add(hB.sub(hA).mul(3)).add(0.5), 0, 1), both = (tex) => mix(read(tex, oA), read(tex, oB), w);
     return { rgb: mix(cA, cB, w), h: mix(hA, hB, w), nrm: maps.normalMap ? relief(both(maps.normalMap).rgb) : null, rgh: maps.roughnessMap ? both(maps.roughnessMap).r : float(1) };
@@ -95,6 +98,10 @@ export function barkLayerNodes(maps, cfg, { sun, wood: bare = null, seed = vec3(
   const joined = (key) => (theirs && own[key] ? Fn((_, builder) => (builder.geometry.hasAttribute('aJoin') ? mix(own[key], theirs[key], kept) : own[key]))() : own[key]);
   let rgb = joined('rgb'), nrm = joined('nrm'), rgh = joined('rgh');
   const h = joined('h');
+  if (onPlate) { // a plate's inner side is brown and calmer; and what light reaches it there
+    const mean = texture(maps.map, uv0).level(10).rgb, back = plate.x.mul(onPlate);
+    rgb = mix(rgb, mix(rgb, mean, 0.45).mul(vec3(...c.plateBack)), back).mul(mix(float(1), plate.y, onPlate));
+  }
   if (c.young > 0) {
     const youth = (thick) => smoothstep(c.youngBelow[0], c.youngBelow[1], thick).oneMinus().mul(c.young);
     const thin = radius ? youth(radius) : Fn((_, builder) => (builder.geometry.hasAttribute('aStemCenter') ? youth(P.sub(attribute('aStemCenter', 'vec3')).length()) : float(0)))();

@@ -1,0 +1,36 @@
+{
+ "name": "shagbark_hickory_twig_b",
+ "species": "Carya ovata",
+ "source": {
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/196067069/original.jpeg",
+  "file": "shagbark_hickory_inat196067069.jpeg",
+  "page": "https://www.inaturalist.org/observations/116169766",
+  "license": "CC0",
+  "note": "a slender upright shoot of the same tree"
+ },
+ "foot": [490, 1500],
+ "tip": [547, 914],
+ "wide": 0.12,
+ "size": [256, 1024],
+ "soft": [0.07, 0.17],
+ "mean": [
+  0.125,
+  0.105,
+  0.086
+ ],
+ "erase": [
+  [
+   [400, 900],
+   [452, 900],
+   [452, 1535],
+   [400, 1535]
+  ],
+  [
+   [540, 1440],
+   [700, 1440],
+   [700, 1535],
+   [508, 1535]
+  ]
+ ],
+ "keep": 1200
+}

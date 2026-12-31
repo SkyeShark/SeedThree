@@ -29,6 +29,7 @@ import { makeCactusSkinMaterial } from './cactus-material.js';
 import { cactusExports } from './cactus-export.js';
 import { buildFruits, hangFruit, planFruit, placeFruit } from './fruit.js';
 import { woodPieces } from './on-wood.js';
+import { planPlates } from './bark-plates.js';
 import { PHONE_NEAR, setLodDistances, trianglesOf } from './lod-distances.js';
 import {
   layoutCrown, buildCrownGeometry, buildFrondCardFoliage, mergeIndexedGeometries, FROND_LOD_SPECS, FROND_DEFAULTS,
@@ -878,6 +879,7 @@ function grow(species, seed, assets, lodOpts, reuse) {
   const { stems: grown, tips } = generateSkeleton(species.params, rng);
   const stems = species.params.weather ? weather(grown, species.params.weather, new Rng(`${species.name}:${seed}:weather`)) : grown; // (bark died back to a strip, dead limbs worn to spikes: deadwood.js)
   for (const s of stems) if (s.foot) s.foot.sink = species.plantSink ?? 0.2; // a trunk's foot spreads over the ground, not in it
+  const loose = species.loosePlates ? planPlates(stems, species.loosePlates, `${species.name}:${seed}`, species.plantSink ?? 0.2) : null; // (bark that stands off the trunk in plates: bark-plates.js)
   const maxLevel = stems[0]?.maxLevel ?? 0;
   const terminalStems = stems.filter((s) => s.level === s.maxLevel && s.bare !== 1); // (dead wood carries no shoots)
   const barkMat = assets.barkMat ?? makeBarkMaterial(assets);
@@ -997,9 +999,10 @@ function grow(species, seed, assets, lodOpts, reuse) {
     // twigs were most of the wood, and LOD1 paid for them with every second leaf.
     if (lv.leafKeep != null || lv.keepTwigs) meshStems = meshStems.filter((s) => s.level !== maxLevel || s.radii[0] > lv.distance * 0.00025);
 
+    const plates = loose && { plan: loose, rung: i, byHand: nearest };
     const woodOf = (radialScale) => estimateBranchTriangles(meshStems, {
       tileWorldSize: species.tileWorldSize ?? 1.5, tileThin: species.tileThin, radialScale, ringStride: lv.ringStride,
-      terminalRingStride: lv.terminalRingStride, joints: jointsOf(stems, i), foot: Math.min(i, 2), bows: i === 0 || nearest,
+      terminalRingStride: lv.terminalRingStride, joints: jointsOf(stems, i), foot: Math.min(i, 2), bows: i === 0 || nearest, plates,
     });
 
     // Foliage FIRST — its triangle count feeds the branch budget solver.
@@ -1196,6 +1199,7 @@ function grow(species, seed, assets, lodOpts, reuse) {
       joints: jointsOf(stems, i),       // how limbs grow out of each other (branch-mesh.js)
       foot: Math.min(i, 2),             // how finely the trunk's foot is drawn
       bows: i === 0 || nearest,         // no corners in thick wood where one stands before it
+      ...(plates && { plates }),        // the bark's loose plates
     };
     let solvedOpts = gopts;
     if (lv.budgetFrac && total0 > 0) {

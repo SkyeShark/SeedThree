@@ -1,0 +1,73 @@
+{
+ "name": "shagbark_hickory_catkin_a",
+ "species": "Carya ovata",
+ "source": {
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/513168685/original.jpg",
+  "file": "shagbark_hickory_inat513168685.jpg",
+  "page": "https://www.inaturalist.org/observations/285496825",
+  "license": "CC0",
+  "note": "one catkin at the end of May, in the sun before dark leaves: 11 cm of small yellow-green flowers"
+ },
+ "cut": "colour",
+ "green": {
+  "h": [40, 95],
+  "s_min": 0.25,
+  "v_min": 0.4,
+  "close": 3
+ },
+ "inner": 99,
+ "min_area": 60,
+ "hull": [
+  [1072.2, 516.0],
+  [1048.0, 537.2],
+  [1032.0, 561.5],
+  [1017.8, 641.2],
+  [1014.0, 688.0],
+  [1015.0, 741.2],
+  [1026.0, 814.8],
+  [1027.0, 851.2],
+  [1025.0, 880.2],
+  [1022.0, 899.0],
+  [1014.0, 931.8],
+  [1016.2, 953.0],
+  [1027.8, 958.0],
+  [1030.2, 956.0],
+  [1037.0, 930.8],
+  [1042.0, 891.2],
+  [1046.0, 782.8],
+  [1044.0, 742.0],
+  [1044.0, 689.5],
+  [1059.8, 563.8],
+  [1074.0, 545.8],
+  [1086.0, 522.5],
+  [1084.5, 520.0]
+ ],
+ "base": [1078, 522],
+ "tip": [1028, 952],
+ "rim": 0,
+ "petiole": {
+  "sample": [],
+  "width": [0.003, 0.003],
+  "curve": 0,
+  "gain": 1
+ },
+ "tint": "ffffff",
+ "grade": {
+  "lum": 0.26,
+  "hue": 66,
+  "hue_pull": 0,
+  "sat": 1
+ },
+ "light": {
+  "sigma": 0.08,
+  "strength": 0.5,
+  "chroma": 0
+ },
+ "card": {
+  "size": 512,
+  "top": 0.01,
+  "side": 0.01,
+  "blade_bottom": 0.985,
+  "petiole_end": 0.987
+ }
+}
