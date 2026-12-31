@@ -11,8 +11,8 @@ export const VEINS = {
   temperate: { ...WOOD, uSap: [0.11, 0.36, 0.16], uLight: [0.90, 0.64, 0.24] }, // forest green sap, amber light
   desert: { ...WOOD, uSap: [0.44, 0.26, 0.07], uLight: [0.90, 0.64, 0.24] },    // amber sap
   island: {
-    uDark: [0.016, 0.034, 0.068], uPale: [0.028, 0.058, 0.114], uTinge: [0.003, 0.009, 0.022],
-    uSap: [0.02, 0.15, 0.46], uLight: [0.24, 0.64, 0.98],
+    uDark: [0.020, 0.058, 0.126], uPale: [0.034, 0.092, 0.190], uTinge: [0.003, 0.012, 0.028],
+    uSap: [0.02, 0.18, 0.52], uLight: [0.22, 0.64, 0.99],
   },
 };
 

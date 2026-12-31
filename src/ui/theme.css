@@ -10,6 +10,7 @@
   --st-press: rgba(217, 164, 65, 0.15);  /* a button's row under the pointer */
   --st-frame: rgba(120, 160, 120, 0.3);  /* the line round the HUD */
   --st-ground: #10160f;  /* opaque ground of panel and HUD */
+  --st-veil: 255, 255, 255;  /* the thin light that lifts folders and widgets off the ground */
   /* readability scrim over the veins: lighter at the panel's two ends */
   --st-scrim: linear-gradient(180deg, rgba(13, 19, 12, 0.28) 0%, rgba(13, 19, 12, 0.64) 16%,
     rgba(13, 19, 12, 0.70) 82%, rgba(13, 19, 12, 0.42) 100%);
@@ -35,30 +36,32 @@ body.biome-desert .lil-gui {
 body.biome-island {
   --st-green: #2b83d3;   /* primary accent → clear deep water */
   --st-amber: #9ad4f7;   /* highlight → pale sky */
-  --st-dim: #b0c5d9;     /* muted labels → blue-grey */
+  --st-dim: #b8ccdf;     /* muted labels → blue-grey */
   --st-text: #e6eff8;
   --st-glint: rgba(150, 210, 247, 0.7);
   --st-press: rgba(84, 164, 230, 0.18);
   --st-frame: rgba(110, 168, 220, 0.32);
-  --st-ground: #08111f;  /* blue-black */
+  --st-ground: #0b1d3a;  /* the sea far out, nearly black */
+  --st-veil: 160, 208, 255;
   /* measured from the edges, so the first and the last label of a tall panel lie on it in full */
-  --st-scrim: linear-gradient(180deg, rgba(7, 17, 33, 0.30) 0px, rgba(7, 17, 33, 0.66) 56px,
-    rgba(7, 17, 33, 0.70) calc(100% - 20px), rgba(7, 17, 33, 0.44) 100%);
+  --st-scrim: linear-gradient(180deg, rgba(9, 27, 54, 0.30) 0px, rgba(9, 27, 54, 0.70) 56px,
+    rgba(9, 27, 54, 0.72) calc(100% - 20px), rgba(9, 27, 54, 0.44) 100%);
 }
 body.biome-island .lil-gui {
   --number-color: #c6e4fb;
   --string-color: #9ad4f7;
   --focus-color: rgba(84, 164, 230, 0.30);
 }
-/* the buttons' symbols as plain signs in their label's colour (as pictures the folder is yellow) */
-body.biome-island .lil-gui .lil-function .lil-name { font-variant-emoji: text; }
+/* the buttons' symbols as plain signs in their label's colour (as pictures the folder is yellow),
+   not thickened with it: the dice would lose their pips */
+body.biome-island .lil-gui .lil-function .lil-name { font-variant-emoji: text; font-synthesis-weight: none; }
 
 /* ---------- lil-gui reskin (this lil-gui version uses lil-* classes) -------- */
 .lil-gui {
   --background-color: transparent;
   --title-background-color: transparent;
-  --widget-color: rgba(255, 255, 255, 0.07);
-  --hover-color: rgba(255, 255, 255, 0.12);
+  --widget-color: rgba(var(--st-veil), 0.07);
+  --hover-color: rgba(var(--st-veil), 0.12);
   --focus-color: rgba(217, 164, 65, 0.28);
   --number-color: #a8d5a2;
   --string-color: #d9a441;
@@ -134,23 +137,23 @@ body.biome-island .lil-gui .lil-function .lil-name { font-variant-emoji: text; }
   letter-spacing: 0.02em;
   border-radius: 8px;
 }
-.lil-gui .lil-title:hover { background: rgba(255, 255, 255, 0.06); }
+.lil-gui .lil-title:hover { background: rgba(var(--st-veil), 0.06); }
 
 .lil-gui.lil-root > .lil-children { padding: 4px 6px 10px; }
 .lil-gui:not(.lil-root) {
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.035);
+  background: rgba(var(--st-veil), 0.035);
   margin: 3px 4px;
 }
 .lil-gui:not(.lil-root) > .lil-title { color: var(--st-dim); }
 .lil-gui.lil-closed > .lil-title { opacity: 0.85; }
 
 .lil-gui .lil-controller { border-radius: 8px; }
-.lil-gui .lil-controller:hover { background: rgba(255, 255, 255, 0.045); }
+.lil-gui .lil-controller:hover { background: rgba(var(--st-veil), 0.045); }
 .lil-gui .lil-controller .lil-name { color: var(--st-dim); }
 .lil-gui .lil-slider {
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.09);
+  background: rgba(var(--st-veil), 0.09);
 }
 .lil-gui .lil-fill { background: linear-gradient(90deg, var(--st-green), var(--st-amber)); }
 .lil-gui input, .lil-gui select {
@@ -201,7 +204,7 @@ body.biome-island .lil-gui .lil-function .lil-name { font-variant-emoji: text; }
   width: 66px;
   height: 6px;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.09);
+  background: rgba(var(--st-veil), 0.09);
   overflow: hidden;
 }
 #bake-progress .bake-fill {

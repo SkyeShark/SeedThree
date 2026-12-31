@@ -234,8 +234,8 @@ export function mountAmbience(parent = document.body) {
       body.biome-desert #ambience-toggle { border-color: #5a4327; }
       body.biome-desert #ambience-toggle:hover { border-color: #d9a441; color: #f0d9a8; }
       body.biome-desert #ambience-toggle.on { color: #d9a441; border-color: #b98a34; }
-      body.biome-island #ambience-toggle { color: #b0c5d9; border-color: #1d4a76; background: rgba(8,20,36,0.74); }
-      body.biome-island #ambience-toggle:hover { border-color: #9ad4f7; color: #e6eff8; background: rgba(14,36,62,0.84); }
+      body.biome-island #ambience-toggle { color: #b8ccdf; border-color: #24558a; background: rgba(9,27,54,0.86); }
+      body.biome-island #ambience-toggle:hover { border-color: #9ad4f7; color: #e6eff8; background: rgba(18,50,92,0.9); }
       body.biome-island #ambience-toggle.on { color: #7cc4f3; border-color: #2b83d3; }
     `;
     document.head.appendChild(style);
