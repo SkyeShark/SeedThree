@@ -36,7 +36,7 @@ const YOUNG_CONES = { forms: { young: 1 }, light: { young: 'young_light' }, far:
 export const pine = {
   name: 'Ponderosa Pine',
   latin: 'Pinus ponderosa',
-  bark: 'pine_albedo.png',            // reddish plated conifer bark (Codex $imagegen → derived PBR)
+  bark: 'pine_albedo.png',            // thick, buff to cinnamon plates between dark furrows, from a measured pine
   leaf: 'ponderosa_tufts_albedo.png', // whole tufts of needles
   biome: 'temperate',
   tileWorldSize: 1.5, // metres of real bark the tile covers

@@ -962,7 +962,7 @@ async function nextFrame(renderer) {
 // call syncs a copy to its source (colour, intensity, shadow settings, direction), a directional one aimed through
 // the plant's crown centre C; the shadow maps are freed after each calibration and drawn again at the next.
 const TONE_RIG = { lit: null, plain: null, pairs: new Map() };
-function syncToneLights(scene, C) {
+function syncToneLights(scene, C, distance) {
   if (!TONE_RIG.lit) { TONE_RIG.lit = new Scene(); TONE_RIG.plain = new Scene(); }
   const { lit, pairs } = TONE_RIG;
   lit.environment = scene.environment ?? null;
@@ -991,6 +991,7 @@ function syncToneLights(scene, C) {
       const sc = c.shadow.camera, lc = l.shadow.camera;
       for (const k of ['left', 'right', 'top', 'bottom', 'near', 'far', 'fov', 'aspect', 'zoom']) if (k in lc) sc[k] = lc[k];
       sc.updateProjectionMatrix();
+      l.shadow.shadowNode?.fit?.(c.shadow, distance); // (seen from there through the fine map: close-shadow.js)
     }
     c.position.setFromMatrixPosition(l.matrixWorld);
     if (l.target) {
@@ -1215,7 +1216,7 @@ async function measureTone(renderer, o) {
   // by name: this target's one texture takes `output` (an unnamed one matched nothing, and their pipelines failed)
   rt.texture.name = 'output';
   // the scene's lights, copied (a light is in one scene at a time, and the host's frames go on between these renders)
-  const { lit, plain, lights } = syncToneLights(scene, C);
+  const { lit, plain, lights } = syncToneLights(scene, C, distance);
   for (const g of [reference.lit, reference.white, subject.lit, subject.white]) g.updateMatrixWorld(true);
   // linear luminance summed over a readback (rows padded to 256 bytes): half floats, or bytes over 255
   const rowElems = (Math.ceil((size * 8) / 256) * 256) / 2, rowBytes = Math.ceil((size * 4) / 256) * 256;

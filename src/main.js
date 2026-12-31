@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { prepareFruitGeometry, keepFruitForms, makeFruitMaterial, makeAtlasFruitGeometry, makeAtlasFruitGeometryLow } from './core/fruit.js';
 import { fruitUrl } from './core/fruit-assets.js';
 import { buildTree, makeBarkMaterial, makeThatchBarkMaterial, forestBarkMaterial, barkLayersFor, MESHQ_DEFAULT } from './core/tree.js';
+import { CloseShadowNode } from './core/close-shadow.js';
 import { makeFoliageMaterial } from './core/leaf-cards.js';
 import { bakeFrondCards } from './core/frond-builder.js';
 import { makeRosetteMaterial } from './core/agave-leaves.js';
@@ -357,6 +358,8 @@ async function main() {
   // instanced trees self-shadow with the real map (4096² keeps the hero crisp).
   Object.assign(sunLight.shadow.camera, { left: -74, right: 74, top: 76, bottom: -30, near: 1, far: 340 });
   sunLight.shadow.camera.updateProjectionMatrix();
+  // ... and a fine map round the place the camera looks at, for the leaves, stalks and flowers one comes close to (the phone keeps the wide one alone)
+  sunLight.shadow.shadowNode = new CloseShadowNode(sunLight, (at) => { at.copy(controls.target); return optState.mobileTarget ? 0 : camera.position.distanceTo(at); });
   sunLight.target.position.set(0, 7, 0);
   scene.add(sunLight);
   scene.add(sunLight.target);

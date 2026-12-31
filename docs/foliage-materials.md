@@ -107,6 +107,17 @@ its `_orm` picture says how much), and it mirrors the sky. With three's glow alo
 
 **Thickness** also sets how much a leaf differs in lightness and hue (`foliage.vary`), and seen from beneath it is paler and duller (`foliage.underside`).
 
+## The sun's shadow in two maps (`core/close-shadow.js`)
+
+One shadow map over the whole grove (148 m, 4096 pixels) has a grain of 3.6 cm and needs a bias of 10 cm. On it a fern's shadow is a blot, and leaves nearer to one another than that
+bias cast none on each other: the twigs inside a closed box hedge stood in full sun. So the app's sun carries a second map (`CloseShadowNode`, set as `sun.shadow.shadowNode`), laid
+round the place the camera looks at and as wide as the eye is far from it. Its grain stays about a pixel of the picture, its bias a few of its grains (6 mm from two metres), whatever
+the distance; over its outer seventh it goes over into the wide map, it moves by whole grains, so that no edge crawls, and past some 35 m, where it would be no finer, it is not drawn.
+The phone keeps the wide map alone. The tone of the twig cards and of the far picture is measured under the shadow they are seen in (`fit`, in `syncToneLights`).
+
+In a scene of your own: `sun.shadow.shadowNode = new CloseShadowNode(sun, (at) => { at.copy(controls.target); return camera.position.distanceTo(at); })`: the function writes the
+place looked at and says how far the eye is from it.
+
 ## Coverage-preserving mips IMPLEMENTED (far foliage keeps its density and colour)
 
 **What GPU-made mips did** (measured; numbers = share of texels passing the cutoff):

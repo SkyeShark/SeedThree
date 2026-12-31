@@ -494,6 +494,9 @@ export function setWind({ strength, speed } = {}) {
 // needs to lay snow on the near trees (docs/snow.md).
 export { setSnow };
 
+/** A finer map of the sun's shadow round the place that is looked at (docs/foliage-materials.md): `sun.shadow.shadowNode = new CloseShadowNode(sun, focus)`. */
+export { CloseShadowNode } from '../core/close-shadow.js';
+
 // ---- material composition ---------------------------------------------------
 
 // The material half of main.js loadSpeciesAssets: given a texture bag, build the
