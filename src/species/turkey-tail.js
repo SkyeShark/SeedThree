@@ -10,7 +10,7 @@ const q = (uv, mm) => ({ uv, mm });
 const PIECES = {
   back: { slate: [q([0.0, 0.75, 0.5, 1.0], [100, 50])], rust: [q([0.5, 0.75, 1.0, 1.0], [100, 50])], brown: [q([0.0, 0.5, 0.5, 0.75], [100, 50])], ochre: [q([0.5, 0.5, 1.0, 0.75], [100, 50])] },
   under: { all: [q([0.0, 0.25, 0.5, 0.5], [100, 50])] },
-  end: { all: [q([0.5, 0.0, 1.0, 0.5], [240, 240]), q([0.0, 0.0, 0.25, 0.25], [240, 240])] },
+  end: { all: [q([0.0, 0.0, 0.25, 0.25], [240, 240]), q([0.5, 0.0, 1.0, 0.5], [340, 340])] },
 };
 const FROM = ['log', 'stump', 'trunk'];
 
@@ -18,7 +18,8 @@ export const turkeyTail = {
   name: 'Turkey Tail',
   latin: 'Trametes versicolor',
   category: 'shrub',
-  bark: 'white_oak_albedo.png',
+  bark: 'white_oak_albedo.png', deadBark: 'bristlecone_wood_albedo.png', // (and what its bark has left bare: weathered wood, silver and brown)
+  barkLayers: { grime: 0.5 },               // (damp wood on the ground)
   leaf: 'forest_litter_albedo.png',
   biome: 'temperate',
   groundTexture: 'forest_floor_albedo.png', // (the app sets it on the floor of a wood)
@@ -48,7 +49,7 @@ export const turkeyTail = {
     growth: 0.75, mixedAges: 0.5, headSize: 1, sizeVary: 0.35, colour: 0, colourMix: 0,
   },
   params: {
-    bed: { on: 'log', amount: 72, room: 0.052, pack: 1.25, tuft: [5, 12], tufts: 0.85, thick: 0.13, long: 1.3, high: 0.38, tall: 1.6, stubs: 3, sides: [62, 126], face: 0.55, twigs: 0 },
+    bed: { on: 'log', amount: 72, room: 0.052, pack: 1.25, tuft: [5, 12], tufts: 0.85, thick: 0.13, long: 1.3, high: 0.38, tall: 1.6, stubs: 3, bark: 0.8, sides: [62, 126], face: 0.55, twigs: 0 },
     radialSegs: 5, windWeightScale: 0, tileWorldSize: 0.5,
   },
 };

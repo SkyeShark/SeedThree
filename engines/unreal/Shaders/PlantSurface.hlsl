@@ -3,15 +3,18 @@
 // This is the body of a Custom node in the pixel shader. make_plant.py gives it its pins, and puts seedthree_impostor.hlsl
 // before it as `plant`.
 
-float alpha = ByShare > 0.0 ? saturate(Alpha * ByShare) : Alpha * lerp(1.0, VertexAlpha, UseVertexColor);
-
 // From this pixel to the next: how many texels of the picture, how much alpha; and across which way the leaf itself lies.
 float texels = 1.0, edge = 1e-4;
 float3 lean = Parameters.TangentToWorld[2];
 #if PIXELSHADER // (a ray of ray tracing has no neighbours to compare itself with)
 texels = max(length(ddx(UV) * Picture.xy), length(ddy(UV) * Picture.xy));
-edge = max(fwidth(alpha), edge);
 lean = cross(ddx(Place), ddy(Place));
+#endif
+// (needles and spines: 0 where they are wider than a pixel, 1 where their picture's texels run together)
+float fine = ByShare > 0.0 ? smoothstep(1.5, 4.0, texels) : 0.0;
+float alpha = ByShare > 0.0 ? saturate(Alpha * lerp(1.0, ByShare, fine)) : Alpha * lerp(1.0, VertexAlpha, UseVertexColor);
+#if PIXELSHADER
+edge = max(fwidth(alpha), edge);
 #endif
 
 // Far away a texel of a mipmap is a share of leaf and gap. Each level has an alpha cut of its own, which leaves as much leaf as
@@ -28,7 +31,7 @@ cut *= InShadowMap > 0.5 ? ShadowCut : lerp(1.0, lerp(Haze.y, Haze.z, random), s
 // picture's texels run together they are drawn by the share of a pixel they cover, by a dither. Each card has one of its own (its
 // number is in VertexAlpha), or the gaps of one would lie over the next one's.
 if (ByShare > 0.0)
-    cut = lerp(cuts[0], plant.SeedThreeRandom(spot + round(VertexAlpha * 60.0) * float2(37.0, 101.0)) * 0.94 + 0.03, smoothstep(0.6, 2.0, level));
+    cut = lerp(cuts[0], plant.SeedThreeRandom(spot + round(VertexAlpha * 60.0) * float2(37.0, 101.0)) * 0.94 + 0.03, fine);
 Cover = cut > 0.0 ? saturate((alpha - cut) / edge + 0.5) : 1.0;
 // (a crown that lets light pass leaves out a share of the shadow map's pixels, the same for each leaf: no shadow is darker than that)
 if (InShadowMap > 0.5 && random < ShadowFloor) Cover = 0.0;

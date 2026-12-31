@@ -1,0 +1,30 @@
+{
+  "name": "paper_birch",
+  "out": "sources/paper_birch_spurs",
+  "species": "Betula papyrifera",
+  "_": "short shoots, two or three leaves each: what a birch's older twigs carry",
+  "leaves": [
+    { "of": "paper_birch_single_a", "stalk": 0.22 },
+    { "of": "paper_birch_single_b", "stalk": 0.21 },
+    { "of": "paper_birch_single_c", "stalk": 0.246 },
+    { "of": "paper_birch_single_d", "stalk": 0.224 }
+  ],
+  "size": 2048,
+  "pieces": [
+    { "slot": [0, 0, 512, 682], "seed": 31, "leaves": 2, "leaf": 0.0707, "leaf_var": 0.18, "stalk": 0.02, "twig": 0.0139, "bare": 0.45, "crowd": 0.0, "fan": [42, 16, 84] },
+    { "slot": [512, 0, 512, 682], "seed": 38, "leaves": 3, "leaf": 0.0731, "leaf_var": 0.18, "stalk": 0.02, "twig": 0.0155, "bare": 0.45, "crowd": 0.0, "fan": [14, 48, 86] },
+    { "slot": [1024, 0, 512, 682], "seed": 45, "leaves": 2, "leaf": 0.0724, "leaf_var": 0.18, "stalk": 0.02, "twig": 0.0154, "bare": 0.45, "crowd": 0.0, "fan": [42, 16, 84] },
+    { "slot": [1536, 0, 512, 682], "seed": 52, "leaves": 2, "leaf": 0.0624, "leaf_var": 0.18, "stalk": 0.02, "twig": 0.0117, "bare": 0.45, "crowd": 0.0, "fan": [42, 16, 84] },
+    { "slot": [0, 682, 512, 682], "seed": 59, "leaves": 3, "leaf": 0.0752, "leaf_var": 0.18, "stalk": 0.02, "twig": 0.0132, "bare": 0.45, "crowd": 0.0, "fan": [14, 48, 86] },
+    { "slot": [512, 682, 512, 682], "seed": 66, "leaves": 2, "leaf": 0.0746, "leaf_var": 0.18, "stalk": 0.02, "twig": 0.0089, "bare": 0.45, "crowd": 0.0, "fan": [42, 16, 84] },
+    { "slot": [1024, 682, 512, 682], "seed": 73, "leaves": 2, "leaf": 0.0686, "leaf_var": 0.18, "stalk": 0.02, "twig": 0.01, "bare": 0.45, "crowd": 0.0, "fan": [42, 16, 84] },
+    { "slot": [1536, 682, 512, 682], "seed": 80, "leaves": 2, "leaf": 0.0696, "leaf_var": 0.18, "stalk": 0.02, "twig": 0.0126, "bare": 0.45, "crowd": 0.0, "fan": [42, 16, 84] },
+    { "slot": [0, 1364, 512, 682], "seed": 87, "leaves": 3, "leaf": 0.0622, "leaf_var": 0.18, "stalk": 0.02, "twig": 0.0097, "bare": 0.45, "crowd": 0.0, "fan": [14, 48, 86] },
+    { "slot": [512, 1364, 512, 682], "seed": 94, "leaves": 2, "leaf": 0.0659, "leaf_var": 0.18, "stalk": 0.02, "twig": 0.0153, "bare": 0.45, "crowd": 0.0, "fan": [42, 16, 84] },
+    { "slot": [1024, 1364, 512, 682], "seed": 101, "leaves": 2, "leaf": 0.0727, "leaf_var": 0.18, "stalk": 0.02, "twig": 0.0093, "bare": 0.45, "crowd": 0.0, "fan": [42, 16, 84] },
+    { "slot": [1536, 1364, 512, 682], "seed": 108, "leaves": 3, "leaf": 0.0732, "leaf_var": 0.18, "stalk": 0.02, "twig": 0.0091, "bare": 0.45, "crowd": 0.0, "fan": [14, 48, 86] }
+  ],
+  "bend": {"arch": 40, "fold": 14, "twist": 18, "face": 18, "wave": 0.02},
+  "tone": {"vary": 0.14, "under": 1.35, "shade": 0.6, "mean": [0.066, 0.118, 0.04], "even": 0.6},
+  "twig": {"rgb": [0.1, 0.06, 0.045], "stalk_rgb": [0.18, 0.2, 0.08], "width": 0.0028}
+}

@@ -1,0 +1,30 @@
+{
+  "name": "pomegranate",
+  "out": "pomegranate_atlas",
+  "species": "Punica granatum",
+  "_": "four leafy shoots; two flowers; the skins of fruit and calyx at the upper right come from pomegranate_skin.json, after leaf_optics.py",
+  "leaves": [
+    { "of": "sources/pomegranate_twigs", "uv": [0.00391, 0.50391, 0.24609, 0.73477] },
+    { "of": "sources/pomegranate_twigs", "uv": [0.25391, 0.50391, 0.49609, 0.61953] },
+    { "of": "sources/pomegranate_twigs", "uv": [0.50391, 0.50391, 0.74609, 0.64844] },
+    { "of": "sources/pomegranate_twigs", "uv": [0.75391, 0.50391, 0.99609, 0.70859] },
+    { "of": "sources/pomegranate_twigs", "uv": [0.00391, 0.00391, 0.24609, 0.21094] },
+    { "of": "sources/pomegranate_twigs", "uv": [0.25391, 0.00391, 0.49609, 0.19219] },
+    { "of": "sources/pomegranate_twigs", "uv": [0.50391, 0.00391, 0.74609, 0.17578] },
+    { "of": "sources/pomegranate_twigs", "uv": [0.75391, 0.00391, 0.99609, 0.20469] },
+    "pomegranate_flower_side",
+    "pomegranate_flower_open"
+  ],
+  "size": 2048,
+  "pieces": [
+    { "slot": [0, 0, 512, 1024], "seed": 7, "arrangement": "spiral", "leaves": 25, "leaf": 0.076, "leaf_var": 0.2, "twig": 0.36, "bare": 0.1, "crowd": 0.15, "fan": [10, 9, 70], "of": [4, 0, 1, 5, 2, 6] },
+    { "slot": [512, 0, 512, 1024], "seed": 9, "arrangement": "spiral", "leaves": 24, "leaf": 0.076, "leaf_var": 0.2, "twig": 0.35, "bare": 0.1, "crowd": 0.15, "fan": [10, 9, 70], "of": [3, 7, 4, 0, 2, 1] },
+    { "slot": [0, 1024, 512, 1024], "seed": 15, "arrangement": "spiral", "leaves": 26, "leaf": 0.076, "leaf_var": 0.2, "twig": 0.37, "bare": 0.1, "crowd": 0.15, "fan": [10, 9, 70], "of": [1, 2, 5, 6, 3, 0] },
+    { "slot": [512, 1024, 512, 1024], "seed": 22, "arrangement": "spiral", "leaves": 25, "leaf": 0.076, "leaf_var": 0.2, "twig": 0.355, "bare": 0.1, "crowd": 0.15, "fan": [10, 9, 70], "of": [7, 4, 0, 3, 2, 5] },
+    { "slot": [1024, 1536, 512, 512], "seed": 2, "leaves": 1, "twig": 0, "of": 8, "leaf": 0.055 },
+    { "slot": [1536, 1536, 512, 512], "seed": 3, "leaves": 1, "twig": 0, "of": 9, "leaf": 0.05 }
+  ],
+  "bend": {"arch": 16, "fold": 5, "twist": 18, "face": 20, "wave": 0.0},
+  "tone": {"vary": 0.16, "under": 1.0, "shade": 0.66},
+  "twig": {"rgb": [0.14, 0.115, 0.09], "stalk_rgb": [0.15, 0.11, 0.085], "width": 0.004}
+}

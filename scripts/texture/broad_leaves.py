@@ -24,6 +24,7 @@ The recipe: "sheet": [width, height], "photos": { id: { url, file, page, license
   veins           { mm, wide_mm, net_mm, rib_mm, rib_wide_mm, bulge_mm, dark }: how high the side veins, the fine net between them and the midrib stand (below 0: sunk), how wide they are; how far the blade bulges between them; dark: true: they show as
                   dark furrows in the photograph, not as light lines
   rib             the colour of its midrib (sRGB, in the light its blade reflects), where the photograph's own is not the species' usual one; `rib_strong`: how much of it (0..1)
+  clear           how much of the shadow of the side veins is taken out of the light that comes through (0..1): in thin watery leaves they hardly show
   plates, rough, reflects, sheen   as in recipes/leaf_optics.json, for this leaf alone; `hairs`: what fine hairs scatter on top (linear; one number, or red, green and blue)
   under           instead of a photograph: the under side of the leaf before it in the list of that `part`: the same outline, the same veins, which stand up there; { of, blade, vein, rib } its colours (sRGB), measured on
                   photographs of under sides
@@ -144,6 +145,7 @@ def maps(q, r, table):
     own, through, facts, _ = optics(np.dstack([to_srgb(rgb), alpha]).astype(np.float32), old, r['plates'], r.get('reflects'), r.get('sheen', True), table); hairs = r.get('hairs', 0)
     if r.get('mean'): core = down(q['core']) > 0.9; own = own * (to_linear(np.float32(r['mean']) / 255) / own[core].mean(0))                       # (a yellow or a felted leaf: brought to its own mean colour)
     if r.get('mean'): through = np.stack([table(own[..., k] + table.surface, r['plates'] * (1 + 1.5 * ribs)) for k in range(3)], -1)
+    if r.get('clear'): side = np.clip(cv2.dilate(down(q['main'] + 0.5 * q['net']), np.ones((3, 3), np.uint8)) * 1.5, 0, 1); soft = np.stack([within(through[..., k], (1 - side) * alpha, 5) for k in range(3)], -1); side = (r['clear'] * side)[..., None]; through = through * (1 - side) + soft * side
     if 'under' in r: own, through = rgb, cv2.resize(q['through'], (w, tall), interpolation=cv2.INTER_AREA)                                            # (what passes a leaf upward passes it downward)
     if 'rib' in r: g = own @ LUM; k = (r.get('rib_strong', 0.6) * blur(down(q['rib']), 0.8))[..., None]; fine = np.clip(g / np.maximum(blur(g, 3), 1e-4), 0.75, 1.3)[..., None]; own = own * (1 - k) + to_linear(np.float32(r['rib']) / 255) * fine * k              # (a stout pale midrib, as the species has it)
     own = own + np.float32(hairs)

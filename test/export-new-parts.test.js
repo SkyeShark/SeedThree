@@ -20,8 +20,8 @@ async function written(species, controls = {}) {
 }
 
 test('flower heads are written with every level, their inner shade as vertex colours', async () => {
-  for (const species of ['hydrangea', 'lavender', 'mayapple', 'commonMilkweed', 'jackInThePulpit']) {
-    const { out, group } = await written(species), slug = group.levels[0].object.name.replace(/_LOD0$/, '');
+  for (const species of ['hydrangea', 'lavender', 'mayapple', 'commonMilkweed', 'jackInThePulpit', 'pokeweed', 'jewelweed', 'garlicMustard', 'skunkCabbage']) {
+    const { out, group } = await written(species, species === 'skunkCabbage' ? { season: 1 } : {}), slug = group.levels[0].object.name.replace(/_LOD0$/, '');
     for (const k of [0, 1, 2]) { const m = out[`${slug}_LOD${k}_blooms`]; assert.ok(m?.triangles > 50, `${species} LOD${k}: ${Object.keys(out)}`); assert.ok(m.shaded, species); assert.ok(out[`${slug}_LOD${k}_leaves`]?.triangles > 0, `${species} LOD${k}: leaves`); }
     assert.ok(out[`${slug}_LOD0_blooms`].triangles > out[`${slug}_LOD2_blooms`].triangles);
   }

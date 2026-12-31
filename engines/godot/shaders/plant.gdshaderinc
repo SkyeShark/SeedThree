@@ -57,9 +57,10 @@ void fragment() {
 		int below = int(lod);
 		float alpha = texel.a * COLOR.a, cut = mix(cuts[below], cuts[min(below + 1, 11)], fract(lod));
 		if (by_share > 0.0) {
-			// (each card lays a pattern of its own, or the gaps of one would lie over the gaps of the next)
-			alpha *= by_share;
-			cut = mix(cuts[0], SeedThreePattern(pixel + number * 5.588238) * 0.94 + 0.03, smoothstep(1.5, 4.0, texels));
+			// (near by the plain alpha at its cut. Each card lays a pattern of its own, or the gaps of one would lie over the gaps of the next.)
+			float fine = smoothstep(1.5, 4.0, texels);
+			alpha *= mix(1.0, by_share, fine);
+			cut = mix(cuts[0], SeedThreePattern(pixel + number * 5.588238) * 0.94 + 0.03, fine);
 		} else {
 			cut *= IN_SHADOW_PASS ? shadow_cut : mix(1.0, mix(haze.y, haze.z, SeedThreeRandom(pixel)), clamp(level - haze.x, 0.0, 1.0));
 		}

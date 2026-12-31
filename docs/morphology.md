@@ -554,6 +554,138 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
 - **Beneath:** white to cream, with pores as fine as needle pricks.
 - **Signature:** a striped fan, level, whatever way the wood turns. Brackets: `src/core/shelf-fungi.js`; fans, pores and the sawn ends of the wood: `turkey_tail_*`.
 
+### 65. Bleeding Tooth — *Hydnellum peckii*
+- **Form:** on the floor of conifer woods, singly or several grown together: a lumpy velvet cushion, white to pinkish, that spreads into **a shallow, pitted, wavy-edged top of 4–12 cm** on a short thick foot. It
+  takes in what lies in its way, needles and twigs.
+- **Drops:** while it grows **clear blood-red juice stands in its pits**, from pinheads to peas (*Drops*); with age they dry up, the middle turns brown, then black, and the margin stays pale (*Growth*).
+- **Beneath:** spines close together, 2–5 mm, pale, then brown, running down the foot.
+- **Signature:** red drops on white velvet. Its form: `src/core/tooth-fungi.js`; skins, spines, drops and needles: `bleeding_tooth_*`.
+
+### 66. Paper Birch — *Betula papyrifera*
+- **Form:** 15–20 m, a tree of cold, burnt-over and young woods. **One slender, straight, white bole**, 20–40 cm through, bare for the lower quarter in the open; a narrow oval crown, loose, sky
+  showing through.
+- **Branching:** some two dozen thin limbs, the low ones level, the upper steep, bowing out as they lengthen; long fine branchlets that hang a little. Alternate. Everything thinner than a wrist is dark
+  red-brown, not white (`barkLayers.young`).
+- **Bark:** **chalk white, in thin sheets that peel sideways**, drawn over with short level pores; black scars where limbs were.
+- **Foliage:** oval, pointed, **doubly toothed** leaves of 5–9 cm on stalks of 1.5–2.5 cm: single toward the ends of the shoots, **in twos and threes on short spurs all along the older wood**. The card is a
+  branchlet of 60–73 cm with seventy to a hundred leaves at life size, grown from four photographed leaves in three steps: spurs, twigs, branchlets (`compose_shoots.py`). Clear yellow in autumn.
+- **Signature:** white bole, dark twigs, loose small leaves. Branchlets and bark: `paper_birch_*`.
+
+### 67. Quaking Aspen — *Populus tremuloides*
+- **Form:** 15–22 m, in groves from one root. A straight pale pole, 20–35 cm through, **bare for its lower half**; above it a short rounded crown.
+- **Branching:** about twenty limbs, wide below, steep above, their ends turned up. Alternate.
+- **Bark:** smooth, **cream to pale green, black scars like eyes** where limbs fell; dark and furrowed only at an old foot. Thin twigs brown.
+- **Foliage:** **nearly round, shortly pointed, finely toothed leaves of 3–6 cm on a stalk as long as the blade and flat from side to side**, so that they turn in the least wind (`flutterScale`). In tufts on
+  short spurs, single toward the ends. The card is a branchlet of 51–63 cm with seventy to a hundred leaves at life size, from four photographed leaves. Gold in autumn.
+- **Signature:** pale poles, trembling round leaves. Branchlets and bark: `quaking_aspen_*`.
+
+### 68. Sweet Cherry — *Prunus avium*
+- **Form:** 8–10 m in the orchard. One straight trunk with **limbs in tiers of three, a metre apart**, rising at 35–55°: an oval, pointed crown, widest in its lower third.
+- **Bark:** mahogany, smooth, shining, **ringed with level bands of pores**.
+- **Foliage:** pointed, doubly toothed leaves of 8–13 cm that **hang from stalks of 2–4 cm**, in tufts on short spurs along all the older wood, singly on the shoots. The card is a branchlet of 53–61 cm with
+  forty to fifty leaves at life size, from three photographed leaves. Orange and red in autumn.
+- **Fruit:** pairs of cherries on long stalks from the spurs (`cherry_pair.glb`).
+- **Signature:** tiers of limbs, ringed bark, hanging leaves. Branchlets and bark: `cherry_*`.
+
+### 69. Cultivated Apple — *Malus domestica*
+- **Form:** a standard orchard tree, 5 m tall and 6–7 m wide: **a short stout trunk that forks at chest height into a few heavy limbs**, the lowest nearly level; a broad dome, open in its middle, its rim
+  hanging to a metre from the ground.
+- **Branching:** crooked side limbs on the outer parts of the scaffolds, on them **short kinked fruiting spurs**, one every eleven centimetres.
+- **Bark:** grey-brown, in small scales; moss at the foot.
+- **Foliage:** oval leaves of 6–10 cm, bluntly toothed, dull above, **downy and pale beneath**, five to eight in a rosette on each spur. The card is a branchlet of 30–36 cm with twenty to thirty-four leaves at
+  life size, from three photographed leaves.
+- **Fruit:** apples from the spurs, one or two to a rosette (`apple.glb`).
+- **Signature:** a low broad dome full of rosettes and fruit. Branchlets and bark: `apple_*`.
+
+### 70. Weeping Willow — *Salix babylonica*
+- **Form:** 11–15 m, as wide as tall, near water. **A stout furrowed trunk, a few great limbs that rise and arch over, and from them curtains of shoots 3.5–7 m long that hang plumb to within half a metre of the
+  ground.**
+- **Branching:** wood ends at curved feeder boughs; from these grow some twelve hundred hanging ribbons (`src/core/willow-curtains.js`), which leave outward and turn down.
+- **Foliage:** **narrow leaves, 8–12 cm long and a sixth as wide, drawn out to a point, finely toothed**, on short stalks, one every three centimetres along thin yellow-brown shoots, all their tips down.
+  Every ribbon wears its picture once from top to hem: a branchlet 5.8 m long and 1.2 m wide that parts into eleven shoots with eighteen hundred leaves at life size, from three photographed leaves
+  (`scripts/texture/curtain_shoots.py`). Seen from nearer than an arm's length its leaves are soft: a leaf is some thirty pixels long.
+- **Signature:** the curtain. Hanging branchlet and bark: `weeping_willow_*`.
+
+### 71. Common Fig — *Ficus carica*
+- **Form:** left to itself **a broad low bush, 3.3–4 m tall and 6–7 m wide: seven smooth pale-grey stems from one root**, the middle one upright, the others leaning out as far as 70° and turning up again
+  (`patch`; *Stems* says how many). Cut to one trunk it makes a low spreading tree.
+- **Branching:** long limbs bowed the same way, the lowest level and near the ground; **stout blunt shoots, thick as a finger to their ends**, standing up along the outer two-thirds of each limb.
+- **Bark:** smooth, silver-grey, with faint level wrinkles.
+- **Foliage:** **large rough leaves on long stalks, blades of 15–30 cm cut into three, five or seven lobes**, no two alike, **only toward the ends of the shoots**, so that the leaves make a shell and the grey wood
+  shows beneath and inside it. Each leaf is a card of its own, bent like a blade (`blade`), one of four photographed leaves.
+- **Fruit:** figs in the axils of the leaves, green and ribbed, the skin of a photographed one (`scripts/texture/fruit_skin.py`).
+- **Signature:** grey candelabra, great cut leaves at the ends. Leaves and skin (one atlas) and bark: `fig_*`.
+
+### 72. Pomegranate — *Punica granatum*
+- **Form:** a dense rounded shrub or small tree, 3.5–5 m, about as wide: **three to five slender stems from one foot**, a fine thorny lattice above.
+- **Bark:** grey-brown, finely fissured; young twigs reddish.
+- **Foliage:** **narrow, blunt, shining leaves of 4–7 cm, in pairs on the shoots and in tufts on short spurs**, reddish when they unfold. The card is a leafy shoot of 43–46 cm with some twenty-five tufts and
+  shoot ends all round its twig, at life size, from four photographed leaves.
+- **Flowers and fruit:** at the ends of short shoots: **a waxy scarlet calyx with crumpled petals in its mouth**, hanging or open, each cut from a photograph; round fruits of 8–12 cm with the calyx for a crown, the
+  skin of a photographed one, red to the sun and greenish away from it.
+- **Signature:** scarlet flowers and crowned fruits in a dense shining bush. Shoots, flowers and skins (one atlas) and bark: `pomegranate_*`.
+
+### 73. American Pokeweed — *Phytolacca americana*
+- **Form:** wood edges, clearings, field corners: out of one thick root three to nine **soft stems as stout as a thumb, 1.5–2.5 m high by June**, that part a hand
+  above the knee into two or three and those again, steeply: an upright bush, leafy from the ground to its top. Smooth; **pale green in June,
+  magenta from August on**.
+- **Leaves:** **one at every joint, in a spiral, 20–30 cm long and half as wide below, a hand long above**, pointed, smooth, the side veins sunk; the lower hang, the
+  upper stand out and bow over, the last stand up round the tip. A leaf stands off the upright, not off its branch (`level`), and its place is counted from the
+  ground through every fork (`whole`; both `src/core/herb-leaves.js`).
+- **Racemes:** opposite a leaf, one or two under the tip of a shoot, 10–18 cm: **white flowers of 6 mm, a green heart in five petals**, on stalks round a pink axis; first
+  upright, then bowed over, at last hanging. Grown flower by flower (`src/core/racemes.js`), every one so much older than the next toward the tip.
+- **The year** (*Season*): knee-high shoots in May; in August green berries with ten lobes, the lowest already red; in October **shining black berries of 9 mm on magenta
+  stalks**, small red stars where birds have been, leaves gone from below, some of them red; in winter **pale stems broken at their joints, leaning and lying over one
+  another**.
+- **Signature:** black strings on magenta stalks under great hanging leaves. Leaves, flowers, berries and stem: `pokeweed_*`.
+
+### 74. Spotted Jewelweed — *Impatiens capensis*
+- **Form:** brooks, ditches, wet hollows under trees: **a dense stand of single stems**, each plant one of a year, 0.6–0.9 m by June, to the chest in August; the stems
+  **watery and half clear, swollen at every joint**, pale green, later flushed red brown; from the middle up short side shoots.
+- **Leaves:** one by one on thin stalks, 5–11 cm, thin, blue green, with **few round teeth**; the lowest are soon gone, so that a stand is a roof of leaves on bare stems.
+- **Flowers:** from the axils of the upper leaves a short stalk with one to three threads, and on each, **level under the leaves, an orange flower of 2–3 cm**: a spotted
+  sac with a spur curled under itself, a two-lobed lip, a hood, two pale sepals; beside it pointed yellow buds, later **plump green pods** that burst when touched
+  (`src/core/spurred-flowers.js`).
+- **The year** (*Season*): in May a foot high; the first flowers at the end of June; full flower in August; in October yellow leaves, pods and the last flowers, until
+  the first frost takes it all.
+- **Signature:** orange horns that hang under blue-green leaves. Leaves, flowers and stem: `jewelweed_*`.
+
+### 75. Garlic Mustard — *Alliaria petiolata*
+- **Form:** shade of hedges, wood edges, river banks; from Europe, a weed in the eastern woods of North America. **A drift of plants of two years**: those of the
+  first are **rosettes**, those of the second single stems to the knee or hip, smooth, pale green, with a few steep side shoots. Which a plant is, its own number says
+  (`firstYear` in `src/core/herb-leaves.js`).
+- **Leaves:** those of a rosette **kidney shaped, 3–6 cm broad, scalloped, dark, net-veined, on long stalks**, green all winter; those of a stem heart shaped below and
+  **triangular with coarse teeth** above, 4–9 cm, hanging a little from their stalks.
+- **Flowers:** on the end of every shoot a flat tuft: green buds in its middle, round them **white crosses of 7 mm**. The axis lengthens as they fade, and along it
+  stand **pods of 4–6 cm, thin as a straw, bent up** (`src/core/cross-flowers.js`).
+- **The year** (*Season*): rosettes in March; flowers in April and May; long green pods and the last flowers in June; from July **straw with dry pods** over the green
+  rosettes of the next year.
+- **Signature:** small white heads over toothed triangles. Leaves, flowers, pods and stems: `garlic_mustard_*`.
+
+### 76. Eastern Skunk Cabbage — *Symplocarpus foetidus*
+- **Form:** wet woods, seeps, the mud beside brooks: **everything comes out of the ground**, a few crowns side by side; no stem is ever seen (the skeleton is only a
+  set of places).
+- **Hoods:** in February and March, before any leaf: **egg-shaped, 8–15 cm, as thick as leather, mottled maroon and yellow**, one margin over the other, open in front in
+  a drop-shaped hole, above it a beak, bent over or upright; dark inside, with **a yellow club studded with flowers**. Beside them rolled leaves like spikes
+  (`src/core/spathes.js`). No two are of one size, one opening, one turn; some plants have red ones, some nearly black.
+- **Leaves:** in April steep, folded, bright; by June **a great rosette, each leaf 30–50 cm long and two thirds as wide on a stout stalk**, the outer ones spread and
+  bowed over, the inner ones upright, the midrib broad and pale.
+- **The year** (*Season*): hoods in March; leaves unroll in April among the last of them; great leaves in June; in August they turn yellow, lie down and are almost gone,
+  and here and there lies **the dark warty fruit**.
+- **Signature:** maroon hoods in the mud, then the largest leaves of the wood. Leaves, hoods, club, fruit: `skunk_cabbage_*`.
+
+### 77. Gold Cap — *Psilocybe cubensis*
+- **Form:** on dung and rich ground in warm pastures, singly or a few together. **A bell on a slender stalk that opens to a broad, nearly flat cap of 2–8 cm**, golden to cinnamon in the middle, cream toward the
+  margin, with flecks of its veil while it is young; the stalk is 4–15 cm, whitish, often a little bent.
+- **Ring:** the veil stays on the stalk as a **thin hanging skirt, white, then dusted dark by the spores**.
+- **Beneath:** gills pale grey, then purple-black. Where it is touched its flesh **turns blue** (*Bruised blue*).
+- **Signature:** golden middle, dark gills, ring, blue bruises. Its gills: `src/core/mushroom-gills.js`; a cow pat to stand on: `src/core/mushroom-bed.js`; skins: `cubensis_*`.
+
+### 78. Lion's Mane — *Hericium erinaceus*
+- **Form:** on the wounds of old beeches, oaks and maples, on dead trunks and logs. **One rounded white cushion, 5–25 cm**, sometimes grown out of several, seated on the wood without a stalk.
+- **Spines:** the whole of it hangs in **soft spines, a few millimetres long on the young, up to 4 cm on the old**, all plumb. White, then cream; with age it yellows from the crown down and ends brown.
+- **Signature:** a white beard on a trunk. Its form: `src/core/mane-fungi.js`; skins and spines: `lions_mane_*`.
+
 ### 14. Prickly Pear — *Opuntia* (bonus)
 - **Form:** Low spreading shrubby **clump of flattened oval paddle pads (cladodes) chained edge-to-edge**, essentially no woody trunk. Genus 3–20 ft tall × 3–15 ft wide. *O. engelmannii* dense clumps to 3.5 m; *O. humifusa* ground mat ~6–12 in.
 - **Growth:** **Chain-of-pads:** new pads bud from areoles along the **upper edge of older pads at varying angles** → branching chain (each pad a node). Params: from an old pad's top/edge areoles spawn 1–4 child pads, each rotated ±30–60° in/out of plane to fill volume; terminal *engelmannii* pads orient E–W to sun; pads pile/lean, mounding; oldest basal pads semi-woody. Pad sizes 10–40 cm × to 23 cm × ~2 cm.
@@ -573,6 +705,7 @@ cut from CC0 photographs of the real trees (`scripts/texture/recipes/`), their f
 - **Form:** 15–25 m (to 30); open-grown or street trees carry a **broad, very dense, rounded crown**, often wider than
   tall, on a **short clear trunk** (2–3 m) that divides into a few strong ascending limbs; the lowest limbs spread
   wide, so the dome comes down low. Dense shade. **Opposite** branching.
+  Built after winter photographs: 13–17 m high and about as wide; the trunk goes out at a fifth of the height, nearly in one place, into three to five slender, steep stems over six to eight spreading limbs.
 - **Bark:** grey-brown, **finely and shallowly fissured into regular interlacing ridges** (not plated, not deeply
   furrowed); lichen common on old trunks. Smooth grey on young stems.
 - **Foliage:** large (10–18 cm across), wider than long, **five-lobed (sometimes seven)**, each lobe ending in a few
@@ -586,6 +719,7 @@ cut from CC0 photographs of the real trees (`scripts/texture/recipes/`), their f
 ### 16. Sycamore Maple — *Acer pseudoplatanus*
 - **Form:** 20–35 m; a stout trunk under a **broad, high, very dense dome**, its big limbs ascending before they
   spread. **Opposite** branching and leaves, each pair at right angles to the last.
+  Built after photographs in winter and summer: 17–22 m high, nine tenths as wide; the trunk goes out at a third of the height into two or three steep stems, seven or eight limbs leave it below them.
 - **Bark:** grey and smooth on young trees; on old trunks **flaking in small irregular plates** that leave
   pinkish-brown patches.
 - **Foliage:** large (10–20 cm), five-lobed with **coarse, rounded teeth** (never the Norway maple's long points),
@@ -598,6 +732,7 @@ cut from CC0 photographs of the real trees (`scripts/texture/recipes/`), their f
 ### 17. Small-leaved Lime — *Tilia cordata*
 - **Form:** 20–30 m; a **dense, rounded dome** of many ascending limbs, the lower branches arching out and down;
   zigzag twigs carry their leaves in **two flat ranks**, so the foliage hangs in layered sprays.
+  Built after winter photographs: 15–20 m high, nine tenths as wide; the trunk goes out between a third and half of the height into two to four steep, sinuous stems; the long low limbs arch down and lift their ends.
 - **Bark:** grey, split into a **network of long, flat ridges**; lichen common.
 - **Foliage:** small (3–8 cm), **heart-shaped** with an abruptly pointed tip, finely toothed, dark green above.
 - **Fruit:** small round, felted nutlets, **five to ten in a cyme** hanging beneath a pale, **strap-shaped bract**
@@ -608,6 +743,7 @@ cut from CC0 photographs of the real trees (`scripts/texture/recipes/`), their f
 ### 18. Common Lime — *Tilia × europaea*
 - **Form:** 25–40 m, the tallest broadleaf in many European towns; a **tall, narrowly domed crown** on a long trunk
   often ringed with burrs and sprouts; the limbs climb steeply, the lower branches hang.
+  Built after winter photographs: 21–26 m high, nearly nine tenths as wide where it stands free; the trunk goes out between a third and half of the height into two to four steep stems; the low limbs leave it nearly level, arch down and lift their ends.
 - **Bark:** grey, in a network of shallow fissures, as the small-leaved lime's (its bark tile is shared).
 - **Foliage:** broad, heart-shaped (6–12 cm), the base **oblique**, a short point; finely toothed; dull green.
 - **Fruit:** downy, faintly ribbed nutlets, **about four to a cyme** beneath a long pale bract.
@@ -617,6 +753,8 @@ cut from CC0 photographs of the real trees (`scripts/texture/recipes/`), their f
 ### 19. English Oak — *Quercus robur*
 - **Form:** 20–40 m; open-grown a **broad, irregular, spreading crown**, often as wide as tall, on a short massive
   trunk that divides into a few **heavy, kinked limbs**; the lowest reach out near-horizontally.
+  Built after photographs of trees in the open: 16–21 m high and as wide or wider; the trunk goes out at a third of the height into three heavy limbs, four to six more leave it below, the lowest nearly level; all of them part three
+  times on their way.
 - **Bark:** grey-brown, **deeply fissured into long, rough, vertical plates**.
 - **Foliage:** 7–14 cm, **four to six pairs of deep, rounded lobes**, two small **ear-lobes (auricles)** at the base,
   the stalk very short; crowded toward the shoot tips.
@@ -628,6 +766,7 @@ cut from CC0 photographs of the real trees (`scripts/texture/recipes/`), their f
 ### 20. Horse Chestnut — *Aesculus hippocastanum*
 - **Form:** 20–30 m; a massive trunk under a **tall, broad, dense, rounded dome**; the limbs climb, the lower branches
   sweep down and turn up at their tips. **Opposite** branching.
+  Built after winter photographs: 19–23 m high, nine tenths as wide; the trunk goes out between a quarter and nearly half of the height into two or three steep stems side by side; the limbs below them bow down and turn up at their ends.
 - **Bark:** grey-brown, breaking into **scaly plates** that curl and flake on old trunks.
 - **Foliage:** very large **palmate** leaves: **five to seven obovate, toothed leaflets** fanned from the top of a long
   stalk, crowded toward the shoot tips.
@@ -640,6 +779,7 @@ cut from CC0 photographs of the real trees (`scripts/texture/recipes/`), their f
 ### 21. London Plane — *Platanus × hispanica* (also tagged *P. × acerifolia*, *P. × hybrida*)
 - **Form:** 25–35 m, the great city street tree; a tall straight trunk under a **broad, high, irregular dome** of big
   limbs that climb, then arch out.
+  Built after winter photographs: 22–29 m high, nine tenths as wide; a clear, stout trunk goes out at a third or two fifths of the height into three to five great, sinuous, steep stems, side by side; the long limbs below them reach out level and hang.
 - **Bark:** famous for **flaking in jigsaw plates**, leaving a camouflage of grey-brown, olive and cream.
 - **Foliage:** large (12–25 cm), **palmate, three to five pointed lobes** with a few big teeth, glossy above.
 - **Fruit:** **balls of achenes** about 3 cm, usually **two strung on one long hanging stalk**, through the winter.
@@ -649,6 +789,7 @@ cut from CC0 photographs of the real trees (`scripts/texture/recipes/`), their f
 ### 22. European Ash — *Fraxinus excelsior*
 - **Form:** 20–35 m; a tall, **open, domed crown** that casts light shade; steeply ascending limbs whose branches dip and
   **turn up at their tips**. **Opposite** branching; stout grey twigs with **black buds**.
+  Built after photographs in winter and summer: 22–28 m high, nearly nine tenths as wide; the trunk goes out at a third to two fifths of the height into two or three steep stems; every limb dips and turns up at its end.
 - **Bark:** pale grey, smooth when young; later a **close network of interlacing ridges**.
 - **Foliage:** **pinnate**, 20–35 cm, **nine to thirteen toothed, pointed leaflets**, crowded toward the shoot ends.
 - **Fruit:** dense hanging bunches of **single-winged keys** that stay on into winter.
@@ -656,6 +797,7 @@ cut from CC0 photographs of the real trees (`scripts/texture/recipes/`), their f
 
 ### 23. Walnut — *Juglans regia*
 - **Form:** 15–25 m; a **broad, rounded, spreading crown** on a short trunk that divides low into big, twisting limbs.
+  Built after photographs: 16–20 m high, a sixth wider than that; one short trunk goes out at a third of the height into two or three big, twisting limbs, five or six more leave it below, the lowest nearly level.
 - **Bark:** silvery grey, smooth when young, later split by **deep vertical fissures**.
 - **Foliage:** **pinnate**, 20–40 cm, **five to nine large, smooth-edged leaflets**, the terminal one biggest; aromatic.
   (The leaf card is composed from one photographed leaflet.)

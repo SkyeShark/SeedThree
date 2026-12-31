@@ -1,0 +1,7 @@
+{
+  "atlas": "fig_atlas",
+  "skins": [
+    { "slot": [1536, 0, 512, 512], "source": {"url": "https://inaturalist-open-data.s3.amazonaws.com/photos/133639936/original.jpeg", "file": "fig_fruit_inat133639936.jpeg", "page": "https://www.inaturalist.org/observations/81473476", "license": "CC0", "note": "a green fig on its shoot in June, seen from the side in even light: ribbed, flecked, yellow-green toward the sun"}, "stalk": [868, 735], "end": [545, 830], "wide": 150, "reach": 62, "along": [0.2, 0.62], "sheen": 0.75, "flat": 0.75, "reflects": [0.2, 0.26, 0.045], "rough": 0.55, "ribs": [12, 0.09] },
+    { "slot": [1536, 512, 512, 512], "source": {"url": "https://inaturalist-open-data.s3.amazonaws.com/photos/133639936/original.jpeg", "file": "fig_fruit_inat133639936.jpeg", "page": "https://www.inaturalist.org/observations/81473476", "license": "CC0", "note": "a green fig on its shoot in June, seen from the side in even light: ribbed, flecked, yellow-green toward the sun"}, "stalk": [955, 726], "end": [848, 756], "wide": 30, "reach": 56, "along": [0.25, 0.75], "sheen": 0.75, "flat": 0.85, "reflects": [0.17, 0.25, 0.05], "rough": 0.6, "ribs": [12, 0.06] }
+  ]
+}

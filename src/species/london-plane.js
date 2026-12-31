@@ -31,31 +31,34 @@ export const londonPlane = {
   fruit: { mesh: 'london_plane_balls.glb', perBranch: 1, scale: 1.15, chance: 0.5, startFrac: 0.5, maxCount: 150, scaleVar: 0.15, tiltVar: 10 },
   foliage: {
     transmit: [0.158, 0.23, 0.033], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
-    mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.4, clusterSizeVar: 0.3, clusterQuads: 2,
+    mode: 'leaves', clustersPerBranch: 2, clusterSize: 1.5, clusterSizeVar: 0.3, clusterQuads: 2,
     // Every card is a side shoot with its leaves at life size, one plane each, half turned to the sky. No tint: the picture
     // has the leaf's own colour.
     pictures: SHOOTS, leafUV: SHOOTS[0].uv, widthRatio: SHOOTS[0].widthRatio,
     tint: 0xffffff, size: SIZE, sizeVar: 0.18, quads: 1, taper: 0, bend: 0,
-    fullness: 5, startFrac: 0.06, crowd: 0.2, downAngle: 50, downAngleV: 16, droop: 14, droopV: 10, level: 0.25,
+    fullness: 6.15, startFrac: 0.06, crowd: 0.2, downAngle: 50, downAngleV: 16, droop: 14, droopV: 10, level: 0.25,
     trunkClearRadius: 1.1,
     lengthScaled: 1,   // shoots spaced evenly along every twig: no pile on the short upper ones
   },
   params: {
-    scale: 24, scaleV: 4, levels: 4, ratio: 0.03, ratioPower: 1.3,
-    baseSize: 0.17, shape: 8, crown: [0.68, 0.95, 1, 0.93, 0.7, 0.22] /* its outline from foot to top, off photographs */, flare: 0.6, foot: { height: 0.95, spread: 0.5, ribs: 0.9, roots: 8 }, attractionUp: 0.3,
+    scale: 24, scaleV: 4, levels: 4, ratio: 0.03, ratioPower: 1.4,
+    baseSize: 0.12, shape: 8, crown: [0.76, 0.98, 1, 0.94, 0.76, 0.34] /* its outline from foot to top, off photographs */, flare: 0.6, foot: { height: 0.95, spread: 0.5, ribs: 0.9, roots: 8 }, attractionUp: 0.3,
+    // A clear, stout trunk that goes out a third or two fifths of the way up into three to five great, sinuous, steep stems, side by side; six to eight long limbs leave it below
+    // them, reach out level and hang at their ends.
+    parting: { starts: [0.17, 0.25], ends: [0.3, 0.44], into: [3, 5], more: 1, share: [0.6, 1.6], again: [[0.24, 0.4], [0.54, 0.7]], angle: 38, angleV: 16, uneven: 0.5, keep: 0.88, clear: 3 },
     baseSplits: 0, baseSplitAngle: 0,
     //          trunk  limb     bough    twig
-    length:    [1.0,  0.42,    0.26,    0.3], lengthV: [0.0, 0.04, 0.08, 0.06],
+    length:    [1.0,  0.46,    0.2,     0.3], lengthV: [0.0, 0.06, 0.05, 0.06],
     lengthAbsolute: [null, null, null, 0.95], lengthAbsoluteV: [0, 0, 0, 0.2], lengthMin: [0, 0, 1.5, 0.52],
-    taper:     [1.0,  1.0,     1.0,     1.0],  curveRes: [16, 8, 3, 2],
-    curve:     [3,    -10,     18,      -8],    curveBack: [0, 26, 0, 0],   // limbs climb, then arch out and down
-    curveV:    [10,   40,      40,      40],
-    downAngle: [0,    80,      55,      58],   downAngleV: [0, 14, 14, 14],
-    downAngleProgress: [0, -40, 0, 0],         // the upper limbs climb steeply
-    rotate:    [0,    137,     137,     137],  rotateV: [0, 20, 20, 20],
-    branches:  [0,    42,      18,      8],    radialSegments: [14, 8, 4, 3],
-    // a bough every 75 cm along a limb and a twig every 50 cm along a bough, so that a short
-    // upper limb carries a few, a long lower one many
-    branchSpacing: [0, 0, 0.75, 0.5], branchMin: [0, 0, 2, 2], branchStart: [0, null, 0.14, 0.12], branchEnd: [1, 0.97, 0.98, 0.98],
+    lengthScaleBase: [1, 1, 1.6, 1], lengthScaleTip: [1, 1, 0.55, 1],
+    taper:     [1.0,  1.0,     1.0,     1.0],  curveRes: [16, 8, 4, 1], bendEvery: [null, 1.9, 0.9, null],
+    curve:     [3,    26,      34,      -8],    curveBack: [0, -14, 0, 0],
+    curveV:    [10,   40,      46,      40], wander: [0.3, 0.55, 0.46, 0], swing: [8, 0, 0, 0],
+    downAngle: [0,    70,      55,      58],   downAngleV: [0, 10, 16, 14],
+    downAngleProgress: [0, -60, 0, 0],
+    rotate:    [0,    137,     137,     137],  rotateV: [0, 24, 24, 20],
+    branches:  [0,    11,      18,      8],    radialSegments: [16, 9, 4, 3],
+    // a bough every 66 cm along the limbs and a twig every 52 cm along a bough
+    branchSpacing: [0, 0, 0.66, 0.52], branchMin: [0, 0, 2, 2], branchStart: [0, 0.2, 0.26, 0.24], branchEnd: [1, 0.97, 0.98, 0.98],
   },
 };

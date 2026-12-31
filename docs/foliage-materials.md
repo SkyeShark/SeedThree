@@ -697,7 +697,10 @@ picture — leaf card, flower card, fruit skin — on ONE leaf texture, a LEAF
 ATLAS, so the tree keeps two materials (bark + leaves). Pomegranate, fig and
 tamarisk are built this way:
 
-- **Atlas** — `scripts/texture/compose-leaf-atlas.mjs` packs chroma-keyed
+- **Atlas** — for pomegranate and fig `compose_shoots.py` grows the shoots from
+  photographed leaves, `leaf_optics.py` sets their light, and
+  `scripts/texture/fruit_skin.py` then lays the photographed skin of the fruit into
+  its corner. For the tamarisk `scripts/texture/compose-leaf-atlas.mjs` packs chroma-keyed
   cutouts (`fit`: cropped, base at the slot bottom, `rot180` for sprigs
   authored hanging) and opaque swatches (`fill`, e.g. a seamless fruit skin;
   `mul=` for a darker calyx/neck copy) into one texture and prints each

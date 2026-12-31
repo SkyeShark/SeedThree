@@ -11,7 +11,7 @@
 // alone, so nothing within it can come apart.
 
 import { Mesh, BufferGeometry, BufferAttribute, MeshSSSNodeMaterial, Vector3, Quaternion, Vector2, DoubleSide, FrontSide } from 'three/webgpu';
-import { attribute, texture, float, vec3, varying, mix, fract, floor } from 'three/tsl';
+import { attribute, texture, float, vec3, varying, mix, fract, floor, max, smoothstep, dot, normalView, positionViewDirection } from 'three/tsl';
 import { shineThrough, letThrough, mirrorSky, lowSky, throughFlesh } from './leaf-light.js';
 import { applyCoverageMipSet } from './coverage-mips.js';
 import { barkWindPosition, instancedBarkWindPosition } from './wind.js';
@@ -63,7 +63,9 @@ export function makeBloomMaterial(assets, { instanced = false } = {}) {
     const own = texture(assets.bloomRoughness); mat.aoNode = own.r.mul(shade.mul(0.6).add(0.4));
     const petal = texture(assets.bloomTexture).rgb.mul(own.b).mul(shade); mat.thicknessColorNode = petal;
     shineThrough(mat, { ambient: 0, distortion: 0.4, power: 3, scale: 0.12 }, null); // (petals and fruit in the round: normals of their own; the haze about the sun behind a petal)
-    letThrough(mat, petal.mul(0.6), shade); mirrorSky(mat, shade); lowSky(mat, shade); const { flesh } = assets.blooms?.grown ?? {}; if (flesh) throughFlesh(mat, flesh);
+    // (what is as smooth as water is clear juice: dark where one looks into it, but the light that has gone in comes out on its far side in its full hue)
+    const rgb = texture(assets.bloomTexture).rgb, full = rgb.div(max(rgb.r, max(rgb.g, rgb.b)).max(0.002)), clear = smoothstep(0.12, 0.08, own.g), into = dot(normalView, positionViewDirection).abs();
+    letThrough(mat, mix(petal.mul(0.6), full.mul(full).mul(own.b).mul(shade).mul(into.mul(-0.6).add(0.9)), clear), shade); mirrorSky(mat, shade); lowSky(mat, shade); const { flesh } = assets.blooms?.grown ?? {}; if (flesh) throughFlesh(mat, flesh);
   }
   if (assets.bloomCut && assets.bloomTexture) { mat.alphaTest = assets.bloomCut; mat.opacityNode = texture(assets.bloomTexture).a; }
   Object.defineProperty(mat.userData, 'drawn', { value: { petals: !!(assets.bloomRoughness && assets.bloomTexture), flesh: assets.blooms?.grown?.flesh } }); // (for a web page: web-glb.js)

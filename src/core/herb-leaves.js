@@ -19,7 +19,7 @@ import { WIND_DIR } from './wind.js';
 import { forGroves } from './fern.js';
 import { Rng } from './rng.js';
 
-const RAD = Math.PI / 180, TAU = Math.PI * 2, X = new Vector3(1, 0, 0), Z = new Vector3(0, 0, 1);
+const RAD = Math.PI / 180, TAU = Math.PI * 2, X = new Vector3(1, 0, 0), Z = new Vector3(0, 0, 1), UP = new Vector3(0, 1, 0);
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v)), smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 
 const DEFAULTS = {
@@ -29,7 +29,9 @@ const DEFAULTS = {
   turn: 90,            // from node to node (deg): 90 pairs across one another, 137.5 a spiral, 180 two ranks
   turnVary: 9,
   on: 'ends',          // which runs of the skeleton bear them: 'ends' the last ones, 'all' of them
+  whole: false,        // true: a leaf's place is counted from the ground to the farthest tip above it, through every fork (a branched herb changes on its way up, not anew on every branch)
   ground: null,        // besides, leaves out of the ground round the foot of every stem: { count (a number, or [least, most]), spread (m: how far from the foot), and any of the values below }
+  firstYear: null,     // a herb of two years: so many of its plants (0..1) are in their first, leaves from the ground and no stem; the others have their stem and no leaves from the ground
   // what each is like: a number, or stops
   long: 0.15,          // from foot to tip (m)
   wide: 1,             // its width against its picture's
@@ -38,8 +40,11 @@ const DEFAULTS = {
   stalkLean: null,     // how far it leans where it leaves the stem or the ground (deg; null: with the leaf),
   stalkBend: 0,        // how much further by its end (deg),
   stalkCell: null,     // and the cell of its skin, a strip half round it (null: the colours of the midrib's foot)
+  stalkRound: [6, 4, 3], stalkSteps: 6, // how a stalk longer than 5 cm is drawn: sides at the three rungs, and pieces from foot to end
+  stalkUnder: false,   // true: it ends beneath its blade, not in it (a stout one would show above)
   lean: 60,            // how far it stands off the stem at its foot (deg): 0 up along it, 90 straight out, more: hanging
   arch: 40,            // how far it has bent over by its tip (deg; below 0: up)
+  level: 0,            // 1: it stands off the upright, whichever way its branch leans; 0: off its branch
   fold: 16,            // how far its halves stand up from the midrib (deg)
   bulge: 0.3,          // how round its halves are, against flat ones
   wave: 0.12,          // how high its margins wave (share of its half width),
@@ -52,8 +57,10 @@ const DEFAULTS = {
   pictures: null,      // which cells: [{ cell, share, from, to }], those between these places at random by their share; or a name
   leaflets: null,      // a leaf of several: [{ at (place on its stalk, 1 its end), turn (deg off its way, to the right; below 0 to the left), long (x), drop (deg, further down), cell (its own picture) }]
   // how it is drawn
-  rows: [6, 4, 1],     // rows of a sheet at the near, the middle and the far rung
+  rows: [6, 4, 1],     // rows of a sheet at the near, the middle and the far rung (0: one flat piece from foot to tip)
   broad: [0.11, 0.15], // leaves shorter than the first have half as many; near by those longer than the second are round across, the others only folded
+  flatFar: false,      // true: a sheet of the far rung lies flat, two points across instead of three
+  farWide: 1, farLift: 0, // x: how wide it is there (a flat one shows a little less of itself than one that bends), and how much more its face is lit from above (a bent one has always a part that faces the sky)
   beneath: 0.66,       // the other side is drawn where a leaf's face looks up less than this (its normal's height, 0..1); 1: always
   thin: 0.35,          // how far the light and dark of leaves differs: aThickness, 0.4 to 1,
   tone: 0,             // and by how much those of a place are lighter (above 0) or darker than the others
@@ -84,18 +91,25 @@ function own(stem, i) {
   return `${i}:${([a, b, e].some((p) => Math.abs(p.z) > 1e-9) ? [way({ x: 0, z: 0 }, a), way(a, b), way(a, e)] : [far(b), far(e)]).join(':')}`;
 }
 
+/** How far from the ground each run of a skeleton begins, and how far it is from there to the farthest tip above it (m): Map of { from, all }. */
+function waysUp(stems) {
+  const long = (s) => { let n = 0; for (let i = 1; i < s.points.length; i++) n += s.points[i].distanceTo(s.points[i - 1]); return n; }, out = new Map(), below = new Set(stems.flatMap((s) => s.children ?? []));
+  const climb = (s, from) => { const own = long(s), above = Math.max(0, ...(s.children ?? []).map((c) => climb(c, from + own))); out.set(s, { from, all: from + own + above }); return own + above; }; for (const s of stems) if (!below.has(s)) climb(s, 0); return out;
+}
+
 /**
  * The nodes of a herb's stems: [{ stem, key, length, foot, nodes: [{ t, s (its place, 0 the lowest, 1 the uppermost), i, az (which way its first leaf looks), p, y, x, z, r, wind }] }]. Each stem is turned so that its longest leaves
  * go past its neighbours and not into them. The same for whoever asks: leaves and flowers.
  */
 export function herbNodes(terminals, stems, herb) {
-  const h = { ...DEFAULTS, ...herb, nodes: { ...DEFAULTS.nodes, ...herb?.nodes } }, n = h.nodes, bearers = h.on === 'all' && stems?.length ? stems : terminals, feet = bearers.map((s) => s.points[0]), out = [];
+  const h = { ...DEFAULTS, ...herb, nodes: { ...DEFAULTS.nodes, ...herb?.nodes } }, n = h.nodes, bearers = h.on === 'all' && stems?.length ? stems : terminals, feet = bearers.map((s) => s.points[0]), out = [], ways = h.whole && stems?.length ? waysUp(stems) : null;
+  const up = h.firstYear != null ? new Map((stems ?? terminals).flatMap((s) => (s.children ?? []).map((c) => [c, s]))) : null, yearOf = (s) => { let root = s; while (up.has(root)) root = up.get(root); return { young: new Rng(`year:${own(root, 0)}`).next() < h.firstYear, root: root === s }; }; // (a plant is in its first year or its second with all its branches)
   for (const [k, stem] of bearers.entries()) {
     const key = own(stem, k), rng = new Rng(`herb:${key}`), length = onStem(stem, 1).length, few = rng.range(0.9, 1.1), jitter = Array.from({ length: 96 }, () => [rng.vary(0, 1), rng.vary(0, 1)]), first = rng.range(0, TAU);
     const many = Math.max(1, Math.min(90, Math.round((n.count || 1 + ((n.to - n.from) * length) / n.every) * few))), nodes = [];
     for (let i = 0; i < many; i++) {
       const u = many > 1 ? clamp((i + (i && i < many - 1 ? jitter[i][0] * n.stray : 0)) / (many - 1)) : 1, e = n.gather >= 0 ? 1 - (1 - u) ** (1 + n.gather) : u ** (1 - n.gather), t = lerp(n.from, n.to, e);
-      nodes.push({ t, s: u, i, az: i * h.turn * RAD + jitter[i][1] * h.turnVary * RAD, ...onStem(stem, t) });
+      nodes.push({ t, s: ways?.has(stem) ? (ways.get(stem).from + t * length) / ways.get(stem).all : u, i, az: i * h.turn * RAD + jitter[i][1] * h.turnVary * RAD, ...onStem(stem, t) });
     }
     // the turn at which its leaves meet the fewest of those beside it
     const longest = nodes.reduce((m, q) => Math.max(m, along(h.long, q.s)), 0), near = feet.map((p, j) => ({ d: Math.hypot(p.x - feet[k].x, p.z - feet[k].z), a: Math.atan2(p.z - feet[k].z, p.x - feet[k].x), j })).filter((q) => q.j !== k && q.d > 1e-4 && q.d < 2.2 * longest);
@@ -106,7 +120,7 @@ export function herbNodes(terminals, stems, herb) {
       if (cost < least) { least = cost; best = turned; }
     }
     for (const q of nodes) q.az += best;
-    out.push({ stem, key, length, foot: stem.points[0], nodes });
+    out.push({ stem, key, length, foot: stem.points[0], nodes, ...(h.firstYear != null && yearOf(stem)) });
   }
   return out;
 }
@@ -124,23 +138,23 @@ export function planHerb(terminals, cfg, rng, stems = terminals) {
   const h = { ...DEFAULTS, ...cfg.herb }, floor = (cfg.ground ?? 0) + 0.004, leaves = [], middle = new Vector3(), lot = rng.next(), beds = herbNodes(terminals, stems, h);
   for (const { foot } of beds) middle.addScaledVector(foot, 1 / Math.max(1, beds.length));
   for (const [k, bed] of beds.entries()) {
-    for (const node of bed.nodes) for (let j = 0; j < h.each; j++) grow(h, node, node.az + (j / h.each) * TAU, `${bed.key}:${node.i}:${j}`, k, node.t);
-    if (h.ground) { const g = { ...h, leaflets: null, ...h.ground }, node = { ...onStem(bed.stem, 0), s: 0, i: -1 }, r = new Rng(`${bed.key}:ground`), first = r.range(0, TAU), many = Math.round(Array.isArray(g.count) ? r.range(...g.count) : g.count), step = many === 2 ? 0.86 * Math.PI : 2.39996; for (let j = 0; j < many; j++) grow(g, { ...node, r: node.r + (g.spread ?? 0), s: many > 1 ? j / (many - 1) : 0 }, first + j * step, `${bed.key}:g${j}`, k, 0); }
+    if (bed.young) bed.stem.unseen = true; else for (const node of bed.nodes) for (let j = 0; j < h.each; j++) grow(h, node, node.az + (j / h.each) * TAU, `${bed.key}:${node.i}:${j}`, k, node.t);
+    if (h.ground && (h.firstYear == null || (bed.young && bed.root))) { const g = { ...h, leaflets: null, ...h.ground }, node = { ...onStem(bed.stem, 0), s: 0, i: -1 }, r = new Rng(`${bed.key}:ground`), first = r.range(0, TAU), many = Math.round(Array.isArray(g.count) ? r.range(...g.count) : g.count), step = many === 2 ? 0.86 * Math.PI : 2.39996; for (let j = 0; j < many; j++) grow(g, { ...node, r: node.r + (g.spread ?? 0), s: many > 1 ? j / (many - 1) : 0 }, first + j * step, `${bed.key}:g${j}`, k, 0); }
   }
   giveWay(leaves, beds, h.cells, floor);
-  return { leaves, cells: h.cells, rows: h.rows, broad: h.broad, beneath: h.beneath, middle, ground: cfg.ground ?? 0, lot, stems: beds.map((b) => b.stem) };
+  return { leaves, cells: h.cells, rows: h.rows, broad: h.broad, beneath: h.beneath, flatFar: h.flatFar, farWide: h.farWide, farLift: h.farLift, stalkRound: h.stalkRound, middle, ground: cfg.ground ?? 0, lot, stems: beds.map((b) => b.stem) };
 
   function grow(g, node, az, key, stem, t) {
     // (every leaf draws the same numbers whatever becomes of it, so that a dial for the season moves nothing else)
     const r = new Rng(`leaf:${key}`), s = node.s, v = (name) => along(g[name], s), a = Array.from({ length: 16 }, () => r.next()), n = (i) => a[i] * 2 - 1, unlike = v('vary');
     const long = v('long') * (1 + unlike * n(0)) * (cfg.size ? cfg.size ** 0.4 : 1), angle = unlike / 0.12; if (a[1] < v('lost') || long < 0.004) return;
-    const out = outward(node, az + n(2) * 0.1 * angle), lean = v('lean') + 9 * n(3) * angle, down = (deg) => node.y.clone().multiplyScalar(Math.cos(deg * RAD)).addScaledVector(out, Math.sin(deg * RAD));
+    const out = outward(node, az + n(2) * 0.1 * angle), lean = v('lean') + 9 * n(3) * angle, rise = g.level ? upright(node.y, out, v('level')) : node.y, down = (deg) => rise.clone().multiplyScalar(Math.cos(deg * RAD)).addScaledVector(out, Math.sin(deg * RAD));
     const bare = v('stalk') * (1 + unlike * n(4)) * (cfg.size ? cfg.size ** (v('stalk') > 0.05 ? 1 : 0.4) : 1), from = node.p.clone().addScaledVector(out, node.r * 0.6), off = g.stalkLean == null ? lean * 0.86 : v('stalkLean') + 5 * n(7) * angle, bend = v('stalkBend') * (1 + 0.5 * n(8)), path = [from];
-    for (let i = 1, many = bare > 0.05 ? 6 : 1; i <= many; i++) path.push(path[i - 1].clone().addScaledVector(down(off + bend * ((i - 0.5) / many)), (bare + node.r * 0.4) / many)); const to = path.at(-1), pictures = typeof g.pictures === 'string' ? [{ cell: g.pictures }] : g.pictures;
+    for (let i = 1, many = bare > 0.05 ? g.stalkSteps : 1; i <= many; i++) path.push(path[i - 1].clone().addScaledVector(down(off + bend * ((i - 0.5) / many)), (bare + node.r * 0.4) / many)); const to = path.at(-1), pictures = typeof g.pictures === 'string' ? [{ cell: g.pictures }] : g.pictures;
     const fits = pictures.filter((p) => s >= (p.from ?? 0) && s <= (p.to ?? 1)), all = fits.reduce((m, p) => m + along(p.share ?? 1, s), 0); let x = a[5] * all, pick = fits[0]; for (const p of fits) { pick = p; if ((x -= along(p.share ?? 1, s)) < 0) break; }
     if (!pick) return;
     const base = { stem, t, node: node.i, cell: pick.cell, tone: clamp(0.7 + v('tone') + g.thin * 0.8 * n(6), 0.4, 1), wind: node.wind, centre: node.p, lot: ((node.i * 0.618034 + stem * 0.37 + lot) % 1 + 1) % 1 };
-    const d = down(lean), up = node.y.clone().multiplyScalar(Math.sin(lean * RAD)).addScaledVector(out, -Math.cos(lean * RAD));
+    const d = down(lean), up = rise.clone().multiplyScalar(Math.sin(lean * RAD)).addScaledVector(out, -Math.cos(lean * RAD));
     const blades = g.leaflets ?? [{ at: 1, turn: 0, long: 1 }];
     for (const [i, q] of blades.entries()) {
       const b = (m) => { const y = a[(m + i * 5) % 16] * 7.3 + i * 0.37; return (y - Math.floor(y)) * 2 - 1; }, way = d.clone().applyAxisAngle(up, -(q.turn + (i ? 5 * b(7) : 0)) * RAD), face = up.clone().applyAxisAngle(new Vector3().crossVectors(way, up).normalize(), -(q.drop ?? 0) * RAD); way.applyAxisAngle(new Vector3().crossVectors(way, up).normalize(), -(q.drop ?? 0) * RAD);
@@ -151,10 +165,15 @@ export function planHerb(terminals, cfg, rng, stems = terminals) {
       const lay = () => spine(one.foot, way, face, one.long, { arch, twist: v('twist') * b(18), bow: v('bow') * b(19), roll: v('roll') * b(20) });
       one.spine = lay(); for (let e = 0; e < 7 && one.spine.C.some((c) => c.y < floor + 0.012); e++) { arch = arch * 0.6 - 4; way.lerp(face, 0.14).normalize(); face.addScaledVector(way, -face.dot(way)).normalize(); one.spine = lay(); }
       if (one.spine.C.some((c) => c.y < floor)) continue;
-      if (!i && bare > 0.002) one.stalk = { path, thick: v('stalkThick') * Math.sqrt(long / 0.15), cell: g.stalkCell };
+      if (!i && bare > 0.002) one.stalk = { path, thick: v('stalkThick') * Math.sqrt(long / 0.15), cell: g.stalkCell, ...(g.stalkUnder && { under: true }) };
       leaves.push(one);
     }
   }
+}
+
+/** The way up that a leaf stands off: its branch's, or by so much the true one. `out`, the way the leaf goes, is turned to stay square to it; on the upper side of a branch that leans far over it goes with the branch. */
+function upright(y, out, level) {
+  const rise = y.clone().lerp(UP, level).normalize(); out.add(_p.set(y.x, 0, y.z).multiplyScalar(0.5 * level)).addScaledVector(rise, -out.dot(rise)); if (out.lengthSq() < 0.02) out.set(y.x, 0, y.z).addScaledVector(rise, -out.dot(rise)); if (out.lengthSq() < 1e-6) out.copy(X); out.normalize(); return rise;
 }
 
 const TRIES = [[12, 0], [-12, 0], [24, 0], [-24, 0], [0, 14], [0, -14], [36, 0], [-36, 0], [24, 14], [-24, 14], [24, -14], [-24, -14], [48, 0], [-48, 0], [36, 22], [-36, 22], [0, 30], [24, 30], [-24, 30], [48, 24], [-48, 24], [0, 48]], ACROSS = [0.1, 0.28, 0.46, 0.64, 0.82, 1]; // (deg aside, deg up)
@@ -216,7 +235,7 @@ function reach(cell, rows) {
 }
 
 /** Where the rows of a sheet lie: closer together toward the foot and the tip, the first as far below the foot as the leaf's lobes reach. */
-const placed = (cell, many) => { const low = -cell.foot / (TOP - cell.foot) * 0.98; return many === 1 ? [low * 0.5, 0.5, 1] : [low, ...Array.from({ length: many }, (_, i) => { const u = (i + 1) / many; return lerp(u, u - 0.5 * Math.sin(TAU * u) / TAU, 0.35); })]; };
+const placed = (cell, many) => { const low = -cell.foot / (TOP - cell.foot) * 0.98; return many === 0 ? [low * 0.5, 1] : many === 1 ? [low * 0.5, 0.5, 1] : [low, ...Array.from({ length: many }, (_, i) => { const u = (i + 1) / many; return lerp(u, u - 0.5 * Math.sin(TAU * u) / TAU, 0.35); })]; };
 
 const _p = new Vector3(), _q = new Vector3(), _a = new Vector3(), _b = new Vector3(), _n = new Vector3(), _c = new Vector3(), _d = new Vector3(), _e = new Vector3(), _f = new Vector3(), _g = new Vector3();
 /** A place on a leaf: `v` along it (0 its foot, 1 its tip), `e` across (-1 its left margin, 1 its right), `w` how far that margin is (m). */
@@ -240,8 +259,8 @@ export function buildHerb(plan, material, { detail = 0, density = 1, center = nu
   const put = (p, n, u, v, l, sway) => { pos.push(p.x, Math.max(low, p.y), p.z); nrm.push(n.x, n.y, n.z); uvs.push(u, v); own4.push(l.tone, n.x, n.y, n.z); wind.push(WIND_DIR.x * sway, 0, WIND_DIR.z * sway); anchors.push(l.centre.x, l.centre.y, l.centre.z); sways.push(sway); return pos.length / 3 - 1; };
   /** A leaf's stalk: near by round, from a few steps on a ribbon if it is short; a long one bends on its way. Its skin runs up it and down again from ring to ring. */
   const stalk = (l, top, rung) => {
-    const { path, thick, cell } = l.stalk, own = cell ? plan.cells[cell] : null, long = path.length > 2, points = (long && rung ? path.filter((_, i) => i % (rung + 1) === 0 || i === path.length - 1) : path).map((p) => p.clone()), sides = long ? [6, 4, 3][rung] : rung ? 1 : 3, half = Math.ceil(sides / 2);
-    points[points.length - 1].addScaledVector(l.spine.D[0], 0.02 * l.long); const [u0, v0, u1, v1] = (own ?? top).uv; let before = null, x = null;
+    const { path, thick, cell } = l.stalk, own = cell ? plan.cells[cell] : null, long = path.length > 2, points = (long && rung ? path.filter((_, i) => i % (rung + 1) === 0 || i === path.length - 1) : path).map((p) => p.clone()), sides = long ? plan.stalkRound[rung] : rung ? 1 : 3, half = Math.ceil(sides / 2);
+    points[points.length - 1].addScaledVector(l.spine.D[0], 0.02 * l.long); if (l.stalk.under) points[points.length - 1].addScaledVector(l.spine.N[0], -0.9 * thick); const [u0, v0, u1, v1] = (own ?? top).uv; let before = null, x = null;
     for (const [j, p] of points.entries()) {
       const y = _q.subVectors(points[Math.min(points.length - 1, j + 1)], points[Math.max(0, j - 1)]).normalize().clone(); x = (x ?? new Vector3().crossVectors(y, l.spine.N[0])).addScaledVector(y, -(x ? x.dot(y) : 0)).normalize(); const z = new Vector3().crossVectors(x, y), t = j / (points.length - 1), r = thick * lerp(1.15, 0.85, t), ring = [];
       for (let i = 0; i <= sides; i++) {
@@ -253,14 +272,14 @@ export function buildHerb(plan, material, { detail = 0, density = 1, center = nu
   };
   for (const l of plan.leaves) {
     if (keep < 1 && l.lot >= keep) continue;
-    const top = plan.cells[l.cell], sides = [top, ...(top.under && rung < 2 && l.spine.N[BEND >> 1].y < plan.beneath ? [plan.cells[top.under]] : [])], large = l.long >= plan.broad[0], rows = placed(top, large ? plan.rows[rung] : Math.ceil(plan.rows[rung] / 2)), out = reach(top, rows), across = rung === 0 && l.long >= plan.broad[1] ? [-1, -0.52, 0, 0.52, 1] : [-1, 0, 1], size = l.long * l.wide * grow;
+    const top = plan.cells[l.cell], sides = [top, ...(top.under && rung < 2 && l.spine.N[BEND >> 1].y < plan.beneath ? [plan.cells[top.under]] : [])], large = l.long >= plan.broad[0], rows = placed(top, large ? plan.rows[rung] : Math.ceil(plan.rows[rung] / 2)), out = reach(top, rows), across = rung === 0 && l.long >= plan.broad[1] ? [-1, -0.52, 0, 0.52, 1] : rung === 2 && plan.flatFar ? [-1, 1] : [-1, 0, 1], size = l.long * l.wide * grow;
     if (views && views[l.stem] !== plan.stems[l.stem]) shift.copy(onStem(views[l.stem], l.t).p).sub(l.centre); else shift.set(0, 0, 0);
     for (const [under, cell] of sides.entries()) {
       const cols = across, [u0, v0, u1, v1] = cell.uv, first = pos.length / 3;
       for (const [j, v] of rows.entries()) for (const e of cols) {
-        const [left, right] = l.flip > 0 ? out[j] : [out[j][1], out[j][0]], w = (e < 0 ? left : right) * size, d = 0.02; spot(l, v, e, w, _p);
+        const [left, right] = l.flip > 0 ? out[j] : [out[j][1], out[j][0]], w = (e < 0 ? left : right) * size * (rung === 2 ? plan.farWide : 1), d = 0.02; spot(l, v, e, w, _p);
         // its face there: across it, along it
-        spot(l, v, e + d, w, _q); _n.copy(_q).sub(spot(l, v, e - d, w, _q)); const ax = _n.x, ay = _n.y, az = _n.z; spot(l, Math.min(1, v + d), e, w, _q); _n.copy(_q).sub(spot(l, Math.max(0, v - d), e, w, _q)); const nx = ay * _n.z - az * _n.y, ny = az * _n.x - ax * _n.z, nz = ax * _n.y - ay * _n.x, m = 1 / Math.max(1e-12, Math.hypot(nx, ny, nz)); _n.set(nx * m, ny * m, nz * m);
+        spot(l, v, e + d, w, _q); _n.copy(_q).sub(spot(l, v, e - d, w, _q)); const ax = _n.x, ay = _n.y, az = _n.z; spot(l, Math.min(1, v + d), e, w, _q); _n.copy(_q).sub(spot(l, Math.max(0, v - d), e, w, _q)); const nx = ay * _n.z - az * _n.y, ny = az * _n.x - ax * _n.z, nz = ax * _n.y - ay * _n.x, m = 1 / Math.max(1e-12, Math.hypot(nx, ny, nz)); _n.set(nx * m, ny * m, nz * m); if (rung === 2 && plan.farLift && _n.y > 0) { _n.y += plan.farLift; _n.normalize(); }
         _p.add(shift); if (under) { _p.addScaledVector(_n, -HAIR); _n.negate(); }
         const x = ((e * (e < 0 ? left : right)) * l.flip) / cell.wide; put(_p, _n, lerp(u0, u1, clamp(cell.mid + x)), lerp(v0, v1, clamp(cell.foot + v * (TOP - cell.foot))), l, l.wind * (1 + 0.3 * clamp(v) * l.long / 0.15));
       }

@@ -76,8 +76,9 @@ PlantPoint PlantPointAt(Varyings i, bool front)
     bool byShare = _Picture.w > 0.0;
     if (byShare)
     {
-        base.a = saturate(base.a * _Picture.w);
-        cut = lerp(CutAt(0.0), SeedThreeRandom(i.positionCS.xy + i.card * float2(37.0, 101.0)) * 0.94 + 0.03, smoothstep(0.6, 2.0, level));
+        float fine = smoothstep(0.6, 2.0, level); // (near by the plain alpha at its cut)
+        base.a = saturate(base.a * lerp(1.0, _Picture.w, fine));
+        cut = lerp(CutAt(0.0), SeedThreeRandom(i.positionCS.xy + i.card * float2(37.0, 101.0)) * 0.94 + 0.03, fine);
     }
     float3 relief = UnpackNormal(_NormalMap.Sample(sampler_BaseMap, i.uv)), normal = normalize(i.normalWS);
     float3 tangent = i.tangentWS.xyz / max(length(i.tangentWS.xyz), 1e-6);

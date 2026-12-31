@@ -6,13 +6,14 @@
 
 import { shootControls } from './broadleaf-controls.js';
 
-// Four leafy shoots at their real size, 24 to 28 cm long with ten to fourteen round leaves of 4 to 5 cm on long stalks,
-// built from a photographed leaf (scripts/texture/compose_shoots.py, recipes/quaking_aspen_shoots.json): [u0, v0, u1, v1] in the
-// atlas, width / length, metres.
+// Four branchlets at their real size, 51 to 63 cm long: round leaves on long flat stalks, in tufts on short spurs and singly
+// toward the ends, 70 to 103 on each, 3 to 6 cm long as in life. Built from four photographed leaves (scripts/texture/
+// compose_shoots.py, recipes/quaking_aspen_single_*.json, _spurs, _twigs and _shoots): [rectangle in the
+// atlas, width / length, length in metres, the leaves' share of the card].
 const SIZE = 0.58;
 const SHOOTS = [
-  [[0.01025, 0.50488, 0.48975, 0.99512], 0.9777, 0.59, 0.298], [[0.50488, 0.50488, 0.99512, 0.97803], 1.0362, 0.557, 0.223],
-  [[0.03418, 0.00488, 0.46533, 0.49512], 0.8797, 0.624, 0.298], [[0.51904, 0.00488, 0.98096, 0.49512], 0.9421, 0.555, 0.231],
+  [[0.00488, 0.50488, 0.49512, 0.98438], 1.0228, 0.616, 0.227], [[0.50488, 0.50488, 0.99512, 0.89844], 1.2455, 0.509, 0.229],
+  [[0.03369, 0.00488, 0.46582, 0.49512], 0.8815, 0.633, 0.27], [[0.50488, 0.00488, 0.99512, 0.40771], 1.2164, 0.518, 0.237],
 ].map(([uv, widthRatio, length, cover]) => ({ uv, widthRatio, size: length / SIZE, cover }));
 
 export const quakingAspen = {
@@ -29,10 +30,11 @@ export const quakingAspen = {
   lod2CoverGain: 1.6,
   controls: shootControls,
   foliage: {
-    transmit: [0.133, 0.181, 0.018], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
+    transmit: [0.154, 0.216, 0.018], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.0, clusterSizeVar: 0.28, clusterQuads: 2,
     // Every card is a side shoot with its leaves at life size, one plane each. No tint: the picture has the leaf's own colour.
     pictures: SHOOTS, leafUV: SHOOTS[0].uv, widthRatio: SHOOTS[0].widthRatio,
+    edge: [0.15, 0.36], // a branchlet seen nearly on its edge would be a streak: it thins out in time
     tint: 0xffffff, fullness: 3.2, size: SIZE, sizeVar: 0.2, quads: 1, taper: 0, flutterScale: 1.7,
     startFrac: 0.06, downAngle: 48, downAngleV: 18, droop: 12, bend: 0,
     trunkClearRadius: 0.22,

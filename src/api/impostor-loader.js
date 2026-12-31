@@ -219,7 +219,7 @@ const keepsAlpha = (mat) => Object.assign(mat, { blending: CustomBlending, blend
 function drawnByShare(mat, map, times, cutAt, tone) {
   const at = uv().mul(vec2(map.image.width, map.image.height)), fine = smoothstep(1.5, 4, max(length(dFdx(at)), length(dFdy(at))));
   const card = varying(float(vertexIndex.div(uint(4)).mod(uint(61)))).setInterpolation('flat'), pattern = interleavedGradientNoise(screenCoordinate.xy.add(card.mul(5.588238)));
-  const texel = texture(map), share = min(texel.a.mul(times), 1), cut = mix(float(cutAt), pattern.mul(0.94).add(0.03), fine);
+  const texel = texture(map), share = min(texel.a.mul(mix(float(1), float(times), fine)), 1), cut = mix(float(cutAt), pattern.mul(0.94).add(0.03), fine); // (near by the plain alpha at its cut)
   mat.colorNode = vec4(texel.rgb.mul(uniform(mat.color)).mul(tone), 1);
   if (mat.vertexColors) mat.colorNode = mat.colorNode.mul(vec4(vertexColor().rgb, 1));
   mat.alphaTest = 0;

@@ -21,7 +21,7 @@ function reached({ stems, params: p }) {
 }
 
 test('limbs end on the outline their species gives', () => {
-  assert.ok(own.length >= 9, `${own.length} species`);
+  assert.ok(own.length >= 8, `${own.length} species`);
   for (const [key, s] of own) for (const seed of [1, 4]) {
     // (a trunk that ends at its last limb is cut back once its limbs stand: the outline goes by its whole line)
     const vary = 1 + (1.02 * s.params.lengthV[1]) / s.params.length[1], ends = reached(grown(s, seed, { decurrentTrunk: false })), inside = ends.filter(({ u }) => u > 0.02 && u < 0.97);

@@ -40,7 +40,7 @@ export function planLitter(places, cfg, rng, stems) {
   for (let i = 0; i < many; i++) {
     const r = new Rng(`litter:${key}:${i}`), a = Array.from({ length: 14 }, () => r.next()), p = new Vector3();
     if (!wood) p.set(middle.x + Math.cos(a[0] * TAU) * wide * Math.sqrt(a[1]), 0, middle.z + Math.sin(a[0] * TAU) * wide * Math.sqrt(a[1]));
-    else if (upright) { const d = wood.radii[0] * 1.02 + 0.035 + (reach + 0.2) * a[1] ** 1.3; p.set(wood.points[0].x + Math.cos(a[0] * TAU) * d, 0, wood.points[0].z + Math.sin(a[0] * TAU) * d); }
+    else if (upright) { const d = wood.radii[0] * 1.55 + 0.04 + (reach + 0.24) * a[1] ** 1.3; p.set(wood.points[0].x + Math.cos(a[0] * TAU) * d, 0, wood.points[0].z + Math.sin(a[0] * TAU) * d); }
     else { const n = wood.points.length - 1, t = a[0] * n, j = Math.min(n - 1, Math.floor(t)), q = wood.points[j].clone().lerp(wood.points[j + 1], t - j), d = wood.points[j + 1].clone().sub(wood.points[j]).setY(0).normalize(), off = (a[2] < 0.5 ? -1 : 1) * (wood.radii[j] * 0.9 + 0.03 + (reach + 0.16) * a[1] ** 1.3); p.set(q.x - d.z * off, 0, q.z + d.x * off); }
     const cell = LEAVES[Math.min(k1 - 1, k0 + Math.floor(a[6] * (k1 - k0)))], size = lerp(0.72, 1.12, a[7]), turn = a[5] * TAU, c = Math.cos(turn), s = Math.sin(turn), half = [(cell.mm[0] / 2000) * size * 0.8 + 0.012, (cell.mm[1] / 2000) * size * 0.88 + 0.012];
     // no foot comes up through a leaf: it lies beside, its margin against the stalk

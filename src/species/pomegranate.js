@@ -22,21 +22,31 @@
 //     terminal on short shoots; bark grey-brown, finely fissured, twisting.
 //
 // Materials: LOD0 = bark + ONE leaf material on an atlas
-// (assets/leaves/pomegranate_atlas_*): the leafy-twig spray card, a seamless
-// fruit-skin swatch, its darker calyx copy, and the flower card — composed by
-// scripts/texture/compose-leaf-atlas.mjs. Fruit is procedural lathe geometry
-// UV-mapped into the skin/calyx rects (core/fruit.js makeAtlasFruitGeometry),
-// flowers are accent cards (core/leaf-cards.js buildAccentCards).
+// (assets/leaves/pomegranate_atlas_*): four leafy shoots composed from four
+// photographed leaves (scripts/texture/compose_shoots.py), a flower from the
+// side and an open one, each cut from a photograph, and the skin of a
+// photographed fruit and of its calyx, unrolled (fruit_skin.py). Fruit is
+// procedural lathe geometry UV-mapped into the skin/calyx rects (core/fruit.js
+// makeAtlasFruitGeometry), flowers are accent cards (core/leaf-cards.js
+// buildAccentCards).
 
 import { understoreyControls, fruitToggle, flowerToggle } from './understorey-controls.js';
 
-// compose-leaf-atlas.mjs output (three.js UV, v up)
+// (three.js UV, v up)
 const ATLAS = {
-  spray: [0.06055, 0.00391, 0.43945, 0.99609], // aspect 0.3819
   skin: [0.5, 0.5, 1, 1],
   calyx: [0.75, 0.25, 1, 0.5],
-  flower: [0.50391, 0.00391, 0.74609, 0.27246], // aspect 0.9018
+  flower: [0.55176, 0.00488, 0.69775, 0.24512], // from the side, its waxy calyx below
+  open: [0.75732, 0.00488, 0.99268, 0.24512], // looked into
 };
+// Leafy shoots 43 to 46 cm long, on each some twenty-five tufts and shoot ends all round the twig, about a hundred and
+// seventy leaves, 3.5 to 7 cm long as in life (scripts/texture/recipes/pomegranate_twigs.json, pomegranate_shoots.json):
+// [rectangle, width / length, length in metres, the leaves' share of the card]
+const SIZE = 0.44;
+const SHOOTS = [
+  [[0.01465, 0.50488, 0.23486, 0.99512], 0.4494, 0.459, 0.27], [[0.25488, 0.50488, 0.49512, 0.8999], 0.6084, 0.428, 0.2],
+  [[0.00488, 0.00488, 0.24512, 0.42334], 0.5743, 0.45, 0.199], [[0.25488, 0.00488, 0.49512, 0.479], 0.5066, 0.432, 0.256],
+].map(([uv, widthRatio, length, cover]) => ({ uv, widthRatio, size: length / SIZE, cover }));
 
 export const pomegranate = {
   name: 'Pomegranate',
@@ -58,19 +68,22 @@ export const pomegranate = {
     perBranch: 2, chance: 0.6, startFrac: 0.8, maxCount: 80, scaleVar: 0.12, tiltVar: 25,
   },
   foliage: {
-    mode: 'leaves', atlasFruit: true, leafUV: ATLAS.spray,
+    mode: 'leaves', atlasFruit: true, pictures: SHOOTS, leafUV: SHOOTS[0].uv,
     singleSidedExport: true, // GLB export: dome-normal cards keep their outward normal on both faces (export-glb.js)
     mergeExportPiles: true, // GLB export: leaves + accents + atlas fruit write ONE leaves primitive (export-glb.js)
     clustersPerBranch: 3, clusterSize: 0.5, clusterSizeVar: 0.25, clusterQuads: 2,
-    // Up to eight leafy shoots to a twig (each card is a shoot of ~16 leaves 4-7 cm long), in proportion to its length
-    // and spaced evenly along it: a short twig carries one or two, never a ball of them.
-    tint: 0xffffff, leavesPerBranch: 8, size: 0.32, sizeVar: 0.25, widthRatio: 0.382,
+    // Up to twelve leafy shoots to a twig, in proportion to its length and spaced evenly along it: a short twig carries one
+    // or two, never a ball of them. One plane each; seen nearly on its edge, where it would be a streak, a shoot thins out.
+    tint: 0xffffff, leavesPerBranch: 12, size: SIZE, sizeVar: 0.1, widthRatio: SHOOTS[0].widthRatio, quads: 1,
+    edge: [0.12, 0.32],
     taper: 0.2, startFrac: 0.12, downAngle: 48, downAngleV: 18, droop: 14, bend: 0,
     trunkClearRadius: 0.15,
     lengthScaled: 1,
-    transmit: [0.469, 0.204, 0.005],
+    transmit: [0.838, 0.268, 0.021],
     accents: [
-      { uv: ATLAS.flower, widthRatio: 0.9, size: 0.075, sizeVar: 0.2, chance: 0.1, perBranch: 1, startFrac: 0.85, downAngle: 30, droop: 20, quads: 2, enabled: true },
+      // hanging and nodding flowers 5 to 6 cm long, and open ones as wide, turned out of the crown
+      { uv: ATLAS.flower, widthRatio: 0.608, size: 0.06, sizeVar: 0.15, chance: 0.05, perBranch: 1, startFrac: 0.85, downAngle: 40, droop: 60, quads: 2, enabled: true },
+      { uv: ATLAS.open, widthRatio: 0.979, size: 0.06, sizeVar: 0.15, chance: 0.05, perBranch: 1, startFrac: 0.85, downAngle: 40, droop: 10, quads: 1, blade: { fold: 24, curl: 0, rows: 1 }, enabled: true },
     ],
   },
   params: {

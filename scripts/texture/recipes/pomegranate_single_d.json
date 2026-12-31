@@ -1,0 +1,20 @@
+{
+  "name": "pomegranate_single_d",
+  "species": "Punica granatum",
+  "source": {"url": "https://inaturalist-open-data.s3.amazonaws.com/photos/555049296/original.jpg", "file": "pomegranate_leaf_inat555049296.jpg", "page": "https://www.inaturalist.org/observations/307703236", "license": "CC0", "note": "a smaller leaf of the same bush, half of it in the shine of the sun"},
+  "green": {"h": [48, 178], "s_min": 0.2, "v_min": 0.1, "close": 5},
+  "seed_radius": 6,
+  "grabcut": true,
+  "fg": [[1080, 1200], [1110, 1200], [1110, 1230], [1140, 1230], [1170, 1230], [1200, 1230], [1140, 1260], [1170, 1260], [1200, 1260], [1230, 1260], [1260, 1260], [1200, 1290], [1230, 1290], [1260, 1290], [1290, 1290]],
+  "base": [1034, 1194],
+  "tip": [1358, 1321],
+  "petiole": {"sample": [[1005, 1182], [1000, 1180], [996, 1178]], "width": [0.016, 0.013], "curve": 0.004, "gain": 0.12},
+  "tint": "ffffff",
+  "grade": {"lum": 0.1, "hue": 92, "hue_pull": 0.3, "sat": 1.0},
+  "light": {"sigma": 0.016, "strength": 1.0, "chroma": 0.85},
+  "card": {"size": 1024, "top": 0.015, "side": 0.02, "blade_bottom": 0.93, "petiole_end": 0.99},
+  "rim": 2,
+  "smooth": 2.5,
+  "hull": [[1006, 1183], [1006, 1187], [1029, 1209], [1083, 1251], [1146, 1290], [1191, 1310], [1234, 1324], [1274, 1334], [1306, 1338], [1340, 1336], [1366, 1320], [1366, 1316], [1335, 1287], [1280, 1244], [1242, 1219], [1199, 1198], [1157, 1183], [1122, 1176], [1085, 1172], [1038, 1174], [1015, 1178]],
+  "inner": 15
+}

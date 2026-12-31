@@ -34,20 +34,24 @@ export const weepingWillow = {
   // The density match may thicken the impostor, never punch holes in it.
   impostorMinGain: 1,
   foliage: {
-    transmit: [0.31, 0.335, 0.283], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
-    mode: 'willowCurtains', tint: 0xd2e3ad,
+    transmit: [0.137, 0.185, 0.031], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
+    // No tint: the picture has the leaf's own colour.
+    mode: 'willowCurtains', tint: 0xffffff,
     // Desktop draws no grouped-sheet rung: LOD1's vines hold until the impostor (tree.js, main.js). Each feeder's
     // crossed pair of sheets read as separate smooth curtain strips with gaps between them, against LOD0's and LOD1's
     // one veil of fine streaks, from every side and at eye level; the impostor, baked from LOD0, keeps the veil. The
     // rung is still built (the forest's willows and the mobile ladder draw it).
     groupedCardsInApp: false,
-    // The real pendant shoot carries narrow, linear-lanceolate leaves (about
-    // 10:1) held close along it, so a curtain reads as fine vertical streaks
-    // rather than broad fronds: a slim ribbon keeps the spray's leaves narrow.
-    leavesPerBranch: 1, size: 1, sizeVar: 0, widthRatio: 0.40,
+    // Every ribbon wears its picture once from top to hem: a hanging branchlet
+    // that parts into eleven shoots, 1.2 m wide and 5.8 m long, each with a
+    // leaf every three centimetres, 8 to 12 cm long as in life, composed from
+    // three photographed leaves (scripts/texture/curtain_shoots.py, recipes/
+    // weeping_willow_curtain.json). The ribbon's shape is the picture's: its
+    // leaves are at life size on one 5.8 m long, a little smaller on a shorter.
+    leavesPerBranch: 1, size: 1, sizeVar: 0, widthRatio: 0.2069,
     quads: 2, alphaTest: 0.35,
-    // Roughly 1,000–1,400 curved leaf-vines across the default 52–60 feeders:
-    // more, slimmer shoots close the veil as densely as the real crown. The cap
+    // Roughly 1,000–1,400 curved leaf-vines across the default 52–60 feeders
+    // close the veil as densely as the real crown. The cap
     // sits above the longest outer feeder so every metre of feeder carries the
     // same shoots and the short upper feeders never out-crowd the long ones.
     vinesPerMeter: 10, minPerFeeder: 6, maxPerFeeder: 44,

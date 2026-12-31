@@ -40,7 +40,7 @@ for (const key of MUSHROOMS) {
     const seen = new Set();
     for (let seed = 1; seed <= 8; seed++) {
       const group = grow(key, seed, {}), box = new Box3().setFromObject(level(group, 0)), many = triangles(level(group, 0)); seen.add([box.min, box.max].map((v) => v.toArray().map((x) => x.toFixed(3)).join()).join());
-      assert.ok(box.min.y > -0.12 && box.min.y < 0.02, `seed ${seed}: its lowest point ${box.min.y}`); assert.ok(many < 45000, `seed ${seed}: ${many} triangles`);
+      assert.ok(box.min.y > (['stump', 'trunk'].includes(SPECIES[key].params.bed.on) ? -0.3 : -0.12) && box.min.y < 0.02, `seed ${seed}: its lowest point ${box.min.y}`); assert.ok(many < 45000, `seed ${seed}: ${many} triangles`);
       assert.ok(triangles(level(group, 1)) < many * 0.55 && triangles(level(group, 2)) < triangles(level(group, 1)) * 0.6);
     }
     assert.equal(seen.size, 8);
@@ -81,7 +81,31 @@ test('no cap has come off its stalk: at every age, seed and rung the stalk ends 
 
 test('the dead leaves lie on the ground, and no stalk comes up through one', () => {
   for (const key of MUSHROOMS) for (const seed of [1, 2, 3, 8]) {
-    const group = grow(key, seed, {}), leaves = part(level(group, 0), 'leaves'); if (!leaves || SPECIES[key].foliage.kind !== 'litter') continue; const P = leaves.geometry.attributes.position, box = new Box3().setFromBufferAttribute(P); assert.ok(box.min.y > 0 && box.max.y < 0.09, `${key} ${seed}: ${box.min.y} to ${box.max.y}`);
+    const group = grow(key, seed, {}), leaves = part(level(group, 0), 'leaves'); if (!leaves || SPECIES[key].foliage.kind !== 'litter' || !SPECIES[key].foliage.litter) continue; const P = leaves.geometry.attributes.position, box = new Box3().setFromBufferAttribute(P); assert.ok(box.min.y > 0 && box.max.y < 0.09, `${key} ${seed}: ${box.min.y} to ${box.max.y}`);
     const A = leaves.geometry.attributes.aAnchorPos, feet = places(key, seed, {}).filter((s) => s.p.y < 0.02).map((s) => s.p); for (let i = 0; i < A.count; i += 30) for (const f of feet) assert.ok(Math.hypot(A.getX(i) - f.x, A.getZ(i) - f.z) > 0.02, `${key} ${seed}`);
   }
+});
+
+// ---- forms of their own: neither a cap nor a bracket ----
+const FORMS = MUSHROOMS.filter((k) => !['cap', 'shelf', undefined].includes(SPECIES[k].bloomStalks.head.kind)), bodyOf = (key, k, more) => { const spec = SPECIES[key].bloomStalks; return growMushroom({ size: 1, n: UP, colour: 0, ...k }, { ...BODY, ...spec.head, dials: {}, ...more }, { pieces: spec.pieces, colours: spec.colours }); };
+/** corners, and triangles that face away from the light their corners take */
+function sound(g, what) {
+  const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, I = g.index, [a, b, c, n, m] = Array.from({ length: 5 }, () => new Vector3()); let wrong = 0;
+  for (const v of [...P.array, ...N.array, ...U.array]) assert.ok(Number.isFinite(v), what); for (const v of U.array) assert.ok(v >= 0 && v <= 1, `${what}: ${v} is outside the picture`);
+  for (let i = 0; i < I.count; i += 3) { const [x, y, z] = [0, 1, 2].map((k) => I.getX(i + k)); a.fromBufferAttribute(P, x); n.subVectors(b.fromBufferAttribute(P, y), a).cross(c.fromBufferAttribute(P, z).sub(a)); m.fromBufferAttribute(N, x).add(a.fromBufferAttribute(N, y)).add(a.fromBufferAttribute(N, z)); if (n.lengthSq() > 1e-16 && n.dot(m) < 0) wrong++; }
+  assert.equal(wrong, 0, `${what}: ${wrong} triangles turned away from their light`); return I.count / 3;
+}
+
+for (const key of FORMS) test(`${key}: whole at every age and rung, and every rung simpler than the one before`, () => {
+  for (const age of [0, 0.25, 0.5, 0.75, 1]) for (const seed of ['a', 'b', 'c']) { const [near, middle, far] = bodyOf(key, { seed, age }).lods.map((g, i) => sound(g, `age ${age}, ${seed}, rung ${i}`)); assert.ok(near > 2 * middle && middle > 1.8 * far, `age ${age}: ${near} / ${middle} / ${far}`); assert.ok(near < 9500, `${near} triangles for one`); }
+});
+
+test('the bleeding tooth bleeds while it is young, as much as its dial says, and is dry when old', () => {
+  const count = (age, dials) => [1, 2, 3, 4].reduce((s, seed) => s + bodyOf('bleedingTooth', { seed, age }, { dials: { needles: 0, ...dials } }).lods[0].index.count / 3, 0), drops = (age, d) => count(age, { drops: d }) - count(age, { drops: 0 });
+  assert.ok(drops(0.4, 1) > 1000); assert.ok(drops(0.4, 1.5) > drops(0.4, 1) && drops(0.4, 1) > drops(0.4, 0.4)); assert.ok(drops(0.8, 1) < drops(0.4, 1) * 0.5); assert.equal(drops(1, 1), 0);
+});
+
+test("a lion's mane hangs: its spines reach below its flesh, the farther the older it is and the longer the dial says, and stay in front of the bark", () => {
+  const n = new Vector3(1, 0, 0), reach = (age, dials = {}) => [1, 2, 3, 4, 5].reduce((s, seed) => { const P = bodyOf('lionsMane', { seed, age, n }, { dials }).lods[0].attributes.position; let low = 0, back = 0; for (let i = 0; i < P.count; i++) { low = Math.min(low, P.getY(i)); back = Math.min(back, P.getX(i)); } assert.ok(back > -0.07, `${back} m into the wood`); return s - low / 5; }, 0);
+  assert.ok(reach(1) > reach(0.6) * 1.2 && reach(0.6) > reach(0.25) * 1.6, `${reach(0.25)}, ${reach(0.6)}, ${reach(1)}`); assert.ok(reach(0.8, { spineLength: 1.8 }) > reach(0.8, { spineLength: 0.4 }) * 1.15);
 });

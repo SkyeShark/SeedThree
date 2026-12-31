@@ -10,13 +10,14 @@
 
 import { shootControls } from './broadleaf-controls.js';
 
-// Four leafy shoots at their real size, 29 to 35 cm long with eight to eleven leaves of 11 cm, hanging from their stalks,
-// built from a photographed leaf (scripts/texture/compose_shoots.py, recipes/cherry_shoots.json): [u0, v0, u1, v1] in the
-// atlas, width / length, metres.
+// Four branchlets at their real size, 53 to 61 cm long: tufts of leaves hanging from their stalks on short spurs, and leafy
+// shoot ends, 42 to 52 leaves on each, 8 to 13 cm long as in life. Built from three photographed leaves (scripts/texture/
+// compose_shoots.py, recipes/cherry_single_*.json, _twigs and _shoots): [rectangle in the
+// atlas, width / length, length in metres, the leaves' share of the card].
 const SIZE = 0.58;
 const SHOOTS = [
-  [[0.01807, 0.50488, 0.48145, 0.99512], 0.9456, 0.61, 0.268], [[0.50488, 0.50488, 0.99512, 0.88477], 1.2902, 0.506, 0.256],
-  [[0.02197, 0.00488, 0.47803, 0.49512], 0.9305, 0.613, 0.284], [[0.50488, 0.00488, 0.99512, 0.43799], 1.1317, 0.579, 0.28],
+  [[0.02734, 0.50488, 0.47217, 0.99512], 0.9077, 0.582, 0.341], [[0.52637, 0.50488, 0.97363, 0.99512], 0.9125, 0.528, 0.302],
+  [[0.04004, 0.00488, 0.45996, 0.49512], 0.857, 0.613, 0.312], [[0.51709, 0.00488, 0.98291, 0.49512], 0.9506, 0.543, 0.341],
 ].map(([uv, widthRatio, length, cover]) => ({ uv, widthRatio, size: length / SIZE, cover }));
 
 export const cherry = {
@@ -34,10 +35,11 @@ export const cherry = {
   // Orrery-generated cherry-pair GLB (retopoed + baked) dangling from the twigs.
   fruit: { mesh: 'cherry_pair.glb', perBranch: 1, chance: 0.6, startFrac: 0.3, maxCount: 130 },
   foliage: {
-    transmit: [0.252, 0.252, 0.011], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
+    transmit: [0.161, 0.229, 0.012], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 0.68, clusterSizeVar: 0.2, clusterQuads: 2,
     // Every card is a side shoot with its leaves at life size, one plane each. No tint: the picture has the leaf's own colour.
     pictures: SHOOTS, leafUV: SHOOTS[0].uv, widthRatio: SHOOTS[0].widthRatio,
+    edge: [0.15, 0.36], // a branchlet seen nearly on its edge would be a streak: it thins out in time
     tint: 0xffffff, fullness: 4, size: SIZE, sizeVar: 0.18, quads: 1, taper: 0,
     startFrac: 0.06, downAngle: 46, downAngleV: 18, bend: 0,
     droop: 26,         // the shoots of the outer crown hang a little under their leaves

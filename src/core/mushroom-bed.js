@@ -1,24 +1,26 @@
 // What mushrooms grow from, and where on it each of them stands.
 //
 //   ground   the floor of a wood or a meadow: scattered, in a ring, in tufts; between them a few dead twigs lie about
-//   log      a fallen trunk with the stubs of its limbs, sawn at both ends, sunk a little into the ground
-//   stump    what is left of a felled tree, widening to its roots
+//   log      a fallen trunk with the stubs of its limbs, sunk a little into the ground
+//   stump    what is left of a felled tree, with its roots
 //   trunk    a dead trunk that still stands, broken off above
+//   dung     a cow pat in a pasture, dry on top, in the folds in which it fell; a few come up in the ground just beside it
 //
-// The wood is made of the same stems as every other plant's (dichotomous.js), and wears the bark of the species its preset names. The places are found one after the other: each looks at a
+// The wood is felled-wood.js's, and wears the bark of the species its preset names, where it has any left. The places are found one after the other: each looks at a
 // handful of spots and takes the one with the most room. So the first ones stay where they are when more come, and the dial for how many there are adds and takes away and moves none.
 //
 // Units are metres.
 
 import { Vector3 } from 'three/webgpu';
 import { makeStem } from './dichotomous.js';
+import { fell } from './felled-wood.js';
 import { Shape } from './flower-stalk.js';
 import { Rng } from './rng.js';
 
 const TAU = Math.PI * 2, UP = new Vector3(0, 1, 0), lerp = (a, b, t) => a + (b - a) * t, clamp = (t, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, t));
 
 export const BED = {
-  on: 'ground',             // 'ground', 'log', 'stump' or 'trunk'
+  on: 'ground',             // 'ground', 'log', 'stump', 'trunk' or 'dung'
   amount: 7,                // how many mushrooms
   stand: 'scattered',       // on the ground: 'scattered', 'ring' or 'tufts'
   spread: 0.45,             // how far from the middle (the ring's radius)
@@ -31,16 +33,20 @@ export const BED = {
   high: 0.36,               // a stump's height
   tall: 1.7,                // a standing trunk's
   stubs: 3,                 // stubs of limbs on a log or a trunk
+  bark: 0.75,               // how much of its bark the wood has kept
+  snapped: false,           // a stump: its tree broke off (true), or a saw has cut it
+  rot: 0.3,                 // a sawn stump: how far its heart may have rotted out
   sides: [15, 100],         // on a log: how far round from its top they grow (degrees)
   from: 0.12, to: 0.94,     // on a trunk: between which shares of its height
   face: 0.6,                // on a trunk or a stump: on this share of its girth
+  wide: 0.13, deep: 0.024,  // a cow pat's radius, how high it lies
 };
 
-/** @returns {{ stems, terminalStems, size }} as generateDichotomous; the terminal stems are the places, each with its `spot`: { p, n, late, key, size, aim }. */
+/** @returns {{ stems, terminalStems, size }} as generateDichotomous; the terminal stems are the places, each with its `spot`: { p, n, room, late, key, size, aim, on: 'dung' for those in it }. */
 export function generateBed(params, rng) {
   const c = { ...BED, ...params.bed }, p = { ...params, radialSegs: params.radialSegs ?? 5 }, stems = [], key = rng.next(), hash = (...what) => new Rng(`bed:${key}:${what.join(':')}`);
   const make = (points, radii, level, more) => { const s = Object.assign(makeStem({ points, radii }, level, 3, 0, 0, p), { baseIsFork: true }, more); s.winds = s.winds.map(() => 0); stems.push(s); return s; };
-  const way = c.on === 'ground' ? bareGround(c, hash) : c.on === 'log' ? log(c, hash, make) : c.on === 'stump' ? stump(c, hash, make) : trunk(c, hash, make);
+  const way = c.on === 'ground' ? bareGround(c, hash) : c.on === 'dung' ? cowPat(c, hash, make) : wooden(c, hash, make);
   if (c.on === 'ground') twigs(c, hash, make);
 
   // the places: each looks at a dozen spots and takes the one with the most room
@@ -52,7 +58,7 @@ export function generateBed(params, rng) {
     for (let j = 0; j < size && made < many; j++, made++) {
       const q = hash('body', i, j), first = j === 0, a = j * 2.39996 + r.next(), off = first && size > 1 ? 0.15 : Math.sqrt(j / size), at = size > 1 ? way.beside(best, Math.cos(a) * off * c.room * c.pack, Math.sin(a) * off * c.room * c.pack) : best;
       const aim = size > 1 && !first ? at.p.clone().sub(best.p).multiplyScalar(0.7) : null; if (aim) aim.y = 0; // (those of a tuft lean apart)
-      spots.push(Object.assign(makeStem({ points: [at.p.clone().addScaledVector(at.n, -0.01), at.p.clone()], radii: [0.002, 0.002] }, 3, 3, 0, 0, p), { terminal: true, unseen: true, winds: [0, 0], spot: { p: at.p, n: at.n, key: `${key}:${i}:${j}`, late: clamp(late * 0.7 + (first ? 0 : 0.15 + 0.45 * q.next())), size: first ? 1 : lerp(0.62, 1, q.next()), aim } }));
+      spots.push(Object.assign(makeStem({ points: [at.p.clone().addScaledVector(at.n, -0.01), at.p.clone()], radii: [0.002, 0.002] }, 3, 3, 0, 0, p), { terminal: true, unseen: true, winds: [0, 0], spot: { p: at.p, n: at.n, on: at.on, room: c.room, key: `${key}:${i}:${j}`, late: clamp(late * 0.7 + (first ? 0 : 0.15 + 0.45 * q.next())), size: first ? 1 : lerp(0.62, 1, q.next()), aim } }));
     }
   }
   return { stems, terminalStems: spots, size: 1 };
@@ -76,50 +82,49 @@ function twigs(c, hash, make) {
   }
 }
 
-/** Wood with a line down its middle: a point on its bark and the way out of it, by how far along (0..1) and how far round. */
-function bark(points, radii, side0) {
-  const n = points.length - 1, at = (t) => { const x = clamp(t) * n, i = Math.min(n - 1, Math.floor(x)), f = x - i, d = points[i + 1].clone().sub(points[i]).normalize(), a = side0.clone().addScaledVector(d, -side0.dot(d)).normalize(); return { p: points[i].clone().lerp(points[i + 1], f), r: lerp(radii[i], radii[i + 1], f), d, a, b: new Vector3().crossVectors(d, a) }; };
-  return (t, g, deep = 0.006) => { const q = at(t), out = q.a.clone().multiplyScalar(Math.cos(g)).addScaledVector(q.b, Math.sin(g)); return { p: q.p.clone().addScaledVector(out, q.r - deep), n: out, t, g, r: q.r }; };
+/** Dead wood (felled-wood.js): places on it, on bark or bare wood, whichever is there. */
+function wooden(bed, hash, make) {
+  const much = 2 * hash('high').next() - 1, c = { ...bed, high: bed.high * (1 + 0.15 * much), tall: bed.tall * (1 + 0.18 * much) }; // (no two stand equally high)
+  const f = fell(c.on, c, hash('wood'), make), lies = c.on === 'log', span = lies ? [0.05, 0.95] : c.on === 'stump' ? [0.24, 0.95] : [c.from, c.to];
+  return {
+    look: (q) => (lies ? f.on(lerp(...span, q.next()), (q.next() < 0.5 ? -1 : 1) * lerp(c.sides[0], c.sides[1], q.next()) * Math.PI / 180) : f.on(lerp(...span, c.on === 'stump' ? q.next() ** 0.7 : q.next()), (c.on === 'stump' ? 2 * q.next() - 1 : q.next() + q.next() - 1) * Math.PI * c.face)),
+    beside: (q, x, z) => (lies ? f.on(clamp(q.t + x / f.long, 0.01, 0.99), q.g + z / Math.max(q.r, 0.01)) : f.on(clamp(q.t + z / f.long, 0.06, 0.99), q.g + x / Math.max(q.r, 0.01))),
+  };
 }
 
-const wavy = (r, n, m) => { const a = r.next() * TAU, b = r.next() * TAU; return Array.from({ length: n + 1 }, (_, i) => [m * Math.sin((i / n) * 3.1 + a), m * Math.sin((i / n) * 4.3 + b)]); };
+const FOLDS = [[0, -0.5], [0.18, -0.55], [0.37, 1], [0.5, 0.05], [0.61, 0.9], [0.73, 0.1], [0.83, 0.55], [1, -0.4]]; // (how it fell: a hollow in the middle, ring after ring round it)
+const row = (rows, t) => { let i = 1; while (i < rows.length - 1 && rows[i][0] < t) i++; const [a, b] = [rows[i - 1], rows[i]], f = clamp((t - a[0]) / (b[0] - a[0])); return lerp(a[1], b[1], f * f * (3 - 2 * f)); };
 
-/** Stubs of limbs that have broken off. */
-function stubs(c, hash, on, make) {
-  for (let i = 0; i < c.stubs; i++) { const r = hash('stub', i), q = on(lerp(0.12, 0.9, r.next()), r), thick = c.thick * lerp(0.14, 0.3, r.next()), long = thick * lerp(1.2, 3.6, r.next()), dir = q.n.clone().addScaledVector(q.d ?? UP, 0.5).normalize(), foot = q.p.clone().addScaledVector(q.n, -thick); make([foot, foot.clone().addScaledVector(dir, thick + long * 0.5), foot.clone().addScaledVector(dir, thick + long)], [thick * 1.25, thick, thick * 0.92], 1, { broken: r.next() * TAU, more: 2 }); }
+/** A cow pat: a low cake with an uneven outline, in rings that have run into one another, lumpy, dry on top. */
+function cowPat(c, hash, make) {
+  const r = hash('pat'), a = Array.from({ length: 12 }, () => r.next()), R = c.wide * lerp(0.88, 1.12, a[0]), high = c.deep * lerp(0.85, 1.2, a[1]), wave = (g, w) => w.reduce((s, [m, n, p]) => s + m * Math.sin(n * g + p * TAU), 0);
+  const rim = (g) => R * (1 + wave(g, [[0.055, 2, a[2]], [0.045, 3, a[3]], [0.028, 5, a[4]], [0.016, 9, a[5]]])), stir = (g) => wave(g, [[0.045, 1, a[6]], [0.035, 2, a[7]], [0.02, 4, a[8]]]);
+  /** how high it lies at a share of the way out, on this side of it */
+  const lie = (o, g) => { const e = clamp((o - 0.62) / 0.38), body = (1 - e ** 2.4) ** 0.85, lumps = 0.0022 * (Math.sin(g * 5 + o * 9 + a[9] * TAU) * Math.sin(o * 17 + a[10] * TAU) + 0.7 * Math.sin(g * 11 + o * 21 + a[11] * TAU)); return -0.006 + (0.006 + high * (0.74 + 0.24 * row(FOLDS, clamp(o + stir(g) * Math.sin(Math.PI * o)))) + lumps * Math.min(1, 6 * o)) * body; };
+  const at = (x, z) => { const l = Math.hypot(x, z), g = Math.atan2(z, x), o = l / rim(g); return o < 1 ? new Vector3(x, lie(o, g), z) : new Vector3(x, 0, z); };
+  const place = (x, z) => { const d = 0.004, p = at(x, z), n = new Vector3(at(x - d, z).y - at(x + d, z).y, 2 * d, at(x, z - d).y - at(x, z + d).y).normalize(); return { p: p.addScaledVector(n, -0.002), n: n.lerp(UP, 0.35).normalize(), on: p.y > 0.004 ? 'dung' : undefined }; };
+  make([new Vector3(0, -0.02, 0), new Vector3(0, -0.01, 0)], [0.001, 0.001], 0, { unseen: true, pat: { rim, lie, high, wide: R, spin: a[2] * TAU } });
+  return { look: (q) => { const g = q.next() * TAU, e = q.next(), out = q.next() < 0.16 ? lerp(1.12, 1.5, e) : 0.88 * Math.sqrt(e), l = rim(g) * out; return place(Math.cos(g) * l, Math.sin(g) * l); }, beside: (q, x, z) => place(q.p.x + x, q.p.z + z) };
 }
 
-function log(c, hash, make) {
-  const r = hash('log'), n = 9, turn = r.next() * TAU, along = new Vector3(Math.cos(turn), 0, Math.sin(turn)), side = new Vector3(-along.z, 0, along.x), bend = wavy(r, n, c.long * 0.022), taper = lerp(0.8, 0.95, r.next()), points = [], radii = [];
-  for (let i = 0; i <= n; i++) { const t = i / n, R = c.thick * lerp(1, taper, t) * (1 + 0.04 * Math.sin(i * 2.4 + turn)); radii.push(R); points.push(along.clone().multiplyScalar((t - 0.5) * c.long).addScaledVector(side, bend[i][0]).setY(R * 0.84 + bend[i][1] * 0.35)); } // (sunk a little: old wood settles)
-  make(points, radii, 0, { more: 4, sawn: true, ends: true }); const on = bark(points, radii, UP);
-  stubs(c, hash, (t, q) => ({ ...on(t, (q.next() < 0.5 ? -1 : 1) * lerp(0.1, 1.3, q.next())), d: along }), make);
-  return { look: (q) => { const t = lerp(0.05, 0.95, q.next()), g = (q.next() < 0.5 ? -1 : 1) * lerp(c.sides[0], c.sides[1], q.next()) * Math.PI / 180; return on(t, g); }, beside: (q, x, z) => on(q.t + x / c.long, q.g + z / Math.max(q.r, 0.01)) };
-}
-
-function upright(c, r, high, n, foot) {
-  const lean = wavy(r, n, high * 0.012), points = [], radii = []; for (let i = 0; i <= n; i++) { const h = lerp(-0.08, high, i / n); points.push(new Vector3(lean[i][0], h, lean[i][1])); radii.push(c.thick * (1 + foot * Math.exp(-Math.max(0, h) / (c.thick * 0.7))) * (1 - 0.05 * Math.max(0, h)) * (1 + 0.025 * Math.sin(i * 2.4))); }
-  return { points, radii };
-}
-
-function stump(c, hash, make) {
-  const r = hash('stump'), { points, radii } = upright(c, r, c.high, 8, 0.55), face = r.next() * TAU; make(points, radii, 0, { more: 5, sawn: true, ends: true }); const on = bark(points, radii, new Vector3(Math.cos(face), 0, Math.sin(face)));
-  return { look: (q) => on(lerp(0.26, 0.97, q.next() ** 0.7), (q.next() - 0.5) * TAU * c.face), beside: (q, x, z) => on(clamp(q.t + z / c.high, 0.22, 0.99), q.g + x / Math.max(q.r, 0.01)) };
-}
-
-function trunk(c, hash, make) {
-  const r = hash('trunk'), { points, radii } = upright(c, r, c.tall, 12, 0.4), face = r.next() * TAU; make(points, radii, 0, { more: 4, broken: r.next() * TAU }); const on = bark(points, radii, new Vector3(Math.cos(face), 0, Math.sin(face)));
-  stubs(c, hash, (t, q) => on(lerp(0.4, 0.95, t), q.next() * TAU), make);
-  return { look: (q) => on(lerp(c.from, c.to, q.next()), (q.next() + q.next() - 1) * Math.PI * c.face), beside: (q, x, z) => on(clamp(q.t + z / c.tall, 0.05, 0.97), q.g + x / Math.max(q.r, 0.01)) };
-}
-
-/** The sawn ends of the wood: its rings, a picture of a real one, on a disc before each end. */
-export function drawEnds(stems, map) {
-  const set = map.pieces.end?.all; if (!set) return []; const out = [];
-  for (const stem of stems) if (stem.ends) for (const first of stem.points[0].y < -0.01 ? [false] : [true, false]) {
-    const P = stem.points, i = first ? 0 : P.length - 1, at = P[i], d = at.clone().sub(P[first ? 1 : i - 1]).normalize(), R = stem.radii[i], x = new Vector3().crossVectors(d, Math.abs(d.y) < 0.8 ? UP : new Vector3(1, 0, 0)).normalize(), y = new Vector3().crossVectors(d, x), q = set[first ? 0 : set.length - 1], [u0, v0, u1, v1] = q.uv;
-    const lods = [24, 14, 8].map((n) => { const S = new Shape(map), put = (l, g, u, v) => { const p = at.clone().addScaledVector(d, 0.0012).addScaledVector(x, Math.cos(g) * l).addScaledVector(y, Math.sin(g) * l); S.pos.push(p.x, p.y, p.z); S.nrm.push(d.x, d.y, d.z); S.uv.push(lerp(u0, u1, u), lerp(v0, v1, v)); S.shade.push(0.95); return S.n++; }, heart = put(0, 0, 0.5, 0.5), rim = Array.from({ length: n }, (_, j) => { const g = (j / n) * TAU; return put(R * 1.004, g, 0.5 + 0.49 * Math.cos(g), 0.5 + 0.49 * Math.sin(g)); }); for (let j = 0; j < n; j++) S.tri(heart, rim[j], rim[(j + 1) % n]); return S.done(); });
-    out.push({ stem, lods, height: 0, radius: R, foot: R, top: [0, 0], hub: at.clone(), snow: false, count: {} });
+/** The pats among the stems, in the picture of a real one from straight above. */
+export function drawPats(stems, map) {
+  const q = map.pieces.dung?.all?.[0], out = []; if (!q) return out; const [u0, v0, u1, v1] = q.uv;
+  for (const stem of stems) if (stem.pat) {
+    const { rim, lie, high, wide, spin } = stem.pat, on = (o, g) => { const l = rim(g) * o; return new Vector3(Math.cos(g) * l, lie(o, g), Math.sin(g) * l); };
+    const run = [0]; for (let i = 1; i <= 40; i++) run.push(run[i - 1] + Math.hypot(wide / 40, lie(i / 40, 0.7) - lie((i - 1) / 40, 0.7), lie(i / 40, 3.6) - lie((i - 1) / 40, 3.6))); const far = (o) => { const x = o * 40, i = Math.min(39, Math.floor(x)); return lerp(run[i], run[i + 1], x - i) / run[40]; }; // (the picture goes along its surface, not over the edge in one stroke)
+    const lods = [[44, [0, 0.12, 0.24, 0.33, 0.4, 0.47, 0.54, 0.61, 0.68, 0.75, 0.82, 0.88, 0.94, 0.98, 1]], [22, [0, 0.22, 0.38, 0.5, 0.62, 0.76, 0.9, 1]], [12, [0, 0.4, 0.8, 1]]].map(([n, O]) => {
+      const S = new Shape(map); let before = null;
+      for (const o of O) {
+        const line = Array.from({ length: n + 1 }, (_, j) => {
+          const g = (j / n) * TAU, p = on(o, g), e = 0.03, w = 0.06, k = o < 0.02 ? UP.clone() : on(Math.min(1, o + e), g).sub(on(o - e, g)).cross(on(o, g + w).sub(on(o, g - w))).negate().normalize(); if (o > 0.99) k.set(Math.cos(g), 0.25, Math.sin(g));
+          S.pos.push(p.x, p.y, p.z); const l = k.length() || 1; S.nrm.push(k.x / l, k.y / l, k.z / l); S.uv.push(lerp(u0, u1, 0.5 + 0.486 * far(o) * Math.cos(g + spin)), lerp(v0, v1, 0.5 - 0.486 * far(o) * Math.sin(g + spin))); S.shade.push(clamp(0.72 + 0.2 * row(FOLDS, o) * (1 - o ** 6) + 0.1 - 0.5 * o ** 24)); return S.n++;
+        });
+        if (before) for (let j = 0; j < n; j++) { if (o > O[1]) S.tri(before[j], before[j + 1], line[j]); S.tri(before[j + 1], line[j + 1], line[j]); } before = line;
+      }
+      return S.done();
+    });
+    out.push({ stem, lods, height: high, radius: wide, foot: wide, top: [0, 0], hub: new Vector3(0, high, 0), snow: false, count: {} });
   }
   return out;
 }

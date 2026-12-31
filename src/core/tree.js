@@ -14,6 +14,7 @@ import { planBlooms } from './yucca-blooms.js';
 import { planHeads, shootTips } from './flower-heads.js';
 import { generateClimber } from './climber.js';
 import { generateBed } from './mushroom-bed.js';
+import { FELLED } from './felled-wood.js';
 import { planLitter, buildLitter } from './litter.js';
 import { weather, deadLayers } from './deadwood.js';
 import { bareWood, barkOnWood } from './bare-wood.js';
@@ -159,6 +160,12 @@ function drawCactusLevel(level, plan, rung, key, assets) {
   }
 }
 
+/** The logs, stumps, dead trunks and twigs that mushrooms grow on or among, as one level draws them; into `target`, if there is one. */
+function bedWood(stems, species, i, target = null) {
+  const made = buildBranchGeometry(stems, { tileWorldSize: species.tileWorldSize ?? 1.5, tileThin: species.tileThin, ...FELLED[i] }); if (!target) return made;
+  for (const name of Object.keys(target.attributes)) if (!made.attributes[name]) target.deleteAttribute(name); for (const [name, a] of Object.entries(made.attributes)) target.setAttribute(name, a); target.setIndex(made.index); target.computeBoundingSphere(); target.computeBoundingBox(); return target;
+}
+
 // What has its leaves worked out one by one, as sheets of their own: ferns, herbs, and the dead leaves that lie round mushrooms.
 const LOW = { fern: [planFern, buildFern], herb: [planHerb, buildHerb], litter: [planLitter, buildLitter] };
 
@@ -288,15 +295,17 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
     };
     const barkMat = (coverOf && assets.thatchBarkMat) ? assets.thatchBarkMat : (assets.barkMat ?? makeBarkMaterial(assets));
     let branches = level.userData.barkMesh;
+    const tubes = species.params.bed ? (target) => bedWood(stems, species, i, target) : (target) => buildMergedMesh(stems, meshParams, target); // (dead wood is drawn as an old tree's is)
     if (reuse && branches) {
-      buildMergedMesh(stems, meshParams, branches.geometry);
+      tubes(branches.geometry);
     } else {
-      const geo = buildMergedMesh(stems, meshParams);
+      const geo = tubes();
       branches = new Mesh(geo, barkMat);
       branches.castShadow = true; branches.receiveShadow = true;
       level.add(branches);
       level.userData.barkMesh = branches;
     }
+    if (species.params.bed) branches.userData.exportLayers = branches.geometry.attributes.aDead ? () => deadLayers(branches, assets, species.barkLayers?.deadTile ?? BARK_LAYER_DEFAULTS.deadTile, level.name) : undefined; // (a .glb gets the bare wood as a mesh of its own)
 
     // Flower heads: where they are more than there is room for, those deep in the shrub are drawn a step simpler (blooms.js).
     const drawHeads = (room) => {

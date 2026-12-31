@@ -1,0 +1,30 @@
+{
+  "name": "quaking_aspen",
+  "out": "sources/quaking_aspen_spurs",
+  "species": "Populus tremuloides",
+  "_": "short shoots, each with a tuft of three to five leaves on long flat stalks",
+  "leaves": [
+    { "of": "quaking_aspen_single_a", "stalk": 0.373 },
+    { "of": "quaking_aspen_single_b", "stalk": 0.403 },
+    { "of": "quaking_aspen_single_c", "stalk": 0.366 },
+    { "of": "quaking_aspen_single_d", "stalk": 0.359 }
+  ],
+  "size": 2560,
+  "pieces": [
+    { "slot": [0, 0, 640, 853], "seed": 41, "leaves": 4, "leaf": 0.0447, "leaf_var": 0.2, "stalk": 0.0435, "twig": 0.0133, "bare": 0.5, "crowd": 0.0, "fan": [12, 30, 88] },
+    { "slot": [640, 0, 640, 853], "seed": 52, "leaves": 3, "leaf": 0.0505, "leaf_var": 0.2, "stalk": 0.033, "twig": 0.0145, "bare": 0.5, "crowd": 0.0, "fan": [16, 40, 86] },
+    { "slot": [1280, 0, 640, 853], "seed": 63, "leaves": 5, "leaf": 0.054, "leaf_var": 0.2, "stalk": 0.0345, "twig": 0.0184, "bare": 0.5, "crowd": 0.0, "fan": [10, 24, 90] },
+    { "slot": [1920, 0, 640, 853], "seed": 74, "leaves": 3, "leaf": 0.0475, "leaf_var": 0.2, "stalk": 0.0374, "twig": 0.0169, "bare": 0.5, "crowd": 0.0, "fan": [16, 40, 86] },
+    { "slot": [0, 853, 640, 853], "seed": 85, "leaves": 4, "leaf": 0.0443, "leaf_var": 0.2, "stalk": 0.042, "twig": 0.0129, "bare": 0.5, "crowd": 0.0, "fan": [12, 30, 88] },
+    { "slot": [640, 853, 640, 853], "seed": 96, "leaves": 3, "leaf": 0.0448, "leaf_var": 0.2, "stalk": 0.0322, "twig": 0.0147, "bare": 0.5, "crowd": 0.0, "fan": [16, 40, 86] },
+    { "slot": [1280, 853, 640, 853], "seed": 107, "leaves": 4, "leaf": 0.0469, "leaf_var": 0.2, "stalk": 0.0428, "twig": 0.0158, "bare": 0.5, "crowd": 0.0, "fan": [12, 30, 88] },
+    { "slot": [1920, 853, 640, 853], "seed": 118, "leaves": 5, "leaf": 0.0434, "leaf_var": 0.2, "stalk": 0.0351, "twig": 0.0219, "bare": 0.5, "crowd": 0.0, "fan": [10, 24, 90] },
+    { "slot": [0, 1706, 640, 853], "seed": 129, "leaves": 3, "leaf": 0.0428, "leaf_var": 0.2, "stalk": 0.0394, "twig": 0.0158, "bare": 0.5, "crowd": 0.0, "fan": [16, 40, 86] },
+    { "slot": [640, 1706, 640, 853], "seed": 140, "leaves": 4, "leaf": 0.0499, "leaf_var": 0.2, "stalk": 0.0361, "twig": 0.0189, "bare": 0.5, "crowd": 0.0, "fan": [12, 30, 88] },
+    { "slot": [1280, 1706, 640, 853], "seed": 151, "leaves": 3, "leaf": 0.048, "leaf_var": 0.2, "stalk": 0.0398, "twig": 0.021, "bare": 0.5, "crowd": 0.0, "fan": [16, 40, 86] },
+    { "slot": [1920, 1706, 640, 853], "seed": 162, "leaves": 4, "leaf": 0.049, "leaf_var": 0.2, "stalk": 0.0337, "twig": 0.0126, "bare": 0.5, "crowd": 0.0, "fan": [12, 30, 88] }
+  ],
+  "bend": {"arch": 34, "fold": 8, "twist": 34, "face": 30, "wave": 0.02, "turned": 0.1},
+  "tone": {"vary": 0.14, "under": 1.35, "shade": 0.6, "mean": [0.066, 0.118, 0.04], "even": 0.6},
+  "twig": {"rgb": [0.13, 0.115, 0.09], "stalk_rgb": [0.24, 0.24, 0.11], "width": 0.0034}
+}

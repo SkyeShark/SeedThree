@@ -66,8 +66,15 @@ import { maidenhairFern } from './maidenhair-fern.js';
 import { mayapple } from './mayapple.js';
 import { commonMilkweed } from './common-milkweed.js';
 import { jackInThePulpit } from './jack-in-the-pulpit.js';
+import { pokeweed } from './pokeweed.js';
+import { jewelweed } from './jewelweed.js';
+import { garlicMustard } from './garlic-mustard.js';
+import { skunkCabbage } from './skunk-cabbage.js';
 import { flyAgaric } from './fly-agaric.js';
 import { turkeyTail } from './turkey-tail.js';
+import { cubensis } from './cubensis.js';
+import { lionsMane } from './lions-mane.js';
+import { bleedingTooth } from './bleeding-tooth.js';
 import { mountainLaurel } from './mountain-laurel.js';
 import { americanHolly } from './american-holly.js';
 import { princessTree } from './princess-tree.js';
@@ -122,8 +129,15 @@ export const SPECIES = {
   mayapple,
   commonMilkweed,
   jackInThePulpit,
+  pokeweed,
+  jewelweed,
+  garlicMustard,
+  skunkCabbage,
   flyAgaric,
   turkeyTail,
+  cubensis,
+  bleedingTooth,
+  lionsMane,
   virginiaCreeper,
   poisonIvy,
   hydrangea,

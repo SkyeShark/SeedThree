@@ -19,7 +19,7 @@ const SHOOTS = [
 ].map(([uv, widthRatio, length, cover]) => ({ uv, widthRatio, size: length / SIZE, cover }));
 
 // The hand-built husks (scripts/bake_tree_fruit.py horse_chestnut): two spiny ones from the old flower candle.
-const HUSKS = { mesh: 'horse_chestnut_husks.glb', perBranch: 1, scale: 1.15, chance: 0.5, startFrac: 0.7, maxCount: 150, scaleVar: 0.15, tiltVar: 12 };
+const HUSKS = { mesh: 'horse_chestnut_husks.glb', perBranch: 1, scale: 1.15, chance: 0.5, startFrac: 0.7, maxCount: 182, scaleVar: 0.15, tiltVar: 12 };
 const season = {
   key: 'season', name: 'Season', dropdown: { 'May: candles': 0, Summer: 1, 'September: conkers': 2 },
   get: (s) => (!s.foliage?.bloomOff ? 0 : s.fruit?.maxCount > 0 ? 2 : 1),
@@ -55,29 +55,32 @@ export const horseChestnut = {
     // has the leaf's own colour.
     pictures: SHOOTS, leafUV: SHOOTS[0].uv, widthRatio: SHOOTS[0].widthRatio,
     tint: 0xffffff, size: SIZE, sizeVar: 0.18, quads: 1, taper: 0, bend: 0,
-    fullness: 5, startFrac: 0.2, crowd: 0.5, downAngle: 50, downAngleV: 16, droop: 14, droopV: 10,
+    fullness: 6.6, startFrac: 0.2, crowd: 0.5, downAngle: 50, downAngleV: 16, droop: 14, droopV: 10,
     whorlSize: 2, rotate: 90, rotateV: 12,   // opposite, decussate
     trunkClearRadius: 1.0,
     lengthScaled: 1,   // shoots spaced evenly along every twig: no pile on the short upper ones
-    bloomOff: true, bloomShare: 0.6, bloomStage: 0.46, // (the candles, for the dial Season)
+    bloomOff: true, bloomShare: 0.44, bloomStage: 0.46, // (the candles, for the dial Season)
   },
   params: {
-    scale: 20, scaleV: 3, levels: 4, ratio: 0.036, ratioPower: 1.3,
-    baseSize: 0.13, shape: 8, crown: [0.72, 0.98, 1, 0.9, 0.64, 0.18] /* its outline from foot to top, off photographs */, flare: 0.7, foot: { height: 1, spread: 0.45, ribs: 0.85, roots: 8 }, attractionUp: 0.35,
+    scale: 20, scaleV: 3, levels: 4, ratio: 0.036, ratioPower: 1.35,
+    baseSize: 0.12, shape: 8, crown: [0.78, 1, 0.98, 0.88, 0.66, 0.26] /* its outline from foot to top, off photographs */, flare: 0.7, foot: { height: 1, spread: 0.45, ribs: 0.85, roots: 8 }, attractionUp: 0.35,
+    // The trunk goes out between a quarter and half of the height into two or three steep stems, side by side; five to seven limbs leave it below them, bow down
+    // under their weight and turn up at their ends.
+    parting: { starts: [0.13, 0.19], ends: [0.24, 0.48], into: [2, 3], more: 1, share: [0.55, 1.8], again: [[0.18, 0.34], [0.48, 0.62], [0.72, 0.84]], angle: 46, angleV: 14, uneven: 0.4, keep: 0.86, clear: 2.2 },
     baseSplits: 0, baseSplitAngle: 0,
     //          trunk  limb     bough    twig
-    length:    [1.0,  0.45,    0.24,    0.3], lengthV: [0.0, 0.03, 0.08, 0.06],
+    length:    [1.0,  0.48,    0.2,     0.3], lengthV: [0.0, 0.05, 0.05, 0.06],
     lengthAbsolute: [null, null, null, 0.7], lengthAbsoluteV: [0, 0, 0, 0.16], lengthMin: [0, 0, 1.08, 0.39],
-    taper:     [1.0,  1.0,     1.0,     1.0],  curveRes: [16, 8, 3, 2],
-    curve:     [3,    -16,     14,      -8],    curveBack: [0, 34, 0, 0],   // limbs bow down, then turn up at the tips
-    curveV:    [8,    30,      40,      40],
-    downAngle: [0,    86,      55,      58],   downAngleV: [0, 12, 14, 14],
-    downAngleProgress: [0, -48, 0, 0],         // the upper limbs climb
-    rotate:    [0,    137,     90,      90],   rotateV: [0, 20, 8, 8],
+    lengthScaleBase: [1, 1, 1.6, 1], lengthScaleTip: [1, 1, 0.55, 1],
+    taper:     [1.0,  1.0,     1.0,     1.0],  curveRes: [16, 8, 4, 1], bendEvery: [null, 1.4, 0.8, null],
+    curve:     [3,    38,      18,      -8],    curveBack: [0, -48, -34, 0],
+    curveV:    [8,    30,      32,      40], wander: [0.25, 0.45, 0.4, 0], swing: [8, 0, 0, 0],
+    downAngle: [0,    68,      56,      58],   downAngleV: [0, 8, 14, 14],
+    downAngleProgress: [0, -52, 0, 0],
+    rotate:    [0,    137,     90,      90],   rotateV: [0, 24, 8, 8],
     whorlSize: [1,    1,       2,       2],    // boughs and twigs in opposite pairs, decussate
-    branches:  [0,    40,      18,      8],    radialSegments: [14, 8, 4, 3],
-    // a pair of boughs every 1.1 m along a limb and of stout twigs every 72 cm along a bough, so that a short
-    // upper limb carries a few, a long lower one many
-    branchSpacing: [0, 0, 0.55, 0.36], branchMin: [0, 0, 2, 2], branchStart: [0, null, 0.14, 0.12], branchEnd: [1, 0.97, 0.98, 0.98],
+    branches:  [0,    9,       18,      8],    radialSegments: [14, 8, 4, 3],
+    // a pair of boughs every 1.3 m along the limbs and of stout twigs every 90 cm along a bough
+    branchSpacing: [0, 0, 0.65, 0.46], branchMin: [0, 0, 2, 2], branchStart: [0, 0.2, 0.24, 0.22], branchEnd: [1, 0.97, 0.98, 0.98],
   },
 };

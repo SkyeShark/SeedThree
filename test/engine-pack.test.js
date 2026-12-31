@@ -260,6 +260,18 @@ test('leaves far away: at each mip level its own cut leaves as much leaf as ther
   assert.deepEqual([alphaHaze, alphaShadow, shadowFloor], [{ level: 1.5, low: 0.2, high: 2 }, 1.4, 0.3]); // (haze and shadow in shares of the cut)
 });
 
+test('needles: near by their plain alpha is cut, far away it is drawn times `byShare`, by every engine\'s shader alike', () => {
+  const mix = (a, b, t) => a + (b - a) * t, six = { mix, lerp: mix, float: (v) => v, ByShare: 6, by_share: 6, times: 6, share: 6, _Picture: { w: 6 } };
+  for (const [file, factor] of Object.entries({ // what each multiplies the alpha by
+    'engines/unreal/Shaders/PlantSurface.hlsl': /saturate\(Alpha \* (.+?)\) :/, 'engines/unity/Shaders/LeavesSurface.hlsl': /saturate\(base\.a \* (.+?)\);/, 'engines/godot/shaders/plant.gdshaderinc': /alpha \*= (.+?);/,
+    'src/api/impostor-loader.js': /min\(texel\.a\.mul\((.+?)\), 1\)/, 'src/api/plant.js': /min\(texel\.a\.mul\((.+?)\), 1\)/,
+  })) {
+    const [, code] = factor.exec(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')) ?? assert.fail(`${file}: no share`);
+    const at = (fine) => new Function(...Object.keys(six), 'fine', `return ${code}`)(...Object.values(six), fine);
+    assert.deepEqual([at(0), at(1)], [1, 6], `${file}: ${code}`);
+  }
+});
+
 test('the pack: the .glb, the two atlases, the numbers, and a folder for each engine, under one folder in the zip', async () => {
   const { files } = await pack(), zip = unzipSync(zipPack('Test_Oak', files));
   assert.deepEqual(Object.keys(zip).sort(), Object.keys(files).map((f) => `Test_Oak/${f}`).sort());

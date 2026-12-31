@@ -10,13 +10,14 @@
 
 import { shootControls } from './broadleaf-controls.js';
 
-// Four leafy shoots at their real size, 18 to 23 cm long with eight to eleven leaves of 9 cm,
-// built from a photographed leaf (scripts/texture/compose_shoots.py, recipes/apple_shoots.json): [u0, v0, u1, v1] in the
-// atlas, width / length, metres.
+// Four branchlets at their real size, 30 to 36 cm long: rosettes of leaves on fruiting spurs and leafy shoot ends, 23 to
+// 34 leaves on each, 6 to 10 cm long as in life. Built from three photographed leaves (scripts/texture/compose_shoots.py,
+// recipes/apple_single_*.json, _twigs and _shoots): [rectangle in the
+// atlas, width / length, length in metres, the leaves' share of the card].
 const SIZE = 0.34;
 const SHOOTS = [
-  [[0.00488, 0.50488, 0.49512, 0.98779], 1.0148, 0.31, 0.308], [[0.54492, 0.50488, 0.95459, 0.99512], 0.8361, 0.364, 0.328],
-  [[0.00488, 0.00488, 0.49512, 0.41455], 1.1964, 0.34, 0.347], [[0.53516, 0.00488, 0.96436, 0.49512], 0.8756, 0.343, 0.358],
+  [[0.00488, 0.50488, 0.49512, 0.94189], 1.1217, 0.353, 0.301], [[0.50488, 0.50488, 0.99512, 0.89746], 1.2494, 0.305, 0.199],
+  [[0.00488, 0.00488, 0.49512, 0.44873], 1.1044, 0.36, 0.308], [[0.50488, 0.00488, 0.99512, 0.39014], 1.2719, 0.339, 0.297],
 ].map(([uv, widthRatio, length, cover]) => ({ uv, widthRatio, size: length / SIZE, cover }));
 
 export const apple = {
@@ -37,61 +38,53 @@ export const apple = {
   // Orrery-generated fruit GLB (retopoed + baked) hung from the fruiting spurs.
   // A cropped standard apple is LOADED — high chance, two attempts per spur
   // (the anti-clip rejection in buildFruits eats a share of attempts).
-  fruit: { mesh: 'apple.glb', perBranch: 2, chance: 0.7, startFrac: 0.3, maxCount: 170 },
+  fruit: { mesh: 'apple.glb', perBranch: 2, chance: 0.7, startFrac: 0.3, maxCount: 180 },
   foliage: {
-    transmit: [0.147, 0.169, 0.017], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
-    mode: 'leaves', clustersPerBranch: 3, clusterSize: 0.72, clusterSizeVar: 0.18, clusterQuads: 2,
+    transmit: [0.125, 0.181, 0.022], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
+    mode: 'leaves', clustersPerBranch: 1, clusterSize: 0.92, clusterSizeVar: 0.18, clusterQuads: 2,
     // Every card is a side shoot with its leaves at life size, one plane each. No tint: the picture has the leaf's own colour.
     pictures: SHOOTS, leafUV: SHOOTS[0].uv, widthRatio: SHOOTS[0].widthRatio,
-    tint: 0xffffff, fullness: 4.8, size: SIZE, sizeVar: 0.18, quads: 1, taper: 0,
+    edge: [0.15, 0.36], // a branchlet seen nearly on its edge would be a streak: it thins out in time
+    tint: 0xffffff, fullness: 4.78, size: SIZE, sizeVar: 0.18, quads: 1, taper: 0,
     startFrac: 0.06, downAngle: 50, downAngleV: 20, bend: 0,
     trunkClearRadius: 0.45,
     lengthScaled: 1,   // shoots in proportion to each spur's length: no pile on the short ones
   },
   params: {
-    // About five metres tall and six to seven across.
-    scale: 5.5, scaleV: 0.5, levels: 4, ratio: 0.036, ratioPower: 1.35,
-    // The scaffolds all leave a short stretch of trunk, the lowest longest and
-    // the top ones about half as long (tapered cylindrical), so the dome comes
-    // from their angles — low ones wide, top ones steep — not from a leader with
-    // short limbs piled at its top.
-    baseSize: 0.24, shape: 4, flare: 0.55,
-    attractionUp: 0.2, attractionUpMinLevel: 1, // limbs spread, their tips lift a little
+    // About five and a half metres tall and six to seven across.
+    scale: 5.6, scaleV: 0.5, levels: 4, ratio: 0.036, ratioPower: 1.35,
+    baseSize: 0.16, shape: 8, crown: [0.84, 1, 0.97, 0.86, 0.66, 0.3] /* its outline from foot to top, off photographs: a low, broad dome */, flare: 0.55,
+    attractionUp: 0.2,
+    // The short trunk goes out at chest height, nearly in one place, into three to five heavy limbs that rise like a bowl, crooked and kinked, and part twice
+    // on their way; no leader, and the rim hangs to about a metre.
+    parting: { starts: [0.19, 0.23], ends: [0.23, 0.3], into: [3, 5], more: 1, share: [0.9, 1.3], again: [[0.2, 0.38], [0.5, 0.7]], angle: 56, angleV: 16, uneven: 0.45, keep: 0.86, clear: 1.1 },
     baseSplits: 0, baseSplitAngle: 0,
-    decurrentTrunk: true, decurrentTrunkExtension: 0.015,
-    //          trunk  L1 scaffold  L2 side limb  L3 fruiting spur
-    length:    [1.0,  0.66,        0.48,         0.14],
-    lengthV:   [0.0,  0.10,        0.08,         0.04],
-    // Spur twigs stay uniformly short — the dense shell of kinked fruiting wood.
-    lengthAbsolute:  [null, null, null, 0.42],
-    lengthAbsoluteV: [0,    0,    0,    0.10],
-    lengthMin:       [0,    0,    0,    0.28],
-    lengthMax:       [null, null, null, 0.60],
-    taper:     [1.0,  1.0,         1.0,          1.0],
-    curveRes:  [10,   9,           6,            2],
-    curve:     [8,    14,          26,           4],
-    curveBack: [0,   -10,          0,            0],   // scaffolds arch out, tips lift; side limbs sag under their fruit, so the rim hangs
-    curveV:    [12,   26,          30,           20],  // apple-gnarl without spaghetti
-    // Low scaffolds near-horizontal under crop load; upper ones leave steeper.
-    // Side limbs leave wide, so they fill the gaps between scaffolds.
-    downAngle:         [0, 72,  64, 56],
-    downAngleV:        [0, 9,   10, 12],
-    downAngleProgress: [0, -36, -6, 0],
-    rotate:    [0,    137,         150,          160],
-    rotateV:   [0,    22,          24,           18],
-    branches:  [0,    7,           12,           10],
-    radialSegments: [11, 8, 5, 3],
-    // The scaffolds leave the trunk between about 1.2 and 2.9 m; side limbs grow
-    // on the outer four fifths of a scaffold, so the centre stays open, and spurs
-    // all along the side limbs, fine growth biased outward (no bead rows, no
-    // foliage bundled on the trunk).
-    branchStart:     [0, 0.24, 0.22, 0.05],
-    branchEnd:       [1, 0.52, 0.98, 0.98],
-    branchDistPower: [1, 1.0,  0.92, 1.0],
-    branchJitter:    [0, 0.020, 0.018, 0.015],
-    // A side limb every 27 cm along a scaffold and a spur every 11 cm along a side
-    // limb, so short limbs carry a few and long ones many: no ball of leaves on a
-    // short limb or at the top of the crown.
-    branchSpacing: [0, 0, 0.27, 0.11], branchMin: [0, 0, 2, 2], branchMax: [0, 0, 11, 13],
+    //          trunk  limb    side limb  fruiting spur
+    length:    [1.0,  0.64,    0.28,      0.14],
+    lengthV:   [0.0,  0.07,    0.06,      0.04],
+    // Spurs stay uniformly short: the dense shell of kinked fruiting wood.
+    lengthAbsolute:  [null, null, null, 0.24],
+    lengthAbsoluteV: [0,    0,    0,    0.08],
+    lengthMin:       [0,    0,    0.4,  0.14],
+    lengthMax:       [null, null, null, 0.4],
+    lengthScaleBase: [1, 1, 1.5, 1], lengthScaleTip: [1, 1, 0.6, 1],
+    taper:     [1.0,  1.0,     1.0,       1.0],
+    curveRes:  [10,   8,       3,         1], bendEvery: [null, 0.5, 0.4, null],
+    curve:     [8,    26,      26,        4],
+    curveBack: [0,   -22,      0,         0],   // limbs arch out, their ends lift; side limbs sag under their fruit
+    curveV:    [12,   50,      40,        20], wander: [0.25, 0.75, 0.5, 0], swing: [9, 0, 0, 0],
+    downAngle:         [0, 62,  60, 56],
+    downAngleV:        [0, 9,   14, 12],
+    downAngleProgress: [0, -26, 0, 0],
+    rotate:    [0,    137,     150,       160],
+    rotateV:   [0,    24,      26,        18],
+    branches:  [0,    5,       12,        10],
+    radialSegments: [11, 7, 4, 3],
+    // Side limbs grow on the outer two thirds of a limb, so the middle stays open, and spurs all along them.
+    branchStart:     [0, 0.2, 0.3, 0.12],
+    branchEnd:       [1, 0.97, 0.98, 0.98],
+    branchJitter:    [0, 0, 0.018, 0.015],
+    // a side limb every 40 cm along the limbs and a spur every 15 cm along a side limb
+    branchSpacing: [0, 0, 0.4, 0.15], branchMin: [0, 0, 2, 2], branchMax: [0, 0, null, 13],
   },
 };

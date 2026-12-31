@@ -2,17 +2,25 @@
   "name": "cherry",
   "out": "sources/cherry_twigs",
   "species": "Prunus avium",
+  "_": "six short spurs with a rosette of hanging leaves, three ends of leafy shoots",
   "leaves": [
-    { "of": "cherry_single", "stalk": 0.18 }
+    { "of": "cherry_single_a", "stalk": 0.249 },
+    { "of": "cherry_single_b", "stalk": 0.247 },
+    { "of": "cherry_single_c", "stalk": 0.246 }
   ],
-  "size": 2048,
+  "size": 3072,
   "pieces": [
-    { "slot": [0, 0, 1024, 1024], "seed": 3, "leaves": 10, "leaf": 0.11, "leaf_var": 0.16, "stalk": 0.032, "twig": 0.2, "bare": 0.08, "crowd": 0.6, "fan": [10, 12, 82] },
-    { "slot": [1024, 0, 1024, 1024], "seed": 6, "leaves": 9, "leaf": 0.1144, "leaf_var": 0.16, "stalk": 0.0336, "twig": 0.172, "bare": 0.08, "crowd": 0.6, "fan": [10, 12, 82] },
-    { "slot": [0, 1024, 1024, 1024], "seed": 9, "leaves": 11, "leaf": 0.1067, "leaf_var": 0.16, "stalk": 0.0304, "twig": 0.22, "bare": 0.08, "crowd": 0.6, "fan": [10, 12, 82] },
-    { "slot": [1024, 1024, 1024, 1024], "seed": 14, "leaves": 8, "leaf": 0.1155, "leaf_var": 0.16, "stalk": 0.0346, "twig": 0.152, "bare": 0.08, "crowd": 0.6, "fan": [10, 12, 82] }
+    { "slot": [0, 0, 1024, 1024], "seed": 3, "arrangement": "alternate", "leaves": 5, "leaf": 0.094, "leaf_var": 0.12, "stalk": 0.035, "twig": 0.064, "bare": 0.65, "crowd": 0.3, "fan": [14, 21, 92] },
+    { "slot": [1024, 0, 1024, 1024], "seed": 8, "arrangement": "spiral", "leaves": 5, "leaf": 0.097, "leaf_var": 0.12, "stalk": 0.035, "twig": 0.084, "bare": 0.75, "crowd": 0.3, "fan": [22, 18, 95] },
+    { "slot": [2048, 0, 1024, 1024], "seed": 13, "arrangement": "alternate", "leaves": 6, "leaf": 0.09, "leaf_var": 0.12, "stalk": 0.035, "twig": 0.068, "bare": 0.65, "crowd": 0.3, "fan": [14, 21, 92] },
+    { "slot": [0, 1024, 1024, 1024], "seed": 19, "arrangement": "alternate", "leaves": 4, "leaf": 0.1, "leaf_var": 0.12, "stalk": 0.035, "twig": 0.054, "bare": 0.6, "crowd": 0.3, "fan": [14, 21, 92] },
+    { "slot": [1024, 1024, 1024, 1024], "seed": 26, "arrangement": "spiral", "leaves": 6, "leaf": 0.091, "leaf_var": 0.12, "stalk": 0.035, "twig": 0.044, "bare": 0.5, "crowd": 0.3, "fan": [22, 18, 95] },
+    { "slot": [2048, 1024, 1024, 1024], "seed": 34, "arrangement": "alternate", "leaves": 5, "leaf": 0.095, "leaf_var": 0.12, "stalk": 0.035, "twig": 0.062, "bare": 0.62, "crowd": 0.3, "fan": [14, 21, 92] },
+    { "slot": [0, 2048, 1024, 1024], "seed": 6, "leaves": 6, "leaf": 0.094, "leaf_var": 0.12, "stalk": 0.032, "twig": 0.05, "bare": 0.12, "crowd": 0.2, "fan": [10, 15, 80] },
+    { "slot": [1024, 2048, 1024, 1024], "seed": 9, "leaves": 5, "leaf": 0.098, "leaf_var": 0.12, "stalk": 0.032, "twig": 0.068, "bare": 0.12, "crowd": 0.2, "fan": [10, 15, 80] },
+    { "slot": [2048, 2048, 1024, 1024], "seed": 14, "leaves": 6, "leaf": 0.09, "leaf_var": 0.12, "stalk": 0.032, "twig": 0.09, "bare": 0.12, "crowd": 0.2, "fan": [10, 15, 80] }
   ],
-  "bend": { "arch": 56, "fold": 18, "twist": 15, "wave": 0.02 },
-  "tone": { "vary": 0.12, "under": 1.35, "shade": 0.6, "mean": [0.058, 0.102, 0.036], "even": 0.6 },
-  "twig": { "rgb": [0.12, 0.085, 0.07], "stalk_rgb": [0.2, 0.08, 0.05], "width": 0.0036 }
+  "bend": {"arch": 50, "fold": 18, "twist": 18, "face": 20, "wave": 0.02},
+  "tone": {"vary": 0.14, "under": 1.35, "shade": 0.6, "mean": [0.058, 0.102, 0.036], "even": 0.6},
+  "twig": {"rgb": [0.12, 0.085, 0.07], "stalk_rgb": [0.2, 0.085, 0.05], "width": 0.0045}
 }

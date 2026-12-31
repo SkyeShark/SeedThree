@@ -148,7 +148,7 @@ function seat(stem, on, kids) {
 }
 
 /** Draws a stem's beginning into the wood it grew from, as deep as that really is there (its hollows and its thinning end lie deeper than its girth says), and lets it come out of it at its full width. */
-function rooted(stem, on, foot) {
+export function rooted(stem, on, foot) {
   const w = on.wood, line = lineOf(on.points, w.upright), end = w.end, P = stem.points, before = lineOf(P).long, last = end ? lerp(end.from, line.long, end.torn ? 0.25 : 0.5) : lerp(line.long, line.arc.at(-2), 0.6); // (`last`: farther out there is hardly any wood left to stand in)
   const at = (p) => { // how far p lies from the middle, and how far the wood goes there at the least
     const s = nearest(on.points, p).arc, q = lineAt(line, s), r = mixAt(on.radii, q), out = p.clone().sub(q.p), far = out.length(), phi = Math.atan2(out.dot(q.b), out.dot(q.n)) - turnAt(w, s), least = w.cords.length ? Math.min(...[-0.3, -0.15, 0, 0.15, 0.3].map((d) => reachOf(w, ...cordAt(w, phi + d), s, r, foot)[0])) : r * Math.min(...w.uneven);
@@ -191,7 +191,7 @@ function crooked(stem, from, to, much, rng, left) {
 }
 
 /** Gives a stem its end: on from where it stops, over `long` metres, torn along its grain to a splinter or worn to a point. */
-function finish(stem, rng, torn, long) {
+export function finish(stem, rng, torn, long) {
   const P = stem.points, n = P.length, r = stem.radii[n - 1], p = P[n - 1], T = p.clone().sub(P[n - 2]).normalize(), q = lineAt(lineOf(P), 1e9), a = rng.range(0, TAU), bend = q.n.multiplyScalar(Math.cos(a)).addScaledVector(q.b, Math.sin(a)).multiplyScalar(0.1), from = lineOf(P).long, steps = r > 0.05 ? [0.12, 0.27, 0.43, 0.6, 0.77, 0.91, 1] : r > 0.016 ? [0.3, 0.62, 0.86, 1] : [0.6, 1];
   for (const t of steps) { P.push(p.clone().addScaledVector(T, long * t).addScaledVector(bend, long * t * t)); stem.radii.push(r * (1 - 0.1 * t)); stem.winds.push(stem.winds[n - 1]); stem.orients.push(stem.orients[Math.min(n, stem.orients.length) - 1]); }
   (stem.wood ?? stem).end = { from, torn, phi: rng.range(0, TAU), off: rng.range(0, 0.4), chance: rng.int(1, 999), steps: stepsOf(rng) }; stem.length = lineOf(P).long;
@@ -213,14 +213,14 @@ function unbend(stem, most = 1.45) {
 
 const colourOf = (rng) => { const k = rng.next(); return k < 0.5 ? rng.range(0.42, 0.62) : k < 0.78 ? rng.range(0.68, 0.95) : rng.range(0.1, 0.32); };
 /** A limb of cords: how thick it is says how many. */
-function limbWood(rng, r, hand, depth) {
+export function limbWood(rng, r, hand, depth) {
   if (r < 0.028) return thinWood(rng, 6); const cords = cordsOf(rng, r > 0.07 ? rng.int(3, 5) : 3, { uneven: 0.6, clefts: 0.35, fine: 0.4 }), tone = colourOf(rng); for (const k of cords) k.tone = clamp(tone + rng.vary(0, 0.2));
   return { upright: false, cords, depth: depth * rng.range(0.7, 1.1), fine: 0.12, turn: hand * rng.range(0.4, 1.7), sway: [rng.range(0.1, 0.4), rng.range(0, TAU), rng.range(1.5, 3)], curl: 0.05, curls: [rng.range(7, 12), rng.range(0, TAU), rng.range(0, TAU)], knots: [], bark: null, end: null, tones: [rng.vary(0, 0.12), rng.vary(0.05, 0.15)], v: rng.range(0, 3) };
 }
-const thinWood = (rng, sides) => { const tone = colourOf(rng) - 0.5; return { upright: false, cords: [], uneven: Array.from({ length: sides }, () => rng.range(0.78, 1.18)), depth: 0, fine: 0, turn: rng.vary(0, 1.5), sway: [0, 0, 1], knots: [], bark: null, end: null, tones: [tone, tone + 0.08], v: rng.range(0, 3) }; };
+export const thinWood = (rng, sides) => { const tone = colourOf(rng) - 0.5; return { upright: false, cords: [], uneven: Array.from({ length: sides }, () => rng.range(0.78, 1.18)), depth: 0, fine: 0, turn: rng.vary(0, 1.5), sway: [0, 0, 1], knots: [], bark: null, end: null, tones: [tone, tone + 0.08], v: rng.range(0, 3) }; };
 
 /** Roots that ice and rain have laid bare: from the cords of the foot out over the ground, half sunk in it, and down. */
-function roots(trunk, { w, c, rng, line, radius, surface, add, hand, old }) {
+export function roots(trunk, { w, c, rng, line, radius, surface, add, hand, old }) {
   const R = radius(w.below + 0.4), all = [...w.flares].sort((a, b) => b.much - a.much), many = Math.round(rng.range(2.6, 5.4) * clamp(old * 1.3));
   for (const k of all.slice(0, many)) {
     const r = clamp(R * rng.range(0.14, 0.27) * k.much, 0.03, 0.2), high = rng.range(0.6, 1.2) * Math.min(1, R * 1.4), long = c.roots * R * (rng.next() < 0.4 ? rng.range(2.6, 4.6) : rng.range(0.9, 2)) * k.much, wave = [rng.range(0, TAU), TAU / rng.range(0.7, 1.5)], P = [], T = [];

@@ -5,9 +5,13 @@ A mushroom here is no model but a piece of growth: every one is worked out from 
 
 | File | What it does |
 |---|---|
-| [`src/core/mushroom-bed.js`](../src/core/mushroom-bed.js) | what they grow from (the ground, a fallen log, a stump, a dead standing trunk) and where on it each stands |
+| [`src/core/mushroom-bed.js`](../src/core/mushroom-bed.js) | what they grow from (the ground, a fallen log, a stump, a dead standing trunk, a cow pat) and where on it each stands |
 | [`src/core/mushrooms.js`](../src/core/mushrooms.js) | a cap on its stalk, at any age, with its veil, warts and collars; and the group: who is how old, how large, who makes room for whom |
+| [`src/core/felled-wood.js`](../src/core/felled-wood.js) | logs, stumps and dead trunks: roots, torn tops, sawn and hollow ends, bark in patches over bare wood |
+| [`src/core/mushroom-gills.js`](../src/core/mushroom-gills.js) | gills in the round, every one with two faces of its own |
 | [`src/core/shelf-fungi.js`](../src/core/shelf-fungi.js) | a bracket that stands out from wood |
+| [`src/core/tooth-fungi.js`](../src/core/tooth-fungi.js) | a cushion with spines beneath and drops of clear juice in its pits (bleeding tooth) |
+| [`src/core/mane-fungi.js`](../src/core/mane-fungi.js) | a ball covered with hanging spines (lion's mane) |
 | [`src/core/litter.js`](../src/core/litter.js) | last year's leaves round about, each a curled sheet of its own (sixteen scanned ones: `forest_litter_*`) |
 | [`src/species/mushroom-controls.js`](../src/species/mushroom-controls.js) | the dials all of them share |
 | [`scripts/texture/mushroom_skins.py`](../scripts/texture/mushroom_skins.py) | cuts their skins from photographs |
@@ -44,18 +48,20 @@ A **bracket** has rows of its own: `[age, how far it stands out (mm), how wide o
 
 | | |
 |---|---|
-| `on` | `'ground'`, `'log'`, `'stump'`, `'trunk'` |
+| `on` | `'ground'`, `'log'`, `'stump'`, `'trunk'`, `'dung'` |
 | `amount`, `room` | how many, and how much room each looks for (m) |
 | `stand`, `spread` | on the ground: `'scattered'`, `'ring'` or `'tufts'`, and how wide |
 | `tuft`, `tufts` | how many come up together; on wood, the share of the places where several do |
 | `thick`, `long`, `high`, `tall` | the wood's radius, a log's length, a stump's height, a trunk's |
+| `wide`, `deep` | a cow pat's radius, how high it lies |
 | `sides`, `face`, `from`, `to` | where on the wood they grow |
 | `pack` | how close together those of a tuft stand |
+| `bark`, `rot`, `snapped` | how much bark the wood has kept, how far its heart has rotted out, whether a stump's tree broke off instead of being sawn |
 | `stubs`, `twigs` | broken limbs on the wood, dead twigs on the ground |
 
 `foliage.kind: 'litter'` lays dead leaves round them (`litter`: how many), beside the stalks and never under one.
 
-The wood wears `species.bark`, the bark of any tree in the library. The places are found one after the other, so more mushrooms never move the first ones. A preset offers only the places its species
+The wood wears `species.bark`, the bark of any tree in the library, where it has any left, and `species.deadBark` where it is bare. The places are found one after the other, so more mushrooms never move the first ones. A preset offers only the places its species
 really grows from (`mushroomControls({ from: ['log', 'stump'] })`, the usual one first).
 
 ## Adding one

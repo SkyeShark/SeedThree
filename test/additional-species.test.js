@@ -32,7 +32,7 @@ const ADDED_SPECIES = [
   'blackWalnut',
   'boxElder',
   'blackCherry',
-  'commonMilkweed', 'jackInThePulpit',
+  'commonMilkweed', 'jackInThePulpit', 'pokeweed', 'jewelweed', 'garlicMustard', 'skunkCabbage',
   'weepingWillow',
 ];
 

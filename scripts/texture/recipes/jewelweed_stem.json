@@ -1,0 +1,146 @@
+{
+ "name": "jewelweed_stem",
+ "species": "Impatiens capensis",
+ "size": [
+  512,
+  512
+ ],
+ "photos": {
+  "green": {
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/520513650/original.jpg",
+   "file": "jewelweed_inat520513650.jpg",
+   "page": "https://www.inaturalist.org/observations/289397836",
+   "license": "CC0",
+   "note": "a green stem in June, watery"
+  },
+  "red": {
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/298752139/original.jpg",
+   "file": "jewelweed_inat298752139.jpg",
+   "page": "https://www.inaturalist.org/observations/172119736",
+   "license": "CC0",
+   "note": "a stem flushed red brown in July"
+  }
+ },
+ "skins": [
+  {
+   "photo": "green",
+   "zoom": [
+    560,
+    1300,
+    1.8
+   ],
+   "left": [
+    [
+     104,
+     200
+    ],
+    [
+     124,
+     330
+    ],
+    [
+     152,
+     470
+    ],
+    [
+     178,
+     600
+    ],
+    [
+     206,
+     720
+    ]
+   ],
+   "right": [
+    [
+     234,
+     180
+    ],
+    [
+     256,
+     310
+    ],
+    [
+     282,
+     445
+    ],
+    [
+     312,
+     575
+    ],
+    [
+     340,
+     700
+    ]
+   ],
+   "thick_mm": 9,
+   "colour": [
+    134,
+    160,
+    74
+   ],
+   "clear": 1.0,
+   "ribs": 0.03,
+   "down": 0.002,
+   "rough": 0.44,
+   "patch_mm": 11,
+   "seed": 5
+  },
+  {
+   "photo": "red",
+   "zoom": [
+    700,
+    700,
+    1.1
+   ],
+   "left": [
+    [
+     124,
+     670
+    ],
+    [
+     129,
+     750
+    ],
+    [
+     136,
+     840
+    ],
+    [
+     143,
+     915
+    ]
+   ],
+   "right": [
+    [
+     153,
+     668
+    ],
+    [
+     158,
+     748
+    ],
+    [
+     166,
+     838
+    ],
+    [
+     173,
+     912
+    ]
+   ],
+   "thick_mm": 9,
+   "colour": [
+    166,
+    118,
+    80
+   ],
+   "clear": 0.9,
+   "ribs": 0.05,
+   "down": 0.002,
+   "rough": 0.46,
+   "patch_mm": 11,
+   "seed": 4
+  }
+ ]
+}

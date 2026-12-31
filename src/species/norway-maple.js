@@ -28,35 +28,39 @@ export const norwayMaple = {
   controls: shootControls,
   // Hand-built samara clusters (scripts/bake_tree_fruit.py norway_maple): three pairs on one stalk, summer green,
   // hanging from the outer twigs as they do from June to autumn.
-  fruit: { mesh: 'norway_maple_samaras.glb', perBranch: 1, scale: 1.15, chance: 0.5, startFrac: 0.55, maxCount: 180, scaleVar: 0.15, tiltVar: 18 },
+  fruit: { mesh: 'norway_maple_samaras.glb', perBranch: 1, scale: 1.15, chance: 0.5, startFrac: 0.55, maxCount: 244, scaleVar: 0.15, tiltVar: 18 },
   foliage: {
     transmit: [0.162, 0.247, 0.021], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
-    mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.25, clusterSizeVar: 0.3, clusterQuads: 2,
+    mode: 'leaves', clustersPerBranch: 2, clusterSize: 1.25, clusterSizeVar: 0.3, clusterQuads: 2,
     // Every card is a side shoot with its leaves at life size, one plane each, half turned to the sky. No tint: the picture
     // has the leaf's own colour.
     pictures: SHOOTS, leafUV: SHOOTS[0].uv, widthRatio: SHOOTS[0].widthRatio,
     tint: 0xffffff, size: SIZE, sizeVar: 0.18, quads: 1, taper: 0, bend: 0,
-    fullness: 5, startFrac: 0.08, crowd: 0.3, downAngle: 48, downAngleV: 14, droop: 10, droopV: 10,
+    fullness: 5.9, startFrac: 0.08, crowd: 0.3, downAngle: 48, downAngleV: 14, droop: 10, droopV: 10,
     whorlSize: 2, rotate: 90, rotateV: 12,   // opposite, decussate
     trunkClearRadius: 0.9,
     lengthScaled: 1,   // shoots spaced evenly along every twig: no pile on the short upper ones
   },
   params: {
     scale: 15, scaleV: 2.5, levels: 4, ratio: 0.033, ratioPower: 1.3,
-    baseSize: 0.12, shape: 8, crown: [0.78, 1, 0.96, 0.85, 0.6, 0.18] /* its outline from foot to top, off photographs */, flare: 0.6, foot: { height: 0.8, spread: 0.45, ribs: 0.85, roots: 7 }, attractionUp: 0.3,
+    baseSize: 0.1, shape: 8, crown: [0.8, 1, 0.98, 0.88, 0.66, 0.24] /* its outline from foot to top, off photographs */, flare: 0.6, foot: { height: 0.8, spread: 0.45, ribs: 0.85, roots: 7 }, attractionUp: 0.35,
+    // The short trunk goes out at a fifth of the height, nearly in one place, into three to five slender, steep stems over a few spreading limbs; all of them
+    // part twice more, early and narrowly: a sheaf that carries a round, close crown.
+    parting: { starts: [0.1, 0.15], ends: [0.17, 0.26], into: [3, 5], more: 1, share: [0.5, 1.8], again: [[0.14, 0.3], [0.44, 0.6]], angle: 50, angleV: 12, uneven: 0.3, keep: 0.86, clear: 2 },
     baseSplits: 0, baseSplitAngle: 0,
     //          trunk  limb     bough    twig
-    length:    [1.0,  0.46,    0.2,     0.3], lengthV: [0.0, 0.03, 0.08, 0.06],
+    length:    [1.0,  0.47,    0.25,    0.3], lengthV: [0.0, 0.04, 0.05, 0.06],
     lengthAbsolute: [null, null, null, 0.55], lengthAbsoluteV: [0, 0, 0, 0.12], lengthMin: [0, 0, 0.78, 0.3],
-    taper:     [1.0,  1.0,     1.0,     1.0],  curveRes: [16, 7, 3, 2],
-    curve:     [4,    16,      10,      -8],    curveBack: [0, -6, 0, 0], curveV: [10, 34, 40, 40],
-    downAngle: [0,    78,      55,      58],   downAngleV: [0, 12, 14, 14],
-    downAngleProgress: [0, -40, 0, 0],         // low limbs spread wide, upper ones climb: a dome, not a flat top
-    rotate:    [0,    137,     90,      90],   rotateV: [0, 20, 8, 8],
+    lengthScaleBase: [1, 1, 1.5, 1], lengthScaleTip: [1, 1, 0.55, 1],
+    taper:     [1.0,  1.0,     1.0,     1.0],  curveRes: [16, 8, 3, 1], bendEvery: [null, 1.3, 0.8, null],
+    curve:     [4,    20,      12,      -8],    curveBack: [0, -22, 0, 0],
+    curveV:    [10,   30,      40,      40], wander: [0.25, 0.4, 0.3, 0], swing: [8, 0, 0, 0],
+    downAngle: [0,    68,      52,      56],   downAngleV: [0, 8, 14, 14],
+    downAngleProgress: [0, -52, 0, 0],
+    rotate:    [0,    137,     90,      90],   rotateV: [0, 24, 8, 8],
     whorlSize: [1,    1,       2,       2],    // boughs and twigs in opposite pairs, decussate, as in every maple
-    branches:  [0,    44,      18,      8],    radialSegments: [14, 8, 4, 3],
-    // a pair of boughs every metre along a limb and of twigs every 52 cm along a bough, so that a short
-    // upper limb carries a few, a long lower one many
-    branchSpacing: [0, 0, 0.5, 0.26], branchMin: [0, 0, 2, 2], branchStart: [0, null, 0.14, 0.12], branchEnd: [1, 0.97, 0.98, 0.98],
+    branches:  [0,    10,      18,      8],    radialSegments: [14, 8, 4, 3],
+    // a pair of boughs every 92 cm along the limbs and of twigs every 80 cm along a bough
+    branchSpacing: [0, 0, 0.46, 0.4], branchMin: [0, 0, 2, 2], branchStart: [0, 0.2, 0.22, 0.2], branchEnd: [1, 0.97, 0.98, 0.98],
   },
 };

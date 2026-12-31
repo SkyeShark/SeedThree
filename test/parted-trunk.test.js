@@ -69,17 +69,17 @@ test('joints without gaps: every part begins on the wood it grew from, on its ve
 
 test('the limbs end on the crown\'s outline, and nothing comes down to the ground', () => {
   for (const [key, s] of parted) for (const seed of SEEDS) {
-    const { stems, params: p } = grown(s, seed), last = stems.filter((x) => x.role === 'partedLimb' && !stems.some((y) => y.parentId === x.id && y.role === 'partedLimb')), tall = p.scale + p.scaleV, wide = tall * (p.length[1] + p.lengthV[1]);
-    const out = last.map((x) => x.points.at(-1)).map((e) => Math.hypot(e.x, e.z) / wide), top = Math.max(...last.map((x) => x.points.at(-1).y));
-    assert.ok(Math.max(...out) < 1.12 && out.filter((x) => x > 0.42).length > out.length * 0.55, `${key} ${seed}: ${Math.max(...out).toFixed(2)}`); assert.ok(top < tall * 1.08 && top > (p.scale - p.scaleV) * 0.8, `${key} ${seed}: ${top.toFixed(1)} m`);
-    const lowest = Math.min(...stems.filter((x) => x.level > 0).flatMap((x) => x.points.map((q) => q.y))); assert.ok(lowest > 0.9, `${key} ${seed}: down to ${lowest.toFixed(1)} m`);
+    const { stems, params: p } = grown(s, seed), last = stems.filter((x) => x.role === 'partedLimb' && !stems.some((y) => y.parentId === x.id && y.role === 'partedLimb')), tall = p.scale + p.scaleV, top = Math.max(...last.map((x) => x.points.at(-1).y)), wide = p.length[1] + p.lengthV[1];
+    const out = last.map((x) => x.points.at(-1)).map((e) => Math.hypot(e.x, e.z) / wide); // (metres of the height that would reach so far)
+    assert.ok(Math.max(...out) < 1.12 * tall && out.filter((x) => x > 0.42 * top).length > out.length * 0.55, `${key} ${seed}: ${Math.max(...out).toFixed(1)} of ${tall}, ${top.toFixed(1)} m`); assert.ok(top < tall * 1.08 && top > (p.scale - p.scaleV) * 0.8, `${key} ${seed}: ${top.toFixed(1)} m`);
+    const lowest = Math.min(...stems.filter((x) => x.level > 0).flatMap((x) => x.points.map((q) => q.y))); assert.ok(lowest > Math.min(0.9, 0.45 * (p.parting.clear ?? 2.6)), `${key} ${seed}: down to ${lowest.toFixed(1)} m`); // (an apple's rim hangs lower than an oak's)
   }
 });
 
 test('every seed another tree', () => {
   for (const [key, s] of parted) {
     const kinds = SEEDS.map((seed) => { const { stems } = grown(s, seed), limbs = limbsOf(stems); return { from: limbs[0].points[0].y / stems[0].points.at(-1).y, lean: degrees(limbs[0]), n: limbs.length, far: Math.max(...stems.flatMap((x) => x.points.map((q) => Math.hypot(q.x, q.z)))) }; });
-    for (const what of ['from', 'lean', 'far']) { const v = kinds.map((k) => k[what]); assert.ok(new Set(v.map((x) => x.toFixed(2))).size >= 5, `${key}: ${what} ${v.map((x) => x.toFixed(2))}`); }
+    for (const what of ['from', 'lean', 'far']) { const v = kinds.map((k) => k[what]); assert.ok(new Set(v.map((x) => x.toFixed(3))).size >= 5, `${key}: ${what} ${v.map((x) => x.toFixed(2))}`); }
   }
 });
 

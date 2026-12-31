@@ -3,16 +3,33 @@
   "out": "sources/quaking_aspen_twigs",
   "species": "Populus tremuloides",
   "leaves": [
-    { "of": "quaking_aspen_single", "stalk": 0.38 }
+    { "of": "sources/quaking_aspen_spurs", "uv": [0.00391, 0.6707, 0.24609, 0.81094] },
+    { "of": "sources/quaking_aspen_spurs", "uv": [0.25391, 0.6707, 0.49609, 0.84648] },
+    { "of": "sources/quaking_aspen_spurs", "uv": [0.50391, 0.6707, 0.74609, 0.86797] },
+    { "of": "sources/quaking_aspen_spurs", "uv": [0.75391, 0.6707, 0.99609, 0.85938] },
+    { "of": "sources/quaking_aspen_spurs", "uv": [0.00391, 0.3375, 0.24609, 0.48086] },
+    { "of": "sources/quaking_aspen_spurs", "uv": [0.25391, 0.3375, 0.49609, 0.5668] },
+    { "of": "sources/quaking_aspen_spurs", "uv": [0.50391, 0.3375, 0.74609, 0.50625] },
+    { "of": "sources/quaking_aspen_spurs", "uv": [0.75391, 0.3375, 0.99609, 0.50391] },
+    { "of": "sources/quaking_aspen_spurs", "uv": [0.00391, 0.0043, 0.24609, 0.1543] },
+    { "of": "sources/quaking_aspen_spurs", "uv": [0.25391, 0.0043, 0.49609, 0.16719] },
+    { "of": "sources/quaking_aspen_spurs", "uv": [0.50391, 0.0043, 0.74609, 0.15742] },
+    { "of": "sources/quaking_aspen_spurs", "uv": [0.75391, 0.0043, 0.99609, 0.18125] },
+    "quaking_aspen_single_a",
+    "quaking_aspen_single_b",
+    "quaking_aspen_single_c",
+    "quaking_aspen_single_d"
   ],
-  "size": 2048,
+  "size": 3072,
   "pieces": [
-    { "slot": [0, 0, 1024, 1024], "seed": 3, "leaves": 13, "leaf": 0.045, "leaf_var": 0.16, "stalk": 0.04, "twig": 0.2, "bare": 0.06, "crowd": 0.3, "fan": [12, 9, 78] },
-    { "slot": [1024, 0, 1024, 1024], "seed": 6, "leaves": 12, "leaf": 0.0468, "leaf_var": 0.16, "stalk": 0.042, "twig": 0.172, "bare": 0.06, "crowd": 0.3, "fan": [12, 9, 78] },
-    { "slot": [0, 1024, 1024, 1024], "seed": 9, "leaves": 14, "leaf": 0.0436, "leaf_var": 0.16, "stalk": 0.038, "twig": 0.22, "bare": 0.06, "crowd": 0.3, "fan": [12, 9, 78] },
-    { "slot": [1024, 1024, 1024, 1024], "seed": 14, "leaves": 10, "leaf": 0.0473, "leaf_var": 0.16, "stalk": 0.0432, "twig": 0.152, "bare": 0.06, "crowd": 0.3, "fan": [12, 9, 78] }
+    { "slot": [0, 0, 1024, 1536], "seed": 3, "leaves": 7, "leaf": 0.09, "leaf_var": 0.12, "stalk": 0.0, "twig": 0.2, "bare": 0.12, "crowd": 0.1, "fan": [14, 10, 74], "of": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 12, 13, 14, 15] },
+    { "slot": [1024, 0, 1024, 1536], "seed": 6, "leaves": 6, "leaf": 0.092, "leaf_var": 0.12, "stalk": 0.0, "twig": 0.172, "bare": 0.12, "crowd": 0.1, "fan": [14, 10, 74], "of": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 12, 13, 14, 15] },
+    { "slot": [2048, 0, 1024, 1536], "seed": 9, "leaves": 7, "leaf": 0.088, "leaf_var": 0.12, "stalk": 0.0, "twig": 0.22, "bare": 0.12, "crowd": 0.1, "fan": [14, 10, 74], "of": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 12, 13, 14, 15] },
+    { "slot": [0, 1536, 1024, 1536], "seed": 14, "leaves": 5, "leaf": 0.094, "leaf_var": 0.12, "stalk": 0.0, "twig": 0.152, "bare": 0.12, "crowd": 0.1, "fan": [14, 10, 74], "of": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 12, 13, 14, 15] },
+    { "slot": [1024, 1536, 1024, 1536], "seed": 21, "leaves": 6, "leaf": 0.09, "leaf_var": 0.12, "stalk": 0.0, "twig": 0.19, "bare": 0.12, "crowd": 0.1, "fan": [14, 10, 74], "of": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 12, 13, 14, 15] },
+    { "slot": [2048, 1536, 1024, 1536], "seed": 27, "leaves": 6, "leaf": 0.091, "leaf_var": 0.12, "stalk": 0.0, "twig": 0.18, "bare": 0.12, "crowd": 0.1, "fan": [14, 10, 74], "of": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 12, 13, 14, 15] }
   ],
-  "bend": { "arch": 30, "fold": 10, "twist": 26, "wave": 0.02 },
-  "tone": { "vary": 0.12, "under": 1.35, "shade": 0.6, "mean": [0.066, 0.118, 0.04], "even": 0.6 },
-  "twig": { "rgb": [0.13, 0.115, 0.09], "stalk_rgb": [0.24, 0.26, 0.12], "width": 0.0028 }
+  "bend": {"arch": 26, "fold": 6, "twist": 26, "face": 26, "wave": 0.0},
+  "tone": {"vary": 0.14, "under": 1.2, "shade": 0.6, "mean": [0.062, 0.11, 0.0375], "even": 0.6},
+  "twig": {"rgb": [0.13, 0.115, 0.09], "stalk_rgb": [0.24, 0.26, 0.12], "width": 0.0028}
 }

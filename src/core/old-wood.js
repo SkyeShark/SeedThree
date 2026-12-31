@@ -26,6 +26,7 @@
 //   end                null, or { from, torn, phi, off, chance, steps: [[where, how much]] }: its last stretch, from so many metres on: torn, in steps (toward the side phi the
 //                      splinter is left standing), or worn, its point `off` the middle
 //   below              a trunk: how far it goes on below the tree's own foot (metres)
+//   open               its last ring is no point: a saw has gone through it (felled-wood.js lays the cut on it: rimOf)
 //   tones              [from, to] along the stem, added to the cords' own
 //   v                  where on the picture's length it begins (metres): no two limbs show the same piece
 // }
@@ -136,15 +137,15 @@ export function layColumns(stem, { sides = 5, flanks = 1 } = {}) {
   const line = lineOf(stem.points, w.upright), s = line.long * 0.33, r = mixAt(stem.radii, lineAt(line, s)), out = C.map((c) => { const [k] = c.much ? [r * c.much] : reachOf(w, c.cord, c.x, s, r); return [k * Math.cos(c.phi), k * Math.sin(c.phi)]; }); w.u = [0];
   for (let j = 1; j <= C.length; j++) { const a = out[j - 1], b = out[j % C.length]; w.u.push(w.u[j - 1] + Math.hypot(a[0] - b[0], a[1] - b[1])); }
 }
-// What of it a level draws: which columns, which rings (always the one where it comes out of the wood it grew from, w.out), and how much wider so few corners must stand to look as thick.
+// What of it a level draws: which columns, which rings (always the one where it comes out of the wood it grew from, w.out; twice as many of a root's, that winds over the ground and into it), and how much wider so few corners must stand to look as thick.
 function planOf(stem, opts) {
-  const w = stem.wood, rung = Math.min(2, opts.foot ?? 0), all = w.columns.length, least = Math.min(all, w.upright ? [16, 10, 7][rung] : 3), many = Math.max(least, Math.min(all, Math.round(all * Math.min(1, opts.radialScale ?? 1)))), stride = Math.max(1, Math.round(opts.ringStride ?? 1)) * (rung ? 2 : 1), last = stem.points.length - 1, from = w.upright ? 0 : Math.min(w.out ?? 1, last - 1), rings = [];
+  const w = stem.wood, rung = Math.min(2, opts.foot ?? 0), all = w.columns.length, least = Math.min(all, w.upright ? [16, 10, 7][rung] : 3), many = Math.max(least, Math.min(all, Math.round(all * Math.min(1, opts.radialScale ?? 1)))), stride = Math.max(1, Math.round(opts.ringStride ?? 1)) * (rung && !stem.root ? 2 : 1), last = stem.points.length - 1, from = w.upright ? 0 : Math.min(w.out ?? 1, last - 1), rings = [];
   for (let i = 0; i < last; i++) if (i === 0 || (i - from) % stride === 0) rings.push(i); rings.push(last);
   const cols = many === all ? w.columns.map((_, j) => j) : w.order.slice(0, many).sort((a, b) => a - b);
   return { cols, rings, wider: many === all || w.upright ? 1 : 1 + 0.45 * Math.max(0, 1 / many - 1 / 8) * 2 };
 }
 /** Exactly as many triangles as drawOldWood makes: every stem comes to a point at its end, and all but a trunk at their beginning, deep in the wood they grew from. */
-export function oldWoodTriangles(stem, opts = {}) { const { cols, rings } = planOf(stem, opts); return cols.length * (2 * (rings.length - 1) - (stem.wood.upright ? 1 : 2)); }
+export function oldWoodTriangles(stem, opts = {}) { const { cols, rings } = planOf(stem, opts); return cols.length * (2 * (rings.length - 1) - (stem.wood.upright ? 0 : 1) - (stem.wood.open ? 0 : 1)); }
 
 /**
  * The end of a stem, from end.from metres on: where the wood of one column has gone to, [outward along the end's own side, across it] in shares of the radius, from [k cos, k sin] of its angle
@@ -159,18 +160,24 @@ function endOf(end, t, x, y, j) {
   return [Math.min(cut + groove, 0.98) * Math.min(1, k), side * wide * (1 - u) * Math.min(1, k), true];
 }
 
+/** One corner of a ring, before the stem's end does anything to it: column j, `s` metres up a stem of radius r there: { phi: which way, k: how far out (metres), hollow, bark }. */
+function cornerOf(w, j, s, r, foot) {
+  const col = w.columns[j], lift = w.bark?.lift ?? 0; let phi = col.phi, [k, hollow] = col.much ? [r * col.much, 0] : reachOf(w, col.cord, col.x, s, r, foot);
+  for (const q of w.knots) { const dz = (s - q.s) / q.r, e = around(phi - q.phi) * r / q.r; if (dz > 4 || dz < -5 || Math.abs(e) > 4) continue; phi += (q.r / r) * 0.85 * (e / (Math.abs(e) + 0.5)) * Math.exp(-Math.abs(e) / 1.5 - (dz * dz) / 5); } // (the grain parts round a limb)
+  const bark = barkOn(w, col.phi, s, r); if (lift && bark > 0) k += lift * smooth(0.25, 0.8, bark);
+  if (!col.much) { const y = s / Math.min(0.3, 4 * r + 0.05), chip = Math.min(0.016, 0.05 * r); phi += (chip * 1.2 * rough(y, j) + w.curl * r * (Math.sin(s * w.curls[0] + 2.1 * Math.sin(col.phi + w.curls[2]) + w.curls[1]) + 0.6 * Math.sin(s * w.curls[0] * 2.3 - 3.3 * Math.sin(col.phi * 2 + w.curls[1])))) / r; k += chip * (0.9 * rough(y * 1.4 + 9, j) + 0.5 * rough(y * 3.1, j + 50)); } // (no edge of old wood runs straight)
+  return { phi, k, hollow, bark };
+}
+
 /** Adds a stem to the mesher's lists ({ positions, normals, uvs, winds, centers, indices, bared, joins }); returns how many vertices that were. */
 export function drawOldWood(stem, opts, out, first) {
-  const w = stem.wood, { cols, rings, wider } = planOf(stem, opts), tile = opts.tileWorldSize ?? 1.5, line = lineOf(stem.points, w.upright), n = cols.length, m = rings.length, foot = stem.foot && w.upright ? stem.foot : null, lift = w.bark?.lift ?? 0, end = w.end, last = stem.points.length - 1, side = new Vector3(), over = new Vector3();
+  const w = stem.wood, { cols, rings, wider } = planOf(stem, opts), tile = opts.tileWorldSize ?? 1.5, line = lineOf(stem.points, w.upright), n = cols.length, m = rings.length, foot = stem.foot && w.upright ? stem.foot : null, end = w.end, last = stem.points.length - 1, side = new Vector3(), over = new Vector3();
   const P = [], info = [], d = new Vector3(); let count = 0;
   for (let i = 0; i < m; i++) {
-    const at = rings[i], s = line.arc[at], r = stem.radii[at], c = stem.points[at], turn = turnAt(w, s), point = at === last || (at === 0 && !w.upright), t = end && s > end.from ? clamp((s - end.from) / Math.max(1e-6, line.long - end.from)) : 0, row = [], facts = [];
+    const at = rings[i], s = line.arc[at], r = stem.radii[at], c = stem.points[at], turn = turnAt(w, s), point = (at === last && !w.open) || (at === 0 && !w.upright), t = end && s > end.from ? clamp((s - end.from) / Math.max(1e-6, line.long - end.from)) : 0, row = [], facts = [];
     if (t > 0) { const a = end.phi + turnAt(w, end.from); side.copy(line.N[at]).multiplyScalar(Math.cos(a)).addScaledVector(line.B[at], Math.sin(a)); over.copy(line.N[at]).multiplyScalar(-Math.sin(a)).addScaledVector(line.B[at], Math.cos(a)); }
     for (const j of cols) {
-      const col = w.columns[j]; let phi = col.phi, [k, hollow] = col.much ? [r * col.much, 0] : reachOf(w, col.cord, col.x, s, r, foot), torn = false;
-      for (const q of w.knots) { const dz = (s - q.s) / q.r, e = around(phi - q.phi) * r / q.r; if (dz > 4 || dz < -5 || Math.abs(e) > 4) continue; phi += (q.r / r) * 0.85 * (e / (Math.abs(e) + 0.5)) * Math.exp(-Math.abs(e) / 1.5 - (dz * dz) / 5); } // (the grain parts round a limb)
-      const bark = barkOn(w, col.phi, s, r); if (lift && bark > 0) k += lift * smooth(0.25, 0.8, bark);
-      if (!col.much) { const y = s / Math.min(0.3, 4 * r + 0.05), chip = Math.min(0.016, 0.05 * r); phi += (chip * 1.2 * rough(y, j) + w.curl * r * (Math.sin(s * w.curls[0] + 2.1 * Math.sin(col.phi + w.curls[2]) + w.curls[1]) + 0.6 * Math.sin(s * w.curls[0] * 2.3 - 3.3 * Math.sin(col.phi * 2 + w.curls[1])))) / r; k += chip * (0.9 * rough(y * 1.4 + 9, j) + 0.5 * rough(y * 3.1, j + 50)); } // (no edge of old wood runs straight)
+      const col = w.columns[j]; let { phi, k, hollow, bark } = cornerOf(w, j, s, r, foot), torn = false;
       k *= wider;
       const theta = phi + turn, p = new Vector3().copy(c);
       if (point) { if (t > 0) p.addScaledVector(side, r * (end.torn ? 0.9 : end.off)); }
@@ -181,7 +188,7 @@ export function drawOldWood(stem, opts, out, first) {
     P.push(row); info.push(facts);
   }
   // the light: of each corner the one of the wood to its left and to its right; at a point, that of the ring before it
-  const along = new Vector3(), a = new Vector3(), b = new Vector3(), Lt = [], Rt = [], isPoint = (i) => rings[i] === last || (rings[i] === 0 && !w.upright);
+  const along = new Vector3(), a = new Vector3(), b = new Vector3(), Lt = [], Rt = [], isPoint = (i) => (rings[i] === last && !w.open) || (rings[i] === 0 && !w.upright);
   for (let i = 0; i < m; i++) { const l = [], g = []; for (let q = 0; q < n; q++) { const p = P[i][q]; along.subVectors(P[Math.min(m - 1, i + 1)][q], P[Math.max(0, i - 1)][q]); a.subVectors(p, P[i][(q + n - 1) % n]); b.subVectors(P[i][(q + 1) % n], p); const L = new Vector3().crossVectors(along, a), R = new Vector3().crossVectors(along, b); if (L.lengthSq() < 1e-16) L.copy(R); if (R.lengthSq() < 1e-16) R.copy(L); if (L.lengthSq() < 1e-16) { L.subVectors(p, stem.points[rings[i]]); if (L.lengthSq() < 1e-16) L.copy(line.N[rings[i]]); R.copy(L); } l.push(L.normalize()); g.push(R.normalize()); } Lt.push(l); Rt.push(g); }
   for (const [i, k] of [[0, 1], [m - 1, m - 2]]) if (isPoint(i)) for (let q = 0; q < n; q++) { Lt[i][q].copy(Lt[k][q]); Rt[i][q].copy(Rt[k][q]); }
   const put = (p, nrm, u, i, q) => {
@@ -198,4 +205,10 @@ export function drawOldWood(stem, opts, out, first) {
   }
   for (let i = 0; i < m - 1; i++) for (let j = 0; j < n; j++) { if (!isPoint(i)) out.indices.push(right[i][j], right[i + 1][j], left[i][j + 1]); if (!isPoint(i + 1)) out.indices.push(left[i][j + 1], right[i + 1][j], left[i + 1][j + 1]); }
   return count;
+}
+
+/** The corners of a stem's first or last ring as a level draws it, going round: the edge of a saw's cut. */
+export function rimOf(stem, opts, far) {
+  const w = stem.wood, { cols, wider } = planOf(stem, opts), line = lineOf(stem.points, w.upright), at = far ? stem.points.length - 1 : 0, s = line.arc[at], turn = turnAt(w, s), foot = stem.foot && w.upright ? stem.foot : null;
+  return cols.map((j) => { const { phi, k } = cornerOf(w, j, s, stem.radii[at], foot), a = phi + turn; return stem.points[at].clone().addScaledVector(line.N[at], Math.cos(a) * k * wider).addScaledVector(line.B[at], Math.sin(a) * k * wider); });
 }

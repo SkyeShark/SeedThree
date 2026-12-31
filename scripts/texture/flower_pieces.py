@@ -42,6 +42,7 @@ from something grey in it), and "pieces", each with its "part", "of" (which kind
   joins, cell_mm  instead of a photograph: the foot of one strip growing out of the head of another, { below, above: "part/of" of the two, share: how much of the upper one's height it is,
                   across: how much of the lower one's width lies under half of it, mirrored in its middle, from: at which height of the lower one it begins }: the stripes of a tube run on
                   up into its hood, the dark ones farther than the light
+  end, cell_mm    instead of an outline: a round fruit that the photograph shows from its end, unrolled once round, its tip at the top (round_fruit.py says what more it takes)
   ball, cell_mm   instead of a photograph: a whole ball of flowers as one sees it from outside, grown from the pieces above: { radius_mm: from its middle to the flowers' feet, count, span: how far round it they stand
                   (deg), and `petal` and `face` (kinds of them), or `bud`, or `past`, dim: the share of its light that its flowers leave one another }: every flower of it in its own lean, the farther ones behind, sky between them. For the cards that stand for a
                   ball from far off (src/core/umbels.js)
@@ -63,6 +64,7 @@ from compose_shoots import LEAVES, filled, smooth, to_linear, to_srgb
 from small_leaves import LUM, bark, curve, drawn, fetch, sampled
 from palette import save
 from petals import cut as strip
+from round_fruit import unrolled
 
 GUTTER, OVER = 3, 2
 
@@ -238,6 +240,7 @@ def main():
             if 'margin' in r:
                 q = r['margin']; far = (np.arange(w) + 0.5) / dense; far = np.minimum(far, w / dense - far)[None] + 0.3 * q['mm'] * cv2.GaussianBlur(np.random.default_rng(3).standard_normal((h, 2)).astype(np.float32), (1, 0), sigmaX=0.01, sigmaY=1.2 * dense)[:, (np.arange(w) > w / 2).astype(int)] * dense ** 0.5 * 2; k = (q['strong'] * (1 - smooth((far / q['mm'] - 0.45) / 0.55)))[..., None]; got[0] = np.float32(got[0] * (1 - k) + to_linear(np.float32(q['rgb']) / 255) * k)
             made[f"{info['part']}/{info['of']}"] = got
+        elif 'end' in r: got = unrolled(photos[r['photo']], r, w, h, dense)
         elif 'joins' in r: got = joined(r['joins'], made, w, h, info['mm'])
         elif 'pick' in r: got = crowd(r, w, h, dense, cuts, cells)
         elif 'ball' in r: got = ball(r, w, h, dense, cuts, cells)

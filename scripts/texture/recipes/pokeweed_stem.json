@@ -1,0 +1,178 @@
+{
+ "name": "pokeweed_stem",
+ "species": "Phytolacca americana",
+ "size": [
+  512,
+  512
+ ],
+ "photos": {
+  "june": {
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/139938577/original.jpeg",
+   "file": "pokeweed_inat139938577.jpeg",
+   "page": "https://www.inaturalist.org/observations/85086587",
+   "license": "CC0",
+   "note": "a branch on the last of June: pale green flushed with pink"
+  },
+  "autumn": {
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/586231674/original.jpg",
+   "file": "pokeweed_inat586231674.jpg",
+   "page": "https://www.inaturalist.org/observations/323940698",
+   "license": "CC0",
+   "note": "a magenta stem in October"
+  }
+ },
+ "skins": [
+  {
+   "photo": "june",
+   "zoom": [
+    430,
+    1080,
+    3.6
+   ],
+   "left": [
+    [
+     330,
+     850
+    ],
+    [
+     390,
+     787
+    ],
+    [
+     450,
+     725
+    ],
+    [
+     560,
+     615
+    ],
+    [
+     660,
+     515
+    ],
+    [
+     700,
+     474
+    ]
+   ],
+   "right": [
+    [
+     406,
+     926
+    ],
+    [
+     466,
+     863
+    ],
+    [
+     526,
+     801
+    ],
+    [
+     636,
+     691
+    ],
+    [
+     736,
+     591
+    ],
+    [
+     776,
+     550
+    ]
+   ],
+   "thick_mm": 20,
+   "colour": [
+    130,
+    152,
+    78
+   ],
+   "clear": 0.9,
+   "ribs": 0.05,
+   "down": 0.004,
+   "rough": 0.5,
+   "patch_mm": 26,
+   "seed": 5
+  },
+  {
+   "photo": "autumn",
+   "zoom": [
+    700,
+    330,
+    2
+   ],
+   "left": [
+    [
+     830,
+     95
+    ],
+    [
+     800,
+     150
+    ],
+    [
+     770,
+     205
+    ],
+    [
+     742,
+     258
+    ],
+    [
+     715,
+     315
+    ],
+    [
+     690,
+     372
+    ],
+    [
+     668,
+     416
+    ]
+   ],
+   "right": [
+    [
+     918,
+     146
+    ],
+    [
+     888,
+     201
+    ],
+    [
+     858,
+     256
+    ],
+    [
+     830,
+     309
+    ],
+    [
+     803,
+     366
+    ],
+    [
+     778,
+     423
+    ],
+    [
+     756,
+     467
+    ]
+   ],
+   "thick_mm": 17,
+   "colour": [
+    138,
+    34,
+    80
+   ],
+   "clear": 0.8,
+   "ribs": 0.06,
+   "down": 0.004,
+   "rough": 0.42,
+   "patch_mm": 13,
+   "seed": 11
+  }
+ ]
+}

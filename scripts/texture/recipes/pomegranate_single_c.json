@@ -1,0 +1,20 @@
+{
+  "name": "pomegranate_single_c",
+  "species": "Punica granatum",
+  "source": {"url": "https://inaturalist-open-data.s3.amazonaws.com/photos/668471119/original.jpg", "file": "pomegranate_leaf_inat668471119.jpg", "page": "https://www.inaturalist.org/observations/366104324", "license": "CC0", "note": "a smaller leaf standing up in the middle of the rosette: widest toward its blunt end"},
+  "green": {"h": [48, 178], "s_min": 0.2, "v_min": 0.1, "close": 5},
+  "seed_radius": 6,
+  "grabcut": false,
+  "fg": [[840, 720], [840, 750], [810, 780], [840, 780], [810, 810], [810, 840], [780, 870], [810, 870], [780, 900]],
+  "base": [776, 934],
+  "tip": [863, 681],
+  "petiole": {"sample": [[770, 960], [768, 967], [766, 974]], "width": [0.016, 0.013], "curve": 0.004},
+  "tint": "ffffff",
+  "grade": {"lum": 0.1, "hue": 92, "hue_pull": 0.3, "sat": 1.0},
+  "light": {"sigma": 0.05, "strength": 0.85, "chroma": 0.6},
+  "card": {"size": 1024, "top": 0.015, "side": 0.02, "blade_bottom": 0.93, "petiole_end": 0.99},
+  "rim": 3,
+  "smooth": 2.5,
+  "hull": [[870, 680], [855, 676], [838, 680], [818, 698], [807, 720], [791, 769], [780, 792], [760, 863], [757, 886], [757, 919], [761, 938], [770, 952], [786, 942], [812, 909], [826, 882], [852, 818], [859, 793], [861, 766], [865, 751], [879, 720], [884, 697], [878, 687]],
+  "inner": 12
+}

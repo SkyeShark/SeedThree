@@ -2,15 +2,25 @@
   "name": "apple",
   "out": "sources/apple_twigs",
   "species": "Malus domestica",
-  "leaves": ["apple_single"],
-  "size": 2048,
-  "pieces": [
-    { "slot": [0, 0, 1024, 1024], "seed": 3, "leaves": 10, "leaf": 0.088, "leaf_var": 0.16, "twig": 0.13, "bare": 0.1, "crowd": 0.9, "fan": [8, 13, 90] },
-    { "slot": [1024, 0, 1024, 1024], "seed": 6, "leaves": 9, "leaf": 0.0915, "leaf_var": 0.16, "twig": 0.112, "bare": 0.1, "crowd": 0.9, "fan": [8, 13, 90] },
-    { "slot": [0, 1024, 1024, 1024], "seed": 9, "leaves": 11, "leaf": 0.0854, "leaf_var": 0.16, "twig": 0.143, "bare": 0.1, "crowd": 0.9, "fan": [8, 13, 90] },
-    { "slot": [1024, 1024, 1024, 1024], "seed": 14, "leaves": 8, "leaf": 0.0924, "leaf_var": 0.16, "twig": 0.099, "bare": 0.1, "crowd": 0.9, "fan": [8, 13, 90] }
+  "_": "five spurs with a rosette of leaves, four ends of leafy shoots",
+  "leaves": [
+    { "of": "apple_single_a", "stalk": 0.217 },
+    { "of": "apple_single_b", "stalk": 0.216 },
+    { "of": "apple_single_c", "stalk": 0.232 }
   ],
-  "bend": { "arch": 34, "fold": 18, "twist": 15, "wave": 0.02 },
-  "tone": { "vary": 0.12, "under": 1.5, "shade": 0.6, "mean": [0.058, 0.102, 0.036], "even": 0.6 },
-  "twig": { "rgb": [0.12, 0.085, 0.07], "stalk_rgb": [0.2, 0.18, 0.1], "width": 0.004 }
+  "size": 3072,
+  "pieces": [
+    { "slot": [0, 0, 1024, 1024], "seed": 3, "arrangement": "spiral", "leaves": 6, "leaf": 0.078, "leaf_var": 0.18, "stalk": 0.024, "twig": 0.072, "bare": 0.72, "crowd": 0.4, "fan": [20, 17, 92] },
+    { "slot": [1024, 0, 1024, 1024], "seed": 8, "arrangement": "alternate", "leaves": 5, "leaf": 0.084, "leaf_var": 0.18, "stalk": 0.024, "twig": 0.068, "bare": 0.74, "crowd": 0.4, "fan": [20, 17, 92] },
+    { "slot": [2048, 0, 1024, 1024], "seed": 13, "arrangement": "spiral", "leaves": 7, "leaf": 0.076, "leaf_var": 0.18, "stalk": 0.024, "twig": 0.056, "bare": 0.62, "crowd": 0.4, "fan": [20, 17, 92] },
+    { "slot": [0, 1024, 1024, 1024], "seed": 19, "arrangement": "alternate", "leaves": 6, "leaf": 0.08, "leaf_var": 0.18, "stalk": 0.024, "twig": 0.063, "bare": 0.7, "crowd": 0.4, "fan": [20, 17, 92] },
+    { "slot": [1024, 1024, 1024, 1024], "seed": 26, "arrangement": "spiral", "leaves": 5, "leaf": 0.086, "leaf_var": 0.18, "stalk": 0.024, "twig": 0.078, "bare": 0.78, "crowd": 0.4, "fan": [20, 17, 92] },
+    { "slot": [2048, 1024, 1024, 1024], "seed": 6, "leaves": 6, "leaf": 0.08, "leaf_var": 0.18, "stalk": 0.018, "twig": 0.062, "bare": 0.12, "crowd": 0.3, "fan": [10, 14, 80] },
+    { "slot": [0, 2048, 1024, 1024], "seed": 9, "leaves": 6, "leaf": 0.084, "leaf_var": 0.18, "stalk": 0.018, "twig": 0.078, "bare": 0.12, "crowd": 0.3, "fan": [10, 14, 80] },
+    { "slot": [1024, 2048, 1024, 1024], "seed": 14, "leaves": 6, "leaf": 0.078, "leaf_var": 0.18, "stalk": 0.018, "twig": 0.074, "bare": 0.12, "crowd": 0.3, "fan": [10, 14, 80] },
+    { "slot": [2048, 2048, 1024, 1024], "seed": 23, "leaves": 6, "leaf": 0.082, "leaf_var": 0.18, "stalk": 0.018, "twig": 0.095, "bare": 0.12, "crowd": 0.3, "fan": [10, 14, 80] }
+  ],
+  "bend": {"arch": 36, "fold": 18, "twist": 18, "face": 18, "wave": 0.02},
+  "tone": {"vary": 0.14, "under": 1.5, "shade": 0.6, "mean": [0.058, 0.102, 0.036], "even": 0.6},
+  "twig": {"rgb": [0.12, 0.085, 0.07], "stalk_rgb": [0.2, 0.19, 0.1], "width": 0.0045}
 }

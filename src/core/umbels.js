@@ -11,6 +11,10 @@ import { Shape } from './flower-stalk.js';
 import { facet, piece } from './flower-cards.js';
 import { herbNodes, outward } from './herb-leaves.js';
 import { planPulpits } from './pulpits.js';
+import { planRacemes } from './racemes.js';
+import { planSpurred } from './spurred-flowers.js';
+import { planCrosses } from './cross-flowers.js';
+import { planSpathes } from './spathes.js';
 import { Rng } from './rng.js';
 
 const TAU = Math.PI * 2, RAD = Math.PI / 180, GOLDEN = Math.PI * (3 - Math.sqrt(5)), UP = new Vector3(0, 1, 0), OPEN = 0.3, OVER = 0.72; // the age at which a flower opens, and at which it is over
@@ -39,7 +43,11 @@ const HEAD = {
  * @returns {Map} for blooms.js buildBlooms
  */
 export function planUmbels(terminals, stems, cfg, rng, spec) {
-  if (spec.head?.form === 'pulpit') return planPulpits(terminals, stems, cfg, rng, spec); // (another kind of head that a herb bears: pulpits.js)
+  if (spec.head?.form === 'pulpit') return planPulpits(terminals, stems, cfg, rng, spec); // (other kinds of head that a herb bears: pulpits.js,
+  if (spec.head?.form === 'raceme') return planRacemes(terminals, stems, cfg, rng, spec); // racemes.js,
+  if (spec.head?.form === 'spurred') return planSpurred(terminals, stems, cfg, rng, spec); // spurred-flowers.js,
+  if (spec.head?.form === 'cross') return planCrosses(terminals, stems, cfg, rng, spec); // cross-flowers.js,
+  if (spec.head?.form === 'spathe') return planSpathes(terminals, stems, cfg, rng, spec); // spathes.js)
   for (const s of terminals) s.bears = null;
   const plan = new Map(), k = { ...HEAD, ...spec.head }, map = { pieces: spec.pieces, colours: spec.colours }, share = cfg.bloomOff ? 0 : cfg.bloomShare ?? 0.7, colours = spec.colours.length, stage = cfg.bloomStage ?? 0.45, z = cfg.headSize ?? 1;
   const beds = herbNodes(terminals, stems, cfg.herb), middle = beds.reduce((m, b) => m.addScaledVector(b.foot, 1 / beds.length), new Vector3());

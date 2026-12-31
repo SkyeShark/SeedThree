@@ -1,0 +1,7 @@
+{
+  "atlas": "pomegranate_atlas",
+  "skins": [
+    { "slot": [1024, 0, 1024, 1024], "source": {"url": "https://inaturalist-open-data.s3.amazonaws.com/photos/245176542/original.jpeg", "file": "pomegranate_fruit_inat245176542.jpeg", "page": "https://www.inaturalist.org/observations/142967563", "license": "CC0", "note": "three young fruits held in a hand in October, from above in even light: red on the side to the sun, green to yellow round it, finely speckled"}, "stalk": [907, 936], "end": [1006, 1564], "wide": 332, "reach": 66, "along": [0.24, 0.81], "sheen": 1.0, "blue": 0.17, "flat": 0.75, "reflects": [0.36, 0.1, 0.045], "rough": 0.42 },
+    { "slot": [1536, 1024, 512, 512], "source": {"url": "https://inaturalist-open-data.s3.amazonaws.com/photos/245176542/original.jpeg", "file": "pomegranate_fruit_inat245176542.jpeg", "page": "https://www.inaturalist.org/observations/142967563", "license": "CC0", "note": "three young fruits held in a hand in October, from above in even light: red on the side to the sun, green to yellow round it, finely speckled"}, "stalk": [500, 430], "end": [372, 392], "wide": 45, "reach": 52, "along": [0.2, 0.8], "sheen": 0.8, "blue": 0.2, "flat": 0.7, "reflects": [0.46, 0.15, 0.085], "rough": 0.5 }
+  ]
+}

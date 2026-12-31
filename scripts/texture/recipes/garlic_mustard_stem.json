@@ -1,0 +1,179 @@
+{
+ "name": "garlic_mustard_stem",
+ "species": "Alliaria petiolata",
+ "size": [
+  512,
+  512
+ ],
+ "photos": {
+  "june": {
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/80516184/original.jpg",
+   "file": "garlic_mustard_inat80516184.jpg",
+   "page": "https://www.inaturalist.org/observations/50697254",
+   "license": "CC0",
+   "note": "a green stem in June"
+  },
+  "dry": {
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/85284093/original.jpg",
+   "file": "garlic_mustard_inat85284093.jpg",
+   "page": "https://www.inaturalist.org/observations/53616893",
+   "license": "CC0",
+   "note": "a stem of straw in July"
+  }
+ },
+ "skins": [
+  {
+   "photo": "june",
+   "zoom": [
+    850,
+    900,
+    2.288
+   ],
+   "left": [
+    [
+     17,
+     640
+    ],
+    [
+     24,
+     760
+    ],
+    [
+     25,
+     900
+    ],
+    [
+     20,
+     1000
+    ],
+    [
+     10,
+     1120
+    ]
+   ],
+   "right": [
+    [
+     77,
+     640
+    ],
+    [
+     84,
+     760
+    ],
+    [
+     85,
+     900
+    ],
+    [
+     80,
+     1000
+    ],
+    [
+     70,
+     1120
+    ]
+   ],
+   "thick_mm": 5,
+   "colour": [
+    136,
+    160,
+    78
+   ],
+   "clear": 0.9,
+   "ribs": 0.06,
+   "down": 0.004,
+   "rough": 0.55,
+   "patch_mm": 6,
+   "seed": 5
+  },
+  {
+   "photo": "dry",
+   "zoom": [
+    1240,
+    700,
+    2.2
+   ],
+   "left": [
+    [
+     28,
+     990
+    ],
+    [
+     72,
+     890
+    ],
+    [
+     108,
+     812
+    ],
+    [
+     158,
+     712
+    ],
+    [
+     198,
+     622
+    ],
+    [
+     243,
+     512
+    ],
+    [
+     278,
+     382
+    ],
+    [
+     332,
+     252
+    ]
+   ],
+   "right": [
+    [
+     56,
+     1006
+    ],
+    [
+     100,
+     906
+    ],
+    [
+     136,
+     828
+    ],
+    [
+     186,
+     728
+    ],
+    [
+     226,
+     638
+    ],
+    [
+     271,
+     528
+    ],
+    [
+     306,
+     398
+    ],
+    [
+     360,
+     268
+    ]
+   ],
+   "thick_mm": 5,
+   "colour": [
+    182,
+    148,
+    108
+   ],
+   "clear": 0.9,
+   "ribs": 0.08,
+   "cracks": 0.05,
+   "down": 0.008,
+   "rough": 0.86,
+   "patch_mm": 6,
+   "seed": 4
+  }
+ ]
+}

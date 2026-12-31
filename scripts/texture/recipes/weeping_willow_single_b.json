@@ -1,0 +1,20 @@
+{
+  "name": "weeping_willow_single_b",
+  "species": "Salix babylonica",
+  "source": {"url": "https://inaturalist-open-data.s3.amazonaws.com/photos/745017140/original.jpg", "file": "weeping_willow_leaf_inat745017140.jpg", "page": "https://www.inaturalist.org/observations/405593064", "license": "CC0", "note": "a leaf on a hanging shoot in September, before a hand, square on in even light: slender, eight times as long as wide. Small brown spots are painted over"},
+  "green": {"h": [48, 178], "s_min": 0.2, "v_min": 0.1, "close": 5},
+  "seed_radius": 6,
+  "grabcut": true,
+  "fg": [[750, 1080], [750, 1110], [750, 1140], [750, 1170], [750, 1200], [750, 1230], [750, 1260], [750, 1290], [750, 1320], [750, 1350], [750, 1380], [750, 1410]],
+  "base": [735, 1010],
+  "tip": [803, 1636],
+  "petiole": {"sample": [[733, 996], [734, 1002], [733, 993]], "width": [0.011, 0.009], "curve": 0.004},
+  "inpaint": [[735, 1059, 7], [748, 1213, 5], [732, 1325, 6], [732, 1339, 5], [747, 1358, 13], [764, 1380, 8], [761, 1430, 5], [768, 1468, 5], [760, 1507, 7], [716, 1228, 4]],
+  "tint": "ffffff",
+  "grade": {"lum": 0.1, "hue": 92, "hue_pull": 0.3, "sat": 1.0},
+  "light": {"sigma": 0.04, "strength": 0.85, "chroma": 0.7},
+  "card": {"size": 1024, "top": 0.015, "side": 0.02, "blade_bottom": 0.945, "petiole_end": 0.99},
+  "rim": 2,
+  "hull": [[735, 1003], [727, 1010], [718, 1035], [709, 1093], [707, 1231], [713, 1342], [722, 1381], [730, 1437], [742, 1482], [753, 1545], [776, 1609], [789, 1633], [803, 1642], [808, 1639], [808, 1634], [800, 1619], [796, 1603], [790, 1555], [794, 1441], [793, 1397], [797, 1354], [798, 1208], [796, 1151], [786, 1095], [772, 1053], [755, 1023]],
+  "inner": 14
+}

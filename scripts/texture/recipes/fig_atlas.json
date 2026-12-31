@@ -1,0 +1,16 @@
+{
+  "name": "fig",
+  "out": "fig_atlas",
+  "species": "Ficus carica",
+  "_": "four real leaves, stalk and all, one a card; the skin of a fig and its neck at the right come from fig_skin.json, after leaf_optics.py",
+  "leaves": ["fig_single_a", "fig_single_b", "fig_single_c", "fig_single_d"],
+  "size": 2048,
+  "pieces": [
+    { "slot": [0, 1024, 1024, 1024], "seed": 2, "leaves": 1, "twig": 0, "of": 0, "leaf": 0.26 },
+    { "slot": [768, 0, 768, 1024], "seed": 3, "leaves": 1, "twig": 0, "of": 1, "leaf": 0.26 },
+    { "slot": [0, 0, 768, 1024], "seed": 4, "leaves": 1, "twig": 0, "of": 2, "leaf": 0.26 },
+    { "slot": [1024, 1024, 1024, 1024], "seed": 5, "leaves": 1, "twig": 0, "of": 3, "leaf": 0.26 }
+  ],
+  "bend": {"arch": 6, "fold": 3, "twist": 4, "wave": 0.008},
+  "tone": {"vary": 0.05, "under": 1.4, "shade": 0.3, "mean": [0.05, 0.095, 0.032], "even": 0.5}
+}

@@ -28,36 +28,38 @@ export const europeanAsh = {
   barkLayers: { moss: 0.38, mossHeight: 1.4 },
   controls: shootControls,
   // Hand-built key bunches (scripts/bake_tree_fruit.py european_ash).
-  fruit: { mesh: 'european_ash_keys.glb', perBranch: 1, scale: 1.15, chance: 0.45, startFrac: 0.6, maxCount: 150, scaleVar: 0.15, tiltVar: 12 },
+  fruit: { mesh: 'european_ash_keys.glb', perBranch: 1, scale: 1.15, chance: 0.45, startFrac: 0.6, maxCount: 580, scaleVar: 0.15, tiltVar: 12 }, // (so many attempts: most of its twigs stand too steep for a bunch to hang from)
   foliage: {
     transmit: [0.151, 0.225, 0.014], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
-    mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.5, clusterSizeVar: 0.3, clusterQuads: 2,
+    mode: 'leaves', clustersPerBranch: 2, clusterSize: 1.5, clusterSizeVar: 0.3, clusterQuads: 2,
     // Every card is a side shoot with its leaves at life size, one plane each, half turned to the sky. No tint: the picture
     // has the leaf's own colour.
     pictures: SHOOTS, leafUV: SHOOTS[0].uv, widthRatio: SHOOTS[0].widthRatio,
     tint: 0xffffff, size: SIZE, sizeVar: 0.18, quads: 1, taper: 0, bend: 0,
-    fullness: 4, startFrac: 0.2, crowd: 0.5, downAngle: 46, downAngleV: 14, droop: 10, droopV: 10,
+    fullness: 4.2, startFrac: 0.2, crowd: 0.5, downAngle: 46, downAngleV: 14, droop: 10, droopV: 10,
     whorlSize: 2, rotate: 90, rotateV: 12,   // opposite, decussate
     trunkClearRadius: 1.0,
     lengthScaled: 1,   // shoots spaced evenly along every twig: no pile on the short upper ones
   },
   params: {
-    scale: 24, scaleV: 4, levels: 4, ratio: 0.026, ratioPower: 1.3,
-    baseSize: 0.19, shape: 8, crown: [0.8, 1, 0.94, 0.86, 0.63, 0.18] /* its outline from foot to top, off photographs: an open-grown ash's tall dome */, flare: 0.6, foot: { height: 0.9, spread: 0.42, ribs: 0.82, roots: 7 }, attractionUp: 0.55,
+    scale: 24, scaleV: 4, levels: 4, ratio: 0.026, ratioPower: 1.35,
+    baseSize: 0.14, shape: 8, crown: [0.78, 1, 0.98, 0.9, 0.7, 0.28] /* its outline from foot to top, off photographs: an open-grown ash's tall dome */, flare: 0.6, foot: { height: 0.9, spread: 0.42, ribs: 0.82, roots: 7 }, attractionUp: 0.6,
+    // The trunk goes out at a third to a half of the height into two or three steep stems; five to seven limbs leave it below them, dip and turn up at their ends.
+    parting: { starts: [0.17, 0.25], ends: [0.32, 0.46], into: [2, 3], more: 1, share: [0.7, 1.6], again: [[0.18, 0.34], [0.46, 0.62], [0.72, 0.84]], angle: 44, angleV: 12, uneven: 0.4, keep: 0.86, clear: 3 },
     baseSplits: 0, baseSplitAngle: 0,
     //          trunk  limb     bough    twig
-    length:    [1.0,  0.37,    0.26,    0.3], lengthV: [0.0, 0.03, 0.08, 0.06],
+    length:    [1.0,  0.48,    0.18,    0.3], lengthV: [0.0, 0.05, 0.05, 0.06],
     lengthAbsolute: [null, null, null, 0.7], lengthAbsoluteV: [0, 0, 0, 0.16], lengthMin: [0, 0, 1.08, 0.39],
-    taper:     [1.0,  1.0,     1.0,     1.0],  curveRes: [16, 8, 3, 2],
-    curve:     [3,    -8,      -24,     -8],    curveBack: [0, 18, 40, 0],   // branches dip, then turn up at the tips
-    curveV:    [8,    30,      30,      30],
-    downAngle: [0,    74,      60,      58],   downAngleV: [0, 10, 14, 14],
-    downAngleProgress: [0, -42, 0, 0],         // the low limbs spread, the upper ones climb steeply
-    rotate:    [0,    137,     90,      90],   rotateV: [0, 20, 8, 8],
+    lengthScaleBase: [1, 1, 1.6, 1], lengthScaleTip: [1, 1, 0.6, 1],
+    taper:     [1.0,  1.0,     1.0,     1.0],  curveRes: [16, 8, 4, 1], bendEvery: [null, 1.7, 0.9, null],
+    curve:     [3,    30,      16,      -8],    curveBack: [0, -44, -36, 0],
+    curveV:    [8,    28,      28,      30], wander: [0.25, 0.4, 0.35, 0], swing: [7, 0, 0, 0],
+    downAngle: [0,    64,      56,      58],   downAngleV: [0, 8, 14, 14],
+    downAngleProgress: [0, -48, 0, 0],
+    rotate:    [0,    137,     90,      90],   rotateV: [0, 24, 8, 8],
     whorlSize: [1,    1,       2,       2],    // boughs and twigs in opposite pairs, decussate
-    branches:  [0,    36,      18,      8],    radialSegments: [14, 8, 4, 3],
-    // a pair of boughs every 1.1 m along a limb and of twigs every 72 cm along a bough: the ash's open crown, so that a short
-    // upper limb carries a few, a long lower one many
-    branchSpacing: [0, 0, 0.55, 0.36], branchMin: [0, 0, 2, 2], branchStart: [0, null, 0.14, 0.12], branchEnd: [1, 0.97, 0.98, 0.98],
+    branches:  [0,    8,       18,      8],    radialSegments: [14, 8, 4, 3],
+    // a pair of boughs every 1.4 m along the limbs and of stout twigs every 90 cm along a bough: the ash's open crown
+    branchSpacing: [0, 0, 0.72, 0.46], branchMin: [0, 0, 2, 2], branchStart: [0, 0.2, 0.24, 0.2], branchEnd: [1, 0.97, 0.98, 0.98],
   },
 };

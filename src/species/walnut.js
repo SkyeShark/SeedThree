@@ -24,34 +24,36 @@ export const walnut = {
   tileWorldSize: 1.25,  // the tile covers 1.25 m of a measured bark in this species' colour (bark_from_scan.py, recipes/walnut_bark.json)
   controls: shootControls,
   // Hand-built husks (scripts/bake_tree_fruit.py walnut): two at a shoot tip.
-  fruit: { mesh: 'walnut_husks.glb', perBranch: 1, scale: 1.15, chance: 0.45, startFrac: 0.75, maxCount: 150, scaleVar: 0.15, tiltVar: 12 },
+  fruit: { mesh: 'walnut_husks.glb', perBranch: 1, scale: 1.15, chance: 0.45, startFrac: 0.75, maxCount: 162, scaleVar: 0.15, tiltVar: 12 },
   foliage: {
     transmit: [0.144, 0.206, 0.031], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
-    mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.5, clusterSizeVar: 0.3, clusterQuads: 2,
+    mode: 'leaves', clustersPerBranch: 2, clusterSize: 1.28, clusterSizeVar: 0.3, clusterQuads: 2,
     // Every card is a side shoot with its leaves at life size, one plane each, half turned to the sky. No tint: the picture
     // has the leaf's own colour.
     pictures: SHOOTS, leafUV: SHOOTS[0].uv, widthRatio: SHOOTS[0].widthRatio,
     tint: 0xffffff, size: SIZE, sizeVar: 0.18, quads: 1, taper: 0, bend: 0,
-    fullness: 4, startFrac: 0.2, crowd: 0.6, downAngle: 48, downAngleV: 16, droop: 14, droopV: 10,
+    fullness: 6.4, startFrac: 0.2, crowd: 0.6, downAngle: 48, downAngleV: 16, droop: 14, droopV: 10,
     trunkClearRadius: 1.0,
     lengthScaled: 1,   // shoots spaced evenly along every twig: no pile on the short upper ones
   },
   params: {
-    scale: 17, scaleV: 3, levels: 4, ratio: 0.036, ratioPower: 1.3,
-    baseSize: 0.16, shape: 2 /* hemispherical: broad and rounded */, flare: 0.7, foot: { height: 0.8, spread: 0.19, ribs: 0.28, roots: 8 } /* nearly even: its two stems share the ground */, attractionUp: 0.4,
-    baseSplits: 1, baseSplitAngle: 16,   // the short trunk often divides low into big limbs
+    scale: 16.5, scaleV: 2.5, levels: 4, ratio: 0.036, ratioPower: 1.45,
+    baseSize: 0.13, shape: 8, crown: [0.8, 0.98, 1, 0.92, 0.74, 0.34] /* its outline from foot to top, off photographs: low, broad and rounded */, flare: 0.7, foot: { height: 0.8, spread: 0.4, ribs: 0.8, roots: 8 }, attractionUp: 0.4,
+    // The short trunk goes out at a third of the height into two or three big, twisting limbs; four to six more leave it below them, the lowest nearly level.
+    parting: { starts: [0.15, 0.23], ends: [0.28, 0.42], into: [2, 3], more: 1, again: [[0.2, 0.36], [0.46, 0.6], [0.7, 0.84]], angle: 54, angleV: 14, uneven: 0.45, keep: 0.86, clear: 2.2 },
+    baseSplits: 0, baseSplitAngle: 16,
     //          trunk  limb     bough    twig
-    length:    [1.0,  0.6,     0.28,    0.3], lengthV: [0.0, 0.14, 0.08, 0.06],
-    lengthAbsolute: [null, null, null, 0.75], lengthAbsoluteV: [0, 0, 0, 0.16], lengthMin: [0, 0, 1.35, 0.41],
-    taper:     [1.0,  1.0,     1.0,     1.0],  curveRes: [16, 8, 3, 2],
-    curve:     [5,    20,      18,      -8],    curveBack: [0, -10, 0, 0],
-    curveV:    [12,   60,      50,      40],   // twisting limbs
-    downAngle: [0,    60,      55,      58],   downAngleV: [0, 14, 14, 14],
-    downAngleProgress: [0, -18, 0, 0],
-    rotate:    [0,    140,     140,     140],  rotateV: [0, 25, 25, 25],
-    branches:  [0,    34,      18,      8],    radialSegments: [14, 8, 4, 3],
-    // a bough every 65 cm along a limb and a stout twig every 45 cm along a bough, so that a short
-    // upper limb carries a few, a long lower one many
-    branchSpacing: [0, 0, 0.65, 0.45], branchMin: [0, 0, 2, 2], branchStart: [0, null, 0.14, 0.12], branchEnd: [1, 0.97, 0.98, 0.98],
+    length:    [1.0,  0.63,    0.18,    0.3], lengthV: [0.0, 0.07, 0.05, 0.06],
+    lengthAbsolute: [null, null, null, 0.75], lengthAbsoluteV: [0, 0, 0, 0.16], lengthMin: [0, 0, 1.2, 0.41],
+    lengthScaleBase: [1, 1, 1.6, 1], lengthScaleTip: [1, 1, 0.55, 1],
+    taper:     [1.0,  1.0,     1.0,     1.0],  curveRes: [16, 8, 4, 1], bendEvery: [null, 1.3, 0.8, null],
+    curve:     [5,    26,      18,      -8],    curveBack: [0, -28, 0, 0],
+    curveV:    [12,   42,      50,      40], wander: [0.25, 0.6, 0.5, 0], swing: [9, 0, 0, 0],
+    downAngle: [0,    66,      55,      58],   downAngleV: [0, 9, 16, 14],
+    downAngleProgress: [0, -50, 0, 0],
+    rotate:    [0,    140,     140,     140],  rotateV: [0, 26, 28, 25],
+    branches:  [0,    8,       16,      8],    radialSegments: [14, 8, 4, 3],
+    // a bough every 62 cm along the limbs and a stout twig every 37 cm along a bough
+    branchSpacing: [0, 0, 0.62, 0.37], branchMin: [0, 0, 2, 2], branchStart: [0, 0.22, 0.28, 0.24], branchEnd: [1, 0.97, 0.985, 0.98],
   },
 };

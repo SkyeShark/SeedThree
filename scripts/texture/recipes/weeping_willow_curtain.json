@@ -1,0 +1,30 @@
+{
+  "name": "weeping_willow",
+  "out": "weeping_willow_spray",
+  "species": "Salix babylonica",
+  "_": "what one ribbon of the curtain wears from its top to its hem (src/core/willow-curtains.js): 1.2 m wide, 5.8 m long, its two scales apart",
+  "leaves": [
+    { "of": "weeping_willow_single_a", "stalk": 0.064 },
+    { "of": "weeping_willow_single_b", "stalk": 0.082 },
+    { "of": "weeping_willow_single_c", "stalk": 0.072 }
+  ],
+  "size": [1536, 2048],
+  "metres": [1.2, 5.8],
+  "seed": 4,
+  "shoots": 11,
+  "spread": 0.535,
+  "part": [0.0, 0.13],
+  "ends": [0.8, 1.0],
+  "leaf": 0.1,
+  "leaf_var": 0.18,
+  "stalk": 0.006,
+  "every": 0.03,
+  "young": 0.45,
+  "stand": [14, 40],
+  "hang": 0.75,
+  "sickle": 26,
+  "turned": 0.3,
+  "face": 38,
+  "tone": {"vary": 0.16, "under": 1.35, "shade": 0.5, "mean": [0.06, 0.108, 0.035], "even": 0.6},
+  "twig": {"rgb": [0.17, 0.145, 0.05], "stalk_rgb": [0.2, 0.2, 0.07], "width": 0.0024}
+}
