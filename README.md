@@ -14,6 +14,7 @@ A fully procedural tree and plant generator: pick a species, tune its parameters
 
 ![SeedThree: an eastern redbud in bloom, with the live control panel](docs/media/hero_temperate.jpg)
 ![SeedThree: a Joshua tree in flower and fruit in the desert, with the live control panel](docs/media/hero_desert.jpg)
+![SeedThree: coconut palms on their coral island, the lagoon round it, surf on the reef and the open sea behind](docs/media/hero_island.jpg)
 ![All 105 species on one page, each as the app shows it: broadleaves, conifers, palms, desert plants, garden shrubs, climbers, wildflowers, ferns and mushrooms](docs/media/all_species.jpg)
 ![Eight of the species: white oak, flowering dogwood in bloom, pawpaw, American beech, Douglas fir, ponderosa pine, a saguaro against the light and a Joshua tree in fruit](docs/media/gallery.jpg)
 

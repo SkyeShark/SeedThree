@@ -1,5 +1,7 @@
 # The island
 
+![Coconut palms on a cay of coral sand, seen from the air: a lagoon, surf on the reef, the open sea](media/hero_island.jpg)
+
 The third surrounding, beside the meadow and the desert: a low cay of coral sand in a
 lagoon, a reef round it, the open sea to the horizon. Whoever lives there says so in its
 species file:
