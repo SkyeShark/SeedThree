@@ -32,6 +32,20 @@ const filledPixels = (map, chain, baked) => (texture) => {
   return { ...image, data: buildCoverageMips(image, { weights: chain.alpha.slice(level), preserveCoverage: false }).levels[0].data };
 };
 
+/** Which columns of its sheet a material's leaves wear in this plant (foliage.apart: a leaf's seasons side by side). */
+function wornColumns(root, material, { n }) {
+  const worn = new Set();
+  root?.traverse((o) => { if (!o.isMesh || o.material !== material) return; const uv = o.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) worn.add(Math.min(n - 1, Math.max(0, Math.floor(uv.getX(i) * n)))); });
+  return [...worn].sort((a, b) => a - b);
+}
+/** The same sheet with the columns that nobody wears filled by those that are worn: engines make smaller copies of a picture for the distance, and in those a leaf of June took the colour of the October beside it. */
+function onlyWorn(image, { n, top }, worn, flipped) {
+  if (!worn.length || worn.length === n) return image;
+  const { data, width: w, height: h } = image, wide = Math.floor(w / n), high = Math.min(h, Math.round(top * h)), from = flipped ? h - high : 0;
+  for (let c = 0, k = 0; c < n; c++) if (!worn.includes(c)) { const s = worn[k++ % worn.length]; for (let y = from; y < from + high; y++) { const at = (y * w + s * wide) * 4; data.copyWithin((y * w + c * wide) * 4, at, at + wide * 4); } }
+  return image;
+}
+
 /** Base colour, the leaves' tint in it (leaf-cards.js). */
 function colorPicture(m, { data, width, height }) {
   const cut = (m.alphaTest || m.userData.drawnAlphaTest || m.userData.coverageCut) > 0, tint = m.userData.drawn?.tint; // (what is drawn by its share has no alpha test)
@@ -110,9 +124,9 @@ function cardTone(tone) {
  * The materials of one export: (material, plant, mesh name) -> its plain copy, named <plant>_bark, _leaves, _twigs (cards
  * that picture whole twigs), _spines or _fruit, numbered from the second on. The pictures hang on the copy as
  * userData.pictures, { baseColor, normal, roughness, through }, each { texture (its sampler), pixels() }, and a leaf's
- * light as userData.through, { factor, color }: export-glb.js PicturesExtension writes both.
+ * light as userData.through, { factor, color }: export-glb.js PicturesExtension writes both. `root`: the plant, to see which of a sheet's seasons it wears.
  */
-export function engineMaterials() {
+export function engineMaterials(root = null) {
   const made = new Map(), named = {}, pictures = new Map(), chains = new Map();
   const picture = (texture, pixels, key = '') => {
     if (!texture) return null;
@@ -145,7 +159,7 @@ export function engineMaterials() {
     if (map && !map.flipY && !map.isDataTexture) Object.assign(out, { map, normalMap: m.normalMap, roughnessMap: rough }); // out of a glTF, right as they are (fruit)
     else if (map) {
       const chain = out.alphaTest ? chainOf(map, cut) : null;
-      const pixels = filledPixels(map, chain, kind === 'twigs'), plainPicture = (t) => { const p = pixels(t); return { ...p, data: opaque(p.data) }; };
+      const filled = filledPixels(map, chain, kind === 'twigs'), worn = drawn.columns ? wornColumns(root, m, drawn.columns) : null, pixels = (t) => (worn ? onlyWorn(filled(t), drawn.columns, worn, t.flipY) : filled(t)), plainPicture = (t) => { const p = pixels(t); return { ...p, data: opaque(p.data) }; };
       hide(out.userData, 'pictures', {
         baseColor: picture(map, () => colorPicture(m, pixels(map))),
         normal: picture(m.normalMap, () => normalPicture(m, pixels(m.normalMap)), 'normal'),

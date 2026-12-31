@@ -39,6 +39,7 @@ export const BED = {
   ribs: 1,                  // how deep its girth goes in and out along the grain: 1 an old oak's, 0.3 a smooth beech's
   rot: 0.3,                 // a sawn stump: how far its heart may have rotted out
   sides: [15, 100],         // on a log: how far round from its top they grow (degrees)
+  rows: 0,                  // on a log: in so many rows along it, a hand apart, as on one that was drilled for them (0: where they like)
   from: 0.12, to: 0.94,     // on a trunk: between which shares of its height
   face: 0.6,                // on a trunk or a stump: on this share of its girth
   wide: 0.13, deep: 0.024,  // a cow pat's radius, how high it lies
@@ -91,12 +92,15 @@ function twigs(c, hash, make) {
   }
 }
 
+/** A log that was drilled: hole after hole along it, row beside row, every other row half a step on. */
+const drilled = (q, c, long) => { const k = Math.floor(q.next() * c.rows), many = Math.max(2, Math.round(long / 0.13)), i = Math.floor(q.next() * many); return [(i + 0.3 + 0.4 * (k % 2) + 0.12 * (q.next() - 0.5)) / many, (c.rows > 1 ? (2 * k) / (c.rows - 1) - 1 : 0) * c.sides[1] * 0.85 + 5 * (q.next() - 0.5)]; };
+
 /** Dead wood (felled-wood.js): places on it, on bark or bare wood, whichever is there. */
 function wooden(bed, hash, make) {
   const much = 2 * hash('high').next() - 1, c = { ...bed, high: bed.high * (1 + bed.vary * much), tall: bed.tall * (1 + 0.32 * much) }; // (no two stand equally high)
   const f = fell(c.on, c, hash('wood'), make), lies = c.on === 'log', span = lies ? [0.05, 0.95] : c.on === 'stump' ? [0.24, 0.95] : [c.from, c.to];
   return {
-    look: (q) => (lies ? f.on(lerp(...span, q.next()), (q.next() < 0.5 ? -1 : 1) * lerp(c.sides[0], c.sides[1], q.next()) * Math.PI / 180) : f.on(lerp(...span, c.on === 'stump' ? q.next() ** 0.7 : q.next()), (c.on === 'stump' ? 2 * q.next() - 1 : q.next() + q.next() - 1) * Math.PI * c.face)),
+    look: (q) => (lies && c.rows ? (([e, g]) => f.on(lerp(...span, e), g * Math.PI / 180))(drilled(q, c, f.long)) : lies ? f.on(lerp(...span, q.next()), (q.next() < 0.5 ? -1 : 1) * lerp(c.sides[0], c.sides[1], q.next()) * Math.PI / 180) : f.on(lerp(...span, c.on === 'stump' ? q.next() ** 0.7 : q.next()), (c.on === 'stump' ? 2 * q.next() - 1 : q.next() + q.next() - 1) * Math.PI * c.face)),
     beside: (q, x, z) => (lies ? f.on(clamp(q.t + x / f.long, 0.01, 0.99), q.g + z / Math.max(q.r, 0.01)) : f.on(clamp(q.t + z / f.long, 0.06, 0.99), q.g + x / Math.max(q.r, 0.01))),
   };
 }

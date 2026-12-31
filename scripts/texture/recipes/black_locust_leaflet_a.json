@@ -1,0 +1,21 @@
+{
+  "name": "black_locust_leaflet_a",
+  "species": "Robinia pseudoacacia",
+  "source": {"url": "https://inaturalist-open-data.s3.amazonaws.com/photos/127599165/original.jpg", "file": "black_locust_leaves_inat127599165.jpg", "page": "https://www.inaturalist.org/observations/77997851", "license": "CC0", "note": "one leaflet of a grown leaf on a flowering shoot in even light: dull blue-green with all its veins, seen square on, blunt at both ends"},
+  "green": {"h": [48, 178], "s_min": 0.2, "v_min": 0.1, "close": 5},
+  "seed_radius": 4,
+  "grabcut": true,
+  "base": [981, 664],
+  "tip": [966, 440],
+  "petiole": {"sample": [[981, 666], [982, 669], [982, 672]], "width": [0.03, 0.026], "curve": 0.0, "gain": 0.8},
+  "tint": "ffffff",
+  "grade": {"lum": 0.1, "hue": 104, "hue_pull": 0.2, "sat": 1.0},
+  "light": {"sigma": 0.09, "strength": 0.7, "chroma": 0.45},
+  "card": {"size": 512, "top": 0.03, "side": 0.02, "blade_bottom": 0.93, "petiole_end": 0.985},
+  "clean": {"specks": 1.35, "max_area": 300},
+  "rim": 2,
+  "hull": [[961, 437], [952, 440], [939, 451], [931, 461], [922, 479], [917, 499], [915, 524], [918, 578], [926, 614], [938, 644], [951, 657], [964, 664], [977, 667], [992, 667], [1011, 659], [1024, 646], [1032, 631], [1038, 603], [1038, 556], [1032, 520], [1015, 484], [995, 456], [982, 443], [972, 438]],
+  "fg": [[990, 495], [935, 550], [990, 550], [990, 605]],
+  "inner": 3,
+  "smooth": 2.4
+}

@@ -486,6 +486,25 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
 - **Signature:** burnt flakes on a winding trunk; hanging sickles. Shoots, flowers, berries, October leaves and scales (one atlas) and bark: `black_cherry_*`; every
   command in `recipes/black_cherry_atlas.json`.
 
+### 96. Black Locust — *Robinia pseudoacacia*
+- **Form:** 15–22 m, a pioneer of the Appalachian hills, by now at home along roads, railways and wood edges all over the world. **A trunk that leans**, clear for a third of
+  its height or more, 40–70 cm through, often two or three from one root (the *Trunks* control). The crown irregular, wider above than below, **light: a quarter to a third of
+  it is sky**.
+- **Branching:** its signature in winter. Few heavy limbs, each in bends of 20–40°, that turn off, come back, end in long thin shoots; nothing above the first fork runs straight.
+  The trunk parts into two or three (`parting`), limbs and boughs stray at every section (`curveV` with `wander`), and one control, *How crooked*, turns all of it down to a
+  straight tree or up to a wilder one. The last shoots **zigzag from leaf to leaf, a pair of thorns 1–2 cm long at every leaf's foot**; the pictures of the shoots
+  show them at some six leaves of ten.
+- **Bark:** **ropes, 3–4 cm wide, that part and join again in long rhombs**, grey to grey-brown, deep furrows between them, fine cracks across their backs. From two trunks
+  photographed in even light (`bark_from_photos.py`, form `ropes`: a furrow and a crack are told apart by their width, a rope is round across). Young wood smooth and brown.
+- **Foliage:** alternate, late to come and early to go: **feathers of 20–28 cm with 11–19 blunt, thin leaflets of 3–5 cm**, blue-green above, paler beneath, hanging loosely
+  along the shoots with air between them. Each leaf is composed of five photographed leaflets, each shoot of eight such leaves (`compose_shoots.py`, arrangement `feather`; then
+  `hanging_shoots.py`), all at life size.
+- **Flowers and fruit:** in May **white, scented clusters of 10–20 cm by the hundred among the young leaves**, blossom by blossom from photographs, red-brown cups and the
+  green spot on the upper petal with them. From June on **flat pods, 5–9 cm, in bunches of three to seven**, green, brown in September with the first dull yellow leaves, dark on the bare
+  tree until spring (the *Season* control, June's by default; *Flowers and pods* says how many). Near by the bunches are meshes (`scripts/make_pods.py`: photographed outlines, photographed skins),
+  the rest of the crop is pictured from the same bunches.
+- **Signature:** crooked limbs under a light crown; roped bark; feathers of blunt leaflets; white clusters, dark pods. Leaves, flowers, pods, thorns and bark: `black_locust_*`.
+
 ### 57. New York Fern — *Amauropelta noveboracensis* (long *Thelypteris*)
 - **Form:** open woods, wherever a gap lets light in: **loose patches of a metre to many, thirty to sixty fronds on a square metre**, two to four rising together from a root that creeps just under the litter;
   knee-high at most, all leaning the same way, to the light.
@@ -808,6 +827,13 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
   with dry tips. Dead ones hang below for a while.
 - **Flowers and fruit:** between the leaves **short dense stalks, bright yellow in spring**; blue-black fruit of a centimetre, a bloom on them.
 - **Signature:** a shaggy brown post, windmill sails on top. Bark (a scan of straw at the size of the fibre): `windmill_palm_bark_*`; everything else: `windmill_palm_leaf_*`.
+
+### 95. Shiitake — *Lentinula edodes*
+- **Form:** on fallen oaks, beeches and other hardwoods of eastern Asia, singly or a few together, and in rows on logs drilled for it. **A dull cap as wide as a palm on a tough, crooked, fibrous stalk** that comes out
+  of the bark at a slant and then turns upward; the margin stays rolled in for long.
+- **Colour:** red-brown to tan, **set with soft whitish flecks in rings**; in a dry wind **the skin splits into plates with the white flesh between them** (*Skin split by drought*).
+- **Beneath:** white, crowded gills that end in a notch before the stalk and turn tan with age.
+- **Signature:** the flecked, cracked cap. Its form: `src/core/mushrooms.js`; skins: `shiitake_*`.
 
 ### 14. Prickly Pear — *Opuntia* (bonus)
 - **Form:** Low spreading shrubby **clump of flattened oval paddle pads (cladodes) chained edge-to-edge**, essentially no woody trunk. Genus 3–20 ft tall × 3–15 ft wide. *O. engelmannii* dense clumps to 3.5 m; *O. humifusa* ground mat ~6–12 in.

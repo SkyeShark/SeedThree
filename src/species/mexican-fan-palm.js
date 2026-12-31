@@ -28,7 +28,7 @@ export const mexicanFanPalm = {
     transmit: [0.689, 0.581, 0.502],
     frondCount: 38, frondCountVar: 0.13, frondLength: 0.96, droop: 1, deadCount: 0, trunkTopWind: 0.3,
     fan: {
-      segments: 60, spread: 292, long: 1.0, sides: 0.62, split: [0.46, 0.35], pleat: 34, cup: 7, limp: [0.6, 5.8], unlike: 0.5, costa: { long: 0.12, bend: 26 }, threads: 0.15,
+      segments: 60, spread: 292, long: 1.0, sides: 0.68, split: [0.42, 0.31], pleat: 34, cup: 7, limp: [0.6, 8], free: [[0, 1], [0.3, 0.8], [0.6, 0.42], [1, 0.05]], unlike: 0.5, costa: { long: 0.12, bend: 26 }, threads: 0.15,
       rise: [[0, 4], [0.2, 26], [0.5, 60], [0.78, 94], [1, 124]], nod: [[0, 2], [0.28, 9], [0.5, 34], [0.75, 48], [1, 52]],
       stalk: 1.25, wide: 0.036, thick: 0.017, foot: 3.4, thorns: 22, thorn: 0.012, depth: 0.7, skirt: 0.2, dense: 1.5,
       dead: { spread: 132, limp: [2.8, 6], pleat: 58, hold: [[0, 124], [0.3, 146], [1, 160]] },
@@ -40,6 +40,6 @@ export const mexicanFanPalm = {
   params: {
     trunkHeight: 17, heightVar: 0.22, lean: 5, segmentLength: 1.6, trunkRadius: 0.15, trunkFlare: 0.7, trunkUndulation: 0.12, segRadiusKeep: 0.985, contRadiusKeep: 0.985,
     curlUp: 0.05, gnarliness: 1.6, armBend: 0, continuationKink: 1.4, radialSegs: 14, trunkSegRes: 6, segCurveRes: 3, branchRepel: 0, tileWorldSize: 0.93,
-    trunk: { tall: 0.93, around: 1, girth: [[0, 1.12], [0.3, 1], [0.95, 0.88], [1, 0.4]], foot: [[0, 2.1], [0.12, 1.75], [0.35, 1.32], [0.8, 1.09], [1.6, 1]] },
+    trunk: { tall: 0.93, around: 1, girth: [[0, 1.12], [0.3, 1], [0.95, 0.88], [0.985, 0.6], [1, 0.08]], foot: [[0, 2.1], [0.12, 1.75], [0.35, 1.32], [0.8, 1.09], [1.6, 1]] },
   },
 };

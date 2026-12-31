@@ -17,7 +17,9 @@ The recipe:
           middle, as a share of the radius (the camera looked up or down), one number or [at the first row, at the last]; reddest: no
           bark redder than so many times its green (a raw, wet scale would stand out in every repeat); mirror:
           true: the same bark once more, turned about, so that less of it repeats; clean: [[x0, y0, x1, y1], ...] in metres of the
-          unrolled bark (--unrolled draws the grid), the parts to cut from: the whole of it if left out
+          unrolled bark (--unrolled draws the grid), the parts to cut from: the whole of it if left out; clone: [[x, y, r, dx, dy], ...]
+          in the photograph's pixels: a round place covered with the bark that lies dx, dy from it (a crumb of snow, a nail);
+          contrast: its light and dark, 1 as photographed (so that a sharp photograph and a hazy one go together)
   cut     metres: the tile's size (the species' tileWorldSize); piece: [wide, high], lap, seed, join: as in bark_from_scan.py
   light   sigma: how broad the light is that is divided out, metres; strength
   forms   pores: [{ dark, wide: [from, to], high: [from, to], share, stand, slit }]: spots that big (mm), darker or paler than
@@ -28,6 +30,9 @@ The recipe:
           flakes: { size, gaps, curl_mm, low_mm, tuck_mm, step_mm, tilt_deg, depth_mm, chip_mm }: a bark of scales that lie over one another
                   and curl off the trunk, as a black cherry's: each about `size` ([across, up], mm), held along its middle, its side edges
                   lifted by about curl_mm, its lower end by low_mm, its upper end tucked tuck_mm under the next (see `flakes`)
+          ropes: { wide, share, stand, deep, crack, chip, uneven }: a bark of stout ropes that part and join again, as a black locust's: each about
+                  so many mm wide, its back so many mm above its foot, the furrows between them (that share of the bark) so many mm deeper still;
+                  crack: how deep the thin cracks across the backs go; chip: their grain; uneven: by how much their height wanders (see `ropes`)
           ledges: { high, stand }: old leaf stubs one above the other, so high; their edges stand out so many mm (see `ledges`)
           layers: { of, step, smooth }: a bark that sheds thin plates: so many layers, told apart by colour, each so many mm thick
           skin: { scan: { library, id, resolution, metres }, strength, form }: the measured grain that lies under all of them
@@ -58,7 +63,11 @@ def picture(p, folder):
     path = os.path.join(folder, p['file'])
     if not os.path.exists(path):
         os.makedirs(folder, exist_ok=True); print('  fetching', p['file']); scan.get(p['url'], path)
-    return srgb_to_lin(np.asarray(ImageOps.exif_transpose(Image.open(path)).convert('RGB'), np.float32) / 255)
+    im = srgb_to_lin(np.asarray(ImageOps.exif_transpose(Image.open(path)).convert('RGB'), np.float32) / 255)
+    for x, y, r, dx, dy in p.get('clone', []):                                                # (a crumb of snow, a nail: covered with the bark beside it)
+        k = int(1.6 * r) + 2; q = np.mgrid[-k:k + 1, -k:k + 1].astype(np.float32); m = (1 - smooth(0.75 * r, 1.4 * r, np.hypot(q[0], q[1])))[:, :, None]
+        a, b = np.s_[y - k:y + k + 1, x - k:x + k + 1], np.s_[y + dy - k:y + dy + k + 1, x + dx - k:x + dx + k + 1]; im[a] = im[a] * (1 - m) + im[b].copy() * m
+    return im
 
 
 def unrolled(p, light, scale, folder):
@@ -75,7 +84,8 @@ def unrolled(p, light, scale, folder):
     if 'reddest' in p:                                                                        # (a wet or freshly broken scale, brown like the others)
         over = np.maximum(col[:, :, 0] / col[:, :, 1] / p['reddest'], 1); col[:, :, 0] /= over; col[:, :, 2] *= over ** 0.3
     s = light.get('sigma', 0.1) * scale; tone = np.log(col); broad = soft(tone, s)
-    return np.exp(tone - light.get('strength', 0.9) * (broad - broad.reshape(-1, 3).mean(0)))
+    tone = tone - light.get('strength', 0.9) * (broad - broad.reshape(-1, 3).mean(0)); own = tone.reshape(-1, 3).mean(0)
+    return np.exp(own + p['contrast'] * (tone - own) if 'contrast' in p else tone)
 
 
 # ---- its forms ---------------------------------------------------------------------
@@ -100,6 +110,8 @@ def forms(col, F, scale):
         z, deep, _ = plate_relief(np.ascontiguousarray(col), F['plates'], 1 / px); cork = np.maximum(cork, deep)
     if 'flakes' in F:
         z, deep = flakes(tone, F['flakes'], px); cork = np.maximum(cork, deep)
+    if 'ropes' in F:
+        z, deep = ropes(tone, F['ropes'], px); cork = np.maximum(cork, deep); print_.append(f'furrows {100 * float((deep > 0.5).mean()):.0f} %')
     if 'ledges' in F:
         L = F['ledges']; z = z + ledges(tone, L['high'] * px, px) * L['stand']; cork = cork + 0.6
     if 'layers' in F:
@@ -167,6 +179,21 @@ def flakes(tone, F, px):
     parted = smooth(0.02, 0.16, soft(gap, 3.5 * px)); z = z * parted + soft(z, 4.5 * px) * (1 - parted); z = soft(z, 0.8 * px)
     z = z * (1 - gap) + np.minimum(z - 1, soft(z, 14 * px) - F.get('depth_mm', 7)) * gap
     return (soft(z, 0.5 * px) + F.get('chip_mm', 0.6) * np.clip(soft(tone, 0.5 * px) - soft(tone, 2.6 * px), -0.7, 0.5) * (1 - gap)).astype(np.float32), gap.astype(np.float32)
+
+
+def ropes(tone, F, px):
+    """A bark of stout ropes that part and join again. In even light two kinds of dark lie on it: the broad bands between the ropes, and thin lines
+    across their backs. Their width tells them apart: a crack is gone once every dark thing narrower than 3.6 mm is filled up, a furrow is not.
+    A rope is round across: it rises from its furrows over half of `wide` and lies level on its back, so that a thin one stays lower than a stout
+    one and where two join they are one. Heights in millimetres; also how deep each texel lies in a furrow."""
+    wide = F.get('wide', 34) * px; k = int(3.6 * px) | 1; t = soft(tone, 0.35 * px); full = cv2.morphologyEx(t, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))); thin = full - t
+    dark = soft(full, 1.1 * wide, 3 * wide) - soft(full, 0.7 * px, 1.8 * px); at = float(np.percentile(dark, 100 * (1 - F.get('share', 0.24)))); deep = smooth(0.7 * at, 1.4 * at, dark)
+    _, lab, st, _ = cv2.connectedComponentsWithStats((deep > 0.45).astype(np.uint8), connectivity=8); dot = (st[:, cv2.CC_STAT_HEIGHT] < 18 * px)[lab] & (lab > 0)      # (a stain is no furrow: those run on)
+    deep = np.clip(deep * (1 - soft(dot.astype(np.float32), 1.2 * px)), 0, 1); d = np.clip(cv2.distanceTransform((deep < 0.5).astype(np.uint8), cv2.DIST_L2, 5) / (wide / 2), 0, 1)
+    h, w = tone.shape; own = np.random.default_rng(F.get('seed', 5)).normal(0, 1, (max(3, int(h / (4 * wide))), max(3, int(w / (0.9 * wide))))).astype(np.float32); own = np.clip(cv2.resize(own, (w, h), interpolation=cv2.INTER_CUBIC), -1.5, 1.5)
+    back = soft(np.sqrt(1 - (1 - d) ** 2), 0.7 * px, 1.4 * px); z = F.get('stand', 9) * back * (1 + F.get('uneven', 0.25) * own) - F.get('deep', 7) * soft(deep, 0.5 * px)
+    top = float(np.percentile(thin, 96)); grain = np.clip(soft(tone, 0.4 * px) - soft(tone, 2.4 * px), -0.6, 0.5)
+    return (z - (1 - deep) * (F.get('crack', 1.6) * smooth(0.45 * top, 1.4 * top, thin) - F.get('chip', 0.5) * grain)).astype(np.float32), deep.astype(np.float32)
 
 
 def ledges(tone, high, px):

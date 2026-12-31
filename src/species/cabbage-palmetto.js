@@ -38,6 +38,6 @@ export const cabbagePalmetto = {
   params: {
     trunkHeight: 8, heightVar: 0.28, lean: 9, segmentLength: 1.3, trunkRadius: 0.17, trunkFlare: 0.25, trunkUndulation: 0.1, segRadiusKeep: 0.995, contRadiusKeep: 0.995,
     curlUp: 0.08, gnarliness: 2.4, armBend: 0, continuationKink: 2, radialSegs: 13, trunkSegRes: 6, segCurveRes: 3, branchRepel: 0, tileWorldSize: 0.93,
-    trunk: { tall: 0.93, around: 1, girth: [[0, 1.05], [0.5, 1], [0.92, 1.03], [1, 0.5]], foot: [[0, 1.32], [0.15, 1.15], [0.5, 1]] },
+    trunk: { tall: 0.93, around: 1, girth: [[0, 1.05], [0.5, 1], [0.9, 1.03], [0.965, 0.7], [1, 0.08]], foot: [[0, 1.32], [0.15, 1.15], [0.5, 1]] },
   },
 };

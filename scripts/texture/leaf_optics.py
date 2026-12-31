@@ -26,6 +26,8 @@ thickness each leaf draws, aThickness), is printed as the species' `transmit`. (
 picture would be cut to the leaves' yellow light: "brightest": 99.8 lets only 0.2 % lie above it.)
 
 Where a picture holds dead leaves beside living ones, "dry" names them ([[from, to], ...], shares of its width): they keep the colour they have.
+Where red and yellow stand among the green ones, the cup of a flower, a leaf that has turned, "keep": "red" leaves alone what is redder than green.
+"ground": 16 evens out the colours under nothing, far from any leaf, in blocks of so many texels: a picture of many loose shoots weighs a fifth less.
 """
 import json, os, sys
 import numpy as np
@@ -74,7 +76,7 @@ class Through:
 def soften(a, r): return np.asarray(Image.fromarray((np.clip(a / 0.1, 0, 1) * 255).astype(np.uint8), 'L').filter(ImageFilter.GaussianBlur(r))).astype(np.float32) / 255 * 0.1
 
 
-def optics(rgba, old, plates, reflects=None, sheen=True, table=None, dry=None):
+def optics(rgba, old, plates, reflects=None, sheen=True, table=None, dry=None, keep=False):
     """rgba: 0..1, colours as displayed; old: the present light-through picture, 0..1 (its ribs and its wood). Returns the leaf's own colour (linear), the light through it (linear) and facts."""
     c = linear(rgba[..., :3]); inside = rgba[..., 3] > 0.6; hi, lo = c.max(-1), c.min(-1); r, g, b = c[..., 0], c[..., 1], c[..., 2]
     petal = smooth(0.55, 0.75, lo / np.maximum(hi, 1e-4)) * smooth(0.2, 0.35, hi); wood = (old < 0.12) & (hi < 0.6)
@@ -85,14 +87,20 @@ def optics(rgba, old, plates, reflects=None, sheen=True, table=None, dry=None):
         off = np.minimum(np.minimum(soften(np.clip((lo - 0.05 * hi) / 0.95, 0, 0.06), max(1, rgba.shape[0] / 1024)), lo * 0.97), np.maximum(r - 0.34 * g, 0) / 0.66) * (1 - petal) * ~wood
         off = off * ~dead
         if sheen == 'green': off = off * smooth(0, 0.3, (g - r) / np.maximum(g, 1e-4)) # (a bronzed or a dead leaf keeps its grey)
-    own = c - off[..., None]; facts['sheen'] = float(off[green].mean()) if green.any() else 0.0; facts['was'] = c[green].mean(0) if green.any() else c[inside].mean(0)
+    turned = 1 - smooth(-0.04, 0.1, (g - r) / np.maximum(g, 1e-4)) if keep else np.zeros_like(hi); own = c - (off * (1 - turned))[..., None]; facts['sheen'] = float(off[green].mean()) if green.any() else 0.0; facts['was'] = c[green].mean(0) if green.any() else c[inside].mean(0)
     if reflects is not None and green.any():
-        gain = np.clip(np.array(reflects) / np.maximum(own[green].mean(0), 1e-4), (0.35, 0.35, 0.0), (2.4, 1.6, 1.6)); own = np.where((wood | dead | (petal > 0.5))[..., None], own, own * gain); facts['gain'] = gain
+        gain = np.clip(np.array(reflects) / np.maximum(own[green].mean(0), 1e-4), (0.35, 0.35, 0.0), (2.4, 1.6, 1.6)); own = np.where((wood | dead | (petal > 0.5))[..., None], own, own * (1 + (gain - 1) * (1 - turned[..., None])) if keep else own * gain); facts['gain'] = gain
     facts['reflects'] = own[green].mean(0) if green.any() else own[inside].mean(0)
     typical = np.median(old[green]) if green.any() else 0.8; rib = np.clip(1 - old / max(typical, 0.05), 0, 1); table = table or Through()
     through = np.stack([BAND[k] * table(own[..., k] + table.surface, plates * (1 + 1.5 * rib)) for k in range(3)], -1)
     through = through * (1 - petal[..., None]) + 0.6 * own * petal[..., None]; through[wood] = 0; facts['through'] = through[green].mean(0) if green.any() else through[inside].mean(0)
     return own, np.where(inside[..., None], through, through * smooth(0.0, 0.6, rgba[..., 3])[..., None]), facts, inside
+
+
+def plain_ground(rgb, alpha, block):
+    """The colours under nothing, more than ten texels from any leaf, evened out in blocks: their means are what smaller levels of the picture need, and it weighs a fifth less."""
+    im = Image.fromarray(rgb, 'RGB'); w, h = im.size; even = np.asarray(im.resize((w // block, h // block), Image.BOX).resize((w, h), Image.NEAREST)); near = np.asarray(Image.fromarray(((alpha > 0) * 255).astype(np.uint8), 'L').filter(ImageFilter.MaxFilter(21))) > 0
+    return np.where(near[..., None], rgb, even)
 
 
 def gloss(name, source, rough, colour, old):
@@ -110,12 +118,13 @@ def main():
         rgba = np.asarray(colour).astype(np.float32) / 255; old = np.asarray(light.convert('RGB').resize(colour.size, Image.BILINEAR)).astype(np.float32).max(-1) / 255
         if 'rough' in q and not dry: gloss(name, source, q['rough'], colour, old).save(f'{LEAVES}/{name}_roughness.png', optimize=True)
         if only: continue
-        own, through, f, inside = optics(rgba, old, q['plates'], q.get('reflects'), q.get('sheen', True), table, q.get('dry'))
+        own, through, f, inside = optics(rgba, old, q['plates'], q.get('reflects'), q.get('sheen', True), table, q.get('dry'), q.get('keep') == 'red')
         peak = np.maximum(np.percentile(through[inside], q.get('brightest', 99), axis=0), 0.002); transmit = [round(float(v), 3) for v in peak / DRAWN]
         n3 = lambda v: ' '.join(f'{x:.3f}' for x in v); told.append((name, transmit))
         print(f"{name:27s} plates {q['plates']:<4} was {n3(f['was'])} | own colour {n3(f['reflects'])} | through {n3(f['through'])} | transmit {transmit}")
         if dry: continue
-        Image.fromarray(np.dstack([(display(own) * 255 + 0.5).astype(np.uint8), np.asarray(colour)[..., 3]]), 'RGBA').save(f'{LEAVES}/{name}_albedo.png', optimize=True)
+        rgb, alpha = (display(own) * 255 + 0.5).astype(np.uint8), np.asarray(colour)[..., 3]; rgb = plain_ground(rgb, alpha, q['ground']) if 'ground' in q else rgb
+        Image.fromarray(np.dstack([rgb, alpha]), 'RGBA').save(f'{LEAVES}/{name}_albedo.png', optimize=True)
         share = Image.fromarray((np.clip(through / peak, 0, 1) * 255 + 0.5).astype(np.uint8), 'RGB').resize(size, Image.BOX)
         share.quantize(256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(f'{LEAVES}/{name}_translucency.png', optimize=True)
     return told

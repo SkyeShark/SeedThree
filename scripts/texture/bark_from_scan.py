@@ -19,7 +19,8 @@ The recipe:
           narrower or lower than the tile stands in it a whole number of times.
           from: [[x0, y0, x1, y1], ...]: only these parts of the scan (metres), when the rest is a wound, a knot or a cushion
           of moss; the tile is then laid down from pieces of them, `piece`: [wide, high] metres, that lie over one another
-          by `lap` metres (Efros and Freeman's image quilting, on colour, height and slopes together); seed: another laying.
+          by `lap` metres ([across, up] if its long ridges need more room for a seam up the trunk than across it; Efros and Freeman's image quilting, on colour, height and slopes together); seed: another laying;
+          stagger: true: every other column of pieces lies half a piece higher, so that no seam runs level round the trunk.
           strips: [[x0, x1], ...]: for furrowed barks, whose ridges a level seam would cut: the tile is as high as the scan,
           and is laid side by side from upright strips of it, `strip` metres wide and `lap` over one another, each taken
           from between these places across the scan (x1 may pass its right edge), at any height, some of them mirrored.
@@ -261,19 +262,19 @@ def upright(m, C, size, scale):
 def quilted(m, C, high, wide, scale):
     """`high` x `wide` texels of bark, laid down from pieces of the scan's clean parts: each piece one of those that fit best
     on what lies there already, joined to it along the cheapest cut."""
-    rng = np.random.default_rng(C.get('seed', 1)); W, H = (int(round(k * scale)) for k in C['piece']); lap = int(round(C.get('lap', 0.08) * scale)); k = 4
+    rng = np.random.default_rng(C.get('seed', 1)); W, H = (int(round(k * scale)) for k in C['piece']); over = C.get('lap', 0.08); lap, lip = (int(round(q * scale)) for q in (over if isinstance(over, list) else (over, over))); k = 4
     feel = felt(m, scale); parts = []
     for x0, y0, x1, y1 in C['from']:
         a, b, c, d = (int(round(q * scale)) for q in (x0, y0, x1, y1))
         assert c - a >= W and d - b >= H, 'a clean part is smaller than a piece'
         cols, rows = np.arange(a, c), np.arange(b, d); take = lambda v: np.take(np.take(v, rows, 0, mode='wrap'), cols, 1, mode='wrap')
         f = take(feel); parts.append(({q: take(v) for q, v in m.items() if not np.isscalar(v)}, f, cv2.resize(f, ((c - a) // k, (d - b) // k), interpolation=cv2.INTER_AREA)))
-    down, across = max(1, -(-(high - lap) // (H - lap))), max(1, -(-(wide - lap) // (W - lap)))
-    big = (down * (H - lap) + lap, across * (W - lap) + lap); out = {q: np.zeros(big + v.shape[2:], np.float32) for q, v in parts[0][0].items()}
+    down, across = max(1, -(-(high - lip) // (H - lip))), max(1, -(-(wide - lap) // (W - lap)))
+    low = (H - lip) // 2 if C.get('stagger') else 0; down += 1 if low else 0; big = (down * (H - lip) + lip + low, across * (W - lap) + lap); out = {q: np.zeros(big + v.shape[2:], np.float32) for q, v in parts[0][0].items()}
     laid, have = np.zeros(big + (3,), np.float32), np.zeros(big, np.float32); used = [np.zeros(p[2].shape[:2], np.float32) for p in parts]
-    for i in range(down):
-        for j in range(across):
-            y, x = i * (H - lap), j * (W - lap); here = np.s_[y:y + H, x:x + W]; small = (W // k, H // k); fits = []
+    for first in range(across if low else down):
+        for second in range(down if low else across):
+            i, j = (second, first) if low else (first, second); y, x = i * (H - lip) + low * (1 - j % 2), j * (W - lap); here = np.s_[y:y + H, x:x + W]; small = (W // k, H // k); fits = []
             t = cv2.resize(laid[here], small, interpolation=cv2.INTER_AREA); w = np.repeat((cv2.resize(have[here], small, interpolation=cv2.INTER_AREA) > 0.5).astype(np.float32)[:, :, None], 3, 2)
             for n, (_, _, f) in enumerate(parts):
                 e = cv2.matchTemplate(f, t, cv2.TM_SQDIFF, mask=w) if w.any() else np.zeros((f.shape[0] - small[1] + 1, f.shape[1] - small[0] + 1), np.float32)
@@ -286,11 +287,12 @@ def quilted(m, C, high, wide, scale):
             if j:
                 keep = np.maximum(keep, smooth(1.5, -1.5, (np.arange(W)[None] - open_path(cv2.blur(cost, (3, 3))[:, :lap])[:, None]).astype(np.float32)))
             if i:
-                keep = np.maximum(keep, smooth(1.5, -1.5, (np.arange(H)[:, None] - open_path(cv2.blur(cost, (3, 3))[:lap].T)[None]).astype(np.float32)))
+                keep = np.maximum(keep, smooth(1.5, -1.5, (np.arange(H)[:, None] - open_path(cv2.blur(cost, (3, 3))[:lip].T)[None]).astype(np.float32)))
+            keep = keep * have[here] if low else keep
             for q, v in out.items():
                 z = keep[:, :, None] if v.ndim == 3 else keep; v[here] = v[here] * z + maps[q][new] * (1 - z)
             laid[here] = laid[here] * keep[:, :, None] + f[new] * (1 - keep[:, :, None]); have[here] = 1
-    return {q: v[:high, :wide] for q, v in out.items()}
+    return {q: v[low:low + high, :wide] for q, v in out.items()}
 
 
 def cut(m, r, size, scale):

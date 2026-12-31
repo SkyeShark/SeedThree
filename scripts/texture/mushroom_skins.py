@@ -17,7 +17,8 @@ The recipe: "name", "species", "sheet": [width, height] in texels, "photos" as i
     apex          [x, y]: where the middle of the cap is, if it was not taken from straight above
     seen          how far the skin has turned at that margin (degrees; 90: half a ball seen from above). The picture is laid out along the skin, so what the photograph shows drawn together at the margin gets its room
     dome          for a cap photographed from the side and from above: from how high (degrees above the level). "ellipse" is then [x, y, radius, height, turn]: the middle of the level its margin lies in, how wide and
-                  how high the cap is; its near side ("near": this share of the half that is seen, 0.78) is laid on all round, there and back again
+                  how high the cap is; its near side ("near": this share of the half that is seen, 0.78) is laid on all round, there and back again; "over": true: what is seen of its far side, over its top, goes where it belongs; "turned": true: its
+                  far half is the near one turned round instead (nothing to be seen of a mirror)
     sector        [from, to]: only this part of it is used (degrees, from right over down), there and back again all round: an underside whose other half is behind the stalk
     from          the share of the radius that a stalk covers: what lies within goes on with the tone it has there
     rim           beyond this share of the radius the margin's tone goes on outward (0.97)
@@ -37,6 +38,7 @@ The recipe: "name", "species", "sheet": [width, height] in texels, "photos" as i
     keep          { a: [from, to], b: ..., L: ... }: only what lies in these ranges counts as skin (CIE Lab), the rest is filled
     holes         [[x, y, r], ...]: round places in the photograph that are not skin whatever their colour is: a straw lies there, a piece is missing; filled in the same way
     grow          how far round it the filling reaches (texels)
+    beside        true: the grain of what is filled may also come from beside it, not only from farther round (a hole in the very middle)
   its light
     even          how much of the photograph's broad light and shade goes (0..1; what goes from the middle outward, the same all round, is the skin's own)
     colours       [[how far out or how far up (0..1), [r, g, b]], ...]: the colours it has in even light, measured on other photographs of the species (sRGB); or
@@ -47,6 +49,7 @@ The recipe: "name", "species", "sheet": [width, height] in texels, "photos" as i
     gills         { mm, wide, share }: dark lines between them, found as lines: how deep they are drawn, how wide (mm)
     fibres        the same for the threads of a stalk (light lines)
     lumps         { mm, wide, share }: light knobs with dark between them, found as shapes: how high they are, how wide (mm), how much of the skin they cover; `dark`: true for pits instead
+    flesh         { mm, L: [from, to] }: the white flesh between the plates of a skin that has split: known by its colour (CIE Lab lightness in the photograph: skin below the first, flesh above the second), it lies so much deeper
     grain         { mm, wide }: a fine unevenness
     strands       { mm, wide, long }: the same, drawn out along a stalk
     furrows       { n, from, mm }: grooves round the margin of a cap, from this share of the way out
@@ -122,7 +125,7 @@ def knobs(tone, wide, share, dark):
 
 def finish(r, lg, far, own, mm, seed, W, H, w, h):
     """Colours, relief, gloss. far: how far out (or up) each texel lies, 0..1."""
-    rng = np.random.default_rng(seed); px = W / mm[0]
+    rng = np.random.default_rng(seed); px = W / mm[0]; bare = smooth(*r['flesh']['L'], lab(cv2.GaussianBlur(np.exp(lg).astype(np.float32), (0, 0), 0.8 * SS))[..., 0]) if 'flesh' in r else None
     if 'colours' in r:
         want = np.log(np.maximum(lin(np.array([c for _, c in r['colours']], float) / 255), 2e-4)); at = [a for a, _ in r['colours']]; lg = lg - own(lg) + np.stack([np.interp(far, at, want[:, k]) for k in range(3)], -1)
     if 'plain' in r: soft = own(lg); lg = soft + (lg - soft) * (1 - r['plain']) + (lg - soft)[..., :2].mean(-1, keepdims=True) * r['plain']
@@ -136,6 +139,7 @@ def finish(r, lg, far, own, mm, seed, W, H, w, h):
     if 'strands' in r: g = r['strands']; height += g['mm'] * noise(rng, H, W, g['wide'] * px * 0.4, g['long'] * px * 0.4)
     for q in r['lumps'] if isinstance(r.get('lumps'), list) else [r['lumps']] if 'lumps' in r else []:
         v = knobs(tone, max(3.0, q['wide'] * px), q.get('share', 0.55), q.get('dark', False)); height += (-1 if q.get('dark') else 1) * q['mm'] * v; shut = np.maximum(shut, 0.8 * (v if q.get('dark') else 1 - v))
+    if bare is not None: height -= r['flesh']['mm'] * blur(bare.astype(np.float32), 0.25 * px, 0.25 * px)
     if 'grain' in r: g = r['grain']; height += g['mm'] * noise(rng, H, W, g['wide'] * px * 0.5, g['wide'] * px * 0.5)
     if 'furrows' in r:
         q = r['furrows']; y, x = np.mgrid[0:H, 0:W]; a = np.arctan2(y - H / 2, x - W / 2) + 0.05 * noise(rng, H, W, W * 0.05, W * 0.05); height -= q['mm'] * smooth(q['from'], 1, far) * (0.5 + 0.5 * np.cos(a * q['n'])) ** 2
@@ -153,11 +157,17 @@ def disc(r, src, w, h, seed):
     if 'outline' in r: rx = ry = reach
     if 'sector' in r: g0, g1 = np.radians(r['sector']); many = max(1, round(np.pi / (g1 - g0))); g = g0 + back((a / (2 * np.pi) + 0.5) * 2 * many) * (g1 - g0) - np.radians(turn)
     ex, ey = rx * out * np.cos(g), ry * out * np.sin(g); c, s = np.cos(np.radians(turn)), np.sin(np.radians(turn)); ax, ay = [cx, cy] if 'outline' in r else r.get('apex', [cx, cy]); k = 1 - out ** 2
-    if 'dome' in r: t, up = np.maximum(far, r.get('from', 0)) * seen, np.radians(r['dome']); near = np.pi / 2 + (np.arccos(np.cos(a)) - np.pi / 2) * r.get('near', 0.78); ex, ey, k = rx * np.sin(t) * np.cos(near), rx * np.sin(t) * np.sin(near) * np.sin(up) - ry * np.cos(t) * np.cos(up), 0
-    at = np.stack([cx + c * ex - s * ey + (ax - cx) * k, cy + s * ex + c * ey + (ay - cy) * k], -1); col, step = look(photo(src), at); bins = np.linspace(0, 1, 65); which = np.clip(np.digitize(far, bins) - 1, 0, 63)
+    if 'dome' in r:
+        def seen_from(a): t, up = np.maximum(far, r.get('from', 0)) * seen, np.radians(r['dome']); seen_over = smooth(0.2 * up, 0.7 * up, t) if r.get('over') else 1; near = np.pi / 2 + (np.arccos(np.cos(a)) - np.pi / 2) * (1 + (r.get('near', 0.78) - 1) * seen_over); far_side = np.where(np.sin(a) < 0, 2 * seen_over - 1, 1); return rx * np.sin(t) * np.cos(near), rx * np.sin(t) * np.sin(near) * far_side * np.sin(up) - ry * np.cos(t) * np.cos(up), 0
+        ex, ey, k = seen_from(a)
+    put = lambda ex, ey, k: np.stack([cx + c * ex - s * ey + (ax - cx) * k, cy + s * ex + c * ey + (ay - cy) * k], -1); at = put(ex, ey, k); col, step = look(photo(src), at)
+    if r.get('turned'): # (the far half: the near one once more, turned round, with a ragged border)
+        two = put(*seen_from(a + np.pi)); far_half = smooth(-0.05, 0.05, -np.sin(a) + 0.13 * noise(np.random.default_rng(seed + 5), H, W, W * 0.03, W * 0.03)) * smooth(0.12, 0.3, far); col = np.exp(np.log(col) * (1 - far_half[..., None]) + np.log(look(photo(src), two)[0]) * far_half[..., None]).astype(np.float32); at = np.where(far_half[..., None] > 0.5, two, at)
+    bins = np.linspace(0, 1, 65); which = np.clip(np.digitize(far, bins) - 1, 0, 63)
     def own(f): # the same all round: what goes from the middle outward
         m = np.bincount(which.ravel(), minlength=64); p = np.stack([np.bincount(which.ravel(), weights=f[..., k].ravel(), minlength=64) / np.maximum(m, 1) for k in range(3)], -1); p = cv2.GaussianBlur(p.astype(np.float32), (1, 0), sigmaX=0.01, sigmaY=2.0, borderType=cv2.BORDER_REPLICATE); return np.stack([np.interp(far, (bins[:-1] + bins[1:]) / 2, p[:, k]) for k in range(3)], -1).astype(np.float32)
     others = [(lambda deg: lambda f: cv2.warpAffine(f.astype(np.float32), cv2.getRotationMatrix2D((W / 2, H / 2), deg, 1), (W, H), flags=cv2.INTER_LINEAR))(d) for d in (17, -23, 41, -58, 77, 104, -131, 163)]
+    if r.get('beside'): others += [(lambda x, y: lambda f: cv2.warpAffine(f.astype(np.float32), np.float32([[1, 0, x * W], [0, 1, y * H]]), (W, H), flags=cv2.INTER_LINEAR))(*d) for d in ((0.3, 0.04), (-0.29, -0.05), (0.03, 0.31), (-0.04, -0.3))]
     lg = skin(r, col, own, W * 0.12, others, at); print(f"  {r['part']:6} {r.get('of', 'all'):8} {1 / step * SS:4.1f} pixels of the photograph a texel"); return outward(finish(r, lg, far, own, r['mm'], seed, W, H, w, h), w, h, r.get('rim', 0.97))
 
 

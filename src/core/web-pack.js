@@ -53,7 +53,7 @@ export async function exportWebPack({ renderer, group, name, frameSize = 128, sc
         ladder.stand();
         // (where both end with the same level, the impostor stands beside it as it does already)
         if (!numbers || ladder.levels.at(-1).object !== full.levels.at(-1).object) { await measured(renderer, { ...ladder, far, scene, matched: ladder.tree === group }); numbers = switchNumbers(far, ladder.from); }
-        glb.ladder(key, { levels: ladder.levels, sink: ladder.sink, plainOf: engineMaterials(), impostor: numbers });
+        glb.ladder(key, { levels: ladder.levels, sink: ladder.sink, plainOf: engineMaterials(ladder.tree ?? group), impostor: numbers });
         onProgress?.(key === 'full' ? 0.45 : 0.6);
       }
       glb.impostor(...farPictures(far), full.sink);

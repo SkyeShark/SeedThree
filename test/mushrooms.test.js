@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Box3, Vector3, Ray } from 'three/webgpu';
 
 import { generate, SPECIES } from '../src/api/seedthree.js';
-import { BODY, growMushroom, planCap } from '../src/core/mushrooms.js';
+import { BODY, comeUp, crowded, growMushroom, planCap } from '../src/core/mushrooms.js';
 import { generateBed } from '../src/core/mushroom-bed.js';
 import { planMorel } from '../src/core/morel-fungi.js';
 import { Rng } from '../src/core/rng.js';
@@ -190,4 +190,18 @@ test('enoki: tufts of broad caps in the light, bundles of long thin white ones i
 test('a puffball loses its cones as it ripens, from the top down, then its pore opens, and at the end it has sunk in', () => {
   const count = (age, cones) => [1, 2, 3].reduce((s, seed) => s + bodyOf('puffball', { seed, age }, { dials: { cones } }).lods[0].index.count / 3, 0), cones = (age) => count(age, 1) - count(age, 0), tall = (age) => bodyOf('puffball', { seed: 1, age }).height;
   assert.ok(cones(0.6) > 1500 && cones(0.75) < cones(0.6) * 0.85 && cones(0.9) < cones(0.6) * 0.7 && cones(1) === 0, `${cones(0.6)}, ${cones(0.75)}, ${cones(0.9)}, ${cones(1)}`); assert.ok(count(0.9, 0) > count(0.6, 0), 'its pore'); assert.ok(tall(1) < tall(0.75) && tall(0.75) > tall(0.3));
+});
+
+test('shiitake: whole skins, or split by drought, as its dial says, never the young ones; in rows on a drilled log each has a hole of its own', () => {
+  const s = SPECIES.shiitake.bloomStalks, kinds = (split, age) => { const seen = new Set(); for (const seed of ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']) { const g = one('shiitake', seed, age, { split }).piece.lods[0]; for (const [kind, set] of Object.entries(s.pieces.cap)) if (set.some((q) => wearing(g, q).length)) seen.add(kind); } return [...seen].sort().join(); };
+  assert.equal(kinds(0, 0.9), 'brown'); assert.equal(kinds(1, 0.9), 'brown_split'); assert.equal(kinds(1, 0.1), 'brown'); assert.ok(kinds(0.5, 0.9).split(',').length > 1);
+  for (const seed of [1, 2, 3]) { const at = places('shiitake', seed, { rows: 3, amount: 9, tufts: 0 }).map((q) => q.p), near = Math.min(...at.flatMap((p, i) => at.slice(i + 1).map((q) => p.distanceTo(q)))); assert.equal(at.length, 9); assert.ok(near > 0.03, `${seed}: ${near} m apart`); }
+});
+
+test('no cap grows into another and no stalk through a cap; in a dense tuft those without room stay young', () => {
+  for (const key of MUSHROOMS) for (const growth of [SPECIES[key].foliage.growth, 1]) {
+    const s = SPECIES[key]; if ({ ...BODY, ...s.bloomStalks.head }.kind !== 'cap') continue; let all = 0, left = 0;
+    for (const seed of [1, 2, 3, 4]) { const { up, b } = comeUp(generateBed(s.params, new Rng(`${s.name}:${seed}`)).terminalStems, { ...s.foliage, growth }, s.bloomStalks); all += up.length; left += crowded(up, b).length; }
+    assert.ok(left <= 0.12 * all, `${key} at ${growth}: ${left} of ${all} stand in each other`);
+  }
 });

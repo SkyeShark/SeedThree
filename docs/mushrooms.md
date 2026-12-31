@@ -35,13 +35,16 @@ growth: [ // [age, skin from the middle to the margin (mm), how far it has turne
 - The **turn** at the margin is the whole shape: 170 degrees is a ball shut round the stalk, 90 half a ball, 0 a plate, below 0 it has turned up. The skin's length hardly doubles in a mushroom's
   life; most of its growing is unrolling.
 - **shape** above 1: level on top and steep at the margin; below 1: a cone. **knob**: a hump in the middle, below 0 a hollow.
-- `veil` lies between margin and stalk until it `tears`, then hangs on the stalk as a ring. `warts` are as many and as large on the old cap as on the button, only farther apart. `collars` run round the foot.
+- `veil` lies between margin and stalk until it `tears`, then hangs on the stalk as a ring. `warts` are as many and as large on the old cap as on the button, only farther apart; with `flap` they are
+  torn scales, fast at their inner edge and standing off toward the margin (`from`: how far out they begin, `rings`: in about so many rings). `collars` run round the foot.
 - `gills` 0.3: they turn up before the stalk and leave it free; 1: they reach it at their full height.
 - `folds` draws the gills near by in the round, every one a thin `wall` with two faces, or a fold where they are crowded and shallow (`n` of them, `short` ones between, `least`: smaller caps keep the picture). `run` lets them go down the stalk as blunt
   ridges that `fork`: margin, underside and stalk are then one surface, as in a chanterelle. `full: 6` makes the underside a cushion with a round edge, the tubes of a bolete.
 - `rim` is how thick the margin is, `lobes` how it goes in and out, up and down.
 - `wears` says which skin it has from which age on (`{ cap: [[0, 'young'], [0.34, 'all'], [0.8, 'old']] }`); every mushroom changes a little earlier or later. `shows` lets a young cap wear only the middle of
   its picture, so that a colour draws back to the middle as it grows.
+- `split` is how far drought has split the skins (0 to 1): each mushroom a little more or less, they wear the pieces called `cracked`, then `split`.
+- In a group nobody grows through anybody: stalks lean apart, small ones away from the stalks of large ones, and who finds no room all the same stays young, a small knob at the feet of the others.
 - `bloomStalks.forms` holds other shapes of the same species, each with what differs from `head`; `foliage.headForm` names the one that grows (enoki in the light and in the dark).
 - What keeps it from looking turned on a lathe: `dents` and `uneven` for the cap, `crooked` and `shreds` for the stalk, `crumbs` along the margin, `soil` pushed up round the foot.
 - `bloomStalks.flesh`: so much of a sun behind it comes through a cap (0.05 to 0.1). Without it white gills over a green lawn are green.
@@ -68,6 +71,7 @@ A **bracket** has rows of its own: `[age, how far it stands out (mm), how wide o
 | `pack` | how close together those of a tuft stand |
 | `ribs` | how deep the wood's girth goes in and out along its grain: 1 an old oak's, 0.35 a smooth beech's |
 | `bark`, `rot`, `snapped` | how much bark the wood has kept, how far its heart has rotted out, whether a stump's tree broke off instead of being sawn |
+| `rows` | on a log: in so many rows along it, as on one that was drilled for them |
 | `least`, `times` | how small the smallest of a tuft are against its first; how many times the dial's number come up, for a form that grows in bundles |
 | `stubs`, `twigs` | broken limbs on the wood, dead twigs on the ground |
 
@@ -95,7 +99,7 @@ const oak = await createTree({ species: 'whiteOak', seed: 4, controls: { guest: 
    tool lays the photograph out along the skin; a `sector` for gills behind a stalk; two edges for the stalk. What is not skin, a wart, a needle, a glare, is found by its colour and filled from the skin
    beside it. A bracket is a `fan`: the middle its rings run round, and the margin it grows at. A log's sawn end is a scan (`scan`). Warts, scales and drops do not belong into the skin: they are geometry, so that they can drift apart. Relief is in millimetres: gills are found as lines, never read off brightness.
    Folded gills want the face of a single gill (`gill`, two edges in a close photograph, `gutter` for a margin in its own tone): the picture of a whole underside has the lines in it that the folds already
-   are. A cap that was only photographed from the side and above is laid out by `dome`. `holes` names places where a straw lies or a piece is missing.
+   are. A cap that was only photographed from the side and above is laid out by `dome`, its far half `turned` round instead of mirrored. `flesh` lies deeper where a skin has split. `holes` names places where a straw lies or a piece is missing.
 3. **Growth.** Measure widths and heights in photographs of each age (a finger is 16 to 20 mm wide, a pine needle of a known species has its length) and write the rows.
 4. **The preset**: like [`fly-agaric.js`](../src/species/fly-agaric.js), with `mushroomControls` and what is this species' own: its colours, how many warts, how many drops.
 5. **Look** at every age from 0 to 1 beside a photograph of that age, from above, from the side, from below; at eight seeds; at a group from standing height.

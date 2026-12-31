@@ -245,10 +245,11 @@ hanging shreds that lets nobody look through (`skirt` 0 to 1, `dense`); the **fe
 (`FLOWERS`), each in a leaf's axil, with branches, strands, and on them flowers, green or ripe berries, by `stage`: whole strands bear or do not, and never more berries in a crown than `most`. Everything on the trunk sways as the trunk does at its height. `finish` winds every triangle the way its corners look: by
 that the light tells a leaf's upper side from its under side.
 
-**Levels** (`RUNGS`). Near: a segment is a folded blade in four pieces, a berry a body of twelve faces, threads and thorns are there. Middle: a segment is flat and bends once; where its species is folded deep
-(`flat`) neighbours lean to either side as the pleats did; berries have four faces, none is left out; where this level stands nearest (a phone, `spec.fold`) the segments stay folded. Far: two segments are drawn
-as one of double width, so that the joined sheet stays closed, and a third of the strands. No pictures are baked for it: it is no heavier than a frond-card crown.
-About 50–77 thousand triangles near, 18–25 middle, 8–10 far.
+**Levels** (`RUNGS`). Near: a segment is a folded blade in four pieces whose corners stand where it bends, a berry a body of twelve faces, threads and thorns are there. Middle: a segment is flat and bends once;
+it stays folded where this level stands nearest (a phone, `spec.fold`) and on a small palm whose levels change close by (`folded`). Berries have four faces, none is left out. Far: two segments are drawn as one of
+double width, so that the joined sheet stays closed; where the pleats are deep, neighbours lean to either side instead (`flat`), and narrow segments
+are a little broader still and let less light through (`far`); a third of the strands. No pictures are baked for it: it is no heavier than a
+frond-card crown. About 60–76 thousand triangles near, 24–30 middle, 8–11 far; no seed over 90.
 
 **Light.** The surfaces are opaque columns of one picture, sixteen to a species (`fanColumns` in `src/species/fan-palm-controls.js`), cut from photographs by `scripts/texture/fan_segments.py`: three lines a
 segment, margin, fold, margin, each half straightened for itself (in a fan unrolled round its heart they are nearly upright, easy to read). The dead columns, the flowers and the skins keep the colour of their

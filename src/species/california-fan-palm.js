@@ -40,6 +40,6 @@ export const californiaFanPalm = {
   params: {
     trunkHeight: 9.5, heightVar: 0.25, lean: 4, segmentLength: 1.4, trunkRadius: 0.36, trunkFlare: 0.3, trunkUndulation: 0.12, segRadiusKeep: 0.985, contRadiusKeep: 0.985,
     curlUp: 0.05, gnarliness: 1.4, armBend: 0, continuationKink: 1.2, radialSegs: 16, trunkSegRes: 6, segCurveRes: 3, branchRepel: 0, tileWorldSize: 1.24,
-    trunk: { tall: 1.24, around: 2, girth: [[0, 1.05], [0.4, 1], [0.92, 0.9], [1, 0.45]], foot: [[0, 1.36], [0.2, 1.2], [0.7, 1.05], [1.4, 1]] },
+    trunk: { tall: 1.24, around: 2, girth: [[0, 1.05], [0.4, 1], [0.92, 0.9], [0.97, 0.62], [1, 0.08]], foot: [[0, 1.36], [0.2, 1.2], [0.7, 1.05], [1.4, 1]] },
   },
 };

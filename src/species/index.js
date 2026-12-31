@@ -31,6 +31,7 @@ import { douglasFir } from './douglas-fir.js';
 import { apple } from './apple.js';
 import { cherry } from './cherry.js';
 import { blackCherry } from './black-cherry.js';
+import { blackLocust } from './black-locust.js';
 import { commonJuniper } from './common-juniper.js';
 import { bilberry } from './bilberry.js';
 import { raspberry } from './raspberry.js';
@@ -87,6 +88,7 @@ import { porcini } from './porcini.js';
 import { chanterelle } from './chanterelle.js';
 import { morel } from './morel.js';
 import { enoki } from './enoki.js';
+import { shiitake } from './shiitake.js';
 import { puffball } from './puffball.js';
 import { lionsMane } from './lions-mane.js';
 import { oysterMushroom } from './oyster-mushroom.js';
@@ -130,6 +132,7 @@ export const SPECIES = {
   apple,
   cherry,
   blackCherry,
+  blackLocust,
   commonJuniper,
   bilberry,
   raspberry,
@@ -158,6 +161,7 @@ export const SPECIES = {
   chanterelle,
   morel,
   enoki,
+  shiitake,
   puffball,
   bleedingTooth,
   lionsMane,

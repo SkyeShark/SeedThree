@@ -229,6 +229,7 @@ export function makeFoliageMaterial(assets, cfg) {
   // what these nodes do that a glTF material can't say, for the engine pack (engine-materials.js); not enumerable: no glTF extra
   const drawn = { shadowCut: c.shadowAlphaCut, shadowFloor: c.selfShadowFloor };
   Object.defineProperty(mat.userData, 'drawn', { value: drawn });
+  if (cell) drawn.columns = { n: Math.round(1 / (cell[2] - cell[0] + 2 * cell[0])), top: cell[1] + cell[3] }; // (for the engine pack: engine-materials.js onlyWorn)
   if (texRoughness) { mat.roughnessMap = texRoughness; mat.roughness = 1.0; }
 
   // Tint as a luminance-preserving COLORIZE (not a multiply/overlay). The base is

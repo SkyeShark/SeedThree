@@ -26,7 +26,7 @@ export const windmillPalm = {
     transmit: [0.591, 0.499, 0.071],
     frondCount: 36, frondCountVar: 0.15, frondLength: 0.62, droop: 1, deadCount: 0, trunkTopWind: 0.28,
     fan: {
-      segments: 44, spread: 330, long: 0.62, sides: 0.72, split: [0.42, 0.3], pleat: 40, folded: true, flat: 0.8, cup: 5, limp: [0.12, 1.25], unlike: 0.6, turn: 18, threads: 0,
+      segments: 44, spread: 330, long: 0.62, sides: 0.72, split: [0.37, 0.28], pleat: 40, folded: true, flat: 0.62, far: { broad: 1.17, glow: 0.87 }, cup: 5, limp: [0.12, 1.25], unlike: 0.6, turn: 18, threads: 0,
       free: [[0, 1], [0.4, 0.94], [0.8, 0.72], [1, 0.3]], age: [[0, 0.3], [0.5, 0.8], [1, 1.5]],
       rise: [[0, 5], [0.25, 34], [0.55, 70], [0.8, 100], [1, 132]], nod: [[0, 4], [0.5, 16], [1, 36]],
       stalk: 0.72, wide: 0.021, thick: 0.013, foot: 3.2, thorns: 0, depth: 0.5, narrow: 0.8, skirt: 0.2, dense: 1.1,
@@ -40,6 +40,6 @@ export const windmillPalm = {
   params: {
     trunkHeight: 4.6, heightVar: 0.25, lean: 6, segmentLength: 0.9, trunkRadius: 0.115, trunkFlare: 0.1, trunkUndulation: 0.12, segRadiusKeep: 1.02, contRadiusKeep: 1.02,
     curlUp: 0.08, gnarliness: 2.2, armBend: 0, continuationKink: 1.8, radialSegs: 12, trunkSegRes: 6, segCurveRes: 3, branchRepel: 0, tileWorldSize: 0.6,
-    trunk: { tall: 0.6, around: 1, girth: [[0, 0.9], [0.5, 1], [0.9, 1.25], [1, 1]], foot: [[0, 1.15], [0.2, 1.05], [0.5, 1]] },
+    trunk: { tall: 0.6, around: 1, girth: [[0, 0.9], [0.5, 1], [0.88, 1.25], [0.95, 0.95], [1, 0.08]], foot: [[0, 1.15], [0.2, 1.05], [0.5, 1]] },
   },
 };

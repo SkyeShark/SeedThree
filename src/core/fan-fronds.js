@@ -29,6 +29,7 @@ export const FAN = {
   pleat: 33,                // how steep the pleats' sides are (deg)
   folded: false,            // its segments stay folded at the middle level too (a small palm, whose levels change close by)
   flat: 0,                  // where a segment is flat: how far neighbours lean to either side instead (share of `pleat`)
+  far: null,                // at the far level, where two segments are one: { broad: how much broader still they are, glow: the share of light they let through } (a palm cut deep into narrow ones)
   free: [[0, 1], [0.35, 0.86], [0.7, 0.5], [1, 0.05]], // a free segment's width on the way from the split to its tip, against its width there
   cup: 6,                   // how far the blade is a dish rather than a disc (deg)
   limp: [0.35, 2.2],        // how far a leaf bends under its weight on each metre (radians, held level): joined part, free part
@@ -128,8 +129,8 @@ export function planFanCrown(top, base, cfg, rng) {
   for (let i = 0; i < n; i++) {
     const age = n > 1 ? i / (n - 1) : 0.5, h = out(phase + i * GOLDEN + rng.vary(0, 0.14)), grown = lerp(0.72, 1, smooth(0, 0.22, age)) * (1 + rng.vary(0, 0.08));
     fronds.push({
-      id: i, key: `f${i}`, dead: false, age, axis: axis.clone(), h, base: onTrunk(age * F.depth, h, 0.8), elev: Math.max(2, stops(F.rise, age) + rng.vary(0, 7)) * DEG,
-      stalk: F.stalk * (long / F.long) * grown * (1 + rng.vary(0, 0.1)), long: long * grown, sag: stops(F.sag, age) * limp * DEG, nod: (stops(F.nod, age) * limp + rng.vary(0, 7)) * DEG, limp: stops(F.age, age) * limp * (1 + rng.vary(0, 0.2)), roll: rng.vary(0, 22) * DEG, open: stops(F.opens, age) * (1 + rng.vary(0, 0.05)), wBase: trunk.at(age * F.depth).wind,
+      id: i, key: `f${i}`, dead: false, age, axis: axis.clone(), h, base: onTrunk(age * F.depth + 0.03, h, 0.74), elev: Math.max(2, stops(F.rise, age) + rng.vary(0, 7)) * DEG,
+      stalk: F.stalk * (long / F.long) * grown * (1 + rng.vary(0, 0.1)), long: long * grown, sag: stops(F.sag, age) * limp * DEG, nod: (stops(F.nod, age) * limp + rng.vary(0, 7)) * DEG, limp: stops(F.age, age) * limp * (1 + rng.vary(0, 0.2)), roll: rng.vary(0, 22) * DEG, open: stops(F.opens, age) * (1 + rng.vary(0, 0.05)), wBase: trunk.at(age * F.depth).wind, room: trunk.at(age * F.depth).radius,
     });
   }
   // the skirt: dead leaves held where they died, the last on top, those below pressed to the trunk by them
@@ -249,19 +250,19 @@ function finish(m) {
 const RUNGS = [
   { inner: [1], outer: [0.3, 0.66, 1], fold: true, rings: 6, thorns: true, threads: true, dead: { inner: [1], outer: [0.5, 1], fold: true, rings: 3, keep: 1 } },
   { inner: [1], outer: [0.55, 1], fold: false, rings: 3, wider: 1.05, dead: { inner: [1], outer: [1], fold: false, rings: 2, keep: 0.85 } },
-  { inner: [1], outer: [0.5, 1], fold: false, rings: 2, merge: 2, most: 26, dead: { inner: [1], outer: [1], fold: false, rings: 1, merge: 2, keep: 0.9 } },
+  { inner: [1], outer: [0.5, 1], fold: false, rings: 2, merge: 2, most: 26, wider: 1.03, far: true, dead: { inner: [1], outer: [1], fold: false, rings: 1, merge: 2, keep: 0.9 } },
 ];
 const NEAR = { inner: [1], outer: [0.45, 1], fold: true, rings: 4, dead: { inner: [1], outer: [1], fold: true, rings: 2, keep: 1 } }; // (the middle level where it stands nearest, a phone, or is `folded`)
 
 function emitLeaf(l, F, how, m, seedKey) {
-  const D = l.dead ? { ...F, ...F.dead, costa: F.costa, cells: F.cells } : F, dress = l.dead ? how.dead : how, rng = new Rng(`fan:${seedKey ?? ''}:${l.key}`), st = stalkOf(l, F, dress.rings), windEnd = lerp(l.wBase, 1, l.dead ? 0.35 : 0.7), skirt = l.dead ? 1 : 0;
+  const D = l.dead ? { ...F, ...F.dead, costa: F.costa, cells: F.cells } : F, dress = l.dead ? how.dead : how, rng = new Rng(`fan:${seedKey ?? ''}:${l.key}`), st = stalkOf(l, F, dress.rings), windEnd = lerp(l.wBase, 1, l.dead ? 0.35 : 0.7), skirt = l.dead ? 1 : 0, clasp = l.room ? Math.max(1, Math.min(F.foot, (1.3 * l.room * F.stalk) / (F.wide * l.stalk))) : F.foot; // (no broader than that its corners sink into the trunk)
   const put = (p, n, u, v, tone, w, c) => corner(m, p, n, u, v, tone, w, c, skirt);
   const C = F.cells, tone0 = 0.7;
   // ---- the stalk: flat above, rounded beneath
   {
     const upper = (l.dead ? C.deadStalk : C.stalk) ?? C.stalk, under = (l.dead ? C.deadStalk : C.under) ?? C.stalk, scale = l.stalk / F.stalk, ring = [], shape = dress.rings > 3 ? [[-1, 0], [-0.62, -0.8], [0.62, -0.8], [1, 0]] : [[-1, 0], [0, -1], [1, 0]];
     for (const { t, p, T } of st.line) {
-      const L = st.side.clone().addScaledVector(T, -st.side.dot(T)).normalize(), N = new Vector3().crossVectors(T, L), w = 0.5 * F.wide * scale * lerp(F.foot, 1, smooth(0, 0.16, t)) * lerp(1, 0.72, t), h = F.thick * scale * lerp(1.5, 1, smooth(0, 0.2, t)) * lerp(1, 0.7, t), sway = lerp(l.wBase, windEnd, t ** 1.2), v = (c) => lerp(c[1], c[3], 0.01 + 0.98 * t), top = [], low = [];
+      const L = st.side.clone().addScaledVector(T, -st.side.dot(T)).normalize(), N = new Vector3().crossVectors(T, L), w = 0.5 * F.wide * scale * lerp(clasp, 1, smooth(0, 0.16, t)) * lerp(1, 0.72, t), h = F.thick * scale * lerp(1.5, 1, smooth(0, 0.2, t)) * lerp(1, 0.7, t), sway = lerp(l.wBase, windEnd, t ** 1.2), v = (c) => lerp(c[1], c[3], 0.01 + 0.98 * t), top = [], low = [];
       for (const x of dress.rings > 3 ? [-1, 0, 1] : [-1, 1]) { _q.copy(p).addScaledVector(L, x * w).addScaledVector(N, x ? 0 : -0.12 * h); _n.copy(N).addScaledVector(L, x * 0.35).normalize(); top.push(put(_q, _n, lerp(upper[0], upper[2], (x + 1) / 2), v(upper), tone0, sway, p)); }
       for (const [x, y] of shape) { _q.copy(p).addScaledVector(L, x * w).addScaledVector(N, y * h); _n.copy(L).multiplyScalar(x).addScaledVector(N, y - 0.35).normalize(); low.push(put(_q, _n, lerp(under[0], under[2], (x + 1) / 2), v(under), tone0, sway, p)); }
       ring.push([top, low]);
@@ -276,7 +277,7 @@ function emitLeaf(l, F, how, m, seedKey) {
       }
     }
     if (dress.thorns && F.thorns && C.thorn) for (const side of [-1, 1]) for (let i = 0; i < F.thorns; i++) {
-      const t = lerp(0.035, 0.94, ((i + rng.range(0.1, 0.9)) / F.thorns) ** 1.5), a = st.line[Math.min(st.line.length - 1, Math.floor(t * (st.line.length - 1)))], b = st.line[Math.min(st.line.length - 1, Math.floor(t * (st.line.length - 1)) + 1)], f = t * (st.line.length - 1) % 1, p = a.p.clone().lerp(b.p, f), T = a.T, w = 0.5 * F.wide * scale * lerp(F.foot, 1, smooth(0, 0.16, t)) * lerp(1, 0.72, t);
+      const t = lerp(0.035, 0.94, ((i + rng.range(0.1, 0.9)) / F.thorns) ** 1.5), a = st.line[Math.min(st.line.length - 1, Math.floor(t * (st.line.length - 1)))], b = st.line[Math.min(st.line.length - 1, Math.floor(t * (st.line.length - 1)) + 1)], f = t * (st.line.length - 1) % 1, p = a.p.clone().lerp(b.p, f), T = a.T, w = 0.5 * F.wide * scale * lerp(clasp, 1, smooth(0, 0.16, t)) * lerp(1, 0.72, t);
       const L = st.side.clone().addScaledVector(T, -st.side.dot(T)).normalize(), N = new Vector3().crossVectors(T, L), size = F.thorn * scale * rng.range(0.7, 1.25) * lerp(1.25, 0.6, smooth(0, 0.7, t)), foot = p.clone().addScaledVector(L, side * w * 0.94), c = C.thorn, sway = lerp(l.wBase, windEnd, t ** 1.2), lean = rng.vary(0, 0.35);
       const q = [foot.clone().addScaledVector(T, -0.45 * size), foot.clone().addScaledVector(T, 0.4 * size), foot.clone().addScaledVector(L, side * 0.55 * size).addScaledVector(T, -0.42 * size).addScaledVector(N, lean * 0.4 * size), foot.clone().addScaledVector(L, side * 1.05 * size).addScaledVector(T, -1.05 * size).addScaledVector(N, lean * size)], v = (k) => lerp(c[1], c[3], clamp(t + k * 0.01)), id = [[0, 0], [0, 1], [0.6, 0.5], [1, 1]].map(([x, y], k) => put(q[k], N, lerp(c[0], c[2], 0.2 + 0.6 * y), v(x), tone0, sway, p));
       m.idx.push(id[0], id[1], id[2], id[1], id[3], id[2]);
@@ -288,8 +289,8 @@ function emitLeaf(l, F, how, m, seedKey) {
   const HEART = 0.004 * l.long, rise = Math.min(3.2, Math.tan(D.pleat * DEG) / Math.max(0.25, l.open ?? 1)) * Math.tan(step / 2);
   for (let i = 0; i < count; i++) {
     const r = Array.from({ length: 8 }, () => rng.next()); if (r[7] > (dress.keep ?? 1) * (l.dead ? D.keep : 1)) continue;
-    const a = -span / 2 + (i + 0.5) * step, A = ridges[i], B = ridges[i + 1], reach = reachOf(a) * lerp(0.95, 1.05, r[0]), s1 = (A.s + B.s) / 2, soft = D.limp[1] * l.limp * (1 + (r[1] - 0.5) * 2 * D.unlike), at = ray(a, reach, soft, firm, s1), grow = (how.wider ?? 1) / Math.sqrt((dress.keep ?? 1) * (l.dead ? D.keep : 1));
-    const pool = l.dead ? (F.cells.faded && r[2] < l.faded ? F.cells.faded : F.cells.dead) : F.cells.old && r[2] < smooth(0.55, 1.1, l.age) ? F.cells.old : F.cells.live, cell = pool[Math.floor(r[3] * pool.length) % pool.length], flip = r[4] < 0.5, U = (x) => lerp(cell[0], cell[2], flip ? 1 - x : x), V = (s) => lerp(cell[1], cell[3], clamp(s / reach, 0.004, 0.996)), tone = 0.4 + 0.6 * r[5];
+    const a = -span / 2 + (i + 0.5) * step, A = ridges[i], B = ridges[i + 1], reach = reachOf(a) * lerp(0.95, 1.05, r[0]), s1 = (A.s + B.s) / 2, soft = D.limp[1] * l.limp * (1 + (r[1] - 0.5) * 2 * D.unlike), at = ray(a, reach, soft, firm, s1), grow = ((how.wider ?? 1) * (how.far ? F.far?.broad ?? 1 : 1)) / Math.sqrt((dress.keep ?? 1) * (l.dead ? D.keep : 1));
+    const pool = l.dead ? (F.cells.faded && r[2] < l.faded ? F.cells.faded : F.cells.dead) : F.cells.old && r[2] < smooth(0.55, 1.1, l.age) ? F.cells.old : F.cells.live, cell = pool[Math.floor(r[3] * pool.length) % pool.length], flip = r[4] < 0.5, U = (x) => lerp(cell[0], cell[2], flip ? 1 - x : x), V = (s) => lerp(cell[1], cell[3], clamp(s / reach, 0.004, 0.996)), tone = (0.4 + 0.6 * r[5]) * (how.far ? F.far?.glow ?? 1 : 1);
     const rows = [], e = st.T.clone().multiplyScalar(-Math.sin(a)).addScaledVector(st.L, Math.cos(a));
     for (const f of [0, ...dress.inner]) { // joined: the ridges are the neighbours' too
       const sl = lerp(HEART, A.s, f), sr = lerp(HEART, B.s, f), sm = (sl + sr) / 2, c = at(sm), left = A.at(sl).p, right = B.at(sr).p, across = right.clone().sub(left), n = new Vector3().crossVectors(c.t, across).normalize(); left.addScaledVector(n, rise * sl); right.addScaledVector(n, rise * sr);

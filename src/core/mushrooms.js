@@ -40,11 +40,11 @@ export const BODY = {
   ],
   roll: 0,                // how much farther the outermost part of the margin is curled in (degrees)
   gills: 0.3,             // how high the gills are at the stalk, as a share of the middle's depth (0.3: they turn up before it and leave it free; 1: they reach it at their full height)
-  veil: null,             // { tears: the age at which it does, at: where on the stalk it stays (share of its height), long, wide: how far it hangs and stands out (mm), wave, torn: how deep it is torn up (1: to three quarters), hem: how much of it a shut one shows at its margin (mm) }
-  warts: null,            // { n, size: [from, to] (mm across), high (mm), washed: the share that rain has taken }
+  veil: null,             // { tears: the age at which it does, at: where on the stalk it stays (share of its height), long, wide: how far it hangs and stands out (mm), wave, torn: how deep it is torn up (1: to three quarters), hem: how much of it a shut one shows at its margin (mm), ring: false: nothing of it stays on the stalk }
+  warts: null,            // { n, size: [from, to] (mm across), high (mm), washed: the share that rain has taken, from: how far out they begin (0 the middle), flap: true: no lumps but torn scales, fast at their inner edge, their tip standing off toward the margin, rings: in about so many rings }
   collars: null,          // { n, high, wide }: what is left of the outer veil round the foot: so many shaggy rings, how far apart and how far out (mm)
   crumbs: 0, crumb: [0.6, 1.9], // crumbs of the outer veil along the margin of a cap that is not old yet, their size (mm)
-  shreds: null,           // { n, size: [from, to] (mm wide), from, to }: shreds of skin that stand off the stalk, between these shares of its height
+  shreds: null,           // { n, size: [from, to] (mm wide), from, to }: shreds of skin that stand off the stalk, between these shares of its height; off: how far (mm); lit: how far they take their light from the stalk (many small ones: 0.7, else they are dark specks from behind)
   soil: 0,                // how far out the soil lies round the foot that has pushed through it (mm)
   narrow: 1.6,            // the foot has narrowed to the stalk after so many times its radius
   waist: 0,               // the stalk is thinner in its middle by this share (below 0: a belly)
@@ -62,6 +62,7 @@ export const BODY = {
   wears: null,            // which skin at which age: { cap: [[0, 'young'], [0.3, 'half'], ...], gill, under, stalk, veil }: names among the preset's pieces, each from that age on; every mushroom changes a little earlier or later
   shows: null,            // how much of its cap's picture a cap shows, from the middle, by age: [[0, 0.5], [0.6, 1]]: a colour the picture has in its middle covers the whole of a young one, and draws back to the middle as the cap grows
   bruised: 0,             // the share of them that wear the stalk called 'blue'
+  split: 0,               // how far drought has split their skins (0..1), each a little more or less: they wear those called 'cracked', then 'split'
 };
 
 /** A corner of the shape; `uv` within a piece's rectangle. */
@@ -96,7 +97,7 @@ export function capLine(g, roll = 0, least = 0) {
 /** One mushroom with its cap, worked out: where every point of its surfaces lies, whatever number of them is drawn. k: its age, size, seed, `n` (the way out of what it grows from), `aim` (where its cap is
  * drawn aside to, mm), and its body. Millimetres from its foot. */
 export function planCap(k, b) {
-  const r = new Rng(`mushroom:${k.seed}`), own = Array.from({ length: 32 }, () => r.next()), z = k.size, [arc, turn, bend, knob, tall, top, foot, deep] = curved(b.growth, clamp(k.age)), g = { arc: arc * z, turn: turn + lerp(-7, 7, own[0]), bend, knob: knob * z };
+  const r = new Rng(`mushroom:${k.seed}`), own = Array.from({ length: 34 }, () => r.next()), z = k.size, [arc, turn, bend, knob, tall, top, foot, deep] = curved(b.growth, clamp(k.age)), g = { arc: arc * z, turn: turn + lerp(-7, 7, own[0]), bend, knob: knob * z };
   const high = tall * z * lerp(0.86, 1.14, own[1]), thin = top * z * lerp(0.9, 1.1, own[2]), broad = foot * z * lerp(0.9, 1.1, own[3]), depth = deep * z, open = smooth(120, 60, g.turn), line = capLine(g, b.roll, thin * 1.02);
   // the stalk leaves its ground straight, turns up, and carries the cap level, more or less
   const n = k.n ?? UP, az = own[4] * TAU, lean = new Vector3(Math.cos(az), 0, Math.sin(az)).multiplyScalar(Math.tan(b.lean * RAD) * own[5]), end = n.clone().multiplyScalar(0.62 * (1 - n.y)).add(UP).add(lean).normalize().multiplyScalar(high); if (k.aim) end.add(k.aim);
@@ -125,7 +126,8 @@ const rings = (m, S, sides, below) => { const full = 1 / Math.sqrt((sides / TAU)
 function drawCap(k, b, map, rung) {
   const S = new Shape(map), m = planCap(k, b), Q = map.pieces, pick = (set) => set?.[Math.min(set.length - 1, Math.floor(m.own[17] * set.length))], hue = map.colours?.[k.colour];
   const at = clamp(k.age + (m.own[24] - 0.5) * 0.12), worn = (part, other) => { const rows = b.wears?.[part]; return rows ? rows.filter(([from]) => at >= from).at(-1)?.[1] ?? rows[0][1] : other; }; // (the skin it wears at its age)
-  const all = (part, kind) => { const o = Q[part] ?? {}, name = worn(part, kind); return o[`${hue}_${name}`] ?? o[name] ?? o[hue] ?? o.all ?? Object.values(o)[0]; }, of = (part, kind) => pick(all(part, kind)), white = pick(Q.veil?.all);
+  const torn = b.split * smooth(0.12, 0.45, k.age) + (m.own[32] - 0.5) * 2.4 * b.split * (1 - b.split), dry = torn > 0.66 ? 'split' : torn > 0.3 ? 'cracked' : null; // (the skin of a young one has not begun to)
+  const all = (part, kind) => { const o = Q[part] ?? {}, name = part === 'cap' && dry ? dry : worn(part, kind); return o[`${hue}_${name}`] ?? o[name] ?? o[hue] ?? o.all ?? Object.values(o)[0]; }, of = (part, kind) => pick(all(part, kind)), white = pick(Q.veil?.all);
   const large = clamp(Math.sqrt(m.wide / 45), 0.5, 1.5), sides = Math.max(m.wide < 9 ? [8, 6, 4][rung] : rung === 2 ? 6 : 8, Math.round(b.sides[rung] * large)), spin = m.own[18] * TAU, { z, open } = m;
   // the skin of the cap: its picture is one taken from straight above, laid on by how far out in the skin a point lies, so that it stretches as the cap grows and never slides
   const skin = of('cap', hue), shows = 0.496 * (b.shows ? clamp(curved(b.shows, at)[0]) : 1), C = (b.sides[0] < 24 ? [[0, 0.2, 0.42, 0.62, 0.79, 0.92, 1], [0, 0.5, 0.85, 1], [0, 0.6, 1]] : [[0, 0.1, 0.22, 0.36, 0.5, 0.63, 0.75, 0.86, 0.94, 1], [0, 0.26, 0.55, 0.8, 0.94, 1], [0, 0.55, 1]])[rung], disc = (s, a) => [0.5 + shows * s * Math.cos(a + spin), 0.5 + shows * s * Math.sin(a + spin)];
@@ -151,8 +153,9 @@ function drawCap(k, b, map, rung) {
   if (b.shreds && rung < 2 && m.high > 25 * z) {
     const rnd = new Rng(`shreds:${k.seed}`), q = b.shreds; for (let i = 0; i < q.n; i++) {
       const [jt, ja, js, jo, jl] = Array.from({ length: 5 }, () => rnd.next()), t = lerp(q.from, q.to, jt ** 1.3), a = ja * TAU, w = lerp(q.size[0], q.size[1], js ** 1.5) * z * 0.5, f = frame(t), r = m.round(t, a); if (rung && js < 0.55) continue;
-      const half = Math.min(1.1, w / r), long = w * lerp(0.7, 1.5, jl), off = lerp(0.5, 1.9, jo) * z, down = jl < 0.35 ? -1 : 1, C = rung ? [-1, 1] : [-1, -0.2, 1];
-      sheet(S, [0, 1].map((h) => C.map((e) => about(f, m.round(t, a + e * half) + (h ? off * (1 - 0.35 * e * e) : -0.1), a + e * half * (h ? 0.72 : 1), down * h * long * (1 - 0.3 * Math.abs(e))))), white, (h, j) => [0.5 + 0.3 * C[j], 0.2 + 0.5 * jt + 0.2 * h], (h) => (h ? 0.85 : 0.5), down, false);
+      const half = Math.min(1.1, w / r), long = w * lerp(0.7, 1.5, jl), off = lerp(...(q.off ?? [0.5, 1.9]), jo) * z, down = jl < 0.35 ? -1 : 1, C = rung ? [-1, 1] : [-1, -0.2, 1];
+      const own = sheet(S, [0, 1].map((h) => C.map((e) => about(f, m.round(t, a + e * half) + (h ? off * (1 - 0.35 * e * e) : -0.1), a + e * half * (h ? 0.72 : 1), down * h * long * (1 - 0.3 * Math.abs(e))))), white, (h, j) => [0.5 + 0.3 * C[j], 0.2 + 0.5 * jt + 0.2 * h], (h) => (h ? 0.85 : 0.5), down, false), side = f.u.clone().multiplyScalar(Math.cos(a)).addScaledVector(f.w, Math.sin(a));
+      if (q.lit) for (const i of own.flat()) for (const [k, v] of [side.x, side.y, side.z].entries()) S.nrm[3 * i + k] = lerp(S.nrm[3 * i + k], v, q.lit);
     }
   }
   // the soil it has pushed up
@@ -172,7 +175,7 @@ function drawCap(k, b, map, rung) {
   } else if (v?.hem && k.age < v.tears && rung < 2) { // (of a shut one its hem is seen, white and ragged between the margin and the stalk)
     const n = rung ? 12 : 26, wild = (e) => 0.55 + 0.3 * Math.sin(e * TAU * 3 + m.own[20] * TAU) + 0.22 * Math.sin(e * TAU * 7 + m.own[21] * TAU) + 0.14 * Math.sin(e * TAU * 13 + m.own[22] * TAU), wide = (v.hem * z) / m.g.arc;
     sheet(S, [(e) => 1 - wide * Math.max(0.12, wild(e)), (e) => 1 - 0.45 * wide * Math.max(0.12, wild(e)), () => 1].map((s, i) => even(n).map((e) => m.cap(s(e), e * TAU, [-0.12, -0.35, -0.2][i] * z))), white, (i, j) => [there((j / n) * 5), [0.1, 0.5, 0.9][i]], (i) => [0.9, 0.8, 0.5][i], -1);
-  } else if (v && k.age >= v.tears) {
+  } else if (v && v.ring !== false && k.age >= v.tears) {
     const f = frame(clamp(v.at + lerp(-0.04, 0.04, m.own[20]))), r = m.girth(v.at), n = [30, 13, 6][rung], hang = v.long * z * lerp(0.8, 1.2, m.own[21]) * lerp(1, 0.86, m.old), wide = v.wide * z * lerp(1, 0.5, m.old), W = rung ? [0, 1] : [0, 0.3, 0.68, 1], ruffle = (a) => Math.sin(a * 5 + m.own[22] * TAU) * 0.5 + Math.sin(a * 8 + m.own[23] * TAU) * 0.4 + Math.sin(a * 2 + m.own[21] * TAU) * 0.4, tear = (a) => [0.13, 0.47, 0.71].reduce((s, o, i) => { const d = Math.abs(((a / TAU + o * (0.7 + m.own[20 + i]) + 2) % 1) - 0.5); return Math.max(s, (1 - smooth(0.02, 0.11, d)) * [0.75, 0.5, 0.35][i] * (v.torn ?? 1)); }, 0); // (torn up in two or three places)
     const skirt = (off) => W.map((w) => even(n).map((e) => { const a = e * TAU, q = ruffle(a); return about(f, r * (v.hem ? 1 + 1.3 * b.crooked : 1.01) + off * w + wide * Math.sin(w * Math.PI * 0.62) * (1 + 1.6 * v.wave * q * w), a, -hang * w ** 1.25 * (1 + 0.6 * v.wave * ruffle(a + 1.3) * w) * (1 - tear(a) * w)); }));
     const dusted = of('veil') !== white; sheet(S, skirt(0), of('veil'), (i, j) => [there(j / n * 6), 1 - W[i]], (i) => lerp(0.36, 0.5, W[i]) + (dusted ? 0.22 : 0), 1);
@@ -182,9 +185,16 @@ function drawCap(k, b, map, rung) {
   const w = b.warts; if (w && Q.wart) {
     const rnd = new Rng(`warts:${k.seed}`), dots = Q.wart[w.of?.[hue]] ?? Q.wart.all ?? Object.values(Q.wart)[0], many = Math.round(w.n * lerp(0.8, 1.2, m.own[16])), washed = w.washed ?? 0, small = clamp(z, 0.4, 1.3);
     for (let i = 0; i < many; i++) {
-      const [jr, ja, js, jh, jt, jw, jp, je] = Array.from({ length: 8 }, () => rnd.next()), s = clamp(Math.sqrt((i + 0.5 + (jr - 0.5) * 0.9) / many) * 0.965), a = i * GOLDEN + (ja - 0.5) * 0.5, across = lerp(w.size[0], w.size[1], js ** 1.4) * 0.5 * small * lerp(0.72, 1.08, smooth(0.05, 0.42, s)) * lerp(1, 0.55, smooth(0.72, 1, s)) * lerp(1.35, 1, smooth(0, 0.4, k.age)); if (jw < washed + 0.25 * m.old * washed) continue; if (rung === 2 && js < 0.35) continue;
+      const [jr, ja, js, jh, jt, jw, jp, je] = Array.from({ length: 8 }, () => rnd.next()), s = clamp(Math.sqrt(lerp((w.from ?? 0) ** 2, 1, (i + 0.5 + (jr - 0.5) * 0.9) / many)) * 0.965), a = i * GOLDEN + (ja - 0.5) * 0.5, across = lerp(w.size[0], w.size[1], js ** 1.4) * 0.5 * small * lerp(0.72, 1.08, smooth(0.05, 0.42, s)) * lerp(1, 0.55, smooth(0.72, 1, s)) * lerp(1.35, 1, smooth(0, 0.4, k.age)); if (jw < washed + 0.25 * m.old * washed) continue; if (rung === 2 && js < 0.35) continue;
+      const dot = dots[Math.floor(jp * dots.length * 0.999)];
       const p = m.cap(s, a), e = 0.02, N = m.cap(Math.min(1, s + e), a).sub(m.cap(Math.max(0, s - e), a)).cross(m.cap(s, a + 0.06).sub(m.cap(s, a - 0.06))); if (s < 0.03) N.copy(m.axis).negate(); N.normalize().negate();
-      const ux = new Vector3().crossVectors(N, Math.abs(N.y) < 0.9 ? UP : new Vector3(1, 0, 0)).normalize(), uz = new Vector3().crossVectors(N, ux), plate = !rung && js > 0.5, n = rung ? (rung === 1 ? 4 : 3) : plate ? (js > 0.78 ? 8 : 6) : 5, up = w.high * small * lerp(0.7, 1.25, jh) * Math.min(1, (2 * across) / (0.6 * w.size[1])) * (rung === 2 ? 0.6 : 1), turnBy = jt * TAU, grow = rung ? 1.12 : 1, dot = dots[Math.floor(jp * dots.length * 0.999)], pu = 0.5 + 0.12 * (jp - 0.5), pv = 0.5 + 0.12 * (je - 0.5), rim = [], top = []; // (a torn flake with an edge; from some steps on a low hump)
+      if (w.flap) { // (a scale the skin has torn into: it lies on it where it is fast, stands off at its tip, and is lit as the skin is; from some steps on the picture of the skin has them)
+        if (rung === 2 || (rung && js < 0.5)) continue;
+        const o = w.rings ? lerp(s, Math.max(w.from ?? 0, Math.round(s * w.rings) / w.rings), 0.6) * 0.985 : s, wide = lerp(w.size[0], w.size[1], js ** 1.7) * 0.5 * small * lerp(0.6, 1.1, o) * lerp(0.5, 1, smooth(0, 0.7, k.age)), half = wide / Math.max(2, m.line(o)[0]), long = (wide * lerp(0.7, 2.4, jt)) / m.g.arc, tip = lerp(0.25, 0.95, jw), C = rung ? [-1, 1] : [-1, lerp(-0.6, -0.1, je), lerp(0.1, 0.6, jp), 1], ragged = (c) => (rung ? 1 : 0.6 + 0.4 * Math.sin(9 * c + 40 * ja)) * (1 - 0.3 * Math.abs(c)), up = -w.high * small * lerp(0.3, 1.5, jh);
+        const own = sheet(S, [0, 1].map((h) => C.map((c) => m.cap(Math.min(1, o + h * long * ragged(c)), a + half * (c * (h ? tip : 1) + h * 1.4 * (jp - 0.5)), h ? up : 0.12))), dry === 'split' ? skin : dot, (h, c) => (dry === 'split' ? disc(Math.min(0.97, o + h * long), a + half * C[c]) : [0.5 + 0.32 * C[c], 0.3 + 0.4 * h]), (h) => (h ? 0.95 : 0.6), -1, false); // (where drought has split the skin they are pieces of it)
+        for (const i of own.flat()) for (const [k, v] of [N.x, N.y, N.z].entries()) S.nrm[3 * i + k] = lerp(S.nrm[3 * i + k], v, 0.7); continue;
+      }
+      const ux = new Vector3().crossVectors(N, Math.abs(N.y) < 0.9 ? UP : new Vector3(1, 0, 0)).normalize(), uz = new Vector3().crossVectors(N, ux), plate = !rung && js > 0.5, n = rung ? (rung === 1 ? 4 : 3) : plate ? (js > 0.78 ? 8 : 6) : 5, up = w.high * small * lerp(0.7, 1.25, jh) * Math.min(1, (2 * across) / (0.6 * w.size[1])) * (rung === 2 ? 0.6 : 1), turnBy = jt * TAU, grow = rung ? 1.12 : 1, pu = 0.5 + 0.12 * (jp - 0.5), pv = 0.5 + 0.12 * (je - 0.5), rim = [], top = []; // (a torn flake with an edge; from some steps on a low hump)
       for (let c = 0; c < n; c++) {
         const g = ((c + 0.3 * Math.sin(c * 2.6 + je * 9)) / n) * TAU + turnBy, l = across * grow * (1 + 0.24 * Math.sin(2 * g + jp * 9) + 0.15 * Math.sin(3 * g + je * 9) + 0.1 * Math.sin(5 * g + jh * 9)), d = ux.clone().multiplyScalar(Math.cos(g)).addScaledVector(uz, Math.sin(g)), at = (e) => [pu + 0.42 * e * Math.cos(g), pv + 0.42 * e * Math.sin(g)];
         rim.push(corner(S, p.clone().addScaledVector(d, l).addScaledVector(N, -0.3), N.clone().multiplyScalar(plate ? 0.25 : 0.75).add(d), dot, ...at(1), plate ? 0.5 : 0.8)); if (plate) top.push(corner(S, p.clone().addScaledVector(d, l * 0.82).addScaledVector(N, up * (0.72 + 0.5 * Math.abs(Math.sin(c * 2.3 + jh * 7)))), N.clone().addScaledVector(d, 0.35), dot, ...at(0.86), 1));
@@ -210,22 +220,28 @@ export function growMushroom(k, b, map) {
   return { lods, height, radius, foot: made[0].m.broad / 1000, top: [0, 0], hub: new Vector3(0, height * 0.7, 0), snow: false, count: { mushrooms: 1 } };
 }
 
-/**
- * All that has come up in a bed (species.foliage):
- *   growth      how far the oldest of them are: 0 buttons, 0.5 half open, 1 old       mixedAges  how far the others are behind them; what is not up yet is not there
- *   headSize    x                   sizeVary  how unlike they are in size             headForm  another shape the species has (spec.forms, by its name)
- *   colour, colourMix  as of flowers (flower-heads.js)          washed  the share of its warts that rain has taken     bruised  the share of them whose stalk is stained blue     bloomOff  none just now
- * spots: the bed's (mushroom-bed.js), each a foot and the way out of what it grows from.
- * @returns {Map} for blooms.js buildBlooms
- */
-export function planMushrooms(spots, stems, cfg, rng, spec) {
-  const plan = new Map(), b = { ...BODY, ...spec.head, ...spec.forms?.[cfg.headForm], dials: cfg }, map = { pieces: spec.pieces, colours: spec.colours }, off = cfg.bloomOff ? 1 : 0, colours = spec.colours?.length ?? 1; if (b.warts && cfg.washed != null) b.warts = { ...b.warts, washed: cfg.washed }; if (cfg.bruised != null) b.bruised = cfg.bruised;
+/** What has come up in a bed, each with its age, its size, its colour and the room it has found: { up: [{ stem, s: its spot, k: planCap's, rnd }], b: the body, map: the skins } */
+export function comeUp(spots, cfg, spec) {
+  const b = { ...BODY, ...spec.head, ...spec.forms?.[cfg.headForm], dials: cfg }, map = { pieces: spec.pieces, colours: spec.colours }, off = cfg.bloomOff ? 1 : 0, colours = spec.colours?.length ?? 1; if (b.warts && cfg.washed != null) b.warts = { ...b.warts, washed: cfg.washed }; if (cfg.bruised != null) b.bruised = cfg.bruised; if (cfg.split != null) b.split = cfg.split;
   const up = []; for (const stem of spots) {
     const s = stem.spot, r = new Rng(`spot:${s.key}`), a = Array.from({ length: 8 }, () => r.next()), age = (cfg.growth ?? 0.65) + (cfg.mixedAges ?? 0.4) * (0.22 - 0.95 * s.late); if (off || age < -0.03) continue;
     const size = (cfg.headSize ?? 1) * (s.size ?? 1) * Math.exp((a[0] + a[1] + a[2] - 1.5) * (cfg.sizeVary ?? 0.3)), k = { seed: s.key, age: clamp(age), size, n: s.n, part: s.part, colour: ((cfg.colour ?? 0) + (a[3] < (cfg.colourMix ?? 0) ? 1 : 0)) % colours, spot: s, aim: s.aim ? s.aim.clone().multiplyScalar(1000 * size) : null };
     up.push({ stem, s, k, rnd: a[4] });
   }
   if (b.kind === 'tooth' || b.kind === 'puff') moveOver(up, b); else if (PLANS[b.kind]) makeRoom(up, b);
+  return { up, b, map };
+}
+
+/**
+ * All that has come up in a bed (species.foliage):
+ *   growth      how far the oldest of them are: 0 buttons, 0.5 half open, 1 old       mixedAges  how far the others are behind them; what is not up yet is not there
+ *   headSize    x                   sizeVary  how unlike they are in size             headForm  another shape the species has (spec.forms, by its name)
+ *   colour, colourMix  as of flowers (flower-heads.js)          washed  the share of its warts that rain has taken     bruised  the share of them whose stalk is stained blue     split  how far drought has split their skins     bloomOff  none just now
+ * spots: the bed's (mushroom-bed.js), each a foot and the way out of what it grows from.
+ * @returns {Map} for blooms.js buildBlooms
+ */
+export function planMushrooms(spots, stems, cfg, rng, spec) {
+  const plan = new Map(), { up, b, map } = comeUp(spots, cfg, spec);
   for (const { stem, s, k, rnd } of up) plan.set({ stem, i: 0 }, { name: 'head', piece: growMushroom(k, b, map), matrix: new Matrix4().makeTranslation(s.p.x, s.p.y, s.p.z), wind: 0, centre: s.p.clone(), clear: 0, rnd });
   for (const [i, piece] of [...drawPats(stems, map), ...drawEnds(stems, map)].entries()) plan.set({ stem: piece.stem, i: i + 1 }, { name: 'end', piece, matrix: new Matrix4(), wind: 0, centre: new Vector3(), clear: 0, rnd: 0.5 }); // (what they grow in, the sawn ends of what they grow on)
   return plan;
@@ -240,12 +256,39 @@ function moveOver(up, b) {
   }
 }
 
-/** No cap grows into another: where two would meet at one height their stalks lean apart, the smaller one's more. */
+/** Where a mushroom of a group stands (mm): its cap, how wide it is, and its stalk, some points of it with how far each follows when the cap is drawn aside. */
+const standing = (q, b) => { const m = PLANS[b.kind](q.k, b), f = q.s.p.clone().multiplyScalar(1000); return { q, m, x: f.x + m.end.x, y: f.y + m.end.y, z: f.z + m.end.z, r: Math.max(m.wide, m.broad) * 1.04, dx: 0, dz: 0, stalk: m.stem ? [0.1, 0.25, 0.4, 0.55, 0.7, 0.85, 1].map((t) => { const p = m.stem(t); return [f.y + p.y, f.x + p.x, f.z + p.z, t * t * (3 - 2 * t)]; }) : [] }; }; // (a morel's plan knows no stalk: there caps make room for caps alone)
+
+/** Two caps at one height: [how far they stand in each other, the way from the first to the second (x, z), how far apart they would have to be], or null. */
+function pressed(a, c) {
+  const want = a.r + c.r, ex = c.x + c.dx - a.x - a.dx, ez = c.z + c.dz - a.z - a.dz, d = Math.hypot(ex, ez) || 1e-3, low = Math.min(a.m.depth, c.m.depth) + 0.35 * Math.min(a.r, c.r);
+  return d >= want || Math.abs(a.y - c.y) > low ? null : [want - d, ex / d, ez / d, want];
+}
+
+/** The stalk of a and the cap of c: [how far the one stands in the other, the way from the stalk to the cap (x, z), how far the stalk follows its cap there], or null. */
+function pierced(a, c) {
+  let worst = null; for (const y of [c.y + 0.5 * c.m.depth, c.y - 0.35 * c.r]) {
+    const i = a.stalk.findIndex((p) => p[0] >= y); if (i < 1) continue; // (c is higher than its cap, or lower than its foot)
+    const [p, q] = [a.stalk[i - 1], a.stalk[i]], g = (y - p[0]) / (q[0] - p[0] || 1), w = lerp(p[3], q[3], g), ex = c.x + c.dx - lerp(p[1], q[1], g) - a.dx * w, ez = c.z + c.dz - lerp(p[2], q[2], g) - a.dz * w, d = Math.hypot(ex, ez) || 1e-3, far = c.r + a.m.thin * 1.1 - d; if (far > (worst?.[0] ?? 0)) worst = [far, ex / d, ez / d, w];
+  }
+  return worst;
+}
+
+/** The pairs of a group that still stand in each other: [the smaller one, the larger one, 'cap' or 'stalk']. A little pressing is as in life. */
+export function crowded(up, b) {
+  const all = up.map((q) => standing(q, b)), out = []; for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+    const [c, a] = all[i].r < all[j].r ? [all[i], all[j]] : [all[j], all[i]], p = pressed(a, c), s = pierced(a, c) ?? pierced(c, a); if (p && p[0] > 0.12 * p[3]) out.push([c.q, a.q, 'cap']); else if (s && s[0] > 0.18 * c.r) out.push([c.q, a.q, 'stalk']);
+  }
+  return out;
+}
+
+/** No cap grows into another, and no stalk through a cap: where two would meet their stalks lean apart, the smaller one's more; and who finds no room all the same has stayed young: a small knob at the feet of the others. */
 function makeRoom(up, b) {
-  const all = up.map((q) => { const m = PLANS[b.kind](q.k, b); return { q, m, x: q.s.p.x * 1000 + m.end.x, y: q.s.p.y * 1000 + m.end.y, z: q.s.p.z * 1000 + m.end.z, r: Math.max(m.wide, m.broad) * 1.04, dx: 0, dz: 0 }; });
+  const all = up.map((q) => standing(q, b));
   for (let n = 0; n < 40; n++) for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
-    const a = all[i], c = all[j], want = a.r + c.r, ex = c.x + c.dx - a.x - a.dx, ez = c.z + c.dz - a.z - a.dz, d = Math.hypot(ex, ez) || 1e-3, low = Math.min(a.m.depth, c.m.depth) + 0.35 * Math.min(a.r, c.r); if (d >= want || Math.abs(a.y - c.y) > low) continue;
-    const push = (want - d) * 0.5, sa = c.r / want, sc = a.r / want; a.dx -= (ex / d) * push * sa; a.dz -= (ez / d) * push * sa; c.dx += (ex / d) * push * sc; c.dz += (ez / d) * push * sc;
+    const a = all[i], c = all[j], p = pressed(a, c); if (p) { const [far, x, z, want] = p, push = far * 0.5, sa = c.r / want, sc = a.r / want; a.dx -= x * push * sa; a.dz -= z * push * sa; c.dx += x * push * sc; c.dz += z * push * sc; }
+    for (const [s, o] of [[a, c], [c, a]]) { const t = pierced(s, o); if (!t) continue; const [far, x, z, w] = t; if (o.r <= s.r) { o.dx += x * far * 0.5; o.dz += z * far * 0.5; } else { const by = (far * 0.5) / Math.max(0.35, w); s.dx -= x * by; s.dz -= z * by; } }
   }
   for (const o of all) { const far = Math.hypot(o.dx, o.dz), most = o.m.high * lerp(0.15, 0.42, smooth(0.15, 0.5, o.q.k.age)), f = far > most ? most / far : 1; if (far > 0.5) o.q.k.aim = (o.q.k.aim ?? new Vector3()).add(new Vector3(o.dx * f, 0, o.dz * f)); }
+  if (all[0]?.stalk.length) for (let n = 0; n < 14; n++) { const young = new Set(crowded(up, b).map(([q]) => q)); if (!young.size) break; for (const q of young) { const was = planCap(q.k, b).high; q.k.age *= 0.86; q.k.size *= 0.96; q.k.aim?.multiplyScalar(planCap(q.k, b).high / was); } }
 }

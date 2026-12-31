@@ -74,7 +74,7 @@ function sceneOf(object) {
 /** The pack's files, { path: bytes }, from a tree and the impostor level `far` that stands in for its own. */
 export async function packFiles({ group, far, name }) {
   const h = impostorOf(far);
-  const glb = await exportGLB(group, { far, plainOf: engineMaterials() });
+  const glb = await exportGLB(group, { far, plainOf: engineMaterials(group) });
   const { albedo, normalDepth } = await atlasPNGs(h);
   const files = {
     [`${name}.glb`]: new Uint8Array(glb),

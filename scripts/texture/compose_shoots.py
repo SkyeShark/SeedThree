@@ -25,9 +25,11 @@ Needs Python 3 with numpy, opencv-python and pillow. The recipe:
           "seed": 3, "leaves": 7,
           "leaf": 0.16, "leaf_var": 0.18,    a leaf's length, from where its picture is held to its tip, and how much it varies (m)
           "stalk": 0.0,                      further stalk between the twig and the picture (m)
-          "arrangement": "alternate",        or "opposite", or "spiral": all round the twig, so that some point at the viewer
+          "arrangement": "alternate",        or "opposite", or "spiral": all round the twig, so that some point at the viewer; or "feather": the
+                                             "leaves" are the leaflets of one feathered leaf, in even pairs along its stalk, the last one alone at its tip
           "twig": 0.3,                       the twig's length (m)
           "bare": 0.25, "crowd": 1.3,        the share of it without leaves at its foot; how much they gather at its end
+          "kink": 0.012,                     how far it goes to and fro from leaf to leaf (a share of its length)
           "fan": [10, 14, 85] },             how far they turn from the twig (degrees): the last leaf, how much more each
                                              one before it, and the most
         ... ],
@@ -274,14 +276,15 @@ def grow(piece, recipe, leaves):
         leaf = leaves[piece.get('of', 0)]
         parts.append((0, *surface(leaf, piece['leaf'], np.zeros(3), 0, 0.12, -0.2, 0, bend, rng)))
         return parts, wood
-    pairs = piece.get('arrangement', 'alternate') == 'opposite'
+    feather = piece.get('arrangement') == 'feather'
+    pairs = feather or piece.get('arrangement', 'alternate') == 'opposite'
     nodes = -(-n // 2) if pairs else n
-    t = (np.arange(nodes) + 0.5 + rng.uniform(-0.28, 0.28, nodes)) / nodes
+    t = (np.arange(nodes) + 0.5 + rng.uniform(-0.28, 0.28, nodes) * (0.25 if feather else 1)) / (nodes - 0.5 if feather else nodes)
     t = piece.get('bare', 0.25) + (1 - piece.get('bare', 0.25)) * (1 - (1 - t) ** (1 + piece.get('crowd', 1.0)))
     t[-1] = 1
     # the twig: a little crooked, a kink at each leaf
     ts = np.linspace(0, 1, 40)
-    sway = rng.uniform(-0.05, 0.05) * long * ts ** 2 + 0.012 * long * np.interp(ts, np.r_[0, t], np.r_[0, np.where(np.arange(nodes) % 2, 1, -1) * rng.uniform(0.3, 1, nodes)])
+    sway = rng.uniform(-0.05, 0.05) * long * ts ** 2 + piece.get('kink', 0 if feather else 0.012) * long * np.interp(ts, np.r_[0, t], np.r_[0, np.where(np.arange(nodes) % 2, 1, -1) * rng.uniform(0.3, 1, nodes)])
     lift = 0.06 * long * np.sin(ts * np.pi) * rng.uniform(-1, 1)
     line = np.stack([sway, ts * long, lift], -1)
     parts.append((WOOD, *tube(line, wood['width'] / 2, wood['width'] * 0.28)))
@@ -296,10 +299,12 @@ def grow(piece, recipe, leaves):
             hand = (1 if (i + first) % 2 else -1) if not pairs else (1 if k else -1)
             size = piece['leaf'] * (1 + rng.normal(0, piece.get('leaf_var', 0.15))) * (0.78 + 0.3 * np.sin(np.pi * min(1, 0.25 + 0.6 * t[i])))
             turn = np.radians(min(most, last + more * (nodes - 1 - i)) + rng.normal(0, 7))
-            if pairs and i % 2:
+            if pairs and i % 2 and not feather:
                 turn *= 0.62                                              # every other pair stands across the first: turned more along
             azimuth = hand * turn
             high = rng.uniform(-0.3, 0.55) + (0.25 if i % 2 else -0.05)   # some look up at one, some hang
+            if feather:                                                   # (all in one plane, or nearly)
+                high = 0.22 * high
             spin = None
             if piece.get('arrangement') == 'spiral':
                 spin = 2.39996 * i + rng.normal(0, 0.3)

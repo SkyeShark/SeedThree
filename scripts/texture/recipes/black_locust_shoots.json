@@ -1,0 +1,1374 @@
+{
+ "name": "black_locust",
+ "out": "black_locust_shoots",
+ "species": "Robinia pseudoacacia",
+ "tool": "scripts/texture/hanging_shoots.py",
+ "note": "In this order: leaf_card_from_photo.py on black_locust_leaflet_a to _e.json and the three derive-*.mjs on what comes out; compose_shoots.py on black_locust_leaves.json (eight whole leaves, into assets/leaves/sources); small_leaves.py on black_locust_flowers.json, _pods.json and _thorns.json; scripts/make_pods.py black_locust; hanging_shoots.py on this file; leaf_optics.py on leaf_optics.json, black_locust_shoots, once.",
+ "leaves": [
+  {
+   "of": "sources/black_locust_leaves",
+   "uv": [
+    0.04395,
+    0.50488,
+    0.20605,
+    0.99512
+   ]
+  },
+  {
+   "of": "sources/black_locust_leaves",
+   "uv": [
+    0.28076,
+    0.50488,
+    0.46875,
+    0.99512
+   ]
+  },
+  {
+   "of": "sources/black_locust_leaves",
+   "uv": [
+    0.55518,
+    0.50488,
+    0.69482,
+    0.99512
+   ]
+  },
+  {
+   "of": "sources/black_locust_leaves",
+   "uv": [
+    0.77344,
+    0.50488,
+    0.97607,
+    0.99512
+   ]
+  },
+  {
+   "of": "sources/black_locust_leaves",
+   "uv": [
+    0.04053,
+    0.00488,
+    0.20898,
+    0.49512
+   ]
+  },
+  {
+   "of": "sources/black_locust_leaves",
+   "uv": [
+    0.28613,
+    0.00488,
+    0.46387,
+    0.49512
+   ]
+  },
+  {
+   "of": "sources/black_locust_leaves",
+   "uv": [
+    0.50488,
+    0.00488,
+    0.74512,
+    0.48584
+   ]
+  },
+  {
+   "of": "sources/black_locust_leaves",
+   "uv": [
+    0.78857,
+    0.00488,
+    0.96143,
+    0.49512
+   ]
+  }
+ ],
+ "size": 2048,
+ "pieces": [
+  {
+   "slot": [
+    0,
+    0,
+    896,
+    682
+   ],
+   "seed": 61,
+   "pairs": 12,
+   "twig": 0.48,
+   "bare": 0.22,
+   "lean": [
+    5,
+    4
+   ],
+   "arch": 26,
+   "set": "alternate",
+   "leaf": 0.235,
+   "leaf_var": 0.13,
+   "stalk": 0.004,
+   "stand": [
+    34,
+    74
+   ],
+   "sag": [
+    20,
+    60
+   ],
+   "young": 0.42,
+   "kink": 0.016,
+   "feathered": true,
+   "beside": [
+    {
+     "from": 0.2,
+     "lean": [
+      -40,
+      10
+     ],
+     "arch": -20,
+     "twig": 0.32,
+     "pairs": 9,
+     "bare": 0.14,
+     "thick": 0.62
+    },
+    {
+     "from": 0.4,
+     "lean": [
+      42,
+      -8
+     ],
+     "arch": 20,
+     "twig": 0.28,
+     "pairs": 8,
+     "bare": 0.14,
+     "thick": 0.62
+    },
+    {
+     "from": 0.3,
+     "lean": [
+      26,
+      26
+     ],
+     "arch": 24,
+     "twig": 0.27,
+     "pairs": 8,
+     "bare": 0.14,
+     "thick": 0.62
+    },
+    {
+     "from": 0.56,
+     "lean": [
+      -26,
+      -20
+     ],
+     "arch": -22,
+     "twig": 0.24,
+     "pairs": 7,
+     "bare": 0.14,
+     "thick": 0.62
+    }
+   ]
+  },
+  {
+   "slot": [
+    896,
+    0,
+    896,
+    682
+   ],
+   "seed": 62,
+   "pairs": 12,
+   "twig": 0.48,
+   "bare": 0.24,
+   "lean": [
+    -7,
+    -4
+   ],
+   "arch": -22,
+   "set": "alternate",
+   "leaf": 0.235,
+   "leaf_var": 0.13,
+   "stalk": 0.004,
+   "stand": [
+    34,
+    74
+   ],
+   "sag": [
+    20,
+    60
+   ],
+   "young": 0.42,
+   "kink": 0.016,
+   "feathered": true,
+   "beside": [
+    {
+     "from": 0.2,
+     "lean": [
+      38,
+      -10
+     ],
+     "arch": 22,
+     "twig": 0.33,
+     "pairs": 9,
+     "bare": 0.14,
+     "thick": 0.62
+    },
+    {
+     "from": 0.39,
+     "lean": [
+      -42,
+      8
+     ],
+     "arch": -20,
+     "twig": 0.28,
+     "pairs": 8,
+     "bare": 0.14,
+     "thick": 0.62
+    },
+    {
+     "from": 0.3,
+     "lean": [
+      -24,
+      26
+     ],
+     "arch": -24,
+     "twig": 0.27,
+     "pairs": 8,
+     "bare": 0.14,
+     "thick": 0.62
+    },
+    {
+     "from": 0.56,
+     "lean": [
+      28,
+      -20
+     ],
+     "arch": 22,
+     "twig": 0.24,
+     "pairs": 7,
+     "bare": 0.14,
+     "thick": 0.62
+    }
+   ]
+  },
+  {
+   "slot": [
+    0,
+    682,
+    896,
+    682
+   ],
+   "seed": 63,
+   "pairs": 11,
+   "twig": 0.46,
+   "bare": 0.22,
+   "lean": [
+    12,
+    6
+   ],
+   "arch": 30,
+   "set": "alternate",
+   "leaf": 0.235,
+   "leaf_var": 0.13,
+   "stalk": 0.004,
+   "stand": [
+    34,
+    74
+   ],
+   "sag": [
+    20,
+    60
+   ],
+   "young": 0.42,
+   "kink": 0.016,
+   "feathered": true,
+   "beside": [
+    {
+     "from": 0.19,
+     "lean": [
+      -40,
+      -8
+     ],
+     "arch": -20,
+     "twig": 0.33,
+     "pairs": 9,
+     "bare": 0.14,
+     "thick": 0.62
+    },
+    {
+     "from": 0.35,
+     "lean": [
+      40,
+      12
+     ],
+     "arch": 18,
+     "twig": 0.27,
+     "pairs": 8,
+     "bare": 0.14,
+     "thick": 0.62
+    },
+    {
+     "from": 0.52,
+     "lean": [
+      -34,
+      8
+     ],
+     "arch": -22,
+     "twig": 0.24,
+     "pairs": 7,
+     "bare": 0.14,
+     "thick": 0.62
+    },
+    {
+     "from": 0.27,
+     "lean": [
+      -14,
+      -28
+     ],
+     "arch": -20,
+     "twig": 0.27,
+     "pairs": 8,
+     "bare": 0.14,
+     "thick": 0.62
+    }
+   ]
+  }
+ ],
+ "others": [
+  {
+   "slot": [
+    0,
+    1364,
+    330,
+    684
+   ],
+   "seed": 65,
+   "hangs": true,
+   "pairs": 16,
+   "twig": 0.62,
+   "bare": 0.06,
+   "lean": [
+    -3,
+    0
+   ],
+   "arch": 8,
+   "set": "alternate",
+   "leaf": 0.2,
+   "leaf_var": 0.13,
+   "stalk": 0.004,
+   "stand": [
+    26,
+    52
+   ],
+   "sag": [
+    10,
+    36
+   ],
+   "young": 0.42,
+   "kink": 0.016,
+   "feathered": true
+  },
+  {
+   "slot": [
+    896,
+    682,
+    896,
+    682
+   ],
+   "seed": 66,
+   "pairs": 12,
+   "twig": 0.45,
+   "bare": 0.16,
+   "lean": [
+    -5,
+    4
+   ],
+   "arch": -24,
+   "set": "alternate",
+   "leaf": 0.165,
+   "leaf_var": 0.13,
+   "stalk": 0.004,
+   "stand": [
+    34,
+    74
+   ],
+   "sag": [
+    20,
+    60
+   ],
+   "young": 0.42,
+   "kink": 0.016,
+   "feathered": true,
+   "wears": [
+    {
+     "of": "sources/black_locust_leaves",
+     "uv": [
+      0.04395,
+      0.50488,
+      0.20605,
+      0.99512
+     ],
+     "mean": [
+      0.085,
+      0.145,
+      0.045
+     ],
+     "even": 0.5
+    },
+    {
+     "of": "sources/black_locust_leaves",
+     "uv": [
+      0.28076,
+      0.50488,
+      0.46875,
+      0.99512
+     ],
+     "mean": [
+      0.085,
+      0.145,
+      0.045
+     ],
+     "even": 0.5
+    },
+    {
+     "of": "sources/black_locust_leaves",
+     "uv": [
+      0.55518,
+      0.50488,
+      0.69482,
+      0.99512
+     ],
+     "mean": [
+      0.085,
+      0.145,
+      0.045
+     ],
+     "even": 0.5
+    },
+    {
+     "of": "sources/black_locust_leaves",
+     "uv": [
+      0.77344,
+      0.50488,
+      0.97607,
+      0.99512
+     ],
+     "mean": [
+      0.085,
+      0.145,
+      0.045
+     ],
+     "even": 0.5
+    },
+    {
+     "of": "sources/black_locust_leaves",
+     "uv": [
+      0.04053,
+      0.00488,
+      0.20898,
+      0.49512
+     ],
+     "mean": [
+      0.085,
+      0.145,
+      0.045
+     ],
+     "even": 0.5
+    },
+    {
+     "of": "sources/black_locust_leaves",
+     "uv": [
+      0.28613,
+      0.00488,
+      0.46387,
+      0.49512
+     ],
+     "mean": [
+      0.085,
+      0.145,
+      0.045
+     ],
+     "even": 0.5
+    },
+    {
+     "of": "sources/black_locust_leaves",
+     "uv": [
+      0.50488,
+      0.00488,
+      0.74512,
+      0.48584
+     ],
+     "mean": [
+      0.085,
+      0.145,
+      0.045
+     ],
+     "even": 0.5
+    },
+    {
+     "of": "sources/black_locust_leaves",
+     "uv": [
+      0.78857,
+      0.00488,
+      0.96143,
+      0.49512
+     ],
+     "mean": [
+      0.085,
+      0.145,
+      0.045
+     ],
+     "even": 0.5
+    }
+   ],
+   "tone": {
+    "vary": 0.14
+   },
+   "beside": [
+    {
+     "from": 0.18,
+     "lean": [
+      40,
+      -10
+     ],
+     "arch": 22,
+     "twig": 0.31,
+     "pairs": 9,
+     "bare": 0.14,
+     "thick": 0.62
+    },
+    {
+     "from": 0.38,
+     "lean": [
+      -42,
+      8
+     ],
+     "arch": -22,
+     "twig": 0.27,
+     "pairs": 8,
+     "bare": 0.14,
+     "thick": 0.62
+    },
+    {
+     "from": 0.3,
+     "lean": [
+      18,
+      26
+     ],
+     "arch": 22,
+     "twig": 0.25,
+     "pairs": 7,
+     "bare": 0.14,
+     "thick": 0.62
+    }
+   ],
+   "bears": {
+    "spikes": [
+     [
+      0,
+      0.42,
+      60,
+      -30,
+      0.15,
+      24
+     ],
+     [
+      0,
+      0.7,
+      150,
+      -35,
+      0.14,
+      22
+     ],
+     [
+      1,
+      0.4,
+      20,
+      -30,
+      0.15,
+      24
+     ],
+     [
+      1,
+      0.75,
+      80,
+      -40,
+      0.13,
+      20
+     ],
+     [
+      2,
+      0.45,
+      170,
+      -30,
+      0.14,
+      22
+     ],
+     [
+      2,
+      0.8,
+      100,
+      -40,
+      0.12,
+      19
+     ],
+     [
+      0,
+      0.98,
+      90,
+      -30,
+      0.11,
+      17
+     ]
+    ],
+    "flowers": {
+     "of": "black_locust_flowers_leaves",
+     "front": [
+      [
+       0.0,
+       0.6666666666666667,
+       0.25,
+       1.0
+      ],
+      [
+       0.25,
+       0.6666666666666667,
+       0.5,
+       1.0
+      ],
+      [
+       0.5,
+       0.6666666666666667,
+       0.75,
+       1.0
+      ],
+      [
+       0.75,
+       0.6666666666666667,
+       1.0,
+       1.0
+      ],
+      [
+       0.0,
+       0.33333333333333337,
+       0.25,
+       0.6666666666666667
+      ]
+     ],
+     "side": [
+      [
+       0.25,
+       0.33333333333333337,
+       0.5,
+       0.6666666666666667
+      ],
+      [
+       0.5,
+       0.33333333333333337,
+       0.75,
+       0.6666666666666667
+      ],
+      [
+       0.75,
+       0.33333333333333337,
+       1.0,
+       0.6666666666666667
+      ],
+      [
+       0.0,
+       0.0,
+       0.25,
+       0.33333333333333337
+      ]
+     ],
+     "up": [
+      -1,
+      -1,
+      1,
+      0
+     ],
+     "bud": [
+      [
+       0.25,
+       0.0,
+       0.5,
+       0.33333333333333337
+      ],
+      [
+       0.5,
+       0.0,
+       0.75,
+       0.33333333333333337
+      ]
+     ],
+     "wide": 0.0215,
+     "stalk": 0.0065,
+     "open": 0.9,
+     "sag": 52,
+     "flat": 1.12,
+     "shut": 0.72
+    }
+   }
+  },
+  {
+   "slot": [
+    330,
+    1364,
+    859,
+    684
+   ],
+   "seed": 67,
+   "pairs": 11,
+   "twig": 0.48,
+   "bare": 0.22,
+   "lean": [
+    4,
+    4
+   ],
+   "arch": 26,
+   "set": "alternate",
+   "leaf": 0.235,
+   "leaf_var": 0.13,
+   "stalk": 0.004,
+   "stand": [
+    34,
+    74
+   ],
+   "sag": [
+    20,
+    60
+   ],
+   "young": 0.42,
+   "kink": 0.016,
+   "feathered": true,
+   "wears": [
+    {
+     "of": "sources/black_locust_leaves",
+     "uv": [
+      0.04395,
+      0.50488,
+      0.20605,
+      0.99512
+     ]
+    },
+    {
+     "of": "sources/black_locust_leaves",
+     "uv": [
+      0.28076,
+      0.50488,
+      0.46875,
+      0.99512
+     ],
+     "mean": [
+      0.27,
+      0.235,
+      0.05
+     ],
+     "even": 0.5
+    },
+    {
+     "of": "sources/black_locust_leaves",
+     "uv": [
+      0.55518,
+      0.50488,
+      0.69482,
+      0.99512
+     ]
+    },
+    {
+     "of": "sources/black_locust_leaves",
+     "uv": [
+      0.77344,
+      0.50488,
+      0.97607,
+      0.99512
+     ],
+     "mean": [
+      0.27,
+      0.235,
+      0.05
+     ],
+     "even": 0.5
+    },
+    {
+     "of": "sources/black_locust_leaves",
+     "uv": [
+      0.04053,
+      0.00488,
+      0.20898,
+      0.49512
+     ],
+     "mean": [
+      0.27,
+      0.235,
+      0.05
+     ],
+     "even": 0.5
+    },
+    {
+     "of": "sources/black_locust_leaves",
+     "uv": [
+      0.28613,
+      0.00488,
+      0.46387,
+      0.49512
+     ]
+    },
+    {
+     "of": "sources/black_locust_leaves",
+     "uv": [
+      0.50488,
+      0.00488,
+      0.74512,
+      0.48584
+     ]
+    },
+    {
+     "of": "sources/black_locust_leaves",
+     "uv": [
+      0.78857,
+      0.00488,
+      0.96143,
+      0.49512
+     ],
+     "mean": [
+      0.27,
+      0.235,
+      0.05
+     ],
+     "even": 0.5
+    }
+   ],
+   "tone": {
+    "vary": 0.2,
+    "under": 1.2
+   },
+   "beside": [
+    {
+     "from": 0.2,
+     "lean": [
+      -40,
+      10
+     ],
+     "arch": -20,
+     "twig": 0.32,
+     "pairs": 8,
+     "bare": 0.14,
+     "thick": 0.62
+    },
+    {
+     "from": 0.42,
+     "lean": [
+      42,
+      -8
+     ],
+     "arch": 20,
+     "twig": 0.27,
+     "pairs": 7,
+     "bare": 0.14,
+     "thick": 0.62
+    },
+    {
+     "from": 0.3,
+     "lean": [
+      24,
+      26
+     ],
+     "arch": 22,
+     "twig": 0.25,
+     "pairs": 7,
+     "bare": 0.14,
+     "thick": 0.62
+    }
+   ]
+  },
+  {
+   "slot": [
+    1189,
+    1364,
+    429,
+    684
+   ],
+   "seed": 68,
+   "leafless": true,
+   "thick": 2.0,
+   "pairs": 15,
+   "twig": 0.62,
+   "bare": 0.08,
+   "lean": [
+    3,
+    4
+   ],
+   "arch": 14,
+   "set": "alternate",
+   "leaf": 0.235,
+   "leaf_var": 0.13,
+   "stalk": 0.004,
+   "stand": [
+    34,
+    74
+   ],
+   "sag": [
+    20,
+    60
+   ],
+   "young": 0.42,
+   "kink": 0.024,
+   "feathered": true,
+   "beside": [
+    {
+     "from": 0.12,
+     "lean": [
+      -27,
+      12
+     ],
+     "arch": -14,
+     "twig": 0.36,
+     "pairs": 9,
+     "bare": 0.14,
+     "thick": 1.5
+    },
+    {
+     "from": 0.26,
+     "lean": [
+      29,
+      -10
+     ],
+     "arch": 18,
+     "twig": 0.33,
+     "pairs": 9,
+     "bare": 0.14,
+     "thick": 1.5
+    },
+    {
+     "from": 0.42,
+     "lean": [
+      -26,
+      -12
+     ],
+     "arch": -20,
+     "twig": 0.27,
+     "pairs": 7,
+     "bare": 0.14,
+     "thick": 1.4
+    },
+    {
+     "from": 0.58,
+     "lean": [
+      28,
+      12
+     ],
+     "arch": 18,
+     "twig": 0.21,
+     "pairs": 6,
+     "bare": 0.14,
+     "thick": 1.3
+    },
+    {
+     "from": 0.36,
+     "lean": [
+      -52,
+      30
+     ],
+     "arch": 30,
+     "twig": 0.13,
+     "pairs": 4,
+     "bare": 0.14,
+     "thick": 1.1
+    }
+   ]
+  },
+  {
+   "slot": [
+    1619,
+    1364,
+    429,
+    684
+   ],
+   "seed": 69,
+   "leafless": true,
+   "thick": 2.0,
+   "pairs": 15,
+   "twig": 0.62,
+   "bare": 0.08,
+   "lean": [
+    -3,
+    4
+   ],
+   "arch": -14,
+   "set": "alternate",
+   "leaf": 0.235,
+   "leaf_var": 0.13,
+   "stalk": 0.004,
+   "stand": [
+    34,
+    74
+   ],
+   "sag": [
+    20,
+    60
+   ],
+   "young": 0.42,
+   "kink": 0.024,
+   "feathered": true,
+   "of": "black_locust",
+   "skin": 2,
+   "hung": [
+    [
+     0,
+     0.86,
+     "pods_a",
+     20
+    ],
+    [
+     1,
+     0.82,
+     "pods_b",
+     200
+    ],
+    [
+     2,
+     0.76,
+     "pods_a",
+     120
+    ],
+    [
+     3,
+     0.9,
+     "pods_b",
+     60
+    ],
+    [
+     0,
+     0.6,
+     "pods_b",
+     280
+    ]
+   ],
+   "beside": [
+    {
+     "from": 0.12,
+     "lean": [
+      27,
+      12
+     ],
+     "arch": 14,
+     "twig": 0.36,
+     "pairs": 9,
+     "bare": 0.14,
+     "thick": 1.5
+    },
+    {
+     "from": 0.26,
+     "lean": [
+      -29,
+      -10
+     ],
+     "arch": -18,
+     "twig": 0.33,
+     "pairs": 9,
+     "bare": 0.14,
+     "thick": 1.5
+    },
+    {
+     "from": 0.42,
+     "lean": [
+      26,
+      -12
+     ],
+     "arch": 20,
+     "twig": 0.27,
+     "pairs": 7,
+     "bare": 0.14,
+     "thick": 1.4
+    },
+    {
+     "from": 0.58,
+     "lean": [
+      -28,
+      12
+     ],
+     "arch": -18,
+     "twig": 0.21,
+     "pairs": 6,
+     "bare": 0.14,
+     "thick": 1.3
+    },
+    {
+     "from": 0.36,
+     "lean": [
+      52,
+      30
+     ],
+     "arch": -30,
+     "twig": 0.13,
+     "pairs": 4,
+     "bare": 0.14,
+     "thick": 1.1
+    }
+   ]
+  },
+  {
+   "slot": [
+    1792,
+    0,
+    256,
+    480
+   ],
+   "seed": 71,
+   "leafless": true,
+   "over": true,
+   "pairs": 0,
+   "twig": 0.004,
+   "bare": 0.5,
+   "set": "alternate",
+   "bears": {
+    "spikes": [
+     [
+      0,
+      1.0,
+      25,
+      -74,
+      0.165,
+      27
+     ]
+    ],
+    "flowers": {
+     "of": "black_locust_flowers_leaves",
+     "front": [
+      [
+       0.0,
+       0.6666666666666667,
+       0.25,
+       1.0
+      ],
+      [
+       0.25,
+       0.6666666666666667,
+       0.5,
+       1.0
+      ],
+      [
+       0.5,
+       0.6666666666666667,
+       0.75,
+       1.0
+      ],
+      [
+       0.75,
+       0.6666666666666667,
+       1.0,
+       1.0
+      ],
+      [
+       0.0,
+       0.33333333333333337,
+       0.25,
+       0.6666666666666667
+      ]
+     ],
+     "side": [
+      [
+       0.25,
+       0.33333333333333337,
+       0.5,
+       0.6666666666666667
+      ],
+      [
+       0.5,
+       0.33333333333333337,
+       0.75,
+       0.6666666666666667
+      ],
+      [
+       0.75,
+       0.33333333333333337,
+       1.0,
+       0.6666666666666667
+      ],
+      [
+       0.0,
+       0.0,
+       0.25,
+       0.33333333333333337
+      ]
+     ],
+     "up": [
+      -1,
+      -1,
+      1,
+      0
+     ],
+     "bud": [
+      [
+       0.25,
+       0.0,
+       0.5,
+       0.33333333333333337
+      ],
+      [
+       0.5,
+       0.0,
+       0.75,
+       0.33333333333333337
+      ]
+     ],
+     "wide": 0.0215,
+     "stalk": 0.0065,
+     "open": 0.9,
+     "sag": 52,
+     "flat": 1.12,
+     "shut": 0.72
+    }
+   }
+  },
+  {
+   "slot": [
+    1792,
+    480,
+    256,
+    300
+   ],
+   "seed": 72,
+   "twig": 0.25,
+   "lean": [
+    -24,
+    0
+   ],
+   "arch": 96,
+   "of": "black_locust",
+   "skin": 0,
+   "pods": [
+    [
+     1.0,
+     "pods_a",
+     20
+    ],
+    [
+     0.8,
+     "pods_b",
+     200
+    ],
+    [
+     0.6,
+     "pods_b",
+     80
+    ]
+   ]
+  },
+  {
+   "slot": [
+    1792,
+    780,
+    256,
+    300
+   ],
+   "seed": 73,
+   "twig": 0.25,
+   "lean": [
+    -24,
+    0
+   ],
+   "arch": 96,
+   "of": "black_locust",
+   "skin": 1,
+   "pods": [
+    [
+     1.0,
+     "pods_c",
+     60
+    ],
+    [
+     0.78,
+     "pods_a",
+     250
+    ],
+    [
+     0.58,
+     "pods_b",
+     140
+    ]
+   ]
+  },
+  {
+   "slot": [
+    1792,
+    1080,
+    256,
+    284
+   ],
+   "seed": 74,
+   "twig": 0.25,
+   "lean": [
+    -24,
+    0
+   ],
+   "arch": 96,
+   "of": "black_locust",
+   "skin": 2,
+   "pods": [
+    [
+     1.0,
+     "pods_a",
+     300
+    ],
+    [
+     0.8,
+     "pods_c",
+     110
+    ],
+    [
+     0.6,
+     "pods_b",
+     20
+    ]
+   ]
+  }
+ ],
+ "thorns": {
+  "of": "black_locust_thorns_leaves",
+  "uv": [
+   0,
+   0,
+   1,
+   1
+  ],
+  "long": 0.0115,
+  "share": 0.62,
+  "mean": [
+   0.075,
+   0.036,
+   0.028
+  ],
+  "even": 0.4
+ },
+ "bend": {
+  "arch": 42,
+  "fold": 14,
+  "twist": 14,
+  "face": 20,
+  "wave": 0.008
+ },
+ "hang": {
+  "fold": 14,
+  "twist": 15,
+  "wave": 0.008
+ },
+ "tone": {
+  "vary": 0.15,
+  "under": 1.4,
+  "shade": 0.55,
+  "even": 0.3,
+  "mean": [
+   0.054,
+   0.1,
+   0.045
+  ]
+ },
+ "twig": {
+  "rgb": [
+   0.1,
+   0.066,
+   0.042
+  ],
+  "stalk_rgb": [
+   0.15,
+   0.185,
+   0.07
+  ],
+  "width": 0.0046
+ }
+}

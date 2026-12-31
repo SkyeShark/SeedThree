@@ -32,6 +32,7 @@ const ADDED_SPECIES = [
   'blackWalnut',
   'boxElder',
   'blackCherry',
+  'blackLocust',
   'commonMilkweed', 'jackInThePulpit', 'pokeweed', 'jewelweed', 'garlicMustard', 'skunkCabbage',
   'coconutPalm', 'canaryIslandDatePalm', 'royalPalm', 'queenPalm',
   'weepingWillow',

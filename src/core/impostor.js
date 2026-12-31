@@ -1263,10 +1263,14 @@ async function measureTone(renderer, o) {
   // (the materials' tones and the far picture's shade go by this uniform; a page that is not the app may never have set it)
   const told = sunDirectionUniform.value.clone(); if (toSun) sunDirectionUniform.value.copy(toSun);
   const sunAz = toSun ? (Math.atan2(toSun.z, toSun.x) * 180) / Math.PI : 0;
+  // Straight against the sun a viewer on the ground looks only when it stands low: with the scene's sun 38 degrees up no camera came nearer than 130 degrees, and what lies beyond was a guess that left every crown
+  // too dark before an evening sun (the coconut palm 0.75, pine and persimmon 0.81). So three more look into the same sun brought down to 10 degrees.
+  const toLow = toSun && toSun.y > 0.27 ? new Vector3(Math.cos((sunAz * Math.PI) / 180) * 0.985, 0.174, Math.sin((sunAz * Math.PI) / 180) * 0.985).normalize() : null, sunFar = sun ? sun.position.distanceTo(sun.target.position) : 0;
+  const stand = (to) => { sun.position.copy(sun.target.position).addScaledVector(to, sunFar); sun.updateMatrixWorld(true); sunDirectionUniform.value.copy(to); if (sun.castShadow && sun.shadow) sun.shadow.needsUpdate = true; };
   const dirs = o.directions ?? (toSun
     ? [[sunAz, 12], [sunAz + 60, 12], [sunAz + 120, 12], [sunAz + 150, 12], [sunAz + 180, 12], [sunAz + 210, 12],
       [sunAz + 240, 12], [sunAz + 300, 12], [sunAz + 90, 50],
-      [sunAz, 24], [sunAz + 150, 24], [sunAz + 180, 24], [sunAz + 210, 24]]
+      [sunAz, 24], [sunAz + 150, 24], [sunAz + 180, 24], [sunAz + 210, 24], ...(toLow ? [[sunAz + 180, 6, true], [sunAz + 150, 6, true], [sunAz + 210, 6, true]] : [])]
     : [[20, 10], [110, 10], [200, 10], [290, 10], [65, 40], [245, 70]]);
   const sums = { refLit: [], refWhite: [], subLit: [], subWhite: [], subZero: [] }; // per camera
   const shot = async (sc, obj, key, di) => {
@@ -1287,24 +1291,27 @@ async function measureTone(renderer, o) {
     sums[key][di] = lumSum(await renderer.readRenderTargetPixelsAsync(target, 0, 0, size, size), isHalf);
   };
   // each camera's cosine to the sun from the crown's centre (the first directional light), as the materials take it
-  const cosSun = dirs.map(([az, elDeg]) => {
+  const cosSun = dirs.map(([az, elDeg, low]) => {
     const a = (az * Math.PI) / 180, el = (elDeg * Math.PI) / 180;
     const v = new Vector3(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el));
-    return toSun ? v.dot(toSun) : 0;
+    return toSun ? v.dot(low ? toLow : toSun) : 0;
   });
   // one object at a time through every camera: its shadow map (the sun's view of it, whatever the camera) is drawn
   // once, at its first lit shot, not once a shot
   const shadowed = lights.filter((l) => l.castShadow && l.shadow);
   const pass = async (sc, obj, key) => {
     for (const l of shadowed) { l.shadow.autoUpdate = false; l.shadow.needsUpdate = true; }
+    let down = false;
     for (let di = 0; di < dirs.length; di++) {
-      const [az, elDeg] = dirs[di];
+      const [az, elDeg, low] = dirs[di];
       const a = (az * Math.PI) / 180, el = (elDeg * Math.PI) / 180;
+      if (low && !down) { stand(toLow); down = true; }
       cam.position.set(C.x + Math.cos(a) * Math.cos(el) * distance, C.y + Math.sin(el) * distance, C.z + Math.sin(a) * Math.cos(el) * distance);
       cam.lookAt(C);
       cam.updateMatrixWorld();
       await shot(sc, obj, key, di);
     }
+    if (down) stand(toSun);
   };
   const passMs = {};
   try {

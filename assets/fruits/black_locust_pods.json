@@ -1,0 +1,87 @@
+{
+  "asset": "black_locust_pods",
+  "source": "scripts/make_pods.py: bunches of pods in the outlines and the skins of photographed ones",
+  "forms": {
+    "pods_a": {
+      "triangles": 318,
+      "dimensionsMeters": [
+        0.06879,
+        0.14642,
+        0.0502
+      ]
+    },
+    "pods_b": {
+      "triangles": 198,
+      "dimensionsMeters": [
+        0.03401,
+        0.0985,
+        0.04799
+      ]
+    },
+    "pods_c": {
+      "triangles": 438,
+      "dimensionsMeters": [
+        0.06062,
+        0.15831,
+        0.07895
+      ]
+    },
+    "pods_a_light": {
+      "triangles": 42,
+      "dimensionsMeters": [
+        0.06814,
+        0.14635,
+        0.05007
+      ]
+    },
+    "pods_b_light": {
+      "triangles": 26,
+      "dimensionsMeters": [
+        0.03369,
+        0.09842,
+        0.04799
+      ]
+    },
+    "pods_c_light": {
+      "triangles": 58,
+      "dimensionsMeters": [
+        0.05995,
+        0.1581,
+        0.07853
+      ]
+    },
+    "pods_a_far": {
+      "triangles": 10,
+      "dimensionsMeters": [
+        0.06624,
+        0.12624,
+        0.04129
+      ]
+    },
+    "pods_b_far": {
+      "triangles": 6,
+      "dimensionsMeters": [
+        0.03084,
+        0.08339,
+        0.04365
+      ]
+    },
+    "pods_c_far": {
+      "triangles": 14,
+      "dimensionsMeters": [
+        0.05954,
+        0.13286,
+        0.07348
+      ]
+    }
+  },
+  "maps": [
+    "base_color",
+    "normal",
+    "roughness"
+  ],
+  "mapSize": [
+    432,
+    256
+  ]
+}

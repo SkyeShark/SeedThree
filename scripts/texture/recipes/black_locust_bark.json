@@ -1,0 +1,157 @@
+{
+ "name": "black_locust",
+ "species": "Robinia pseudoacacia",
+ "photos": [
+  {
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/619061850/original.jpg",
+   "file": "619061850.jpg",
+   "page": "https://www.inaturalist.org/observations/340207936",
+   "license": "CC0",
+   "note": "a wood's locust in snow, seen straight on in the even light of an overcast day: ropes of bark three to four centimetres wide that part and join again, fine cracks across their backs; four crumbs of snow are covered with the bark beside them. Taken as 50 cm through",
+   "trunk": [
+    462,
+    1106,
+    386,
+    1060
+   ],
+   "rows": [
+    20,
+    1500
+   ],
+   "radius_m": 0.25,
+   "band": 0.75,
+   "mirror": true,
+   "clean": [
+    [
+     0.02,
+     0.0,
+     0.365,
+     1.12
+    ]
+   ],
+   "clone": [
+    [
+     557,
+     236,
+     19,
+     2,
+     62
+    ],
+    [
+     615,
+     586,
+     13,
+     4,
+     -44
+    ],
+    [
+     511,
+     1079,
+     20,
+     4,
+     60
+    ],
+    [
+     492,
+     700,
+     20,
+     8,
+     70
+    ]
+   ]
+  },
+  {
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/660367810/original.jpg",
+   "file": "660367810.jpg",
+   "page": "https://www.inaturalist.org/observations/361830356",
+   "license": "CC0",
+   "note": "a stout one in flower in May, from two steps: grey ropes with cracks across their backs in small blocks. Only its left half, which lies in its own shade, and so in even light. Taken as 64 cm through",
+   "trunk": [
+    130,
+    1270,
+    200,
+    1190
+   ],
+   "rows": [
+    250,
+    1750
+   ],
+   "radius_m": 0.32,
+   "band": 0.8,
+   "mirror": true,
+   "clean": [
+    [
+     0.045,
+     0.0,
+     0.3,
+     0.9
+    ]
+   ],
+   "contrast": 0.6
+  }
+ ],
+ "cut": {
+  "metres": 1.25,
+  "piece": [
+   0.24,
+   0.62
+  ],
+  "lap": [
+   0.08,
+   0.2
+  ],
+  "seed": 3,
+  "join": 0.32,
+  "stagger": true
+ },
+ "light": {
+  "sigma": 0.12,
+  "strength": 0.9
+ },
+ "forms": {
+  "ropes": {
+   "wide": 34,
+   "share": 0.24,
+   "stand": 10,
+   "deep": 12,
+   "crack": 1.1,
+   "chip": 1.1,
+   "uneven": 0.25
+  },
+  "steepest": 2.0
+ },
+ "size": 1024,
+ "colour": {
+  "white_balance": [
+   116,
+   106,
+   93
+  ],
+  "lum": 0.135,
+  "even": {
+   "metres": 0.08,
+   "tone": 0.75,
+   "tint": 0.9
+  },
+  "vivid": 0.95,
+  "calm": {
+   "above": 1.6,
+   "keep": 0.35
+  },
+  "shade": 0.85,
+  "furrow": {
+   "colour": [
+    74,
+    54,
+    42
+   ],
+   "share": 0.55,
+   "from": 0.0,
+   "to": 0.24
+  }
+ },
+ "gloss": {
+  "mean": 0.88,
+  "rough": 0.95
+ }
+}

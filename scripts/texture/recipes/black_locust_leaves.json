@@ -1,0 +1,27 @@
+{
+  "name": "black_locust_leaves",
+  "out": "sources/black_locust_leaves",
+  "species": "Robinia pseudoacacia",
+  "note": "eight whole feathered leaves of 11 to 19 leaflets, 19 to 27 cm long, each leaflet one of the five photographed ones",
+  "leaves": [
+    {"of": "black_locust_leaflet_a", "stalk": 0.07},
+    {"of": "black_locust_leaflet_b", "stalk": 0.07},
+    {"of": "black_locust_leaflet_c", "stalk": 0.07, "narrow": 0.8},
+    {"of": "black_locust_leaflet_d", "stalk": 0.07},
+    {"of": "black_locust_leaflet_e", "stalk": 0.07, "narrow": 0.8}
+  ],
+  "size": 2048,
+  "pieces": [
+    {"slot": [0, 0, 512, 1024], "seed": 3, "arrangement": "feather", "leaves": 17, "leaf": 0.044, "leaf_var": 0.07, "stalk": 0.003, "twig": 0.296, "bare": 0.2, "crowd": 0.0, "fan": [0, 62, 70]},
+    {"slot": [512, 0, 512, 1024], "seed": 8, "arrangement": "feather", "leaves": 15, "leaf": 0.046, "leaf_var": 0.07, "stalk": 0.003, "twig": 0.272, "bare": 0.22, "crowd": 0.0, "fan": [0, 62, 74]},
+    {"slot": [1024, 0, 512, 1024], "seed": 14, "arrangement": "feather", "leaves": 19, "leaf": 0.04, "leaf_var": 0.07, "stalk": 0.003, "twig": 0.31, "bare": 0.18, "crowd": 0.0, "fan": [0, 62, 68]},
+    {"slot": [1536, 0, 512, 1024], "seed": 21, "arrangement": "feather", "leaves": 13, "leaf": 0.047, "leaf_var": 0.07, "stalk": 0.003, "twig": 0.242, "bare": 0.24, "crowd": 0.0, "fan": [0, 62, 72]},
+    {"slot": [0, 1024, 512, 1024], "seed": 27, "arrangement": "feather", "leaves": 17, "leaf": 0.042, "leaf_var": 0.07, "stalk": 0.003, "twig": 0.297, "bare": 0.22, "crowd": 0.0, "fan": [0, 62, 66]},
+    {"slot": [512, 1024, 512, 1024], "seed": 33, "arrangement": "feather", "leaves": 15, "leaf": 0.042, "leaf_var": 0.07, "stalk": 0.003, "twig": 0.253, "bare": 0.2, "crowd": 0.0, "fan": [0, 62, 76]},
+    {"slot": [1024, 1024, 512, 1024], "seed": 41, "arrangement": "feather", "leaves": 11, "leaf": 0.045, "leaf_var": 0.07, "stalk": 0.003, "twig": 0.202, "bare": 0.26, "crowd": 0.0, "fan": [0, 62, 70]},
+    {"slot": [1536, 1024, 512, 1024], "seed": 52, "arrangement": "feather", "leaves": 13, "leaf": 0.034, "leaf_var": 0.07, "stalk": 0.003, "twig": 0.2, "bare": 0.22, "crowd": 0.0, "fan": [0, 62, 64]}
+  ],
+  "bend": {"arch": 14, "fold": 9, "twist": 9, "face": 12, "wave": 0.012},
+  "tone": {"vary": 0.12, "under": 1.4, "shade": 0.45, "mean": [0.055, 0.105, 0.045], "even": 0.55},
+  "twig": {"rgb": [0.15, 0.185, 0.07], "stalk_rgb": [0.15, 0.185, 0.07], "width": 0.0021}
+}

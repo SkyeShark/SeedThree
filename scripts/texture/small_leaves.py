@@ -11,12 +11,14 @@ compose_twigs.py grows whole twigs from them. Out come, in assets/leaves/parts/ 
 and, printed, each leaf's rectangle in it. The recipe:
 
     { "name": "sagebrush",
-      "photos": { "hand": { "url": ..., "file": ..., "page": ..., "license": "CC0" }, ... },   fetched once into assets/leaves/sources/
+      "photos": { "hand": { "url": ..., "file": ..., "page": ..., "license": "CC0" }, ... },   fetched once into assets/leaves/sources/;
+                                             "balance": [r, g, b]: its colours times these (linear), if it was taken in blue shade
       "cell": [256, 512],                    a leaf's place in the picture, pixels; as many side by side as `across` says
       "across": 4,
       "leaves": [ { "photo": "hand", "outline": [[x, y], ...], "foot": [x, y], "tip": [x, y],     in the photograph's pixels
                     "veins": [[[x, y], ...], ...],             lines along which a vein runs (left out: one from the foot to the tip; []: none)
                     "long_mm": 22, "mirror": false, "note": ... }, ... ],      mirror: the same leaf as the other hand of a pair;
+                                             "inside": so many texels within its outline its colour begins, beyond that it is carried out (2);
                                              a flower or a fruit is traced and cut the same way; "light", "relief", "gloss", "through": its own, else as below
       "bark": [ { "photo": ..., "line": [[x, y], ...], "wide": 20, "long_mm": 60 }, ... ],   a piece of twig followed along its middle, `wide` pixels
       "light": 0.8,                          how much of the broad shading is divided out (0 to 1)
@@ -117,7 +119,7 @@ def leaf(photo, r, recipe, cell):
     along, across = (base - Y) * step, (X - W / 2) * step + shift
     rgb = sampled(photo, foot[0] + way[0] * along + side[0] * across, foot[1] + way[1] * along + side[1] * across, step)
     alpha = drawn((H, W), [place(curve(r['outline'], True))], closed=True)
-    inner = cv2.erode((alpha > 0.99).astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)))
+    inner = cv2.erode((alpha > 0.99).astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r.get('inside', 2) + 1,) * 2))
     # its own colour without what stands behind it, and without the broad light on it
     rgb = filled(rgb, inner.astype(np.float32))
     y, m = rgb @ LUM, inner.astype(np.float32)
@@ -179,7 +181,7 @@ def bark(photo, r, cell):
 def main():
     recipe = json.load(open(sys.argv[1], encoding='utf-8'))
     look = sys.argv[sys.argv.index('--look') + 1] if '--look' in sys.argv else None
-    photos = {k: fetch(s) for k, s in recipe['photos'].items()}
+    photos = {k: fetch(s) * np.float32(s.get('balance', [1, 1, 1])) for k, s in recipe['photos'].items()}
     cell, across = recipe.get('cell', [256, 512]), recipe.get('across', 4)
     leaves, barks = recipe['leaves'], recipe.get('bark', [])
     slim = max(24, cell[0] // 4)                                         # (four pieces of bark share a cell)
