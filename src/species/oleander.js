@@ -8,6 +8,12 @@ import { flowerControls } from './flower-controls.js';
 
 const LEAF = [0.3682, 0, 0.6211, 0.9922];
 
+// Three petals as their photographs show them (scripts/texture/petals.py --nets), one shoulder higher than the other: they are turned like a propeller's.
+const PETALS = { each: true, vary: 0.5, curl: 8, twist: 15, wave: [1.3, 0.035], bend: 0.6, wrap: [1, 0], deep: 0.5, soft: 0.1, across: [1, 2, 3, 3], nets: [
+  [[0, 0, 0, 0, 0, 0], [0.12, 0.239, -0.231, 0.201, 0.211, 0.246], [0.6, 0.677, -0.407, 0.643, 0.361, 0.598], [1, 1.009, -0.234, 0.994, 0.167, 0.855]],
+  [[0, 0, 0, 0, 0, 0], [0.12, 0.225, -0.267, 0.217, 0.259, 0.202], [0.6, 0.635, -0.48, 0.613, 0.461, 0.516], [1, 0.96, -0.253, 0.913, 0.224, 0.778]],
+  [[0, 0, 0, 0, 0, 0], [0.12, 0.249, -0.249, 0.207, 0.23, 0.219], [0.6, 0.666, -0.384, 0.605, 0.341, 0.563], [1, 0.993, -0.218, 0.908, 0.155, 0.835]]] };
+
 export const oleander = {
   name: 'Oleander',
   latin: 'Nerium oleander',
@@ -26,10 +32,11 @@ export const oleander = {
   ],
   advancedControls: shrubAdvancedControls({ firstForkHeight: [0.1, 1.4] }),
   bloomStalks: {
-    map: 'oleander_flowers', columns: 8, parts: { petal: [0, 4], bud: [4, 1], fruit: [5, 1], faded: [5, 1], stalk: [6, 1], centre: [7, 1] }, kinds: 14, upright: 0.4, close: 0.72,
+    map: 'oleander_flowers', columns: 22, parts: { petal: [0, 4, 3], bud: [12, 4], crown: [16, 4], centre: [16, 1], fruit: [20, 1], faded: [20, 1], stalk: [21, 1] }, kinds: 14, upright: 0.4, close: 0.72,
     head: {
       form: 'dome', count: 11, radius: 0.055, flat: 0.95, span: 92, stalk: 0.035, thick: 0.0024, tight: 0.5, jitter: 0.2, up: 0.2, order: 'any',
-      flower: { tube: { long: 0.017, wide: 0.012, foot: 0.3 }, layers: [{ n: 5, long: 0.021, wide: 0.021, open: [58, 94], cup: 0.1, twist: 16, outline: [[0, 0.3], [0.48, 0.8], [0.8, 1], [1, 0.58]] }] },
+      flower: { tube: { long: 0.017, wide: 0.012, foot: 0.3 }, layers: [{ n: 5, long: 0.021, wide: 0.021, open: [58, 94], cup: 0.1, twist: 16, outline: [[0, 0.3], [0.48, 0.8], [0.8, 1], [1, 0.58]] }],
+        near: { tube: null, layers: [{ ...PETALS, n: 5, long: 0.035, wide: 0.0245, open: [4, 98], cup: 0.06 }, { n: 5, part: 'crown', up: 0.0105, off: 0.0034, long: 0.0085, wide: 0.0085, open: [16, 66], cup: 0.2, curl: 20, vary: 0.8, deep: 0.9, soft: 0.1, outline: [[0, 0.75], [1, 0.9]] }] } }, // (close by its tube is the petals' own foot, and the fringed crown stands in its mouth)
       bud: { long: 0.027, wide: 0.0075, rows: [[0, 0.5], [0.4, 0.8], [0.72, 1], [1, 0]] }, fruit: { long: 0.13, wide: 0.011, nod: -0.15, sides: 5, rows: [[0, 0.5], [0.12, 0.95], [0.6, 1], [0.9, 0.6], [1, 0.05]] }, spread: 0.75, fruitSet: 0.12,
     },
   },

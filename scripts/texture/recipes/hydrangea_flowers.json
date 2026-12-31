@@ -8,8 +8,8 @@
   {"id": "251528436", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/251528436/original.jpeg", "file": "inat251528436.jpeg", "page": "https://www.inaturalist.org/observations/146317987", "license": "CC0", "note": "a blue mophead"},
   {"id": "355910455", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/355910455/original.jpg", "file": "inat355910455.jpg", "page": "https://www.inaturalist.org/observations/201607468", "license": "CC0", "note": "a white mophead"},
   {"id": "417476125", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/417476125/original.jpeg", "file": "inat417476125.jpeg", "page": "https://www.inaturalist.org/observations/234798448", "license": "CC0", "note": "last year's sepals, papery, a net of veins"},
-  {"id": "760611509", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/760611509/original.jpg", "file": "inat760611509.jpg", "page": "https://www.inaturalist.org/observations/413280393", "license": "CC0", "note": "a head in green bud"},
-  {"id": "525613488", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/525613488/original.jpg", "file": "inat525613488.jpg", "page": "https://www.inaturalist.org/observations/292099370", "license": "CC0", "note": "florets of a lacecap that open"},
+  {"id": "525613488", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/525613488/original.jpg", "file": "inat525613488.jpg", "page": "https://www.inaturalist.org/observations/292099370", "license": "CC0", "note": "a lacecap from above: florets that open round the crowd of its buds"},
+  {"id": "134617570", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/134617570/original.jpeg", "file": "inat134617570.jpeg", "page": "https://www.inaturalist.org/observations/82042269", "license": "CC0", "note": "dry capsules (of the wild hydrangea)"},
   {"id": "49476497", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/49476497/original.jpeg", "file": "inat49476497.jpeg", "page": "https://www.inaturalist.org/observations/31603434", "license": "CC0", "note": "a green stalk"}
  ],
  "columns": [
@@ -79,9 +79,9 @@
   { "part": "centre", "note": "the round heart of a floret", "photo": "89003153", "inset": 0.12, "even": 0.8, "round": true, "strange": 0, "colour": [150, 172, 206], "mm": [4, 4], "rough": 0.5, "through": 0.05,
     "a": [[993, 806], [974, 798], [971, 784], [980, 770], [993, 766]],
     "b": [[993, 806], [1010, 799], [1015, 784], [1006, 770], [993, 766]] },
-  { "part": "core", "note": "the mass of green buds within a head", "photo": "760611509", "times": [4, 3], "inset": 0, "even": 0.8, "colour": [132, 152, 76], "mm": [190, 100], "rough": 0.65, "through": 0.05,
-    "a": [[870, 300], [870, 110]],
-    "b": [[1170, 300], [1170, 110]] },
+  { "part": "core", "span": 3, "note": "the crowd of small buds in the middle of a lacecap", "photo": "525613488", "times": [3, 2], "inset": 0, "even": 0.7, "swap": [[176, 188, 112], 2, 14], "colour": [146, 160, 88], "mm": [185, 121], "veins": {"dark": true, "mm": 0.5, "fine": 1.6, "share": 0.14}, "puff": 0.4, "rough": 0.65, "through": 0.05,
+    "a": [[790, 1130], [790, 800]],
+    "b": [[1240, 1130], [1240, 800]] },
   { "part": "mass", "note": "blue florets, one over the other", "photo": "251528436", "times": [2, 1], "inset": 0, "even": 0.55, "colour": [118, 137, 206], "mm": [170, 90], "rough": 0.6, "through": 0.1,
     "a": [[690, 1095], [690, 456]],
     "b": [[1266, 1095], [1266, 456]] },
@@ -96,6 +96,9 @@
     "b": [[940, 1140], [940, 620]] },
   { "part": "dry", "note": "dry florets, one over the other", "photo": "417476125", "times": [2, 1], "inset": 0, "even": 0.55, "colour": [128, 106, 78], "mm": [170, 90], "rough": 0.6, "through": 0.05,
     "a": [[660, 1010], [660, 480]],
-    "b": [[1090, 1010], [1090, 480]] }
+    "b": [[1090, 1010], [1090, 480]] },
+  { "part": "husk", "span": 3, "note": "dry capsules, one beside the other", "photo": "134617570", "times": [3, 2], "inset": 0, "even": 0.7, "colour": [120, 98, 76], "mm": [185, 121], "veins": {"dark": true, "mm": 0.5, "fine": 1.6, "share": 0.16}, "rough": 0.85, "through": 0.05,
+    "a": [[1070, 850], [1070, 490]],
+    "b": [[1490, 850], [1490, 490]] }
  ]
 }

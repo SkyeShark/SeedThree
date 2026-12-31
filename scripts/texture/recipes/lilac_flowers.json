@@ -1,353 +1,87 @@
 {
- "name": "lilac_flowers",
- "species": "Syringa vulgaris",
- "column": 128,
- "height": 256,
- "gutter": 3,
- "seed": 31,
+ "name": "lilac_flowers", "species": "Syringa vulgaris", "column": 128, "height": 256, "gutter": 3, "seed": 43, "rows": [0, 0.3, 0.62, 1],
  "photos": [
-  {
-   "page": "https://www.inaturalist.org/observations/114011312",
-   "license": "CC0",
-   "note": "blue-violet lobes, buds pinker"
-  },
-  {
-   "page": "https://www.inaturalist.org/observations/206318580",
-   "license": "CC0",
-   "note": "pink-violet, pale at the heart, deep pink buds"
-  },
-  {
-   "page": "https://www.inaturalist.org/observations/62993175",
-   "license": "CC0",
-   "note": "dry capsules of the year before"
-  }
+  {"id": "193101542", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/193101542/original.jpg", "file": "inat193101542.jpg", "page": "https://www.inaturalist.org/observations/114011312", "license": "CC0", "note": "blue-violet flowers, yellow anthers in the throat"},
+  {"id": "364902677", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/364902677/original.jpg", "file": "inat364902677.jpg", "page": "https://www.inaturalist.org/observations/206318580", "license": "CC0", "note": "pink-violet ones"},
+  {"id": "185113282", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/185113282/original.jpg", "file": "inat185113282.jpg", "page": "https://www.inaturalist.org/observations/109794054", "license": "CC0", "note": "violet ones, darker at the margin, and buds"},
+  {"id": "640062321", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/640062321/original.jpg", "file": "inat640062321.jpg", "page": "https://www.inaturalist.org/observations/350775190", "license": "CC0", "note": "a purple panicle that opens (its colour)"},
+  {"id": "187040412", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/187040412/original.jpeg", "file": "inat187040412.jpeg", "page": "https://www.inaturalist.org/observations/110837172", "license": "CC0", "note": "white ones"},
+  {"id": "49476497", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/49476497/original.jpeg", "file": "inat49476497.jpeg", "page": "https://www.inaturalist.org/observations/31603434", "license": "CC0", "note": "a green stalk"},
+  {"page": "https://www.inaturalist.org/observations/62993175", "license": "CC0", "note": "dry capsules of the year before"}
  ],
  "columns": [
-  {
-   "part": "petal",
-   "note": "lilac",
-   "along": [
-    [
-     0,
-     [
-      128,
-      104,
-      184
-     ]
-    ],
-    [
-     0.25,
-     [
-      160,
-      146,
-      214
-     ]
-    ],
-    [
-     1,
-     [
-      178,
-      164,
-      224
-     ]
-    ]
-   ],
-   "margin": [
-    [
-     190,
-     178,
-     230
-    ],
-    0.5,
-    0.4
-   ],
-   "veins": {
-    "n": 3,
-    "tone": 0.95,
-    "width": 0.03,
-    "fork": 0.45
-   },
-   "cloud": 0.06,
-   "ruffle": 0.3,
-   "rough": 0.55,
-   "through": 0.8
-  },
-  {
-   "part": "petal",
-   "note": "pink",
-   "along": [
-    [
-     0,
-     [
-      178,
-      116,
-      176
-     ]
-    ],
-    [
-     0.25,
-     [
-      212,
-      168,
-      214
-     ]
-    ],
-    [
-     1,
-     [
-      226,
-      192,
-      226
-     ]
-    ]
-   ],
-   "margin": [
-    [
-     232,
-     204,
-     230
-    ],
-    0.5,
-    0.4
-   ],
-   "veins": {
-    "n": 3,
-    "tone": 0.95,
-    "width": 0.03,
-    "fork": 0.45
-   },
-   "cloud": 0.06,
-   "ruffle": 0.3,
-   "rough": 0.55,
-   "through": 0.85
-  },
-  {
-   "part": "petal",
-   "note": "purple",
-   "along": [
-    [
-     0,
-     [
-      88,
-      34,
-      98
-     ]
-    ],
-    [
-     0.25,
-     [
-      122,
-      58,
-      132
-     ]
-    ],
-    [
-     1,
-     [
-      142,
-      76,
-      150
-     ]
-    ]
-   ],
-   "margin": [
-    [
-     158,
-     94,
-     162
-    ],
-    0.5,
-    0.4
-   ],
-   "veins": {
-    "n": 3,
-    "tone": 0.9,
-    "width": 0.03,
-    "fork": 0.45
-   },
-   "cloud": 0.07,
-   "ruffle": 0.3,
-   "rough": 0.55,
-   "through": 0.6
-  },
-  {
-   "part": "petal",
-   "note": "white",
-   "along": [
-    [
-     0,
-     [
-      214,
-      212,
-      178
-     ]
-    ],
-    [
-     0.25,
-     [
-      234,
-      232,
-      222
-     ]
-    ],
-    [
-     1,
-     [
-      242,
-      240,
-      236
-     ]
-    ]
-   ],
-   "margin": [
-    [
-     244,
-     242,
-     238
-    ],
-    0.5,
-    0.4
-   ],
-   "veins": {
-    "n": 3,
-    "tone": 0.96,
-    "width": 0.03,
-    "fork": 0.45
-   },
-   "cloud": 0.05,
-   "ruffle": 0.3,
-   "rough": 0.55,
-   "through": 0.9
-  },
-  {
-   "part": "bud",
-   "note": "buds, pinker and darker than the open flower",
-   "along": [
-    [
-     0,
-     [
-      132,
-      66,
-      122
-     ]
-    ],
-    [
-     0.5,
-     [
-      168,
-      96,
-      158
-     ]
-    ],
-    [
-     1,
-     [
-      186,
-      116,
-      176
-     ]
-    ]
-   ],
-   "cloud": 0.08,
-   "grain": 0.03,
-   "ruffle": 0,
-   "rough": 0.5,
-   "through": 0.45
-  },
-  {
-   "part": "faded",
-   "note": "brown capsules, split in two",
-   "along": [
-    [
-     0,
-     [
-      92,
-      66,
-      42
-     ]
-    ],
-    [
-     0.5,
-     [
-      116,
-      84,
-      54
-     ]
-    ],
-    [
-     1,
-     [
-      138,
-      104,
-      70
-     ]
-    ]
-   ],
-   "veins": {
-    "n": 3,
-    "tone": 0.7,
-    "width": 0.05,
-    "fork": 0.9
-   },
-   "cloud": 0.14,
-   "grain": 0.06,
-   "ruffle": 0.2,
-   "relief": 1.6,
-   "rough": 0.75,
-   "through": 0.05
-  },
-  {
-   "part": "stalk",
-   "note": "stalks",
-   "along": [
-    [
-     0,
-     [
-      110,
-      116,
-      72
-     ]
-    ],
-    [
-     1,
-     [
-      124,
-      104,
-      92
-     ]
-    ]
-   ],
-   "streaks": 0.06,
-   "cloud": 0.05,
-   "ruffle": 0,
-   "rough": 0.6,
-   "through": 0.1
-  },
-  {
-   "part": "centre",
-   "note": "the yellow heart",
-   "along": [
-    [
-     0,
-     [
-      214,
-      196,
-      110
-     ]
-    ],
-    [
-     1,
-     [
-      232,
-      218,
-      140
-     ]
-    ]
-   ],
-   "cloud": 0.05,
-   "ruffle": 0,
-   "rough": 0.6,
-   "through": 0.4
-  }
+  { "part": "petal", "note": "lilac", "photo": "193101542", "colour": [152, 138, 212], "even": 0.7, "flat": [0.4, 0.5], "blunt": 0.42, "inset": 0.04, "mm": [7, 9], "veins": {"dark": true, "mm": 0.05, "fine": 1.4, "share": 0.06}, "puff": 0.04, "cloudy": 0.04, "rough": 0.5, "through": [0.35, 0.72],
+    "a": [[790, 1416], [766, 1419], [741, 1437], [727, 1459], [721, 1480], [724, 1501], [745, 1510]],
+    "b": [[790, 1416], [799, 1434], [799, 1459], [788, 1484], [770, 1501], [745, 1510]],
+    "hidden": [[790, 1402, 13]] },
+  { "part": "petal", "note": "lilac, its margin turned up", "photo": "193101542", "colour": [160, 144, 214], "even": 0.7, "flat": [0.4, 0.5], "blunt": 0.42, "inset": 0.04, "mm": [7, 9], "veins": {"dark": true, "mm": 0.05, "fine": 1.4, "share": 0.06}, "puff": 0.04, "cloudy": 0.04, "rough": 0.5, "through": [0.35, 0.72],
+    "a": [[800, 1418], [802, 1437], [816, 1459], [834, 1476], [859, 1485], [879, 1484]],
+    "b": [[800, 1418], [824, 1403], [852, 1412], [874, 1430], [883, 1455], [879, 1484]],
+    "hidden": [[790, 1402, 13]] },
+  { "part": "petal", "note": "lilac, redder", "photo": "193101542", "colour": [168, 142, 210], "even": 0.7, "flat": [0.4, 0.5], "blunt": 0.42, "inset": 0.04, "mm": [7, 9], "veins": {"dark": true, "mm": 0.05, "fine": 1.4, "share": 0.06}, "puff": 0.04, "cloudy": 0.04, "rough": 0.5, "through": [0.35, 0.72],
+    "a": [[774, 1401], [777, 1373], [752, 1353], [724, 1346], [697, 1353]],
+    "b": [[774, 1401], [752, 1416], [727, 1409], [709, 1391], [699, 1369], [697, 1353]],
+    "hidden": [[790, 1402, 13]] },
+  { "part": "petal", "note": "pink", "photo": "364902677", "colour": [214, 158, 204], "even": 0.7, "flat": [0.4, 0.5], "blunt": 0.42, "inset": 0.04, "mm": [7, 9], "veins": {"dark": true, "mm": 0.05, "fine": 1.4, "share": 0.06}, "puff": 0.04, "cloudy": 0.04, "rough": 0.5, "through": [0.35, 0.72],
+    "a": [[812, 1352], [788, 1337], [777, 1310], [777, 1283], [792, 1256], [832, 1238]],
+    "b": [[812, 1352], [823, 1337], [838, 1314], [858, 1293], [856, 1268], [832, 1238]] },
+  { "part": "petal", "note": "pink, paler", "photo": "364902677", "colour": [222, 172, 212], "even": 0.7, "flat": [0.4, 0.5], "blunt": 0.42, "inset": 0.04, "mm": [7, 9], "veins": {"dark": true, "mm": 0.05, "fine": 1.4, "share": 0.06}, "puff": 0.04, "cloudy": 0.04, "rough": 0.5, "through": [0.35, 0.72],
+    "a": [[819, 1360], [831, 1325], [850, 1304], [881, 1293], [908, 1298], [929, 1318]],
+    "b": [[819, 1360], [842, 1391], [873, 1389], [904, 1372], [923, 1345], [929, 1318]] },
+  { "part": "petal", "note": "pink, deeper", "photo": "364902677", "colour": [206, 146, 196], "even": 0.7, "flat": [0.4, 0.5], "blunt": 0.42, "inset": 0.04, "mm": [7, 9], "veins": {"dark": true, "mm": 0.05, "fine": 1.4, "share": 0.06}, "puff": 0.04, "cloudy": 0.04, "rough": 0.5, "through": [0.35, 0.72],
+    "a": [[804, 1364], [785, 1337], [762, 1322], [731, 1320], [704, 1329], [688, 1352]],
+    "b": [[804, 1364], [788, 1381], [758, 1391], [723, 1387], [696, 1375], [688, 1352]] },
+  { "part": "petal", "note": "purple", "photo": "185113282", "colour": [140, 74, 164], "even": 0.7, "flat": [0.4, 0.5], "blunt": 0.42, "inset": 0.04, "mm": [7, 9], "veins": {"dark": true, "mm": 0.05, "fine": 1.4, "share": 0.06}, "puff": 0.04, "cloudy": 0.04, "rough": 0.5, "through": [0.3, 0.62],
+    "a": [[722, 459], [695, 452], [672, 432], [670, 405], [675, 382], [691, 375]],
+    "b": [[722, 459], [733, 432], [733, 405], [722, 388], [691, 375]] },
+  { "part": "petal", "note": "purple, darker", "photo": "185113282", "colour": [126, 62, 150], "even": 0.7, "flat": [0.4, 0.5], "blunt": 0.42, "inset": 0.04, "mm": [7, 9], "veins": {"dark": true, "mm": 0.05, "fine": 1.4, "share": 0.06}, "puff": 0.04, "cloudy": 0.04, "rough": 0.5, "through": [0.3, 0.62],
+    "a": [[729, 480], [716, 502], [722, 532], [737, 555], [775, 568]],
+    "b": [[729, 480], [756, 480], [779, 502], [789, 525], [783, 555], [775, 568]] },
+  { "part": "petal", "note": "purple, paler", "photo": "185113282", "colour": [154, 92, 176], "even": 0.7, "flat": [0.4, 0.5], "blunt": 0.42, "inset": 0.04, "mm": [7, 9], "veins": {"dark": true, "mm": 0.05, "fine": 1.4, "share": 0.06}, "puff": 0.04, "cloudy": 0.04, "rough": 0.5, "through": [0.3, 0.62],
+    "a": [[733, 463], [741, 428], [764, 403], [791, 400], [808, 407]],
+    "b": [[733, 463], [752, 477], [775, 473], [798, 455], [810, 428], [808, 407]] },
+  { "part": "petal", "note": "white", "photo": "187040412", "colour": [232, 236, 238], "even": 0.7, "flat": [0.4, 0.5], "blunt": 0.42, "inset": 0.04, "mm": [7, 9], "veins": {"dark": true, "mm": 0.05, "fine": 1.4, "share": 0.06}, "puff": 0.04, "cloudy": 0.04, "rough": 0.5, "through": [0.38, 0.8],
+    "a": [[649, 815], [645, 783], [627, 765], [599, 754], [566, 751], [547, 763]],
+    "b": [[649, 815], [627, 828], [602, 827], [574, 808], [556, 786], [547, 763]],
+    "hidden": [[660, 822, 17]] },
+  { "part": "petal", "note": "white, broad", "photo": "187040412", "colour": [234, 238, 238], "even": 0.7, "flat": [0.4, 0.5], "blunt": 0.42, "inset": 0.04, "mm": [7, 9], "veins": {"dark": true, "mm": 0.05, "fine": 1.4, "share": 0.06}, "puff": 0.04, "cloudy": 0.04, "rough": 0.5, "through": [0.38, 0.8],
+    "a": [[656, 836], [624, 826], [591, 831], [570, 851], [561, 890]],
+    "b": [[656, 836], [659, 865], [645, 890], [624, 908], [599, 915], [574, 908], [561, 890]],
+    "hidden": [[660, 822, 17]] },
+  { "part": "petal", "note": "white, folded at its margin", "photo": "187040412", "colour": [230, 234, 236], "even": 0.7, "flat": [0.4, 0.5], "blunt": 0.42, "inset": 0.04, "mm": [7, 9], "veins": {"dark": true, "mm": 0.05, "fine": 1.4, "share": 0.06}, "puff": 0.04, "cloudy": 0.04, "rough": 0.5, "through": [0.38, 0.8],
+    "a": [[677, 836], [663, 865], [674, 897], [691, 915], [716, 921]],
+    "b": [[677, 836], [702, 826], [727, 847], [745, 872], [738, 901], [716, 921]],
+    "hidden": [[660, 822, 17]] },
+  { "part": "bud", "note": "a bud, violet-pink", "photo": "185113282", "blunt": 0.5, "inset": 0.05, "even": 0.6, "round": 0.7, "strange": 40, "swap": [[150, 78, 164], -20, -12], "colour": [150, 78, 164], "mm": [6, 12], "rough": 0.45, "through": 0.05,
+    "a": [[835, 135], [817, 123], [815, 102], [826, 87], [841, 82]],
+    "b": [[835, 135], [856, 129], [861, 107], [854, 89], [841, 82]] },
+  { "part": "bud", "note": "a bud, deep pink", "photo": "185113282", "blunt": 0.5, "inset": 0.05, "even": 0.6, "round": 0.7, "strange": 40, "swap": [[196, 78, 150], -20, -12], "colour": [196, 78, 150], "mm": [6, 12], "rough": 0.45, "through": 0.05,
+    "a": [[835, 135], [817, 123], [815, 102], [826, 87], [841, 82]],
+    "b": [[835, 135], [856, 129], [861, 107], [854, 89], [841, 82]] },
+  { "part": "bud", "note": "a bud, dark purple", "photo": "185113282", "blunt": 0.5, "inset": 0.05, "even": 0.6, "round": 0.7, "strange": 40, "swap": [[122, 30, 104], -20, -12], "colour": [122, 30, 104], "mm": [6, 12], "rough": 0.45, "through": 0.05,
+    "a": [[835, 135], [817, 123], [815, 102], [826, 87], [841, 82]],
+    "b": [[835, 135], [856, 129], [861, 107], [854, 89], [841, 82]] },
+  { "part": "bud", "note": "a bud, cream", "photo": "185113282", "blunt": 0.5, "inset": 0.05, "even": 0.6, "round": 0.7, "strange": 40, "swap": [[222, 222, 172], -20, -12], "colour": [222, 222, 172], "mm": [6, 12], "rough": 0.45, "through": 0.05,
+    "a": [[835, 135], [817, 123], [815, 102], [826, 87], [841, 82]],
+    "b": [[835, 135], [856, 129], [861, 107], [854, 89], [841, 82]] },
+  { "part": "faded", "note": "brown capsules, split in two", "along": [[0, [92, 66, 42]], [0.5, [116, 84, 54]], [1, [138, 104, 70]]], "veins": {"n": 3, "tone": 0.7, "width": 0.05, "fork": 0.9}, "cloud": 0.14, "grain": 0.06, "ruffle": 0.2, "relief": 1.6, "rough": 0.75, "through": 0.05 },
+  { "part": "stalk", "note": "a green stalk", "photo": "49476497", "inset": 0.1, "even": 0.8, "round": true, "colour": [122, 124, 72], "mm": [3, 60], "rough": 0.6, "through": 0.03,
+    "a": [[916, 1660], [906, 1590], [902, 1556]],
+    "b": [[952, 1660], [944, 1590], [934, 1556]] },
+  { "part": "centre", "note": "yellow anthers in the throat", "photo": "187040412", "inset": 0, "even": 0.4, "strange": 0, "mm": [3, 3], "rough": 0.7, "through": 0.05,
+    "a": [[650, 838], [650, 808]],
+    "b": [[682, 838], [682, 808]] },
+  { "part": "mass", "note": "lilac flowers, one over the other", "photo": "185113282", "times": [3, 2], "inset": 0, "even": 0.4, "clear": 1.5, "swap": [[132, 116, 192], -40, -30], "colour": [132, 116, 192], "mm": [80, 80], "rough": 0.6, "through": 0.1,
+    "a": [[20, 860], [20, 520]],
+    "b": [[250, 860], [250, 520]] },
+  { "part": "mass", "note": "pink flowers, one over the other", "photo": "185113282", "times": [3, 2], "inset": 0, "even": 0.4, "clear": 1.5, "swap": [[196, 138, 184], -40, -30], "colour": [196, 138, 184], "mm": [80, 80], "rough": 0.6, "through": 0.1,
+    "a": [[20, 860], [20, 520]],
+    "b": [[250, 860], [250, 520]] },
+  { "part": "mass", "note": "purple flowers, one over the other", "photo": "185113282", "times": [3, 2], "inset": 0, "even": 0.4, "clear": 1.5, "swap": [[112, 52, 136], -40, -30], "colour": [112, 52, 136], "mm": [80, 80], "rough": 0.6, "through": 0.1,
+    "a": [[20, 860], [20, 520]],
+    "b": [[250, 860], [250, 520]] },
+  { "part": "mass", "note": "white flowers, one over the other", "photo": "185113282", "times": [3, 2], "inset": 0, "even": 0.4, "clear": 1.5, "swap": [[212, 218, 218], -40, -30], "colour": [212, 218, 218], "mm": [80, 80], "rough": 0.6, "through": 0.1,
+    "a": [[20, 860], [20, 520]],
+    "b": [[250, 860], [250, 520]] }
  ]
 }

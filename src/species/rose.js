@@ -37,7 +37,7 @@ export const rose = {
       form: 'dome', count: 2.2, radius: 0.05, flat: 0.9, span: 78, stalk: 0.025, thick: 0.0021, tight: 0.7, jitter: 0.2, up: 0.3, order: 'any',
       flower: {
         layers: [
-          { ...PETALS, n: 5, rows: 4, long: 0.034, wide: 0.037, open: [38, 88], cup: 0.34, heart: true, outline: [[0, 0.2], [0.52, 1], [0.86, 0.92], [1, 0.56]], inner: [[0, 0.2], [0.58, 1], [1, 0.66]] }, // (inner: the outline of the rings within)
+          { ...PETALS, n: 5, rows: 5, long: 0.034, wide: 0.037, open: [38, 88], cup: 0.34, heart: true, outline: [[0, 0.2], [0.52, 1], [0.86, 0.92], [1, 0.56]], inner: [[0, 0.2], [0.58, 1], [1, 0.66]] }, // (inner: the outline of the rings within)
           { n: 5, part: 'stalk', fine: true, long: 0.021, wide: 0.0075, open: [92, 138], cup: 0.5, soft: 0, outline: [[0, 0.8], [0.4, 1], [1, 0]] },
         ],
         centre: { long: 0.008, wide: 0.0165, at: 0.0045, sides: 7, rows: [[0, 0.35], [0.62, 1], [1, 0]], close: { long: 0.0032, wide: 0.009, at: 0.003, sides: 6 } },

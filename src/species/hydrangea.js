@@ -34,7 +34,7 @@ export const hydrangea = {
   advancedControls: shrubAdvancedControls(),
   // Heads: `parts` are the columns of their picture.
   bloomStalks: {
-    map: 'hydrangea_flowers', columns: 24, parts: { petal: [0, 4, 3], faded: [12, 3], bud: [15, 1], stalk: [16, 1], centre: [17, 1], core: [18, 1], mass: [19, 4], dry: [23, 1] }, kinds: 14, upright: 0.3, close: 0.82,
+    map: 'hydrangea_flowers', columns: 29, parts: { petal: [0, 4, 3], faded: [12, 3], bud: [15, 1], stalk: [16, 1], centre: [17, 1], core: [18, 1, 1, 3], mass: [21, 4], dry: [25, 1], husk: [26, 1, 1, 3] }, kinds: 14, upright: 0.3, close: 0.82,
     head: {
       form: 'dome', count: 104, radius: 0.072, flat: 0.82, span: 132, stalk: 0.07, thick: 0.0036, core: 0.86, coreOf: 'mass', tight: 0.45, jitter: 0.15, tilt: 0.3, sizes: 1.8, dim: 0.5, up: 0.12, pedicels: false, order: 'any',
       flower: { layers: [{ ...SEPALS, n: 4, long: 0.0198, wide: 0.0195, open: [64, 90], cup: 0.24 }], centre: { long: 0.003, wide: 0.0042 } },

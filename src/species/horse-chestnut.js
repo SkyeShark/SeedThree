@@ -27,6 +27,9 @@ const season = {
 };
 const candles = flowerControls({ twigs: 'Shoots with a candle', tree: 2.4 }).filter((c) => c.key !== 'bloomStage');
 
+// The petals as their photographs show them (scripts/texture/petals.py --nets), crinkled, the uppermost with the largest blotch.
+const PETALS = { blotch: true, vary: 1.1, curl: 20, bend: 0.8, wave: [2.2, 0.12], deep: 0.75, soft: 0.18, across: [1, 2, 3], nets: [[[0, 0, 0, 0, 0, 0], [0.36, 0.52, -0.48, 0.5, 0.46, 0.5], [1, 1, -0.28, 0.95, 0.28, 0.93]], [[0, 0, 0, 0, 0, 0], [0.36, 0.52, -0.42, 0.54, 0.44, 0.47], [1, 0.98, -0.26, 0.98, 0.26, 0.92]]] };
+
 export const horseChestnut = {
   name: 'Horse Chestnut',
   latin: 'Aesculus hippocastanum',
@@ -37,10 +40,11 @@ export const horseChestnut = {
   controls: [...shootControls, ...candles, season],
   fruit: HUSKS,
   bloomStalks: {
-    map: 'horse_chestnut_flowers', columns: 8, parts: { petal: [0, 3], bud: [3, 1], faded: [4, 1], fruit: [5, 1], stalk: [6, 1], centre: [7, 1] }, kinds: 16, at: 'shoots', share: 0.95, upright: 0.9, close: 0.6, above: 2.4,
+    map: 'horse_chestnut_flowers', columns: 12, parts: { petal: [0, 3, 2], bud: [6, 1], faded: [7, 1], fruit: [8, 1], stalk: [9, 1], centre: [10, 1], anther: [11, 1] }, kinds: 16, at: 'shoots', share: 0.95, upright: 0.9, close: 0.6, above: 2.4,
     head: {
-      form: 'cone', count: 72, radius: 0.043, height: 0.25, widest: 0.14, foot: 0.8, tip: 0.24, stalk: 0.075, thick: 0.0036, core: 0.32, coreOf: 'stalk', tight: 0.6, jitter: 0.2, up: 0.1, order: 'foot', mixed: true,
-      flower: { layers: [{ n: 4, long: 0.017, wide: 0.0195, open: [24, 78], cup: 0.35 }], stamens: { n: 2, long: 0.02, wide: 0.0014, out: 30 } },
+      form: 'cone', count: 72, radius: 0.043, height: 0.25, widest: 0.14, foot: 0.8, tip: 0.24, stalk: 0.075, thick: 0.0036, core: 0.2, coreOf: 'stalk', tight: 0.6, jitter: 0.2, up: 0.1, order: 'foot', mixed: true,
+      flower: { layers: [{ n: 4, long: 0.017, wide: 0.0195, open: [24, 78], cup: 0.35 }], stamens: { n: 2, long: 0.02, wide: 0.0014, out: 30 },
+        near: { layers: [{ ...PETALS, n: 5, long: 0.018, wide: 0.0148, open: [12, 104], cup: 0.36 }], stamens: { n: 4, long: 0.021, out: 38, wide: 0.0004, head: 0.0019, sides: 1 } } },
       bud: { long: 0.0085, wide: 0.0065, young: 0.5 }, spread: 0.34, fruitSet: 0,
     },
   },

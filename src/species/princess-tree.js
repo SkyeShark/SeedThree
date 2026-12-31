@@ -23,6 +23,9 @@ const season = {
 const panicles = flowerControls({ twigs: 'Twigs with a panicle', fruit: 'Capsules set', bloomShare: [0, 0.4], tree: 3.2 }).filter((c) => c.key !== 'bloomStage');
 const RANGES = { height: { min: 4, max: 20 }, branchDensity: { min: 5, max: 30 }, leafSize: { name: 'Leaf size, with its stalk (m)', min: 0.15, max: 0.6 }, leavesPerBranch: { max: 20 } };
 
+// The bell's lips as their photograph shows them (scripts/texture/petals.py --nets).
+const LIPS = [[[0, 0, -0.24, 0, 0.24, 0], [0.55, 0.55, -0.42, 0.53, 0.42, 0.56], [1, 1.02, -0.26, 0.97, 0.26, 0.98]], [[0, 0, -0.16, 0, 0.16, 0], [0.55, 0.52, -0.36, 0.5, 0.36, 0.55], [1, 1, -0.2, 0.93, 0.2, 0.95]]];
+
 export const princessTree = {
   name: 'Princess Tree',
   latin: 'Paulownia tomentosa',
@@ -32,10 +35,11 @@ export const princessTree = {
   tileWorldSize: 0.7, // metres of real bark the tile covers
   controls: [...broadleafControls.map((c) => ({ ...c, ...RANGES[c.key] })), ...panicles, season],
   bloomStalks: {
-    map: 'princess_tree_flowers', columns: 8, parts: { petal: [0, 1], tube: [1, 1], bud: [2, 1], faded: [3, 1], fruit: [4, 2], stalk: [6, 1], centre: [7, 1] }, kinds: 16, upright: 0.8, close: 0.5, above: 3.2,
+    map: 'princess_tree_flowers', columns: 10, parts: { petal: [0, 1, 3], tube: [3, 1], bud: [4, 1], faded: [5, 1], fruit: [6, 2], stalk: [8, 1], centre: [9, 1] }, kinds: 16, upright: 0.8, close: 0.5, above: 3.2,
     head: {
       form: 'cone', count: 28, radius: 0.04, height: 0.31, widest: 0.16, foot: 0.85, tip: 0.35, stalk: 0.04, thick: 0.0044, core: 0, tight: 0.55, jitter: 0.2, up: -0.7, pedicels: 'always', order: 'foot',
-      flower: { tube: { long: 0.046, wide: 0.024, foot: 0.36, part: 'tube' }, cup: { long: 0.017, wide: 0.0175, lobes: 5 }, layers: [{ n: 5, long: 0.025, wide: 0.027, open: [38, 92], cup: 0.22 }] },
+      flower: { tube: { long: 0.046, wide: 0.024, foot: 0.36, part: 'tube' }, cup: { long: 0.017, wide: 0.0175, lobes: 5 }, layers: [{ n: 5, long: 0.025, wide: 0.027, open: [38, 92], cup: 0.22 }],
+        near: { tube: { long: 0.046, wide: 0.024, foot: 0.36, part: 'tube', sides: 5 }, layers: [{ n: 5, long: 0.025, wide: 0.026, open: [22, 108], cup: 0.3, each: true, vary: 0.9, curl: 16, wrap: [0.8, 0], deep: 0.6, soft: 0.14, across: [2, 2, 3], nets: LIPS }] } },
       bud: { long: 0.015, wide: 0.0115, young: 0.8 }, fruit: { long: 0.036, wide: 0.026, columns: true, nod: 0.15, rows: [[0, 0.35], [0.4, 1], [0.8, 0.7], [1, 0.06]] }, spread: 0.36, fruitSet: 0.55,
     },
   },

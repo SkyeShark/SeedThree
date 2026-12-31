@@ -30,7 +30,7 @@ export const lavender = {
   ],
   advancedControls: shrubAdvancedControls({ firstForkHeight: [0.02, 0.3] }),
   bloomStalks: {
-    map: 'lavender_flowers', columns: 8, parts: { petal: [0, 4], bud: [4, 1], faded: [5, 1], stalk: [6, 1], centre: [7, 1] }, kinds: 20, upright: 0.36, perTwig: 1.4, fan: 0.22, close: 0.35,
+    map: 'lavender_flowers', columns: 9, parts: { petal: [0, 4], bud: [4, 2], faded: [6, 1], stalk: [7, 1], centre: [8, 1] }, kinds: 20, upright: 0.36, perTwig: 1.4, fan: 0.22, close: 0.35,
     head: {
       form: 'spike', count: 38, stalk: 0.2, thick: 0.0011, radius: 0.0062, height: 0.055, whorls: 7, lone: 0.34, widest: 0.45, foot: 0.85, tip: 0.6, core: 1, tight: 0.85, coreOf: 'bud', jitter: 0.16, up: 0.25, pedicels: false, order: 'any', detail: 1,
       flower: { layers: [{ n: 4, long: 0.0062, wide: 0.0066, open: [58, 82], cup: 0.2 }] },

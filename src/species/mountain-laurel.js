@@ -9,6 +9,10 @@ import { flowerControls } from './flower-controls.js';
 
 const LEAF = [0.3535, 0, 0.7207, 0.9922];
 
+// The five sectors of a saucer as their photograph shows them, each with its piece of the crimson ring, a pocket and the stamen caught in it (scripts/texture/petals.py --nets).
+const LOBES = { each: true, vary: 0.22, curl: 34, wrap: [1, 0.9], deep: 0.86, soft: 0.16, across: [1, 2, 3], nets: [
+  [[0, 0, 0, 0, 0, 0], [0.75, 0.778, -0.44, 0.727, 0.44, 0.736], [1, 1.021, -0.284, 0.933, 0.29, 0.985]], [[0, 0, 0, 0, 0, 0], [0.75, 0.756, -0.44, 0.7, 0.44, 0.7], [1, 0.993, -0.262, 0.88, 0.279, 0.889]], [[0, 0, 0, 0, 0, 0], [0.75, 0.767, -0.44, 0.7, 0.44, 0.7], [1, 1.003, -0.301, 0.91, 0.3, 0.888]]] };
+
 export const mountainLaurel = {
   name: 'Mountain Laurel',
   latin: 'Kalmia latifolia',
@@ -26,10 +30,11 @@ export const mountainLaurel = {
   ],
   advancedControls: shrubAdvancedControls({ firstForkHeight: [0.1, 1.4], gnarliness: [0, 40] }),
   bloomStalks: {
-    map: 'mountain_laurel_flowers', columns: 6, parts: { petal: [0, 2], bud: [2, 1], faded: [3, 1], fruit: [3, 1], stalk: [4, 1], centre: [5, 1] }, kinds: 14, upright: 0.45, close: 0.76,
+    map: 'mountain_laurel_flowers', columns: 11, parts: { petal: [0, 2, 3], bud: [6, 2], faded: [8, 1], fruit: [8, 1], stalk: [9, 1], centre: [10, 1] }, kinds: 14, within: 0.85, upright: 0.45, close: 0.76,
     head: {
       form: 'dome', count: 26, radius: 0.041, flat: 0.86, span: 104, stalk: 0.03, thick: 0.0021, core: 0, tight: 0.55, jitter: 0.16, up: 0.16, pedicels: true, order: 'any',
-      flower: { layers: [{ n: 5, long: 0.0128, wide: 0.0168, open: [58, 70], cup: 0.26, outline: [[0, 0], [0.6, 1], [1, 0.5]] }] },
+      flower: { layers: [{ n: 5, long: 0.0128, wide: 0.0168, open: [58, 70], cup: 0.26, outline: [[0, 0], [0.6, 1], [1, 0.5]] }],
+        near: { layers: [{ ...LOBES, n: 5, long: 0.0132, wide: 0.0126, open: [86, 50], cup: 0.05 }], centre: { long: 0.0022, wide: 0.0022 } } }, // (one saucer: its five lobes are grown together to their widest place)
       bud: { long: 0.0105, wide: 0.0098, sides: 5, young: 0.55, rows: [[0, 0.5], [0.45, 1], [1, 0.08]] }, fruit: { long: 0.006, wide: 0.0068, sides: 5 }, spread: 0.42, fruitSet: 0.8,
     },
   },

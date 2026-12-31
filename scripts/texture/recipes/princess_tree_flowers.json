@@ -1,297 +1,43 @@
 {
- "name": "princess_tree_flowers",
- "species": "Paulownia tomentosa",
- "column": 128,
- "height": 256,
- "gutter": 3,
- "seed": 61,
+ "name": "princess_tree_flowers", "species": "Paulownia tomentosa", "column": 128, "height": 256, "gutter": 3, "seed": 53, "rows": [0, 0.55, 1],
  "photos": [
-  {
-   "page": "https://www.inaturalist.org/observations/77706316",
-   "license": "CC0",
-   "note": "a panicle in full flower: violet bells with pale lips out of cups of golden felt"
-  },
-  {
-   "page": "https://www.inaturalist.org/observations/351353116",
-   "license": "CC0",
-   "note": "a single flower held in the hand"
-  }
+  {"id": "18292328", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/18292328/original.jpeg", "file": "inat18292328.jpeg", "page": "https://www.inaturalist.org/observations/12644614", "license": "CC0", "note": "a flower from the front: pale, felted lips"},
+  {"id": "7200344", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/7200344/original.jpeg", "file": "inat7200344.jpeg", "page": "https://www.inaturalist.org/observations/5795196", "license": "CC0", "note": "a fallen flower from the side: the violet tube, pale at its foot"},
+  {"id": "65279802", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/65279802/original.jpg", "file": "inat65279802.jpg", "page": "https://www.inaturalist.org/observations/41164881", "license": "CC0", "note": "buds in golden felt"},
+  {"id": "383048679", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/383048679/original.jpeg", "file": "inat383048679.jpeg", "page": "https://www.inaturalist.org/observations/216596660", "license": "CC0", "note": "brown capsules"},
+  {"page": "https://www.inaturalist.org/observations/77706316", "license": "CC0", "note": "a panicle in full flower: violet bells with pale lips out of cups of golden felt"},
+  {"page": "https://www.inaturalist.org/observations/351353116", "license": "CC0", "note": "a single flower held in the hand"}
  ],
  "columns": [
-  {
-   "part": "petal",
-   "note": "the lips, violet to nearly white",
-   "along": [
-    [
-     0,
-     [
-      214,
-      206,
-      226
-     ]
-    ],
-    [
-     0.3,
-     [
-      206,
-      196,
-      240
-     ]
-    ],
-    [
-     1,
-     [
-      186,
-      170,
-      236
-     ]
-    ]
-   ],
-   "margin": [
-    [
-     200,
-     188,
-     240
-    ],
-    0.5,
-    0.4
-   ],
-   "veins": {
-    "n": 5,
-    "tone": 0.95,
-    "width": 0.03,
-    "fork": 0.45
-   },
-   "cloud": 0.07,
-   "ruffle": 0.6,
-   "rough": 0.55,
-   "through": 0.8
-  },
-  {
-   "part": "tube",
-   "note": "the bell, deeper violet, streaked",
-   "along": [
-    [
-     0,
-     [
-      146,
-      116,
-      196
-     ]
-    ],
-    [
-     0.3,
-     [
-      150,
-      122,
-      212
-     ]
-    ],
-    [
-     1,
-     [
-      172,
-      150,
-      234
-     ]
-    ]
-   ],
-   "streaks": 0.16,
-   "cloud": 0.06,
-   "ruffle": 0.2,
-   "rough": 0.6,
-   "through": 0.5
-  },
-  {
-   "part": "bud",
-   "note": "golden felt",
-   "along": [
-    [
-     0,
-     [
-      120,
-      78,
-      40
-     ]
-    ],
-    [
-     0.4,
-     [
-      168,
-      112,
-      58
-     ]
-    ],
-    [
-     1,
-     [
-      188,
-      132,
-      74
-     ]
-    ]
-   ],
-   "streaks": 0.06,
-   "cloud": 0.1,
-   "grain": 0.16,
-   "ruffle": 0,
-   "rough": 0.92,
-   "through": 0.05
-  },
-  {
-   "part": "faded",
-   "note": "dry flowers",
-   "along": [
-    [
-     0,
-     [
-      120,
-      88,
-      56
-     ]
-    ],
-    [
-     1,
-     [
-      164,
-      132,
-      100
-     ]
-    ]
-   ],
-   "streaks": 0.12,
-   "cloud": 0.14,
-   "ruffle": 0.4,
-   "rough": 0.8,
-   "through": 0.3
-  },
-  {
-   "part": "fruit",
-   "note": "green capsules, sticky",
-   "along": [
-    [
-     0,
-     [
-      120,
-      124,
-      62
-     ]
-    ],
-    [
-     0.5,
-     [
-      132,
-      138,
-      72
-     ]
-    ],
-    [
-     1,
-     [
-      112,
-      112,
-      58
-     ]
-    ]
-   ],
-   "streaks": 0.08,
-   "cloud": 0.1,
-   "grain": 0.06,
-   "ruffle": 0,
-   "relief": 1.2,
-   "rough": 0.6,
-   "through": 0.05
-  },
-  {
-   "part": "fruit",
-   "note": "brown capsules",
-   "along": [
-    [
-     0,
-     [
-      84,
-      58,
-      38
-     ]
-    ],
-    [
-     0.5,
-     [
-      98,
-      68,
-      44
-     ]
-    ],
-    [
-     1,
-     [
-      70,
-      48,
-      32
-     ]
-    ]
-   ],
-   "streaks": 0.14,
-   "cloud": 0.14,
-   "grain": 0.08,
-   "ruffle": 0,
-   "relief": 1.4,
-   "rough": 0.8,
-   "through": 0
-  },
-  {
-   "part": "stalk",
-   "note": "brown stalks",
-   "along": [
-    [
-     0,
-     [
-      104,
-      84,
-      60
-     ]
-    ],
-    [
-     1,
-     [
-      146,
-      104,
-      62
-     ]
-    ]
-   ],
-   "streaks": 0.08,
-   "cloud": 0.08,
-   "grain": 0.08,
-   "ruffle": 0,
-   "rough": 0.85,
-   "through": 0
-  },
-  {
-   "part": "centre",
-   "note": "the pale throat",
-   "along": [
-    [
-     0,
-     [
-      222,
-      214,
-      150
-     ]
-    ],
-    [
-     1,
-     [
-      232,
-      230,
-      220
-     ]
-    ]
-   ],
-   "cloud": 0.05,
-   "ruffle": 0,
-   "rough": 0.6,
-   "through": 0.6
-  }
+  { "part": "petal", "note": "a lip, violet to nearly white", "photo": "18292328", "colour": [212, 200, 230], "even": 0.75, "flat": [0.2, 0.6], "blunt": 0.5, "inset": 0.05, "mm": [26, 26], "veins": {"dark": true, "mm": 0.08, "fine": 1.5, "share": 0.05}, "puff": 0.05, "cloudy": 0.05, "rough": 0.78, "through": [0.4, 0.75],
+    "a": [[304, 384], [259, 459], [237, 510], [233, 562], [256, 614], [281, 633]],
+    "b": [[426, 384], [444, 436], [461, 510], [463, 570], [444, 614], [415, 638]] },
+  { "part": "petal", "note": "a lip at the side", "photo": "18292328", "colour": [206, 194, 228], "even": 0.75, "flat": [0.2, 0.6], "blunt": 0.5, "inset": 0.05, "mm": [26, 26], "veins": {"dark": true, "mm": 0.08, "fine": 1.5, "share": 0.05}, "puff": 0.05, "cloudy": 0.05, "rough": 0.78, "through": [0.4, 0.75],
+    "a": [[437, 384], [504, 346], [563, 331], [637, 327], [681, 349], [698, 381]],
+    "b": [[437, 384], [459, 434], [496, 471], [533, 494], [607, 475], [657, 421], [698, 381]] },
+  { "part": "petal", "note": "a lip, more violet", "photo": "18292328", "colour": [190, 172, 220], "even": 0.75, "flat": [0.2, 0.6], "blunt": 0.5, "inset": 0.05, "mm": [26, 26], "veins": {"dark": true, "mm": 0.08, "fine": 1.5, "share": 0.05}, "puff": 0.05, "cloudy": 0.05, "rough": 0.78, "through": [0.4, 0.75],
+    "a": [[437, 384], [459, 434], [496, 471], [533, 494], [607, 475], [657, 421], [698, 381]],
+    "b": [[437, 384], [504, 346], [563, 331], [637, 327], [681, 349], [698, 381]] },
+  { "part": "tube", "note": "the bell, felted, its lines", "even": 0.6, "round": 0.7, "inset": 0.04, "strange": 0, "colour": [162, 142, 204], "mm": [36, 46], "veins": {"dark": true, "mm": 0.12, "fine": 1.3, "share": 0.05}, "rough": 0.8, "through": 0.5, "photo": "7200344",
+    "a": [[356, 446], [500, 440], [667, 429], [833, 407], [1056, 379], [1183, 362]],
+    "b": [[356, 618], [444, 696], [556, 734], [722, 749], [944, 746], [1128, 742]] },
+  { "part": "bud", "note": "golden felt", "photo": "65279802", "blunt": 0.5, "inset": 0.05, "even": 1, "round": true, "strange": 0, "along": [[0, [150, 108, 60]], [1, [168, 124, 72]]], "colour": [160, 117, 66], "mm": [13, 15], "rough": 0.95, "through": 0.05,
+    "a": [[1080, 385], [1078, 335], [1068, 285], [1030, 232], [980, 202], [915, 189], [857, 207], [817, 236], [806, 270]],
+    "b": [[1080, 385], [1052, 408], [1000, 433], [930, 423], [870, 408], [832, 369], [809, 320], [806, 270]] },
+  { "part": "faded", "note": "a dry bell", "even": 0.6, "round": 0.7, "inset": 0.04, "strange": 0, "swap": [[156, 126, 104], -40, -30], "colour": [156, 126, 104], "mm": [36, 46], "veins": {"dark": true, "mm": 0.2, "fine": 1.3, "share": 0.08}, "crepe": 0.3, "rough": 0.85, "through": 0.3, "photo": "7200344",
+    "a": [[356, 446], [500, 440], [667, 429], [833, 407], [1056, 379], [1183, 362]],
+    "b": [[356, 618], [444, 696], [556, 734], [722, 749], [944, 746], [1128, 742]] },
+  { "part": "fruit", "note": "green capsules, sticky", "swap": [[128, 136, 72], -40, -30], "colour": [128, 136, 72], "rough": 0.55, "through": 0.03, "photo": "383048679", "blunt": 0.35, "inset": 0.05, "even": 0.6, "round": 0.8, "strange": 45, "mm": [26, 36], "veins": {"dark": true, "mm": 0.3, "fine": 1.6, "share": 0.08},
+    "a": [[1005, 996], [1000, 887], [945, 828], [882, 796], [791, 787], [709, 810], [645, 846], [605, 876]],
+    "b": [[1005, 996], [927, 983], [836, 951], [745, 919], [664, 892], [605, 876]] },
+  { "part": "fruit", "note": "brown capsules", "colour": [116, 92, 76], "rough": 0.8, "through": 0, "photo": "383048679", "blunt": 0.35, "inset": 0.05, "even": 0.6, "round": 0.8, "strange": 45, "mm": [26, 36], "veins": {"dark": true, "mm": 0.3, "fine": 1.6, "share": 0.08},
+    "a": [[1005, 996], [1000, 887], [945, 828], [882, 796], [791, 787], [709, 810], [645, 846], [605, 876]],
+    "b": [[1005, 996], [927, 983], [836, 951], [745, 919], [664, 892], [605, 876]] },
+  { "part": "stalk", "note": "felted stalks", "photo": "65279802", "inset": 0.08, "even": 0.8, "round": true, "strange": 0, "colour": [132, 104, 70], "mm": [7, 40], "rough": 0.92, "through": 0,
+    "a": [[1086, 1500], [1100, 1392]],
+    "b": [[1122, 1500], [1146, 1402]] },
+  { "part": "centre", "note": "the pale throat", "photo": "18292328", "inset": 0, "even": 0.5, "strange": 0, "mm": [10, 10], "rough": 0.7, "through": 0.05,
+    "a": [[330, 432], [330, 398]],
+    "b": [[410, 432], [410, 398]] }
  ]
 }

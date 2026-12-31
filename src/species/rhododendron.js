@@ -9,6 +9,12 @@ import { flowerControls } from './flower-controls.js';
 
 const LEAF = [0.3203, 0, 0.6738, 0.9922];
 
+// Three lobes of a funnel as their photographs show them (scripts/texture/petals.py --nets), the freckled one first; their picture begins at the mouth, the tube below it has only its foot.
+const LOBES = { blotch: true, vary: 0.55, curl: 14, wave: [1.7, 0.05], bend: 0.85, wrap: [1, 0.15], deep: 0.42, soft: 0.12, across: [1, 2, 2, 3], nets: [
+  [[0, 0, 0, 0, 0, 0], [0.1, 0.342, -0.221, 0.278, 0.203, 0.28], [0.58, 0.726, -0.352, 0.658, 0.317, 0.599], [1, 0.994, -0.196, 0.893, 0.153, 0.85]],
+  [[0, 0, 0, 0, 0, 0], [0.1, 0.321, -0.229, 0.327, 0.226, 0.27], [0.58, 0.718, -0.323, 0.692, 0.317, 0.654], [1, 1.003, -0.172, 0.963, 0.164, 0.92]],
+  [[0, 0, 0, 0, 0, 0], [0.1, 0.307, -0.236, 0.297, 0.236, 0.27], [0.58, 0.714, -0.285, 0.673, 0.283, 0.663], [1, 0.997, -0.138, 0.934, 0.136, 0.933]]] };
+
 export const rhododendron = {
   name: 'Common Rhododendron',
   latin: 'Rhododendron ponticum',
@@ -26,10 +32,11 @@ export const rhododendron = {
   ],
   advancedControls: shrubAdvancedControls(),
   bloomStalks: {
-    map: 'rhododendron_flowers', columns: 8, parts: { petal: [0, 4], bud: [4, 1], faded: [5, 1], fruit: [5, 1], stalk: [6, 1], centre: [7, 1] }, kinds: 14, upright: 0.45, close: 0.76,
+    map: 'rhododendron_flowers', columns: 20, parts: { petal: [0, 4, 3], bud: [12, 4], faded: [16, 1], fruit: [16, 1], stalk: [17, 1], centre: [18, 1], anther: [19, 1] }, kinds: 14, within: 0.8, upright: 0.45, close: 0.76,
     head: {
       form: 'dome', count: 13, radius: 0.03, flat: 1, span: 104, stalk: 0.03, thick: 0.0032, core: 0, tight: 0.22, jitter: 0.12, up: 0.12, pedicels: true, order: 'foot',
-      flower: { tube: { long: 0.016, wide: 0.021, foot: 0.32 }, layers: [{ n: 5, long: 0.026, wide: 0.027, open: [30, 84], cup: 0.14, outline: [[0, 0.6], [0.55, 1], [1, 0.5]] }], stamens: { n: 3, long: 0.034, out: 24, wide: 0.0016 } },
+      flower: { tube: { long: 0.016, wide: 0.021, foot: 0.32 }, layers: [{ n: 5, long: 0.026, wide: 0.027, open: [30, 84], cup: 0.14, outline: [[0, 0.6], [0.55, 1], [1, 0.5]] }], stamens: { n: 3, long: 0.034, out: 24, wide: 0.0016 },
+        near: { tube: null, layers: [{ ...LOBES, n: 5, long: 0.04, wide: 0.027, open: [10, 90], cup: 0.16 }], stamens: { n: 4, long: 0.036, out: 26, wide: 0.0005, head: 0.0022, sides: 1 } } }, // (close by the funnel is its five lobes, grown together at the foot)
       bud: { long: 0.026, wide: 0.012 }, fruit: { long: 0.02, wide: 0.0065, nod: -0.2, sides: 5 }, spread: 0.2, fruitSet: 0.8,
     },
   },

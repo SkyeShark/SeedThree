@@ -9,6 +9,10 @@ import { flowerControls } from './flower-controls.js';
 
 const LEAF = [0.166, 0, 0.8486, 0.9912];
 
+// Two showy sepals as their photograph shows them (scripts/texture/petals.py --nets): the outline those at the rim are cut to, close by.
+const SEPALS = { each: true, vary: 0.8, curl: 10, wave: [1.2, 0.03], deep: 0.8, soft: 0.1, across: [1, 2, 3, 3], nets: [
+  [[0, 0, 0, 0, 0, 0], [0.34, 0.269, -0.353, 0.24, 0.352, 0.235], [0.7, 0.697, -0.524, 0.63, 0.523, 0.635], [1, 1, -0.27, 0.908, 0.269, 0.906]], [[0, 0, 0, 0, 0, 0], [0.34, 0.264, -0.352, 0.241, 0.357, 0.253], [0.7, 0.699, -0.475, 0.638, 0.485, 0.691], [1, 1, -0.242, 0.916, 0.256, 0.98]]] };
+
 export const wildHydrangea = {
   name: 'Wild Hydrangea',
   latin: 'Hydrangea arborescens',
@@ -26,12 +30,12 @@ export const wildHydrangea = {
   ],
   advancedControls: shrubAdvancedControls(),
   bloomStalks: {
-    map: 'wild_hydrangea_flowers', columns: 7, parts: { petal: [0, 2], bud: [2, 1], faded: [3, 1], stalk: [4, 1], centre: [5, 1], core: [6, 1] }, kinds: 12, upright: 0.45, close: 0.8,
+    map: 'wild_hydrangea_flowers', columns: 14, parts: { petal: [0, 2, 2], bud: [4, 1], faded: [5, 1], stalk: [6, 1], centre: [7, 1], core: [8, 1, 1, 3], husk: [11, 1, 1, 3] }, kinds: 12, upright: 0.45, close: 0.8,
     head: {
-      form: 'dome', count: 130, radius: 0.056, flat: 0.66, span: 80, lumps: 0.32, stalk: 0.075, thick: 0.0026, core: 0.95, coreOf: 'core', tight: 0.55, jitter: 0.13, up: 0.3, pedicels: false, order: 'any', detail: 1,
+      form: 'dome', count: 130, radius: 0.056, flat: 0.52, span: 80, lumps: 0.32, stalk: 0.075, thick: 0.0026, core: 0.95, coreOf: 'core', tight: 0.55, jitter: 0.13, up: 0.3, pedicels: false, order: 'any', detail: 1,
       flower: { layers: [{ n: 4, long: 0.0052, wide: 0.0056, open: [48, 84], cup: 0.2 }] },
       bud: { long: 0.0054, wide: 0.0056, young: 0.7 }, fade: true, spread: 0.5,
-      rim: { count: 2, reach: 1.25, colour: 0, flower: { layers: [{ n: 4, long: 0.0115, wide: 0.0125, open: [80, 92], cup: 0.12 }], centre: { long: 0.002, wide: 0.003 } } },
+      rim: { count: 2, reach: 1.25, colour: 0, flower: { layers: [{ ...SEPALS, n: 4, long: 0.0118, wide: 0.0118, open: [74, 92], cup: 0.14 }], centre: { long: 0.002, wide: 0.003 } } },
     },
   },
   foliage: {

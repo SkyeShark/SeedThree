@@ -10,6 +10,10 @@ const LOBES = [{ uv: [0.0, 0.01172, 0.4668, 0.77441], widthRatio: 0.612, size: 1
 const LEVEL = 80; // the angle of an open umbrella's lobes off the stalk: a little above the level, before they bend down
 const dial = (key, name, min, max, step, get, set) => ({ key, name, min, max, step, get, set });
 
+// Two petals as their photographs show them (scripts/texture/petals.py --nets).
+const PETALS = { each: true, vary: 0.7, curl: 16, wave: [2, 0.05], wrap: [0.8, 0], deep: 0.62, soft: 0.08, across: [1, 3, 4, 4], nets: [
+  [[0, 0, 0, 0, 0, 0], [0.4, 0.419, -0.283, 0.399, 0.279, 0.401], [0.76, 0.796, -0.462, 0.782, 0.454, 0.737], [1, 1, -0.247, 0.979, 0.237, 0.928]], [[0, 0, 0, 0, 0, 0], [0.4, 0.423, -0.272, 0.425, 0.263, 0.391], [0.76, 0.822, -0.425, 0.854, 0.41, 0.724], [1, 1.01, -0.234, 1.007, 0.207, 0.917]]] };
+
 export const mayapple = {
   name: 'Mayapple',
   latin: 'Podophyllum peltatum',
@@ -34,10 +38,11 @@ export const mayapple = {
   ],
   advancedControls: varietyControls(),
   bloomStalks: {
-    map: 'mayapple_flowers', columns: 6, parts: { petal: [0, 1], bud: [1, 1], fruit: [2, 2], faded: [1, 1], stalk: [4, 1], centre: [5, 1] }, kinds: 8, at: 'forks', nod: 0.45, close: 0.5,
+    map: 'mayapple_flowers', columns: 8, parts: { petal: [0, 1, 2], bud: [2, 1], fruit: [3, 2], faded: [2, 1], stalk: [5, 1], centre: [6, 1], anther: [7, 1] }, kinds: 8, at: 'forks', nod: 0.45, close: 0.5,
     head: {
       form: 'dome', count: 1, radius: 0.012, flat: 1, span: 20, stalk: 0.026, thick: 0.0018, tight: 0.7, jitter: 0.08, up: 0, order: 'any',
-      flower: { layers: [{ n: 7, long: 0.029, wide: 0.025, open: [52, 82], cup: 0.26, outline: [[0, 0.24], [0.5, 0.94], [0.84, 1], [1, 0.6]] }], centre: { long: 0.011, wide: 0.011, sides: 6, rows: [[0, 0.7], [0.55, 1], [1, 0]] } },
+      flower: { layers: [{ ...PETALS, n: 7, long: 0.029, wide: 0.026, open: [46, 84], cup: 0.3, outline: [[0, 0.24], [0.5, 0.94], [0.84, 1], [1, 0.6]] }], centre: { long: 0.011, wide: 0.011, sides: 6, rows: [[0, 0.7], [0.55, 1], [1, 0]], close: { long: 0.0088, wide: 0.0076, sides: 7, rows: [[0, 0.7], [0.5, 1], [0.8, 0.86], [1, 0.3]] } },
+        stamens: { n: 12, long: 0.0062, out: 62, wide: 0.0006, head: 0.0092, slim: 0.2 } },
       bud: { long: 0.019, wide: 0.014, sides: 6, rows: [[0, 0.4], [0.35, 1], [0.75, 0.8], [1, 0]] }, fruit: { long: 0.042, wide: 0.034, nod: 0.6, sides: 8, columns: true, rows: [[0, 0.2], [0.18, 0.8], [0.5, 1], [0.82, 0.74], [1, 0]] }, spread: 0.3, fruitSet: 0.6,
     },
   },

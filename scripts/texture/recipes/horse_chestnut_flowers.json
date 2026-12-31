@@ -1,377 +1,47 @@
 {
- "name": "horse_chestnut_flowers",
- "species": "Aesculus hippocastanum",
- "column": 128,
- "height": 256,
- "gutter": 3,
- "seed": 29,
+ "name": "horse_chestnut_flowers", "species": "Aesculus hippocastanum", "column": 128, "height": 256, "gutter": 3, "seed": 59, "rows": [0, 0.55, 1],
  "photos": [
-  {
-   "page": "https://www.inaturalist.org/observations/161607453",
-   "license": "CC0",
-   "note": "flowers from a hand's breadth: frilled white petals, the young ones blotched yellow, the older ones crimson; long white stamens with orange heads"
-  },
-  {
-   "page": "https://www.inaturalist.org/observations/113355584",
-   "license": "CC0",
-   "note": "two candles in the shade of the crown"
-  }
+  {"id": "71027237", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/71027237/original.jpeg", "file": "inat71027237.jpeg", "page": "https://www.inaturalist.org/observations/44804124", "license": "CC0", "note": "young flowers, blotched yellow and orange, their long stamens"},
+  {"id": "71027196", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/71027196/original.jpeg", "file": "inat71027196.jpeg", "page": "https://www.inaturalist.org/observations/44804124", "license": "CC0", "note": "an older one, blotched crimson"},
+  {"id": "37558917", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/37558917/original.jpeg", "file": "inat37558917.jpeg", "page": "https://www.inaturalist.org/observations/24287731", "license": "CC0", "note": "crinkled white petals from near"},
+  {"id": "71027278", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/71027278/original.jpeg", "file": "inat71027278.jpeg", "page": "https://www.inaturalist.org/observations/44804124", "license": "CC0", "note": "a candle that opens: buds, stalk"},
+  {"page": "https://www.inaturalist.org/observations/161607453", "license": "CC0", "note": "flowers from a hand's breadth: frilled white petals, the young ones blotched yellow, the older ones crimson; long white stamens with orange heads"},
+  {"page": "https://www.inaturalist.org/observations/113355584", "license": "CC0", "note": "two candles in the shade of the crown"}
  ],
  "columns": [
-  {
-   "part": "petal",
-   "note": "young: a yellow blotch",
-   "along": [
-    [
-     0,
-     [
-      226,
-      200,
-      84
-     ]
-    ],
-    [
-     0.3,
-     [
-      226,
-      200,
-      84
-     ]
-    ],
-    [
-     0.46,
-     [
-      238,
-      226,
-      170
-     ]
-    ],
-    [
-     0.6,
-     [
-      240,
-      234,
-      226
-     ]
-    ],
-    [
-     1,
-     [
-      244,
-      240,
-      234
-     ]
-    ]
-   ],
-   "margin": [
-    [
-     242,
-     232,
-     228
-    ],
-    0.5,
-    0.3
-   ],
-   "veins": {
-    "n": 5,
-    "tone": 0.95,
-    "width": 0.03,
-    "fork": 0.45
-   },
-   "cloud": 0.06,
-   "ruffle": 1,
-   "rough": 0.6,
-   "through": 0.85
-  },
-  {
-   "part": "petal",
-   "note": "older: a crimson one",
-   "along": [
-    [
-     0,
-     [
-      204,
-      68,
-      104
-     ]
-    ],
-    [
-     0.3,
-     [
-      204,
-      68,
-      104
-     ]
-    ],
-    [
-     0.46,
-     [
-      232,
-      190,
-      196
-     ]
-    ],
-    [
-     0.6,
-     [
-      240,
-      234,
-      226
-     ]
-    ],
-    [
-     1,
-     [
-      244,
-      240,
-      234
-     ]
-    ]
-   ],
-   "margin": [
-    [
-     242,
-     232,
-     228
-    ],
-    0.5,
-    0.3
-   ],
-   "veins": {
-    "n": 5,
-    "tone": 0.95,
-    "width": 0.03,
-    "fork": 0.45
-   },
-   "cloud": 0.06,
-   "ruffle": 1,
-   "rough": 0.6,
-   "through": 0.85
-  },
-  {
-   "part": "petal",
-   "note": "between the two",
-   "along": [
-    [
-     0,
-     [
-      226,
-      150,
-      110
-     ]
-    ],
-    [
-     0.3,
-     [
-      226,
-      150,
-      110
-     ]
-    ],
-    [
-     0.46,
-     [
-      238,
-      212,
-      192
-     ]
-    ],
-    [
-     0.6,
-     [
-      240,
-      234,
-      226
-     ]
-    ],
-    [
-     1,
-     [
-      244,
-      240,
-      234
-     ]
-    ]
-   ],
-   "margin": [
-    [
-     242,
-     232,
-     228
-    ],
-    0.5,
-    0.3
-   ],
-   "veins": {
-    "n": 5,
-    "tone": 0.95,
-    "width": 0.03,
-    "fork": 0.45
-   },
-   "cloud": 0.06,
-   "ruffle": 1,
-   "rough": 0.6,
-   "through": 0.85
-  },
-  {
-   "part": "bud",
-   "note": "cream, in a green cup",
-   "along": [
-    [
-     0,
-     [
-      128,
-      142,
-      74
-     ]
-    ],
-    [
-     0.3,
-     [
-      186,
-      184,
-      122
-     ]
-    ],
-    [
-     1,
-     [
-      232,
-      224,
-      192
-     ]
-    ]
-   ],
-   "streaks": 0.05,
-   "cloud": 0.06,
-   "ruffle": 0,
-   "rough": 0.7,
-   "through": 0.4
-  },
-  {
-   "part": "faded",
-   "note": "fallen in",
-   "along": [
-    [
-     0,
-     [
-      150,
-      130,
-      80
-     ]
-    ],
-    [
-     1,
-     [
-      176,
-      140,
-      104
-     ]
-    ]
-   ],
-   "streaks": 0.12,
-   "cloud": 0.12,
-   "ruffle": 0.4,
-   "rough": 0.8,
-   "through": 0.3
-  },
-  {
-   "part": "fruit",
-   "note": "small green husks",
-   "along": [
-    [
-     0,
-     [
-      112,
-      130,
-      58
-     ]
-    ],
-    [
-     1,
-     [
-      132,
-      148,
-      70
-     ]
-    ]
-   ],
-   "streaks": 0.05,
-   "cloud": 0.1,
-   "grain": 0.14,
-   "ruffle": 0,
-   "relief": 1.6,
-   "rough": 0.7,
-   "through": 0.05
-  },
-  {
-   "part": "stalk",
-   "note": "green, brownish",
-   "along": [
-    [
-     0,
-     [
-      116,
-      120,
-      62
-     ]
-    ],
-    [
-     1,
-     [
-      140,
-      150,
-      84
-     ]
-    ]
-   ],
-   "streaks": 0.06,
-   "cloud": 0.06,
-   "ruffle": 0,
-   "rough": 0.65,
-   "through": 0.15
-  },
-  {
-   "part": "centre",
-   "note": "white stamens, orange heads",
-   "along": [
-    [
-     0,
-     [
-      236,
-      230,
-      212
-     ]
-    ],
-    [
-     0.82,
-     [
-      240,
-      236,
-      226
-     ]
-    ],
-    [
-     0.88,
-     [
-      196,
-      104,
-      52
-     ]
-    ],
-    [
-     1,
-     [
-      206,
-      116,
-      58
-     ]
-    ]
-   ],
-   "cloud": 0.03,
-   "ruffle": 0,
-   "rough": 0.6,
-   "through": 0.5
-  }
+  { "part": "petal", "note": "young: a yellow blotch", "photo": "71027237", "colour": [240, 238, 226], "even": 0.7, "blunt": 0.5, "inset": 0.05, "mm": [17, 17], "veins": {"dark": true, "mm": 0.12, "fine": 1.4, "share": 0.08}, "puff": 0.08, "crepe": 0.05, "ruffle": 0.3, "rough": 0.74, "through": 0.86, "strange": 40,
+    "a": [[525, 995], [455, 878], [386, 800], [382, 730], [443, 672], [560, 658]],
+    "b": [[525, 995], [596, 985], [674, 915], [729, 830], [729, 742], [666, 706], [560, 658]] },
+  { "part": "petal", "note": "young, its blotch smaller", "photo": "71027196", "colour": [242, 240, 230], "even": 0.7, "blunt": 0.5, "inset": 0.05, "mm": [17, 17], "veins": {"dark": true, "mm": 0.12, "fine": 1.4, "share": 0.08}, "puff": 0.08, "crepe": 0.05, "ruffle": 0.3, "rough": 0.74, "through": 0.86, "strange": 40, "along": [[0, [226, 210, 110]], [0.14, [234, 226, 160]], [0.34, [242, 240, 230]], [1, [242, 240, 236]]],
+    "a": [[595, 1613], [630, 1560], [645, 1500], [650, 1457], [668, 1438]],
+    "b": [[595, 1613], [655, 1600], [684, 1550], [720, 1513], [747, 1475], [726, 1451], [668, 1438]] },
+  { "part": "petal", "note": "older: a crimson one", "photo": "71027196", "colour": [240, 234, 236], "even": 0.7, "blunt": 0.5, "inset": 0.05, "mm": [17, 17], "veins": {"dark": true, "mm": 0.12, "fine": 1.4, "share": 0.08}, "puff": 0.08, "crepe": 0.05, "ruffle": 0.3, "rough": 0.74, "through": 0.86, "strange": 40,
+    "a": [[589, 1613], [557, 1573], [526, 1520], [532, 1460], [557, 1415], [602, 1399]],
+    "b": [[589, 1613], [625, 1590], [643, 1540], [643, 1473], [629, 1422], [602, 1399]] },
+  { "part": "petal", "note": "older, its blotch smaller", "photo": "71027196", "colour": [242, 236, 238], "even": 0.7, "blunt": 0.5, "inset": 0.05, "mm": [17, 17], "veins": {"dark": true, "mm": 0.12, "fine": 1.4, "share": 0.08}, "puff": 0.08, "crepe": 0.05, "ruffle": 0.3, "rough": 0.74, "through": 0.86, "strange": 40,
+    "a": [[595, 1613], [630, 1560], [645, 1500], [650, 1457], [668, 1438]],
+    "b": [[595, 1613], [655, 1600], [684, 1550], [720, 1513], [747, 1475], [726, 1451], [668, 1438]] },
+  { "part": "petal", "note": "between the two", "photo": "71027237", "colour": [240, 236, 228], "even": 0.7, "blunt": 0.5, "inset": 0.05, "mm": [17, 17], "veins": {"dark": true, "mm": 0.12, "fine": 1.4, "share": 0.08}, "puff": 0.08, "crepe": 0.05, "ruffle": 0.3, "rough": 0.74, "through": 0.86, "strange": 40,
+    "a": [[925, 819], [840, 730], [818, 610], [862, 525], [925, 505]],
+    "b": [[925, 819], [961, 795], [992, 654], [980, 540], [925, 505]] },
+  { "part": "petal", "note": "between, its blotch smaller", "photo": "71027237", "colour": [240, 236, 228], "even": 0.7, "blunt": 0.5, "inset": 0.05, "mm": [17, 17], "veins": {"dark": true, "mm": 0.12, "fine": 1.4, "share": 0.08}, "puff": 0.08, "crepe": 0.05, "ruffle": 0.3, "rough": 0.74, "through": 0.86, "strange": 40, "along": [[0, [232, 180, 118]], [0.14, [238, 208, 170]], [0.34, [240, 236, 228]], [1, [242, 238, 232]]],
+    "a": [[525, 995], [455, 878], [386, 800], [382, 730], [443, 672], [560, 658]],
+    "b": [[525, 995], [596, 985], [674, 915], [729, 830], [729, 742], [666, 706], [560, 658]] },
+  { "part": "bud", "note": "cream, in a green cup", "photo": "71027278", "blunt": 0.6, "inset": 0.06, "even": 0.7, "round": 0.8, "strange": 45, "colour": [196, 200, 148], "mm": [7, 11], "rough": 0.7, "through": 0.05,
+    "a": [[598, 590], [543, 605], [512, 648], [512, 682], [531, 701]],
+    "b": [[598, 590], [612, 623], [592, 665], [560, 696], [531, 701]] },
+  { "part": "faded", "note": "fallen in", "photo": "71027237", "colour": [182, 154, 116], "even": 0.7, "blunt": 0.5, "inset": 0.05, "mm": [17, 17], "veins": {"dark": true, "mm": 0.12, "fine": 1.4, "share": 0.08}, "puff": 0.08, "crepe": 0.16, "ruffle": 0.3, "rough": 0.85, "through": 0.35, "strange": 40, "along": [[0, [140, 108, 66]], [0.5, [176, 146, 104]], [1, [192, 166, 130]]],
+    "a": [[525, 995], [455, 878], [386, 800], [382, 730], [443, 672], [560, 658]],
+    "b": [[525, 995], [596, 985], [674, 915], [729, 830], [729, 742], [666, 706], [560, 658]] },
+  { "part": "fruit", "note": "small green husks", "along": [[0, [112, 130, 58]], [1, [132, 148, 70]]], "streaks": 0.05, "cloud": 0.1, "grain": 0.14, "ruffle": 0, "relief": 1.6, "rough": 0.7, "through": 0.03 },
+  { "part": "stalk", "note": "green, brownish", "photo": "71027278", "inset": 0.08, "even": 0.8, "round": true, "strange": 45, "colour": [134, 134, 74], "mm": [8, 60], "rough": 0.7, "through": 0.03,
+    "a": [[613, 1317], [621, 1150], [632, 917]],
+    "b": [[650, 1317], [667, 1150], [679, 917]] },
+  { "part": "centre", "note": "a white stamen", "photo": "71027237", "inset": 0.12, "even": 0.8, "round": 0.8, "strange": 0, "along": [[0, [236, 236, 220]], [0.8, [240, 238, 230]], [1, [236, 214, 190]]], "mm": [0.9, 18], "rough": 0.6, "through": 0.05,
+    "a": [[925, 930], [895, 1054], [872, 1184], [878, 1235]],
+    "b": [[948, 935], [918, 1054], [892, 1184], [902, 1230]] },
+  { "part": "anther", "note": "an orange anther", "photo": "71027237", "inset": 0, "even": 0.8, "strange": 0, "colour": [206, 118, 64], "mm": [1.5, 2.5], "rough": 0.8, "through": 0.04,
+    "a": [[893, 1290], [893, 1262]],
+    "b": [[925, 1290], [925, 1262]] }
  ]
 }

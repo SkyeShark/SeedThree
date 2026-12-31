@@ -42,6 +42,10 @@ const GOLDEN = (137.5 * Math.PI) / 180;
 // fruit skin + flowers in one texture; see scripts/texture/compose-leaf-atlas.mjs).
 // null = the whole texture (default).
 // `blade` { fold, curl, rows } bends the card like a leaf (below), for the near rung: one card, its +Z side up.
+// A flat card, but its normals are a bent leaf's: its halves stand up from the midrib by some fourteen degrees, and it droops from stalk to tip by twice eighteen.
+// Lit as flat it mirrored the sun all at once and flashed like a piece of paper; so the light runs over it, for no triangle more.
+const BENT = [Math.sin((14 * Math.PI) / 180), Math.sin((18 * Math.PI) / 180)];
+
 function makeLeafGeometry(quads = 2, topAnchored = false, uvRect = null, blade = null) {
   if (blade && quads === 1 && !topAnchored) return bladeGeometry(uvRect ?? [0, 0, 1, 1], blade);
   const positions = [], normals = [], uvs = [], indices = [];
@@ -61,7 +65,7 @@ function makeLeafGeometry(quads = 2, topAnchored = false, uvRect = null, blade =
     for (let i = 0; i < 4; i++) {
       const [x, y] = base[i];
       positions.push(x * ca, y, x * sa);   // rotate quad about its length (Y) axis
-      normals.push(-sa, 0, ca);
+      if (quads === 1 && !topAnchored) { const n = [-2 * x * BENT[0], (2 * y - 1) * BENT[1], 1], l = Math.hypot(...n); normals.push(...n.map((v) => v / l)); } else normals.push(-sa, 0, ca);
       uvs.push(uv[i][0], uv[i][1]);
     }
     indices.push(b, b + 1, b + 2, b, b + 2, b + 3);
@@ -274,8 +278,8 @@ export function makeFoliageMaterial(assets, cfg) {
   // sheet, and its sheen one white patch. From afar, where a leaf is a pixel, less of it, or the crown would glitter.
   const single = c.mode === 'leaves' || c.mode === 'clusters', knowsItsFace = (builder) => builder.geometry.getAttribute('aThickness')?.itemSize === 4;
   // (a bent blade's own surface where there is one; a bake pictures leaves as crossed cards, which must not disagree)
-  const ownFace = () => (c.blade ? mix(normalLocal, attribute('aThickness', 'vec4').yzw, inBake) : attribute('aThickness', 'vec4').yzw);
-  const faceWorld = varying(modelWorldMatrix.mul(vec4(ownFace(), 0)).xyz), faceView = () => cameraViewMatrix.mul(vec4(faceWorld, 0)).xyz.normalize();
+  const bent = !!c.blade || (c.mode === 'clusters' ? c.clusterQuads : c.quads) === 1, plane = () => attribute('aThickness', 'vec4').yzw; // (a single card's normals are a bent leaf's: makeLeafGeometry)
+  const faceWorld = varying(modelWorldMatrix.mul(vec4(bent ? mix(normalLocal, plane(), inBake) : plane(), 0)).xyz), faceView = () => cameraViewMatrix.mul(vec4(faceWorld, 0)).xyz.normalize();
   const upperSide = (dome) => { const face = faceWorld.normalize(); return face.mul(sign(dot(face, dome))); };
   // (1 close by, where each leaf takes the light by its own lean, to 0 where it is a pixel)
   const near = smoothstep(8, 40, positionWorld.sub(cameraPosition).length()).oneMinus().mul(inBake.oneMinus());
@@ -356,7 +360,8 @@ export function makeFoliageMaterial(assets, cfg) {
   const flatShoot = tex && single && (c.mode === 'clusters' ? c.clusterQuads : c.quads) === 1 && (c.mode === 'clusters' ? c.clusterSize : c.size) >= 0.25;
   const onEdge = Fn((_, builder) => { // 1: whole
     if (!knowsItsFace(builder)) return float(1);
-    return smoothstep(...(c.edge ?? EDGE), abs(dot(faceView(), positionViewDirection))).max(inBake);
+    const card = cameraViewMatrix.mul(vec4(varying(modelWorldMatrix.mul(vec4(plane(), 0)).xyz), 0)).xyz.normalize();
+    return smoothstep(...(c.edge ?? EDGE), abs(dot(card, positionViewDirection))).max(inBake);
   });
   // Needles (fine): by the share of a pixel they cover, once two of their picture's texels fall into one. The picture's
   // smaller levels hold plain means for them (coverage-mips.js).

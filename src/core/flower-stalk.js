@@ -147,17 +147,17 @@ export function across(dir, spin) { const h = Math.abs(dir.y) < 0.9 ? new Vector
 
 const _p = new Vector3(), _n = new Vector3();
 /**
- * A round body along `dir`: rows of [t along it, share of `wide`], `sides` round. It closes on its axis where a row's share is 0.
+ * A round body along `dir`: rows of [t along it, share of `wide`, and where in the picture, if not at t], `sides` round. It closes on its axis where a row's share is 0.
  * The picture runs across the column and back again, so it meets itself without a seam.
  */
 export function body(S, at, dir, long, wide, rows, sides, spin, part, pick, shade) {
   const [x, z] = across(dir, spin); let before = null;
   for (let r = 0; r < rows.length; r++) {
-    const [t, w] = rows[r], a = rows[Math.max(0, r - 1)], b = rows[Math.min(rows.length - 1, r + 1)], slope = ((a[1] - b[1]) * wide) / Math.max(1e-6, (b[0] - a[0]) * long), ring = [];
+    const [t, w, v = t] = rows[r], a = rows[Math.max(0, r - 1)], b = rows[Math.min(rows.length - 1, r + 1)], slope = ((a[1] - b[1]) * wide) / Math.max(1e-6, (b[0] - a[0]) * long), ring = [];
     for (let j = 0; j <= sides; j++) {
       const g = (j / sides) * TAU, c = Math.cos(g), s = Math.sin(g); _n.copy(x).multiplyScalar(c).addScaledVector(z, s);
       _p.copy(at).addScaledVector(dir, long * t).addScaledVector(_n, wide * w); _n.addScaledVector(dir, w ? slope : Math.sign(slope) * 2.5);
-      ring.push(S.put(_p, _n, S.u(part, pick, S.round(j, sides)), t, shade));
+      ring.push(S.put(_p, _n, S.u(part, pick, S.round(j, sides)), v, shade));
     }
     if (before) for (let j = 0; j < sides; j++) { if (rows[r - 1][1]) S.tri(before[j], before[j + 1], ring[j]); if (w) S.tri(before[j + 1], ring[j + 1], ring[j]); }
     before = ring;

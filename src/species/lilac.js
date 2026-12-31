@@ -9,6 +9,10 @@ import { flowerControls } from './flower-controls.js';
 
 const LEAF = [0.0752, 0, 0.79, 0.9922];
 
+// The four lobes of a flower, hollow like spoons (their proportions off photographs, scripts/texture/petals.py --nets).
+const LOBES = { each: true, vary: 0.7, curl: -14, deep: 0.55, soft: 0.2, across: [1, 2, 2], nets: [
+  [[0, 0, 0, 0, 0, 0], [0.56, 0.6, -0.31, 0.6, 0.31, 0.56], [1, 1, -0.13, 0.96, 0.13, 0.94]], [[0, 0, 0, 0, 0, 0], [0.5, 0.52, -0.3, 0.5, 0.3, 0.52], [1, 1, -0.15, 0.93, 0.15, 0.96]], [[0, 0, 0, 0, 0, 0], [0.58, 0.64, -0.34, 0.62, 0.34, 0.64], [1, 1, -0.14, 0.97, 0.14, 0.95]]] };
+
 export const lilac = {
   name: 'Common Lilac',
   latin: 'Syringa vulgaris',
@@ -26,11 +30,11 @@ export const lilac = {
   ],
   advancedControls: shrubAdvancedControls({ firstForkHeight: [0.2, 1.6], whips: [0, 24] }),
   bloomStalks: {
-    map: 'lilac_flowers', columns: 8, parts: { petal: [0, 4], bud: [4, 1], faded: [5, 1], fruit: [5, 1], stalk: [6, 1], centre: [7, 1] }, kinds: 16, upright: 0.4, perTwig: 1.6, fan: 0.55, close: 0.72,
+    map: 'lilac_flowers', columns: 23, parts: { petal: [0, 4, 3], bud: [12, 4], faded: [16, 1], fruit: [16, 1], stalk: [17, 1], centre: [18, 1], mass: [19, 4] }, kinds: 16, within: 1.21, upright: 0.4, perTwig: 1.6, fan: 0.55, close: 0.72,
     head: {
-      form: 'cone', count: 118, radius: 0.039, height: 0.155, widest: 0.22, foot: 0.7, tip: 0.3, stalk: 0.035, thick: 0.0022, core: 0.2, coreOf: 'stalk', tight: 0.5, jitter: 0.16, up: 0.12, pedicels: false, order: 'foot', detail: 1,
-      flower: { layers: [{ n: 4, long: 0.0098, wide: 0.013, open: [72, 90], cup: 0.3 }] },
-      bud: { long: 0.013, wide: 0.0064, young: 0.6 }, fruit: { long: 0.013, wide: 0.0055, nod: -0.3, sides: 4 }, spread: 0.42, fruitSet: 0.45,
+      form: 'cone', count: 118, radius: 0.039, height: 0.155, widest: 0.22, foot: 0.7, tip: 0.3, stalk: 0.035, thick: 0.0022, core: 0.52, coreOf: 'mass', tight: 0.5, jitter: 0.26, tilt: 0.3, sizes: 1.6, up: 0.12, pedicels: false, order: 'foot', detail: 1,
+      flower: { layers: [{ n: 4, long: 0.0098, wide: 0.013, open: [72, 90], cup: 0.3 }], near: { layers: [{ ...LOBES, n: 4, long: 0.0112, wide: 0.0088, open: [54, 96], cup: 0.42 }] } },
+      bud: { long: 0.013, wide: 0.0064, young: 0.6 }, fruit: { long: 0.013, wide: 0.0055, nod: -0.3, sides: 4, rows: [[0, 0.4], [0.35, 1], [1, 0]] }, spread: 0.42, fruitSet: 0.45,
     },
   },
   foliage: {

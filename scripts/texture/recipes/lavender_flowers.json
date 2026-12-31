@@ -1,306 +1,37 @@
 {
- "name": "lavender_flowers",
- "species": "Lavandula angustifolia",
- "column": 128,
- "height": 256,
- "gutter": 3,
- "seed": 59,
+ "name": "lavender_flowers", "species": "Lavandula angustifolia", "column": 128, "height": 256, "gutter": 3, "seed": 59,
  "photos": [
-  {
-   "page": "https://www.inaturalist.org/observations/191105779",
-   "license": "CC0",
-   "note": "small violet flowers out of dark cups"
-  },
-  {
-   "page": "https://www.inaturalist.org/observations/49712048",
-   "license": "CC0",
-   "note": "a spike close by: grey-violet felted cups, deep violet flowers"
-  },
-  {
-   "page": "https://www.inaturalist.org/observations/399286903",
-   "license": "CC0",
-   "note": "blue-violet flowers"
-  }
+  {"id": "403999539", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/403999539/original.jpeg", "file": "inat403999539.jpeg", "page": "https://www.inaturalist.org/observations/227711819", "license": "CC0", "note": "a spike close by: ribbed, felted cups, violet flowers out of them"},
+  {"id": "754656499", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/754656499/original.jpg", "file": "inat754656499.jpg", "page": "https://www.inaturalist.org/observations/410344856", "license": "CC0", "note": "dry spikes (their colour)"},
+  {"page": "https://www.inaturalist.org/observations/191105779", "license": "CC0", "note": "small violet flowers out of dark cups"},
+  {"page": "https://www.inaturalist.org/observations/49712048", "license": "CC0", "note": "a spike close by: grey-violet felted cups, deep violet flowers"},
+  {"page": "https://www.inaturalist.org/observations/399286903", "license": "CC0", "note": "blue-violet flowers"}
  ],
  "columns": [
-  {
-   "part": "petal",
-   "note": "violet",
-   "along": [
-    [
-     0,
-     [
-      104,
-      72,
-      170
-     ]
-    ],
-    [
-     0.5,
-     [
-      132,
-      102,
-      204
-     ]
-    ],
-    [
-     1,
-     [
-      150,
-      122,
-      218
-     ]
-    ]
-   ],
-   "margin": [
-    [
-     162,
-     138,
-     224
-    ],
-    0.5,
-    0.4
-   ],
-   "veins": {
-    "n": 3,
-    "tone": 0.92,
-    "width": 0.03,
-    "fork": 0.45
-   },
-   "cloud": 0.07,
-   "ruffle": 0.4,
-   "rough": 0.65,
-   "through": 0.7
-  },
-  {
-   "part": "petal",
-   "note": "deep violet",
-   "along": [
-    [
-     0,
-     [
-      70,
-      38,
-      130
-     ]
-    ],
-    [
-     0.5,
-     [
-      92,
-      56,
-      162
-     ]
-    ],
-    [
-     1,
-     [
-      108,
-      72,
-      178
-     ]
-    ]
-   ],
-   "margin": [
-    [
-     118,
-     84,
-     186
-    ],
-    0.5,
-    0.4
-   ],
-   "veins": {
-    "n": 3,
-    "tone": 0.9,
-    "width": 0.03,
-    "fork": 0.45
-   },
-   "cloud": 0.07,
-   "ruffle": 0.4,
-   "rough": 0.65,
-   "through": 0.55
-  },
-  {
-   "part": "petal",
-   "note": "white",
-   "along": [
-    [
-     0,
-     [
-      218,
-      220,
-      208
-     ]
-    ],
-    [
-     1,
-     [
-      242,
-      242,
-      240
-     ]
-    ]
-   ],
-   "veins": {
-    "n": 3,
-    "tone": 0.96,
-    "width": 0.03,
-    "fork": 0.45
-   },
-   "cloud": 0.05,
-   "ruffle": 0.4,
-   "rough": 0.65,
-   "through": 0.85
-  },
-  {
-   "part": "petal",
-   "note": "pink",
-   "along": [
-    [
-     0,
-     [
-      204,
-      150,
-      180
-     ]
-    ],
-    [
-     1,
-     [
-      226,
-      184,
-      206
-     ]
-    ]
-   ],
-   "veins": {
-    "n": 3,
-    "tone": 0.95,
-    "width": 0.03,
-    "fork": 0.45
-   },
-   "cloud": 0.05,
-   "ruffle": 0.4,
-   "rough": 0.65,
-   "through": 0.8
-  },
-  {
-   "part": "bud",
-   "note": "felted cups, grey-green at the foot, violet above",
-   "along": [
-    [
-     0,
-     [
-      112,
-      112,
-      104
-     ]
-    ],
-    [
-     0.45,
-     [
-      96,
-      82,
-      122
-     ]
-    ],
-    [
-     1,
-     [
-      84,
-      62,
-      128
-     ]
-    ]
-   ],
-   "streaks": 0.14,
-   "cloud": 0.08,
-   "grain": 0.05,
-   "ruffle": 0,
-   "rough": 0.9,
-   "through": 0.15
-  },
-  {
-   "part": "faded",
-   "note": "dry cups",
-   "along": [
-    [
-     0,
-     [
-      116,
-      106,
-      88
-     ]
-    ],
-    [
-     1,
-     [
-      138,
-      124,
-      110
-     ]
-    ]
-   ],
-   "streaks": 0.14,
-   "cloud": 0.1,
-   "grain": 0.05,
-   "ruffle": 0,
-   "rough": 0.9,
-   "through": 0.1
-  },
-  {
-   "part": "stalk",
-   "note": "stalks",
-   "along": [
-    [
-     0,
-     [
-      118,
-      130,
-      92
-     ]
-    ],
-    [
-     1,
-     [
-      128,
-      136,
-      108
-     ]
-    ]
-   ],
-   "streaks": 0.06,
-   "cloud": 0.05,
-   "ruffle": 0,
-   "rough": 0.55,
-   "through": 0.1
-  },
-  {
-   "part": "centre",
-   "note": "the dark throat",
-   "along": [
-    [
-     0,
-     [
-      60,
-      34,
-      96
-     ]
-    ],
-    [
-     1,
-     [
-      84,
-      54,
-      130
-     ]
-    ]
-   ],
-   "cloud": 0.05,
-   "ruffle": 0,
-   "rough": 0.7,
-   "through": 0.3
-  }
+  { "part": "petal", "photo": "403999539", "clear": 0.45, "flat": [0.1, 0.7], "blunt": 0.5, "inset": 0.05, "even": 0.7, "strange": 0, "mm": [6, 7], "veins": {"dark": true, "mm": 0.06, "fine": 1.6, "share": 0.08}, "rough": 0.68, "through": 0.7, "note": "violet", "colour": [134, 110, 200],
+    "a": [[520, 700], [470, 640], [440, 580], [412, 530], [406, 492]],
+    "b": [[520, 700], [535, 660], [512, 600], [490, 530], [462, 486], [406, 492]] },
+  { "part": "petal", "photo": "403999539", "clear": 0.45, "flat": [0.1, 0.7], "blunt": 0.5, "inset": 0.05, "even": 0.7, "strange": 0, "mm": [6, 7], "veins": {"dark": true, "mm": 0.06, "fine": 1.6, "share": 0.08}, "rough": 0.68, "through": 0.55, "note": "deep violet", "colour": [92, 60, 158],
+    "a": [[520, 700], [470, 640], [440, 580], [412, 530], [406, 492]],
+    "b": [[520, 700], [535, 660], [512, 600], [490, 530], [462, 486], [406, 492]] },
+  { "part": "petal", "photo": "403999539", "clear": 0.45, "flat": [0.1, 0.7], "blunt": 0.5, "inset": 0.05, "even": 0.7, "strange": 0, "mm": [6, 7], "veins": {"dark": true, "mm": 0.06, "fine": 1.6, "share": 0.08}, "rough": 0.68, "through": 0.85, "note": "white", "colour": [234, 234, 230], "swap": [[234, 234, 230], -40, -30],
+    "a": [[520, 700], [470, 640], [440, 580], [412, 530], [406, 492]],
+    "b": [[520, 700], [535, 660], [512, 600], [490, 530], [462, 486], [406, 492]] },
+  { "part": "petal", "photo": "403999539", "clear": 0.45, "flat": [0.1, 0.7], "blunt": 0.5, "inset": 0.05, "even": 0.7, "strange": 0, "mm": [6, 7], "veins": {"dark": true, "mm": 0.06, "fine": 1.6, "share": 0.08}, "rough": 0.68, "through": 0.7, "note": "pink", "colour": [214, 164, 190], "swap": [[214, 164, 190], -40, -30],
+    "a": [[520, 700], [470, 640], [440, 580], [412, 530], [406, 492]],
+    "b": [[520, 700], [535, 660], [512, 600], [490, 530], [462, 486], [406, 492]] },
+  { "part": "bud", "note": "a felted cup, violet above", "photo": "403999539", "blunt": 0.5, "inset": 0.05, "even": 0.6, "round": 0.6, "strange": 0, "mm": [3.2, 7], "veins": {"dark": true, "mm": 0.18, "fine": 1.7, "share": 0.16}, "rough": 0.9, "through": 0.04, "colour": [104, 98, 128],
+    "a": [[545, 1935], [515, 1880], [505, 1820], [510, 1760], [525, 1715], [560, 1690]],
+    "b": [[545, 1935], [590, 1890], [605, 1830], [605, 1770], [600, 1715], [560, 1690]] },
+  { "part": "bud", "note": "a felted cup, greener", "photo": "403999539", "blunt": 0.5, "inset": 0.05, "even": 0.6, "round": 0.6, "strange": 0, "mm": [3.2, 7], "veins": {"dark": true, "mm": 0.18, "fine": 1.7, "share": 0.16}, "rough": 0.9, "through": 0.04, "colour": [122, 128, 124],
+    "a": [[520, 1940], [440, 1900], [400, 1840], [390, 1790], [410, 1768]],
+    "b": [[520, 1940], [500, 1870], [470, 1810], [440, 1775], [410, 1768]] },
+  { "part": "faded", "note": "a dry cup", "photo": "403999539", "blunt": 0.5, "inset": 0.05, "even": 0.6, "round": 0.6, "strange": 0, "mm": [3.2, 7], "veins": {"dark": true, "mm": 0.18, "fine": 1.7, "share": 0.16}, "rough": 0.9, "through": 0.04, "colour": [132, 118, 104], "swap": [[132, 118, 104], -60, -50],
+    "a": [[545, 1935], [515, 1880], [505, 1820], [510, 1760], [525, 1715], [560, 1690]],
+    "b": [[545, 1935], [590, 1890], [605, 1830], [605, 1770], [600, 1715], [560, 1690]] },
+  { "part": "stalk", "note": "a stalk, four-edged", "photo": "403999539", "inset": 0.08, "even": 0.8, "round": 0.8, "strange": 0, "colour": [118, 128, 98], "mm": [2, 30], "rough": 0.7, "through": 0.03,
+    "a": [[528, 2040], [526, 1962]],
+    "b": [[574, 2040], [572, 1962]] },
+  { "part": "centre", "note": "the dark throat", "along": [[0, [60, 34, 96]], [1, [84, 54, 130]]], "cloud": 0.05, "ruffle": 0, "rough": 0.7, "through": 0.05 }
  ]
 }
