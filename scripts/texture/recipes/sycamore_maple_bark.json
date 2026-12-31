@@ -1,20 +1,31 @@
 {
   "name": "sycamore_maple",
   "species": "Acer pseudoplatanus",
-  "source": {
-    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/413911200/original.jpg",
-    "file": "sycamore_maple_trunk_inat413911200.jpg",
-    "page": "https://www.inaturalist.org/observations/232941649",
+  "scan": {
+    "library": "Poly Haven",
+    "id": "japanese_zelkova_bark",
+    "resolution": "4k",
+    "metres": [2.4, 2.4],
     "license": "CC0",
-    "note": "old field-edge trunk in soft light: grey bark flaking in small plates over pinkish-brown; rows below the dark sap wound"
+    "page": "https://polyhaven.com/a/japanese_zelkova_bark",
+    "note": "grey bark that comes off in thin, round-edged flakes and shows orange and buff where one has just fallen: an old sycamore maple's face, here measured on a zelkova. The library gives 1.8 m; it is taken a third larger, and its relief raised by half, since a sycamore maple's flakes are larger and stand further off than a zelkova's"
   },
-  "trunk": [390, 1145],
-  "rows": [1120, 2010],
-  "trunk_radius_m": 0.33,
-  "band": 0.8,
-  "overlap": 0.12,
-  "light": { "sigma": 0.22, "strength": 0.9 },
-  "grow_to_m": 1.2,
-  "lum": 0.2,
-  "size": 1024
+  "cut": {"metres": 1.4, "at": [0.678, 1.017], "join": 0.15},
+  "size": 1024,
+  "colour": {
+    "photo": {
+      "page": "https://www.inaturalist.org/observations/232941649",
+      "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/413911200/original.jpg",
+      "license": "CC0",
+      "note": "an old field-edge trunk: grey flakes over pinkish brown; the hue follows the mean of four photographed trunks, each brought to one brightness"
+    },
+    "white_balance": [120, 113, 107],
+    "lum": 0.2,
+    "even": {"metres": 0.45, "tone": 0.5, "tint": 0.5},
+    "vivid": 0.75,
+    "contrast": 1.15,
+    "shade": 1.0
+  },
+  "relief": {"strength": 1.5},
+  "gloss": {"mean": 0.85}
 }

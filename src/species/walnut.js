@@ -1,9 +1,8 @@
 // Walnut (Juglans regia), the common or Persian walnut — 15-25 m: a broad, rounded, spreading crown on a short
 // trunk that divides low into a few big, twisting limbs; stout shoots. Leaves pinnate, 20-40 cm, five to nine
 // large, smooth-edged leaflets, the terminal one biggest, aromatic. Bark silvery grey, smooth when young, later
-// split by deep vertical fissures. Fruit the green husk round the nut, one to three at a shoot's tip. Textures made
-// from photographs of the real tree (scripts/texture/recipes/walnut_*.json; the pinnate leaf is composed from one
-// photographed leaflet).
+// split by deep vertical fissures. Fruit the green husk round the nut, one to three at a shoot's tip. The leaf
+// is composed from one photographed leaflet of the real tree, the bark cut from a measured trunk (scripts/texture/recipes/walnut_*.json).
 
 import { shootControls } from './broadleaf-controls.js';
 
@@ -22,11 +21,12 @@ export const walnut = {
   bark: 'walnut_albedo.png',
   leaf: 'walnut_atlas_albedo.png',
   biome: 'temperate',
-  tileWorldSize: 1.18,  // the bark tile covers 1.18 m of real bark at its true scale (bark_tile_from_photo.py)
+  tileWorldSize: 1.25,  // the tile covers 1.25 m of a measured bark in this species' colour (bark_from_scan.py, recipes/walnut_bark.json)
   controls: shootControls,
   // Hand-built husks (scripts/bake_tree_fruit.py walnut): two at a shoot tip.
   fruit: { mesh: 'walnut_husks.glb', perBranch: 1, scale: 1.15, chance: 0.45, startFrac: 0.75, maxCount: 150, scaleVar: 0.15, tiltVar: 12 },
   foliage: {
+    transmit: [0.17, 0.221, 0.043], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.5, clusterSizeVar: 0.3, clusterQuads: 2,
     // Every card is a side shoot with its leaves at life size, one plane each, half turned to the sky. No tint: the picture
     // has the leaf's own colour.
@@ -38,7 +38,7 @@ export const walnut = {
   },
   params: {
     scale: 17, scaleV: 3, levels: 4, ratio: 0.036, ratioPower: 1.3,
-    baseSize: 0.16, shape: 2 /* hemispherical: broad and rounded */, flare: 0.7, attractionUp: 0.4,
+    baseSize: 0.16, shape: 2 /* hemispherical: broad and rounded */, flare: 0.7, foot: { height: 0.8, spread: 0.19, ribs: 0.28, roots: 8 } /* nearly even: its two stems share the ground */, attractionUp: 0.4,
     baseSplits: 1, baseSplitAngle: 16,   // the short trunk often divides low into big limbs
     //          trunk  limb     bough    twig
     length:    [1.0,  0.6,     0.28,    0.3], lengthV: [0.0, 0.14, 0.08, 0.06],

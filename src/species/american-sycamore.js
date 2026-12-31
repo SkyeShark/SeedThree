@@ -20,11 +20,12 @@ export const americanSycamore = {
   bark: 'american_sycamore_albedo.png',
   leaf: 'american_sycamore_atlas_albedo.png',
   biome: 'temperate',
-  tileWorldSize: 2.2,
+  tileWorldSize: 1.7, // metres of real bark the tile covers
   controls: shootControls,
   // (the finest twigs are wood like the rest, one thin straight piece each: for a while they were left out, and the leaves hung in the air beside the boughs)
   crossedLod2Cards: false,
   foliage: {
+    transmit: [0.281, 0.28, 0.035], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.6, clusterSizeVar: 0.32, clusterQuads: 2,
     // Every card is a side shoot with its leaves at life size, one plane each.
     pictures: SHOOTS, leafUV: SHOOTS[0].uv, widthRatio: SHOOTS[0].widthRatio,
@@ -39,7 +40,7 @@ export const americanSycamore = {
   // real above-ground crotch; their branch quota is divided, never duplicated.
   params: {
     scale: 27, scaleV: 3, levels: 4, ratio: 0.036, ratioPower: 1.20,
-    baseSize: 0.10, shape: 3 /* limb lengths come from lengthScaleBase/Tip below */, flare: 1.0, attractionUp: 0.18,
+    baseSize: 0.10, shape: 3 /* limb lengths come from lengthScaleBase/Tip below */, flare: 1.0, foot: { height: 1.6, spread: 0.45, ribs: 0.85, roots: 9 }, attractionUp: 0.18,
     baseSplits: 0, baseSplitAngle: 18,
     trunkForkHeight: 0.22, trunkForkCount: 2,
     trunkForkAngle: 30, trunkForkAngleV: 8,   // the two leaders part wide, as on open-grown trees

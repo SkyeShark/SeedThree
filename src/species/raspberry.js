@@ -28,6 +28,7 @@ export const raspberry = {
     outside: 0.7,
   },
   foliage: {
+    transmit: [0.089, 0.146, 0.01], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     pictures: [{ uv: LEAF, widthRatio: RATIO, size: 1, share: 1 }, { uv: MIRROR, widthRatio: RATIO, size: 0.94, share: 1 }], leafUV: LEAF, widthRatio: RATIO,
     clustersPerBranch: 9, clusterSize: 0.165, clusterSizeVar: 0.3, clusterQuads: 1,
     blade: { fold: 12, curl: 26, rows: 1 },

@@ -12,6 +12,7 @@ import { texture, attribute, vec4, float, cameraViewMatrix, normalize, uniform, 
 import { Rng } from './rng.js';
 import { grassWindPosition } from './wind.js';
 import { applyCoverageMipSet } from './coverage-mips.js';
+import { shineThrough } from './leaf-light.js';
 
 // A bushy CLUMP of sprig quads fanning up-and-out from the base, so ONE scattered
 // instance reads as a small shrub built from the leaf-sprig card — not a flat
@@ -58,11 +59,7 @@ function shrubMaterial(map, normal, translucency, transmitRGB) {
   // blocks) × per-instance tint. Falls back to a flat 1 if the map is missing.
   const edge = translucency ? texture(translucency).r : float(1);
   mat.thicknessColorNode = edge.mul(attribute('aTint', 'vec3').y).mul(transmit);
-  mat.thicknessDistortionNode = uniform(0.35);
-  mat.thicknessAmbientNode = uniform(0.05);
-  mat.thicknessAttenuationNode = uniform(1.0);
-  mat.thicknessPowerNode = uniform(5.0);
-  mat.thicknessScaleNode = uniform(2.2);
+  shineThrough(mat);
   mat.colorNode = texture(map).mul(vec4(attribute('aTint', 'vec3'), 1));
   mat.positionNode = grassWindPosition(1);
   const upView = cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz;
@@ -90,7 +87,7 @@ export function buildScrub(opts = {}) {
   const buckets = shrubs.map((s) => {
     const cap = Math.ceil(count * (s.share ?? 1) / totalShare) + 1;
     const geo = shrubGeometry(s.quads ?? 8, s.width ?? 1);
-    const mesh = new InstancedMesh(geo, shrubMaterial(s.texture, s.normal, s.translucency, s.transmit ?? [0.34, 0.42, 0.18]), cap);
+    const mesh = new InstancedMesh(geo, shrubMaterial(s.texture, s.normal, s.translucency, s.transmit ?? [0.07, 0.09, 0.035]), cap);
     mesh.castShadow = true; mesh.receiveShadow = true;
     return { s, geo, mesh, cap, tint: new Float32Array(cap * 3), placed: 0 };
   });

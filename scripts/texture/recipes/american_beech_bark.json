@@ -6,7 +6,7 @@
     "file": "american_beech_trunk_inat39367831.jpg",
     "page": "https://www.inaturalist.org/observations/25420684",
     "license": "CC0",
-    "note": "a sound trunk about 38 cm through, straight on in soft forest light: smooth, silver-grey bark with fine upright flecks, faint cross lines, pale lichen and a few small scars. The rows stop above a bud scale stuck to the bark and a wrinkled scar, and the band leaves out the big branch scars on the trunk's right side: spots like these would show in every repeat of the tile. The light is evened finely (light.sigma) and the patches are large and widely overlapped (quilt), so no upright band of light or lichen is cut off along a straight edge. The bark is smooth: derive its relief at --strength 0.55"
+    "note": "a sound trunk about 38 cm through, straight on in soft forest light: smooth, silver-grey bark with fine upright flecks, faint cross lines, pale lichen and a few small scars. The rows stop above a bud scale stuck to the bark and a wrinkled scar, and the band leaves out the big branch scars on the trunk's right side: spots like these would show in every repeat of the tile. The light is evened finely (light.sigma) and the patches are large and widely overlapped (quilt), so no upright band of light or lichen is cut off along a straight edge. Its relief and gloss are a measured smooth bark (scan): bark_from_scan.py with this same recipe"
   },
   "trunk": [543, 1383],
   "rows": [0, 1080],
@@ -19,5 +19,13 @@
   "quilt": { "patch": 0.7, "overlap": 0.4, "seed": 4, "tol": 0.1 },
   "white_balance": [152, 151, 142],
   "lum": 0.28,
-  "size": 1024
+  "size": 1024,
+  "scan": {
+    "library": "ambientCG", "id": "Bark005", "resolution": "2k", "metres": [1.2, 0.6], "license": "CC0", "page": "https://ambientcg.com/a/Bark005",
+    "note": "smooth bark with fine level creases, short cracks and the small three-cornered scars of twigs long gone, as a beech has them; the library names neither the tree nor the size. The scars are taken as 2 to 3 cm wide, which makes it 1.2 m across. The one big scar is left out"
+  },
+  "cut": { "metres": 1.37, "from": [[0.88, 0.0, 1.56, 1.2]], "piece": [0.36, 0.42], "lap": 0.09, "join": 0.12, "seed": 6 },
+  "colour": { "keep": true },
+  "relief": { "form": 0.3 },
+  "gloss": { "mean": 0.72 }
 }

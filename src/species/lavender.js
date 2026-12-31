@@ -38,6 +38,7 @@ export const lavender = {
     },
   },
   foliage: {
+    transmit: [0.168, 0.186, 0.13], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     pictures: SHOOTS, leafUV: SHOOTS[0].uv, widthRatio: SHOOTS[0].widthRatio,
     clustersPerBranch: 5, clusterSize: SIZE, clusterSizeVar: 0.22, clusterQuads: 2,
     alphaTest: 0.4, tint: 0xffffff,

@@ -14,10 +14,10 @@ export const boxwood = {
   name: 'Common Box',
   latin: 'Buxus sempervirens',
   category: 'shrub',
-  bark: 'hornbeam_branch_albedo.png',
+  bark: 'flowering_dogwood_albedo.png', barkTint: 0xfff0d2, // corky, pale, cracked into small squares
   leaf: 'boxwood_atlas_albedo.png',
   biome: 'temperate',
-  tileWorldSize: 0.3,
+  tileWorldSize: 0.15,
   plantSink: 0.02,
   foliageType: 'sprayClusters',
   impostorSupersample: 2,
@@ -28,6 +28,7 @@ export const boxwood = {
   ],
   advancedControls: shrubAdvancedControls(),
   foliage: {
+    transmit: [0.059, 0.096, 0.003], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     pictures: SHOOTS, leafUV: SHOOTS[0].uv, widthRatio: SHOOTS[0].widthRatio,
     clustersPerBranch: 11, clusterSize: SIZE, clusterSizeVar: 0.18, clusterQuads: 1,
     alphaTest: 0.42, tint: 0xffffff,
@@ -61,7 +62,7 @@ export const boxwood = {
     trunkSegRes: 3,
     segCurveRes: 2,
     radialSegs: 5,
-    tileWorldSize: 0.3,
+    tileWorldSize: 0.15,
     windWeightScale: 0.12,   // stiff twigs: a box hardly stirs
   },
 };

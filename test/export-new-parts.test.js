@@ -24,9 +24,9 @@ test('flower heads are written with every level, their inner shade as vertex col
   }
 });
 
-test('a fern is written bent on every level', async () => {
-  const { out, group } = await written('christmasFern'), fronds = group.levels.map((l) => { let n = 0; l.object.traverse((o) => { if (o.isInstancedMesh) n += o.count; }); return n; });
-  for (const k of [0, 1, 2]) assert.ok(out[`Christmas_Fern_LOD${k}_leaves`].triangles / fronds[k] > 4, `LOD${k}: ${out[`Christmas_Fern_LOD${k}_leaves`].triangles} triangles for ${fronds[k]} fronds`);
+test('a fern is written leaflet by leaflet on every level', async () => {
+  const { out, group } = await written('christmasFern'), drawn = group.levels.map((l) => { let n = 0; l.object.traverse((o) => { if (o.isMesh && /_leaves$/.test(o.name)) n += o.geometry.index.count / 3; }); return n; });
+  for (const k of [0, 1, 2]) { assert.equal(out[`Christmas_Fern_LOD${k}_leaves`]?.triangles, drawn[k], `LOD${k}: ${Object.keys(out)}`); assert.ok(drawn[k] > [5000, 3000, 700][k], `LOD${k}: ${drawn[k]}`); }
 });
 
 test('an old bristlecone brings its bare wood as a mesh of its own, a young one has none', async () => {

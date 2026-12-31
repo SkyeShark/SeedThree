@@ -3,8 +3,8 @@
 // twisting limbs; the lower ones reach out near-horizontally, all of them kinked and sweeping back up at their ends.
 // Leaves 7-14 cm, deeply cut into four to six pairs of rounded lobes, two small ear-lobes (auricles) at the base on
 // a very short stalk, crowded toward the shoot tips. Bark grey-brown, deeply fissured into long rough plates. Acorns
-// on long stalks (the "pedunculate"). Textures made from photographs of the real tree
-// (scripts/texture/recipes/english_oak_*.json).
+// on long stalks (the "pedunculate"). Leaves from photographs of the real tree, the
+// bark from a measured trunk (scripts/texture/recipes/english_oak_*.json).
 
 import { shootControls } from './broadleaf-controls.js';
 
@@ -24,7 +24,7 @@ export const englishOak = {
   bark: 'english_oak_albedo.png',
   leaf: 'english_oak_atlas_albedo.png',
   biome: 'temperate',
-  tileWorldSize: 1.18,  // the bark tile covers 1.18 m of real bark at its true scale (bark_tile_from_photo.py)
+  tileWorldSize: 1.4,  // the tile covers 1.4 m of a measured bark in this species' colour (bark_from_scan.py, recipes/english_oak_bark.json)
   // moss on the root flare and up the shaded furrows (Hypnum on the north and west side); an open-grown oak's bole is
   // otherwise mostly lichen (tree.js barkLayersFor)
   barkLayers: { moss: 0.3, mossHeight: 1.2 },
@@ -32,6 +32,7 @@ export const englishOak = {
   // Hand-built acorns (scripts/bake_tree_fruit.py english_oak): two on a 5 cm peduncle, summer green.
   fruit: { mesh: 'english_oak_acorns.glb', perBranch: 1, scale: 1.15, chance: 0.5, startFrac: 0.55, maxCount: 180, scaleVar: 0.15, tiltVar: 15 },
   foliage: {
+    transmit: [0.17, 0.218, 0.035], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.3, clusterSizeVar: 0.3, clusterQuads: 2,
     // Every card is a side shoot with its leaves at life size, one plane each, half turned to the sky. No tint: the picture
     // has the leaf's own colour.
@@ -43,7 +44,7 @@ export const englishOak = {
   },
   params: {
     scale: 17, scaleV: 3, levels: 4, ratio: 0.04, ratioPower: 1.3,
-    baseSize: 0.26, shape: 8, crown: [0.68, 0.97, 1, 0.9, 0.67, 0.22] /* its outline from foot to top, off photographs */, flare: 0.8, attractionUp: 0.45,
+    baseSize: 0.26, shape: 8, crown: [0.68, 0.97, 1, 0.9, 0.67, 0.22] /* its outline from foot to top, off photographs */, flare: 0.8, foot: { height: 1.2, spread: 0.5, ribs: 0.85, roots: 8 }, attractionUp: 0.45,
     baseSplits: 0, baseSplitAngle: 0,
     //          trunk  limb     bough    twig
     length:    [1.0,  0.52,     0.3,     0.3],  lengthV: [0.0, 0.04, 0.12, 0.08],

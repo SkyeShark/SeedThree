@@ -22,9 +22,10 @@ export const paperBirch = {
   bark: 'paper_birch_albedo.png',
   leaf: 'paper_birch_atlas_albedo.png',
   biome: 'temperate',
-  tileWorldSize: 1.0,
+  tileWorldSize: 1.0, // metres of real bark the tile covers
   controls: shootControls,
   foliage: {
+    transmit: [0.235, 0.262, 0.04], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.05, clusterSizeVar: 0.28, clusterQuads: 2,
     // Every card is a side shoot with its leaves at life size, one plane each. No tint: the picture has the leaf's own colour.
     pictures: SHOOTS, leafUV: SHOOTS[0].uv, widthRatio: SHOOTS[0].widthRatio,

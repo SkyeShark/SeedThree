@@ -50,7 +50,7 @@ export const pomegranate = {
   biome: 'desert',
   groundTexture: 'desert_ground_albedo.png',
   rockTexture: 'desert_rock_albedo.png',
-  tileWorldSize: 0.9,
+  tileWorldSize: 0.45, // metres of real bark the tile covers
   controls: understoreyControls([fruitToggle('Pomegranates'), flowerToggle('Flowers')]),
   fruit: {
     atlas: { skin: ATLAS.skin, calyx: ATLAS.calyx },
@@ -68,7 +68,7 @@ export const pomegranate = {
     taper: 0.2, startFrac: 0.12, downAngle: 48, downAngleV: 18, droop: 14, bend: 0,
     trunkClearRadius: 0.15,
     lengthScaled: 1,
-    transmit: [0.29, 0.50, 0.05],
+    transmit: [0.469, 0.204, 0.005],
     accents: [
       { uv: ATLAS.flower, widthRatio: 0.9, size: 0.075, sizeVar: 0.2, chance: 0.1, perBranch: 1, startFrac: 0.85, downAngle: 30, droop: 20, quads: 2, enabled: true },
     ],

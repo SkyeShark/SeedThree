@@ -1,0 +1,31 @@
+{
+  "name": "pine",
+  "species": "Pinus ponderosa",
+  "scan": {
+    "library": "Poly Haven",
+    "id": "pine_bark",
+    "resolution": "4k",
+    "metres": [2.6, 2.6],
+    "license": "CC0",
+    "page": "https://polyhaven.com/a/pine_bark",
+    "note": "an old pine's trunk, scanned at 2.0 m across. Its plates are 8 to 15 cm wide; an old ponderosa's are 10 to 25, so the scan is laid out a third larger, its relief with it"
+  },
+  "cut": {"metres": 1.5, "join": 0.2, "at": [0.0, 0.0]},
+  "size": 1024,
+  "colour": {
+    "photo": {
+      "page": "https://www.inaturalist.org/photos/4183041",
+      "license": "CC0",
+      "note": "a ponderosa's plates close by: buff and cinnamon, orange where a flake has just gone, black-brown furrows"
+    },
+    "white_balance": [158, 120, 92],
+    "lum": 0.185,
+    "even": {"metres": 0.35, "tone": 0.8, "tint": 0.6},
+    "vivid": 0.7,
+    "calm": {"above": 1.7, "keep": 0.25},
+    "dull": {"colour": [84, 72, 62], "share": 0.5, "from": 0.08, "to": 0.34},
+    "furrow": {"colour": [52, 43, 38], "share": 0.85, "from": 0.08, "to": 0.4},
+    "shade": 0.8
+  },
+  "gloss": {"mean": 0.88}
+}

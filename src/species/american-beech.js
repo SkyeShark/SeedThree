@@ -3,9 +3,9 @@
 // crown, often wider than the tree is tall, on a short bole that divides low into a few ascending stems. The low limbs
 // run out almost level, and so do the fine twigs on them: the foliage lies in flat shelves, one over the other. Leaves
 // 6-13 cm, elliptic, each of their straight, parallel side veins ending in a coarse single tooth, in two flat ranks
-// along a zigzag twig. Bark thin, smooth and silver-grey at any age, flecked with pale lichen. Textures made from
-// photographs of the real tree (scripts/texture/recipes/american_beech_*.json); the leaf cards are whole branchlets,
-// their leaves at life size.
+// along a zigzag twig. Bark thin, smooth and silver-grey at any age, flecked with pale lichen. Leaves from
+// photographs of the real tree, the bark too, its relief from a measured smooth bark (scripts/texture/recipes/american_beech_*.json); the leaf
+// cards are whole branchlets, their leaves at life size.
 
 import { shootControls } from './broadleaf-controls.js';
 
@@ -21,10 +21,11 @@ export const americanBeech = {
   bark: 'american_beech_albedo.png',
   leaf: 'american_beech_atlas_albedo.png',
   biome: 'temperate',
-  tileWorldSize: 1.37,  // the bark tile covers 1.37 m of real bark at its true scale (bark_tile_from_photo.py)
+  tileWorldSize: 1.37,  // the bark tile covers 1.37 m: its colour off a photographed beech, its relief measured (recipes/american_beech_bark.json)
   impostorMinGain: 1,   // so dense a crown: the far impostor's density match may thicken it, never punch holes in it
   controls: shootControls,
   foliage: {
+    transmit: [0.214, 0.286, 0.025], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.3, clusterSizeVar: 0.3, clusterQuads: 2,
     // Every card is a flat branchlet, as beech grows it, one plane each, in two level ranks: the shelves of a beech. Seen from the side
     // they stay as the thin layers they are (edge). No tint: the picture has the colour a real beech leaf reflects.
@@ -36,7 +37,7 @@ export const americanBeech = {
   },
   params: {
     scale: 16, scaleV: 2, levels: 4, ratio: 0.03, ratioPower: 1.6 /* strong limbs, fine twigs */,
-    baseSize: 0.2, shape: 2 /* hemispherical: the low limbs longest, a broad dome */, flare: 0.6,
+    baseSize: 0.2, shape: 2 /* hemispherical: the low limbs longest, a broad dome */, flare: 0.6, foot: { height: 0.7, spread: 0.46, ribs: 0.95, roots: 8 } /* a column on toes */,
     baseSplits: 0, baseSplitAngle: 0,
     // The bole divides at two or three metres into three ascending stems; they share the limbs between them, so
     // together they build one broad dome instead of tiers round a single leader. It keeps its width up to the fork, as

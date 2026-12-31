@@ -49,7 +49,7 @@ export const tamarisk = {
   biome: 'desert',
   groundTexture: 'desert_ground_albedo.png',
   rockTexture: 'desert_rock_albedo.png',
-  tileWorldSize: 1.0,
+  tileWorldSize: 0.7, // metres of real bark the tile covers
   // A see-through haze: the impostor takes over farther out than for a broadleaf. Its neighbouring views disagree
   // on a haze of thin branchlets, and up close the per-pixel view pick turned the haze into a dark, mottled mass.
   // Its density match may thicken it, never thin it: thinned, whole texel clumps show as square holes at the switch.
@@ -68,7 +68,7 @@ export const tamarisk = {
     lengthScaled: 1, // branchlets in proportion to each twiglet's length: no heaped shoots anywhere in the crown
     taper: 0.15, startFrac: 0.15, downAngle: 25, downAngleV: 20, droop: 85, droopV: 20, bend: 0,
     trunkClearRadius: 0.35,
-    transmit: [0.3, 0.32, 0.13], // olive / straw-green backlight
+    transmit: [0.576, 0.411, 0.287], // olive / straw-green backlight
     selfShadowFloor: 0.4, shadowAlphaCut: 0.6, alphaDitherMip: 1.5, alphaDitherRange: [0.04, 0.7], // light passes through the crown (leaf-cards.js)
     accents: [
       { uv: ATLAS.flower, widthRatio: 0.565, size: 0.42, sizeVar: 0.25, chance: 0.35, perBranch: 1, startFrac: 0.85, downAngle: 60, droop: 70, quads: 2, enabled: false },

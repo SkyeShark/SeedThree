@@ -1,0 +1,45 @@
+{
+  "name": "american_sycamore",
+  "species": "Platanus occidentalis",
+  "photos": [
+    {
+      "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/769884586/original.jpg",
+      "file": "769884586.jpg",
+      "page": "https://www.inaturalist.org/observations/417911442",
+      "license": "CC0",
+      "note": "a sycamore's trunk straight on from two steps, in the soft light of a November wood: plates of olive and grey-brown skin over cream ones, a few brown scales still hanging. The trunk, some 32 cm through, is laid out at half as much again: an old tree's plates are larger",
+      "trunk": [275, 1194, 317, 1110],
+      "rows": [10, 2035],
+      "radius_m": 0.24,
+      "band": 0.8,
+      "reddest": 1.75
+    },
+    {
+      "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/677398345/original.jpg",
+      "file": "677398345.jpg",
+      "page": "https://www.inaturalist.org/observations/370781837",
+      "license": "CC0",
+      "note": "another, a little leaning, in June shade: cream-white, with islands of grey and olive skin; laid out in the same way",
+      "trunk": [492, 981, 313, 897],
+      "rows": [10, 2035],
+      "radius_m": 0.21,
+      "band": 0.78,
+      "reddest": 1.75
+    }
+  ],
+  "cut": {"metres": 1.7, "piece": [0.36, 0.5], "lap": 0.13, "seed": 15, "join": 0.22},
+  "light": {"sigma": 0.3, "strength": 0.6},
+  "forms": {
+    "layers": {"of": 4, "step": 1.6, "smooth": 7},
+    "skin": {"scan": {"library": "Poly Haven", "id": "japanese_sycamore", "resolution": "2k", "metres": [1.1, 2.2]}, "at": [0.0, 1.1], "strength": 0.8, "form": 0.04}
+  },
+  "colour": {
+    "white_balance": [181, 172, 152],
+    "lum": 0.4,
+    "even": {"metres": 0.8, "tone": 0.4, "tint": 0.6},
+    "vivid": 0.7,
+    "calm": {"above": 1.5, "keep": 0.4, "below": 0.45},
+    "shade": 0.7
+  },
+  "size": 1024
+}

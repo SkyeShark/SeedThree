@@ -13,10 +13,10 @@ export const lilac = {
   name: 'Common Lilac',
   latin: 'Syringa vulgaris',
   category: 'shrub',
-  bark: 'hornbeam_branch_albedo.png',
+  bark: 'peeling_stem_albedo.png', barkTint: 0xcfcac4, // grey, shaggy: strips that peel along the stem
   leaf: 'lilac_single_albedo.png',
   biome: 'temperate',
-  tileWorldSize: 0.42,
+  tileWorldSize: 0.25,
   plantSink: 0.03,
   foliageType: 'sprayClusters',
   lodDistanceMultipliers: { lod1: 1.6, lod2: 3.4, billboard: 6 },
@@ -34,6 +34,7 @@ export const lilac = {
     },
   },
   foliage: {
+    transmit: [0.119, 0.188, 0.029], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     pictures: [{ uv: LEAF, widthRatio: 0.7205, size: 1, share: 1 }], leafUV: LEAF, widthRatio: 0.7205,
     clustersPerBranch: 18, clusterSize: 0.11, clusterSizeVar: 0.3, clusterQuads: 1,
     blade: { fold: 16, curl: 22, rows: 1 },
@@ -70,7 +71,7 @@ export const lilac = {
     trunkSegRes: 4,
     segCurveRes: 2,
     radialSegs: 5,
-    tileWorldSize: 0.42,
+    tileWorldSize: 0.25,
     windWeightScale: 0.28,
   },
 };

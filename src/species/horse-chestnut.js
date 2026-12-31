@@ -45,6 +45,7 @@ export const horseChestnut = {
     },
   },
   foliage: {
+    transmit: [0.2, 0.271, 0.022], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.6, clusterSizeVar: 0.3, clusterQuads: 2,
     // Every card is a side shoot with its leaves at life size, one plane each, half turned to the sky. No tint: the picture
     // has the leaf's own colour.
@@ -58,7 +59,7 @@ export const horseChestnut = {
   },
   params: {
     scale: 20, scaleV: 3, levels: 4, ratio: 0.036, ratioPower: 1.3,
-    baseSize: 0.13, shape: 8, crown: [0.72, 0.98, 1, 0.9, 0.64, 0.18] /* its outline from foot to top, off photographs */, flare: 0.7, attractionUp: 0.35,
+    baseSize: 0.13, shape: 8, crown: [0.72, 0.98, 1, 0.9, 0.64, 0.18] /* its outline from foot to top, off photographs */, flare: 0.7, foot: { height: 1, spread: 0.45, ribs: 0.85, roots: 8 }, attractionUp: 0.35,
     baseSplits: 0, baseSplitAngle: 0,
     //          trunk  limb     bough    twig
     length:    [1.0,  0.45,    0.24,    0.3], lengthV: [0.0, 0.03, 0.08, 0.06],

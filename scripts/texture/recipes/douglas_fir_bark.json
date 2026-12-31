@@ -1,0 +1,32 @@
+{
+  "name": "douglas_fir",
+  "species": "Pseudotsuga menziesii",
+  "scan": {
+    "library": "ambientCG",
+    "id": "Bark008",
+    "resolution": "2k",
+    "metres": [1.2, 2.4],
+    "license": "CC0",
+    "page": "https://ambientcg.com/a/Bark008",
+    "note": "an old, thick bark: corky ridges broken across by short cracks, red in the furrows. The page gives no size: it is laid out so that its ridges are a hand wide, as an old Douglas fir's are"
+  },
+  "cut": {"metres": 1.2, "at": [0.0, 1.1], "join": 0.2},
+  "size": 1024,
+  "colour": {
+    "photo": {
+      "page": "https://www.inaturalist.org/photos/723672064",
+      "license": "CC0",
+      "note": "a Douglas fir's trunk from two steps: grey-brown, thick, broken ridges, red-brown where a piece has gone"
+    },
+    "white_balance": [131, 116, 101],
+    "lum": 0.165,
+    "even": {"metres": 0.3, "tone": 0.5, "tint": 0.6},
+    "vivid": 0.6,
+    "calm": {"above": 1.25, "keep": 0.2},
+    "furrow": {"colour": [92, 62, 45], "share": 0.7, "from": 0.05, "to": 0.36},
+    "shade": 0.9,
+    "dull": {"colour": [122, 115, 105], "share": 0.85, "from": 0.25, "to": 0.8},
+    "plate": {"colour": [143, 136, 126], "share": 0.45, "from": 0.5, "to": 0.95}
+  },
+  "gloss": {"mean": 0.92}
+}

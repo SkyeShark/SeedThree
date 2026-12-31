@@ -39,6 +39,7 @@ export const ocotillo = {
   ],
   advancedControls: shrubAdvancedControls({ armFalloff: false }),
   foliage: {
+    transmit: [0.838, 0.292, 0.065], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     // Every card is a stretch of cane clothed in its leaves at life size; it lies along the real one. No tint: the picture has the leaf's own colour.
     pictures: WANDS, leafUV: WANDS[0].uv, widthRatio: WANDS[0].widthRatio,
     clustersPerBranch: 6, clusterSize: SIZE, clusterSizeVar: 0.12, clusterQuads: 2,

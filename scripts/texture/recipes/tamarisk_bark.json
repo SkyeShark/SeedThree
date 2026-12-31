@@ -1,0 +1,15 @@
+{
+  "name": "tamarisk_bark",
+  "species": "Tamarix aphylla",
+  "scan": {
+    "library": "Poly Haven", "id": "bark_brown_01", "resolution": "2k", "metres": [1.0, 1.0], "license": "CC0", "page": "https://polyhaven.com/a/bark_brown_01",
+    "note": "a trunk with narrow, stringy ridges that part and join again over furrows a centimetre deep, as an old athel's do; the parts without knots"
+  },
+  "cut": { "metres": 0.7, "from": [[0.17, 0.0, 0.57, 1.0], [0.0, 0.56, 0.74, 1.2]], "piece": [0.3, 0.36], "lap": 0.09, "seed": 2, "join": 0.1 },
+  "size": 1024,
+  "colour": {
+    "photo": { "page": "https://www.inaturalist.org/photos/714066443", "license": "CC0", "note": "an athel's trunk from two steps in soft light: grey-brown ridges, lighter where they have split" },
+    "white_balance": [124, 108, 93], "lum": 0.145, "even": { "metres": 0.16, "tone": 0.85, "tint": 0.95 }, "vivid": 0.4, "calm": { "above": 1.7, "keep": 0.3 }, "shade": 0.9
+  },
+  "gloss": { "mean": 0.92 }
+}

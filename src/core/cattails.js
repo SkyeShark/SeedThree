@@ -31,7 +31,7 @@ export function createCattailMaterial(textures, options = {}) {
   return createGroundCoverMaterial({
     name: 'SeedThree cattails',
     textures,
-    transmit: [0.28, 0.42, 0.13],
+    transmit: [0.09, 0.14, 0.02],
     windAmount: 0.22,
     ...options,
   });

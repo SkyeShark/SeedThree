@@ -29,7 +29,7 @@ export const princessTree = {
   bark: 'princess_tree_albedo.png',
   leaf: 'princess_tree_single_albedo.png',
   biome: 'temperate',
-  tileWorldSize: 0.49,
+  tileWorldSize: 0.7, // metres of real bark the tile covers
   controls: [...broadleafControls.map((c) => ({ ...c, ...RANGES[c.key] })), ...panicles, season],
   bloomStalks: {
     map: 'princess_tree_flowers', columns: 8, parts: { petal: [0, 1], tube: [1, 1], bud: [2, 1], faded: [3, 1], fruit: [4, 2], stalk: [6, 1], centre: [7, 1] }, kinds: 16, upright: 0.8, close: 0.5, above: 3.2,
@@ -40,6 +40,7 @@ export const princessTree = {
     },
   },
   foliage: {
+    transmit: [0.154, 0.225, 0.025], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 0.7, clusterSizeVar: 0.25, clusterQuads: 1,
     // Every card is one leaf at life size on its own long stalk, bent along and across. In pairs, each pair across the last, and hanging.
     pictures: [{ uv: LEAF, widthRatio: 0.6004, size: 1, share: 1 }, { uv: MIRROR, widthRatio: 0.6004, size: 0.94, share: 1 }], leafUV: LEAF, widthRatio: 0.6004,

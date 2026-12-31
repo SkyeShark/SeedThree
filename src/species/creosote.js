@@ -48,7 +48,7 @@ export const creosote = {
     lengthScaled: 1,
     alphaTest: 0.4,
     tint: 0xffffff,
-    transmit: [0.30, 0.44, 0.18], // muted desert backlight (scrub.js twin)
+    transmit: [0.153, 0.23, 0.05], // muted desert backlight (scrub.js twin)
     downAngle: 24,
     downAngleV: 12,
     droop: 14,

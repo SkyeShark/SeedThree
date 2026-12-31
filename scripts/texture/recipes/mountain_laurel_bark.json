@@ -1,57 +1,17 @@
 {
- "name": "mountain_laurel",
- "species": "Kalmia latifolia",
- "source": {
-  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/257931664/original.jpg",
-  "file": "mountain_laurel_trunk_inat257931664.jpg",
-  "page": "https://www.inaturalist.org/observations/149665260",
-  "license": "CC0",
-  "note": "an old stem straight on from one step away, in soft winter light: thin bark in narrow, lifting strips, grey over reddish brown. The stem is taken as 11 cm through"
- },
- "trunk": [
-  330,
-  1330
- ],
- "rows": [
-  120,
-  1900
- ],
- "trunk_radius_m": 0.055,
- "band": 0.72,
- "overlap": 0.14,
- "light": {
-  "sigma": 0.22,
-  "strength": 0.92
- },
- "grow_to_m": 0.42,
- "quilt": {
-  "patch": 0.5,
-  "overlap": 0.28,
-  "seed": 16,
-  "tol": 0.9
- },
- "white_balance": [
-  111,
-  96,
-  86
- ],
- "lum": 0.108,
- "size": 1024,
- "relief": {
-  "metres": 0.41,
-  "depth_mm": 2.4,
-  "fissure": [
-   2,
-   10
-  ],
-  "plate_mm": 0.5,
-  "tilt_deg": 5,
-  "flake_mm": 0.5,
-  "grain_mm": 0.1,
-  "strength": 1.0,
-  "steepest": 1.7,
-  "rough": 0.92,
-  "floor": 0.12,
-  "seed": 5
- }
+  "name": "mountain_laurel",
+  "species": "Kalmia latifolia",
+  "scan": {
+    "library": "Poly Haven", "id": "japanese_cedar_bark", "resolution": "4k", "metres": [0.33, 0.66], "license": "CC0", "page": "https://polyhaven.com/a/japanese_cedar_bark",
+    "note": "a trunk whose bark hangs in long, narrow, fibrous strips, lifting at their ends, scanned at 1.0 m across. A mountain laurel's stems shred in the same way at a third of the size"
+  },
+  "cut": { "metres": 0.33, "from": [[0.02, 0.0, 0.29, 0.12], [0.19, 0.12, 0.33, 0.34], [0.0, 0.17, 0.3, 0.3], [0.0, 0.36, 0.33, 0.64]], "piece": [0.13, 0.12], "lap": 0.04, "seed": 3, "join": 0.05 },
+  "size": 1024,
+  "colour": {
+    "photo": { "page": "https://www.inaturalist.org/photos/436636580", "license": "CC0", "note": "a mountain laurel's stem in the shade of a wood: reddish brown, ropy, grey on its older strips (also photo 257931664)" },
+    "white_balance": [118, 97, 84], "lum": 0.13, "even": { "metres": 0.1, "tone": 0.6, "tint": 0.8 }, "vivid": 0.7, "calm": { "above": 1.7, "keep": 0.3 },
+    "plate": { "colour": [134, 121, 110], "share": 0.45, "from": 0.45, "to": 0.9 }, "shade": 0.95
+  },
+  "relief": { "strength": 1.15 },
+  "gloss": { "mean": 0.9 }
 }

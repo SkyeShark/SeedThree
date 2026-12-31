@@ -1,0 +1,16 @@
+{
+  "name": "peeling_stem",
+  "species": "stems of garden shrubs whose thin bark comes off in strips: lilac, hydrangeas",
+  "scan": {
+    "library": "Poly Haven", "id": "japanese_cedar_bark", "resolution": "4k", "metres": [0.25, 0.5], "license": "CC0", "page": "https://polyhaven.com/a/japanese_cedar_bark",
+    "note": "a trunk whose bark hangs in long, narrow, fibrous strips, scanned at 1.0 m across; laid out at a quarter, the size of the strips on a shrub's stem. Pale and neutral: each shrub tints it (barkTint)"
+  },
+  "cut": { "metres": 0.25, "from": [[0.0, 0.13, 0.22, 0.23], [0.0, 0.28, 0.25, 0.48]], "piece": [0.11, 0.095], "lap": 0.032, "seed": 7, "join": 0.04 },
+  "size": 1024,
+  "colour": {
+    "photo": { "page": "https://www.inaturalist.org/photos/338942244", "license": "CC0", "note": "an old lilac's stem in winter light: grey, shaggy, brown between the strips" },
+    "white_balance": [160, 148, 132], "lum": 0.29, "even": { "metres": 0.08, "tone": 0.7, "tint": 0.9 }, "vivid": 0.55, "calm": { "above": 1.6, "keep": 0.3 }, "shade": 0.9
+  },
+  "relief": { "strength": 0.8 },
+  "gloss": { "mean": 0.88 }
+}

@@ -1,0 +1,43 @@
+{
+  "name": "paper_birch",
+  "species": "Betula papyrifera",
+  "photos": [
+    {
+      "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/73506761/original.jpeg",
+      "file": "73506761.jpeg",
+      "page": "https://www.inaturalist.org/observations/46345352",
+      "license": "CC0",
+      "note": "a paper birch's trunk straight on from two steps, in soft shade: pale paper set with dark, level pores, sheets of it peeling away. The trunk is taken as 32 cm through",
+      "trunk": [180, 1210, 215, 1060],
+      "rows": [120, 2030],
+      "radius_m": 0.16,
+      "band": 0.78,
+      "arc": 0.03,
+      "clean": [[0.0, 0.0, 0.155, 0.44], [0.0, 0.43, 0.28, 0.57]]
+    },
+    {
+      "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/492538131/original.jpg",
+      "file": "492538131.jpg",
+      "page": "https://www.inaturalist.org/observations/273919792",
+      "license": "CC0",
+      "note": "an old paper birch's foot from a step away, in soft light: torn white sheets and level pores between rough, black, corky bands. The trunk is taken as 36 cm through",
+      "trunk": [170, 1370, 230, 1310],
+      "rows": [330, 2030],
+      "radius_m": 0.18,
+      "band": 0.78,
+      "arc": [-0.12, 0.22],
+      "clean": [[0.02, 0.02, 0.32, 0.5]]
+    }
+  ],
+  "cut": {"metres": 1.0, "piece": [0.15, 0.12], "lap": 0.045, "seed": 9, "join": 0.09},
+  "light": {"sigma": 0.05, "strength": 0.85},
+  "forms": {
+    "scars": {"wide": [12, 60], "share": 0.09, "stand": 2.2, "rough": 3.0},
+    "pores": [{"dark": true, "wide": [3, 30], "high": [0.8, 4], "share": 0.07, "stand": 1.2, "slit": 1.0}],
+    "cracks": {"wide": 0.7, "share": 0.03, "deep": 0.4},
+    "skin": {"scan": {"library": "Poly Haven", "id": "chinese_hackberry_bark", "resolution": "2k", "metres": [1.4, 2.8]}, "at": [0.5, 1.5], "strength": 0.8, "form": 0.06}
+  },
+  "colour": {"white_balance": [200, 196, 187], "lum": 0.5, "even": {"metres": 0.16, "tone": 0.75, "tint": 0.85}, "vivid": 0.75, "calm": {"above": 1.3, "keep": 0.25}, "shade": 0.75},
+  "size": 1024,
+  "gloss": {"mean": 0.6, "rough": 0.95}
+}

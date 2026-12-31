@@ -1,21 +1,32 @@
 {
   "name": "london_plane",
   "species": "Platanus x hispanica",
-  "source": {
-    "url": "https://upload.wikimedia.org/wikipedia/commons/1/14/20140224Platane_Saarbruecken.jpg",
-    "file": "london_plane_trunk_commons_20140224.jpg",
-    "page": "https://commons.wikimedia.org/wiki/File:20140224Platane_Saarbruecken.jpg",
+  "scan": {
+    "library": "Poly Haven",
+    "id": "japanese_sycamore",
+    "resolution": "2k",
+    "metres": [1.1, 2.2],
     "license": "CC0",
-    "note": "a street trunk straight on in low sun: the grey-brown outer bark flaking away in jigsaw plates, cream and olive underbark beneath"
+    "page": "https://polyhaven.com/a/japanese_sycamore",
+    "note": "by its look a plane tree (the library's name for it is Japanese sycamore): smooth bark in patches of cream, olive and grey, with a few red-brown plates that still hang on. The cut begins below its biggest burrs; the smaller ones in it, which would look out of every repeat of the tile, are covered with its own bark"
   },
-  "trunk": [330, 2245],
-  "rows": [900, 3300],
-  "trunk_radius_m": 0.25,
-  "band": 0.75,
-  "overlap": 0.12,
-  "light": { "sigma": 0.22, "strength": 0.9 },
-  "grow_to_m": 1.2,
-  "lichen": { "ratio": 1.15, "sat_max": 60, "keep": 0.5 },
-  "lum": 0.24,
-  "size": 1024
+  "cut": {"metres": 1.1, "at": [0.0, 0.3], "join": 0.14},
+  "mend": [[0.86, 0.53, 0.035], [0.97, 0.55, 0.035], [0.74, 0.615, 0.02], [0.845, 0.62, 0.03], [0.77, 0.83, 0.032], [0.02, 0.865, 0.03], [0.07, 0.865, 0.028], [0.04, 1.0, 0.025], [0.155, 0.42, 0.075], [0.62, 1.115, 0.045], [0.71, 1.165, 0.03], [0.645, 1.325, 0.022], [0.72, 1.345, 0.025], [0.065, 1.38, 0.055], [0.15, 1.38, 0.05], [0.985, 1.41, 0.03], [0.95, 0.83, 0.02], [0.86, 0.74, 0.02], [0.93, 0.3, 0.05], [0.93, 0.25, 0.045]],
+  "size": 1024,
+  "colour": {
+    "photo": {
+      "page": "https://www.inaturalist.org/observations/255869156",
+      "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/458632104/original.jpg",
+      "license": "CC0",
+      "note": "a street tree from a step away: cream, olive, grey, a few brown plates; the hue follows the mean of six photographed trunks, each brought to one brightness"
+    },
+    "white_balance": [121, 115, 101],
+    "lum": 0.28,
+    "even": {"metres": 0.8, "tone": 0.25, "tint": 0.2},
+    "vivid": 1.25,
+    "contrast": 1.45,
+    "shade": 0.6
+  },
+  "relief": {"form": 0.35},
+  "gloss": {"mean": 0.75}
 }

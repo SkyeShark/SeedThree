@@ -13,10 +13,10 @@ export const rhododendron = {
   name: 'Common Rhododendron',
   latin: 'Rhododendron ponticum',
   category: 'shrub',
-  bark: 'spicebush_albedo.png', barkTint: 0xc9b198,
+  bark: 'olive_albedo.png', barkTint: 0xffe8d2, // thin, tan-brown, finely cracked along the stem
   leaf: 'rhododendron_single_albedo.png',
   biome: 'temperate',
-  tileWorldSize: 0.34,
+  tileWorldSize: 0.15,
   plantSink: 0.03,
   foliageType: 'sprayClusters',
   lodDistanceMultipliers: { lod1: 1.4, lod2: 3, billboard: 6 },
@@ -34,6 +34,7 @@ export const rhododendron = {
     },
   },
   foliage: {
+    transmit: [0.063, 0.108, 0.004], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     // Every card is one leaf at life size, bent along and across; they crowd toward the shoot's end, all round it, and turn their faces up.
     pictures: [{ uv: LEAF, widthRatio: 0.3563, size: 1, share: 1 }], leafUV: LEAF, widthRatio: 0.3563,
     clustersPerBranch: 18, clusterSize: 0.16, clusterSizeVar: 0.28, clusterQuads: 1,
@@ -70,7 +71,7 @@ export const rhododendron = {
     trunkSegRes: 4,
     segCurveRes: 2,
     radialSegs: 5,
-    tileWorldSize: 0.34,
+    tileWorldSize: 0.15,
     windWeightScale: 0.25,
   },
 };

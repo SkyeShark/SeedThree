@@ -1,23 +1,33 @@
 {
   "name": "small_leaved_lime",
   "species": "Tilia cordata",
-  "source": {
-    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/216838174/original.jpeg",
-    "file": "small_leaved_lime_trunk_inat216838174.jpg",
-    "page": "https://www.inaturalist.org/observations/127707544",
+  "scan": {
+    "library": "ambientCG",
+    "id": "Bark013",
+    "resolution": "2k",
+    "metres": [1.0, 1.0],
     "license": "CC0",
-    "note": "a woodland trunk straight on: grey bark split into a network of long, flat ridges, flecked with pale lichen; the rows above the ground flora"
+    "page": "https://ambientcg.com/a/Bark013",
+    "note": "long, flat ridges that part and join again between narrow furrows, with fine cracks across them, as on an old lime; the library names neither the tree nor the size: some sixteen ridges stand side by side, a lime's 6 cm apart, which makes it a metre. The library's relief is gentler than an old lime's; it is raised by four fifths"
   },
-  "trunk": [492, 1150],
-  "rows": [500, 1040],
-  "trunk_radius_m": 0.19,
-  "band": 0.75,
-  "overlap": 0.12,
-  "light": { "sigma": 0.22, "strength": 0.9 },
-  "grow_to_m": 1.2,
-  "lichen": { "ratio": 1.12, "sat_max": 70, "keep": 0.35 },
-  "algae": { "keep": 0.25, "margin": 1.0 },
-  "white_balance": [120, 116, 108],
-  "lum": 0.2,
-  "size": 1024
+  "cut": {"metres": 1.0},
+  "size": 1024,
+  "colour": {
+    "photo": {
+      "page": "https://www.inaturalist.org/observations/127707544",
+      "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/216838174/original.jpg",
+      "license": "CC0",
+      "note": "a woodland trunk, straight on; the hue follows the mean of four photographed trunks, each brought to one brightness"
+    },
+    "white_balance": [119, 114, 104],
+    "lum": 0.18,
+    "even": {"metres": 0.12, "tone": 0.7, "tint": 0.95},
+    "vivid": 0.3,
+    "contrast": 1.2,
+    "calm": {"above": 1.6, "keep": 0.35},
+    "furrow": {"colour": [58, 53, 46], "share": 0.75, "from": 0.05, "to": 0.32},
+    "shade": 1.0
+  },
+  "relief": {"strength": 1.8},
+  "gloss": {"mean": 0.88}
 }

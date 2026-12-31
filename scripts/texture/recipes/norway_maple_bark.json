@@ -1,22 +1,38 @@
 {
   "name": "norway_maple",
   "species": "Acer platanoides",
-  "source": {
-    "url": "https://upload.wikimedia.org/wikipedia/commons/1/1b/20150312Acer_platanoides.jpg",
-    "file": "norway_maple_trunk_commons_20150312.jpg",
-    "page": "https://commons.wikimedia.org/wiki/File:20150312Acer_platanoides.jpg",
+  "scan": {
+    "library": "ambientCG",
+    "id": "Bark015",
+    "resolution": "4k",
+    "metres": [2.0, 2.0],
     "license": "CC0",
-    "note": "old trunk in low sun; the left stem's front face, clear of the crease where two stems merged"
+    "page": "https://ambientcg.com/a/Bark015",
+    "note": "a close network of low ridges a finger wide, all round one trunk. No size is given: it seems to go once round a trunk some 60 cm through (three long folds run up it), and its ridges are then 2 cm apart, a Norway maple's. The parts leave out two wounds and the thickest crusts of lichen"
   },
-  "trunk": [420, 1480],
-  "rows": [1900, 2800],
-  "trunk_radius_m": 0.35,
-  "band": 0.75,
-  "overlap": 0.12,
-  "light": { "sigma": 0.22, "strength": 0.9 },
-  "grow_to_m": 1.2,
-  "lichen": { "ratio": 1.18, "sat_max": 70, "keep": 0.5 },
-  "white_balance": [118, 109, 100],
-  "lum": 0.2,
-  "size": 1024
+  "cut": {
+    "metres": 1.2,
+    "from": [[0.52, 0.43, 0.83, 1.9], [0.88, 0.62, 1.38, 1.36]],
+    "piece": [0.3, 0.42],
+    "lap": 0.08,
+    "join": 0.09,
+    "seed": 3
+  },
+  "size": 1024,
+  "colour": {
+    "photo": {
+      "page": "https://commons.wikimedia.org/wiki/File:20150312Acer_platanoides.jpg",
+      "license": "CC0",
+      "note": "an old trunk in low sun; the hue follows the mean of five photographed trunks, each brought to one brightness"
+    },
+    "white_balance": [120, 113, 102],
+    "lum": 0.17,
+    "even": {"metres": 0.12, "tone": 0.8, "tint": 0.95},
+    "vivid": 0.35,
+    "calm": {"above": 1.5, "keep": 0.25},
+    "furrow": {"colour": [70, 64, 56], "share": 0.5, "from": 0.03, "to": 0.25},
+    "shade": 1.0
+  },
+  "relief": {"form": 0.2, "strength": 1.3},
+  "gloss": {"mean": 0.88}
 }

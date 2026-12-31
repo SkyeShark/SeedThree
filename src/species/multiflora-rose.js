@@ -7,6 +7,10 @@ import { flowerControls } from './flower-controls.js';
 
 const LEAF = [0.2666, 0, 0.7334, 0.9922];
 
+// A wild rose's petals as their photographs show them, notched at the tip (scripts/texture/petals.py --nets).
+const PETALS = { each: true, vary: 0.7, curl: 12, tired: 0.08, deep: 0.7, soft: 0.16, across: [1, 2, 3], nets: [
+  [[0, 0, 0, 0, 0, 0], [0.62, 0.62, -0.47, 0.6, 0.44, 0.58], [1, 0.93, -0.3, 0.99, 0.26, 0.96]], [[0, 0, 0, 0, 0, 0], [0.62, 0.6, -0.38, 0.57, 0.38, 0.64], [1, 0.95, -0.22, 0.94, 0.22, 1]], [[0, 0, 0, 0, 0, 0], [0.62, 0.62, -0.34, 0.61, 0.33, 0.57], [1, 0.96, -0.2, 0.99, 0.2, 0.95]]] };
+
 export const multifloraRose = {
   name: 'Multiflora Rose',
   latin: 'Rosa multiflora',
@@ -24,14 +28,15 @@ export const multifloraRose = {
   ],
   advancedControls: shrubAdvancedControls(),
   bloomStalks: {
-    map: 'rose_flowers', columns: 10, parts: { petal: [0, 4], bud: [4, 1], fruit: [5, 2], stalk: [7, 1], centre: [8, 1], faded: [9, 1] }, kinds: 16, upright: 0.35, close: 0.72, perTwig: 1.3,
+    map: 'rose_flowers', columns: 26, gutter: 4 / 144, parts: { petal: [0, 4, 3], bud: [12, 4], fruit: [16, 2], stalk: [18, 1], centre: [19, 1], anther: [20, 1], faded: [21, 1], heart: [22, 4] }, kinds: 16, upright: 0.35, close: 0.72, perTwig: 1.3,
     head: {
       form: 'dome', count: 13, radius: 0.045, flat: 0.95, span: 84, stalk: 0.03, thick: 0.0013, tight: 0.6, jitter: 0.24, up: 0.25, order: 'any',
-      flower: { layers: [{ n: 5, long: 0.0135, wide: 0.0145, open: [64, 92], cup: 0.2 }], centre: { long: 0.0035, wide: 0.0075, at: 0.001, sides: 5 } },
+      flower: { layers: [{ ...PETALS, n: 5, long: 0.0135, wide: 0.0145, open: [62, 92], cup: 0.24 }], centre: { long: 0.0035, wide: 0.0075, at: 0.001, sides: 5 } },
       bud: { long: 0.0078, wide: 0.0055 }, fruit: { long: 0.0082, wide: 0.0068, sides: 5, columns: true, crown: { n: 3, long: 0.0025, wide: 0.0016 } }, spread: 0.5, fruitSet: 0.7,
     },
   },
   foliage: {
+    transmit: [0.119, 0.176, 0.021], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     pictures: [{ uv: LEAF, widthRatio: 0.4705, size: 1, share: 1 }], leafUV: LEAF, widthRatio: 0.4705,
     clustersPerBranch: 20, clusterSize: 0.112, clusterSizeVar: 0.28, clusterQuads: 1,
         alphaTest: 0.42, tint: 0xffffff,

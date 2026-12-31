@@ -29,7 +29,7 @@ export const loblolly = {
   crossedLod2Cards: false,
   foliage: {
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.2, clusterSizeVar: 0.3, clusterQuads: 2,
-    fine: 2, transmit: [0.24, 0.37, 0.06], // needles: thinner than a pixel from a few steps away, thick for the light
+    fine: 2, transmit: [0.17, 0.171, 0.052], // needles: thinner than a pixel from a few steps away, thick for the light
     tint: 0xffffff,
     // Needles 15-20 cm, in threes, bursting from the last hand's breadth of every twig to all sides: a shaggy ball at its end,
     // bare wood behind it. Cards lean every way about the twig, so that from no side one looks along them all.
@@ -38,7 +38,7 @@ export const loblolly = {
   },
   params: {
     scale: 30, scaleV: 3, levels: 3, ratio: 0.018, ratioPower: 1.4,
-    baseSize: 0.5 /* self-pruned: long clear bole, crown HIGH */, shape: 2 /* rounded dome: the low limbs longest */, flare: 0.4,
+    baseSize: 0.5 /* self-pruned: long clear bole, crown HIGH */, shape: 2 /* rounded dome: the low limbs longest */, flare: 0.4, foot: { height: 0.9, spread: 0.24, ribs: 0.8, roots: 7 },
     attractionUp: 0.4, // branchlets turn up at their ends, holding their tufts up
     baseSplits: 0, baseSplitAngle: 0,
     //          trunk  L1     L2     L3

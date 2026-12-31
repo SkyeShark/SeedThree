@@ -42,7 +42,7 @@ import { makeCactusSkinMaterial, makeAreoleMaterial } from '../core/cactus-mater
 import { generateSkeleton } from '../core/weber-penn.js';
 import { generateDichotomous } from '../core/dichotomous.js';
 import { applyFoliageAssetMips } from '../core/coverage-mips.js';
-import { bakeImpostor, bakeSamples, impostorOf, meanFoliageRoughness, calibrateImpostorCoverage, calibrateImpostorTone, calibrateCardTone, calibrateCardCoverage } from '../core/impostor.js';
+import { bakeImpostor, bakeSamples, impostorOf, lightThroughColour, meanFoliageRoughness, calibrateImpostorCoverage, calibrateImpostorTone, calibrateCardTone, calibrateCardCoverage } from '../core/impostor.js';
 import { IMPOSTOR_DEFAULTS, IMPOSTOR_GRIDS, IMPOSTOR_FRAME_SIZES, atlasBytes } from '../core/impostor-layout.js';
 import { Rng } from '../core/rng.js';
 import { windStrength, windSpeed } from '../core/wind.js';
@@ -507,6 +507,7 @@ function composeMaterials(sp, assets, sunLight = null) {
   } else {
     assets.barkLayers = barkLayersFor(sp);
     assets.barkMat = makeBarkMaterial(assets);
+    if (sp.barkTint != null) assets.barkMat.color.set(sp.barkTint); // (a shrub that wears another's bark in its own colour; in the app the Bark tint dial starts there)
   }
   if (!sp.cactus && sp.foliageType === 'rosette') {
     const yucca = makeRosetteMaterial(assets, sp.foliage);
@@ -701,7 +702,7 @@ export async function bakeImpostorLevel({ renderer, group, assets = null, grid, 
   const level = await bakeImpostor(renderer, source, {
     name: group.userData.species ?? 'tree', lodName: `LOD${geomLevels.length}`,
     grid: grid ?? IMPOSTOR_DEFAULTS.grid, frameSize: frameSize ?? IMPOSTOR_DEFAULTS.frameSize, supersample: bakeSamples(sp),
-    transmit: sp?.impostorLight?.color ?? sp?.foliage?.transmit, light: sp?.impostorLight, limbs: sp?.impostorLimbs, selfShadowFloor: sp?.foliage?.selfShadowFloor, roughness: meanFoliageRoughness(assets),
+    transmit: lightThroughColour(sp, assets), light: sp?.impostorLight, limbs: sp?.impostorLimbs, selfShadowFloor: sp?.foliage?.selfShadowFloor, roughness: meanFoliageRoughness(assets),
     windWeight: group.userData.foliageWind, onProgress,
   });
   // the impostor's density matched to the rung it replaces (the last one before its

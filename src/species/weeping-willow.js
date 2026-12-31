@@ -21,7 +21,7 @@ export const weepingWillow = {
   bark: 'weeping_willow_albedo.png',
   leaf: 'weeping_willow_spray_albedo.png',
   biome: 'temperate',
-  tileWorldSize: 1.35,
+  tileWorldSize: 1.35, // metres of real bark the tile covers
   // moss on the furrowed foot: a waterside tree, its fissured bark damp low down (tree.js barkLayersFor)
   barkLayers: { moss: 0.35, mossHeight: 1.0 },
   controls: willowControls,
@@ -34,6 +34,7 @@ export const weepingWillow = {
   // The density match may thicken the impostor, never punch holes in it.
   impostorMinGain: 1,
   foliage: {
+    transmit: [0.311, 0.335, 0.283], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'willowCurtains', tint: 0xd2e3ad,
     // Desktop draws no grouped-sheet rung: LOD1's vines hold until the impostor (tree.js, main.js). Each feeder's
     // crossed pair of sheets read as separate smooth curtain strips with gaps between them, against LOD0's and LOD1's
@@ -80,7 +81,7 @@ export const weepingWillow = {
   },
   params: {
     scale: 13, scaleV: 1.5, levels: 3, ratio: 0.04, ratioPower: 1.3,
-    baseSize: 0.14, shape: 2 /* broad dome */, flare: 0.75, attractionUp: 0,
+    baseSize: 0.14, shape: 2 /* broad dome */, flare: 0.75, foot: { height: 1.4, spread: 0.42, ribs: 0.85, roots: 8 }, attractionUp: 0,
     forceDir: { x: 0, y: 1, z: 0 }, forceStrength: 0,
     baseSplits: 0, baseSplitAngle: 0,
 

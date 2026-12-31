@@ -17,9 +17,10 @@ export const redMaple = {
   bark: 'red_maple_albedo.png',
   leaf: 'red_maple_atlas_albedo.png',
   biome: 'temperate',
-  tileWorldSize: 1.3,
+  tileWorldSize: 1.2,  // the tile covers 1.2 m of a measured bark in this species' colour (bark_from_scan.py, recipes/red_maple_bark.json)
   controls: shootControls,
   foliage: {
+    transmit: [0.255, 0.265, 0.043], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.2, clusterSizeVar: 0.3, clusterQuads: 2,
     // Every card is a side shoot with its leaves at life size, one plane each, in opposite pairs, half turned to the sky.
     pictures: SHOOTS, leafUV: SHOOTS[0].uv, widthRatio: SHOOTS[0].widthRatio,
@@ -33,7 +34,7 @@ export const redMaple = {
   // ROUNDED-OVAL crown of ASCENDING branches (maples sweep up); twigs and leaves in opposite pairs.
   params: {
     scale: 15, scaleV: 2, levels: 4, ratio: 0.025 /* a slender trunk for the crown it carries */, ratioPower: 1.3,
-    baseSize: 0.14, shape: 8, crown: [0.78, 1, 0.96, 0.86, 0.63, 0.18] /* its outline from foot to top, off photographs: an oval that keeps its low limbs */, flare: 0.45, attractionUp: 0.5,
+    baseSize: 0.14, shape: 8, crown: [0.78, 1, 0.96, 0.86, 0.63, 0.18] /* its outline from foot to top, off photographs: an oval that keeps its low limbs */, flare: 0.45, foot: { height: 0.7, spread: 0.5, ribs: 0.88, roots: 8 }, attractionUp: 0.5,
     baseSplits: 0, baseSplitAngle: 0,
     //          trunk  limb   bough    twig
     length:    [1.0,  0.38,  0.24,   0.3], lengthV: [0.0, 0.03, 0.08, 0.06], // slender leafy branchlets fill the spaces between the limbs

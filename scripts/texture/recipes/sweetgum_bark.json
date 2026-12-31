@@ -1,0 +1,31 @@
+{
+  "name": "sweetgum",
+  "species": "Liquidambar styraciflua",
+  "scan": {
+    "library": "Poly Haven",
+    "id": "bark_brown_02",
+    "resolution": "2k",
+    "metres": [1.0, 1.0],
+    "license": "CC0",
+    "page": "https://polyhaven.com/a/bark_brown_02",
+    "note": "rough, narrow ridges, scaly along their backs, between deep furrows: close to a sweetgum's corky bark. The strips keep clear of its knots"
+  },
+  "cut": {"metres": 1.0, "strips": [[0.2, 0.43]], "strip": 0.21, "lap": 0.05, "seed": 3},
+  "size": 1024,
+  "colour": {
+    "photo": {
+      "page": "https://www.inaturalist.org/observations/271482883",
+      "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/488339198/original.jpg",
+      "license": "CC0",
+      "note": "a trunk from a step away: grey, corky ridges; the hue follows the mean of four photographed trunks, each brought to one brightness"
+    },
+    "white_balance": [117, 113, 106],
+    "lum": 0.15,
+    "even": {"metres": 0.05, "tone": 0.7, "tint": 0.97},
+    "vivid": 0.2,
+    "calm": {"above": 1.8, "keep": 0.4},
+    "shade": 0.6
+  },
+  "relief": {"form": 0.3},
+  "gloss": {"mean": 0.9}
+}

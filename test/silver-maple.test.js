@@ -10,14 +10,14 @@ import { silverMaple } from '../src/species/silver-maple.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 
-test('silver maple is registered, its leaves and bark from free photographs', () => {
+test('silver maple is registered, its leaves from free photographs, its bark from a free scan', () => {
   assert.equal(SPECIES.silverMaple, silverMaple);
   for (const map of ['albedo', 'normal', 'roughness', 'translucency']) assert.ok(existsSync(`${root}assets/leaves/silver_maple_atlas_${map}.png`), map);
   for (const map of ['albedo', 'normal', 'roughness']) assert.ok(existsSync(`${root}assets/bark/silver_maple_${map}.png`), map);
   for (const piece of ['single_a', 'single_b', 'bark']) {
     const recipe = JSON.parse(readFileSync(`${root}scripts/texture/recipes/silver_maple_${piece}.json`, 'utf8'));
     assert.equal(recipe.species, 'Acer saccharinum', piece);
-    assert.equal(recipe.source.license, 'CC0', piece);
+    assert.equal((recipe.scan ?? recipe.source).license, 'CC0', piece); // (the bark is a measured one)
   }
 });
 

@@ -2,8 +2,8 @@
 // a dense, rounded-ovoid crown of many ascending limbs whose lower branches arch out and down; zigzag twigs carry
 // their leaves in two flat ranks, so foliage hangs in layered sprays. Leaves small (3-8 cm), heart-shaped with an
 // abruptly pointed tip, finely toothed, dark green above. Bark grey, split into a network of long flat ridges. Fruit
-// small round nutlets hanging in a cyme beneath a pale, strap-shaped bract. Textures made from photographs of the
-// real tree (scripts/texture/recipes/small_leaved_lime_*.json).
+// small round nutlets hanging in a cyme beneath a pale, strap-shaped bract. Leaves from photographs of the
+// real tree, the bark from a measured trunk (scripts/texture/recipes/small_leaved_lime_*.json).
 
 import { shootControls } from './broadleaf-controls.js';
 
@@ -23,13 +23,14 @@ export const smallLeavedLime = {
   bark: 'small_leaved_lime_albedo.png',
   leaf: 'small_leaved_lime_atlas_albedo.png',
   biome: 'temperate',
-  tileWorldSize: 1.18,  // the bark tile covers 1.18 m of real bark at its true scale (bark_tile_from_photo.py)
+  tileWorldSize: 1,  // the tile covers 1 m of a measured bark in this species' colour (bark_from_scan.py, recipes/small_leaved_lime_bark.json)
   // moss on the foot and among the burrs of its furrowed bark (tree.js barkLayersFor)
   barkLayers: { moss: 0.25, mossHeight: 1.0 },
   controls: shootControls,
   // Hand-built bracts (scripts/bake_tree_fruit.py small_leaved_lime): six nutlets under each pale bract.
   fruit: { mesh: 'small_leaved_lime_bracts.glb', perBranch: 1, scale: 1.15, chance: 0.5, startFrac: 0.5, maxCount: 180, scaleVar: 0.15, tiltVar: 15 },
   foliage: {
+    transmit: [0.211, 0.301, 0.016], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.1, clusterSizeVar: 0.3, clusterQuads: 2,
     // Every card is a side shoot with its leaves at life size, one plane each, half turned to the sky. No tint: the picture
     // has the leaf's own colour.
@@ -41,7 +42,7 @@ export const smallLeavedLime = {
   },
   params: {
     scale: 17, scaleV: 3, levels: 4, ratio: 0.028, ratioPower: 1.3,
-    baseSize: 0.12, shape: 8, crown: [0.75, 0.98, 1, 0.88, 0.63, 0.18] /* its outline from foot to top, off photographs */, flare: 0.6, attractionUp: 0.25,
+    baseSize: 0.12, shape: 8, crown: [0.75, 0.98, 1, 0.88, 0.63, 0.18] /* its outline from foot to top, off photographs */, flare: 0.6, foot: { height: 0.8, spread: 0.5, ribs: 0.85, roots: 8 }, attractionUp: 0.25,
     baseSplits: 0, baseSplitAngle: 0,
     //          trunk  limb     bough    twig
     length:    [1.0,  0.44,     0.22,    0.3], lengthV: [0.0, 0.03, 0.08, 0.06],

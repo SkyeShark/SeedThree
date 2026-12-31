@@ -1,20 +1,29 @@
 {
   "name": "english_oak",
   "species": "Quercus robur",
-  "source": {
-    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/35744489/original.jpeg",
-    "file": "english_oak_trunk_inat35744489.jpg",
-    "page": "https://www.inaturalist.org/observations/23056555",
+  "scan": {
+    "library": "ambientCG",
+    "id": "Bark012",
+    "resolution": "2k",
+    "metres": [1.4, 1.4],
     "license": "CC0",
-    "note": "a close-up filling the frame on an old trunk: deep vertical fissures between long, rough grey-brown plates; about eleven ridges across"
+    "page": "https://ambientcg.com/a/Bark012",
+    "note": "an old oak's trunk (the library's own word for it), its long, rough ridges parted by deep, steep-walled furrows and cracked across. No size is given: about 22 ridges stand side by side, and on a trunk a metre through they are some 6 cm apart, which makes it 1.4 m"
   },
-  "flat": { "cols": [0, 1536], "width_m": 0.5 },
-  "rows": [200, 1900],
-  "overlap": 0.12,
-  "light": { "sigma": 0.22, "strength": 0.9 },
-  "grow_to_m": 1.2,
-  "lichen": { "ratio": 1.2, "sat_max": 60, "keep": 0.5 },
-  "white_balance": [112, 104, 96],
-  "lum": 0.14,
-  "size": 1024
+  "cut": {"metres": 1.4},
+  "size": 1024,
+  "colour": {
+    "photo": {
+      "page": "https://www.inaturalist.org/observations/23056555",
+      "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/35744489/original.jpg",
+      "license": "CC0",
+      "note": "the close-up the tile before this one was cut from, and the hue follows the mean of four photographed trunks, each brought to one brightness"
+    },
+    "white_balance": [119, 112, 103],
+    "lum": 0.14,
+    "even": {"metres": 0.3, "tone": 0.6, "tint": 0.8},
+    "vivid": 0.65,
+    "shade": 0.9
+  },
+  "gloss": {"mean": 0.88}
 }

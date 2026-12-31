@@ -42,6 +42,7 @@ export const mayapple = {
     },
   },
   foliage: {
+    transmit: [0.184, 0.262, 0.025], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     pictures: LOBES, leafUV: LOBES[0].uv, widthRatio: LOBES[0].widthRatio,
     clustersPerBranch: 7, clusterSize: 0.165, clusterSizeVar: 0.1, clusterQuads: 1,
     blade: { fold: 9, curl: 31, rows: 3, far: [2, 1] },

@@ -13,10 +13,10 @@ export const wildHydrangea = {
   name: 'Wild Hydrangea',
   latin: 'Hydrangea arborescens',
   category: 'shrub',
-  bark: 'spicebush_albedo.png', barkTint: 0xd9b98f,
+  bark: 'peeling_stem_albedo.png', barkTint: 0xf0cfa4, // tan to cinnamon, peeling in thin sheets
   leaf: 'wild_hydrangea_single_albedo.png',
   biome: 'temperate',
-  tileWorldSize: 0.3,
+  tileWorldSize: 0.25,
   plantSink: 0.02,
   foliageType: 'sprayClusters',
   lodDistanceMultipliers: { lod1: 1.5, lod2: 3.2, billboard: 6 },
@@ -35,6 +35,7 @@ export const wildHydrangea = {
     },
   },
   foliage: {
+    transmit: [0.217, 0.292, 0.022], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     // Every card is one leaf at life size, stalk and all, bent along and across.
     pictures: [{ uv: LEAF, widthRatio: 0.6887, size: 1, share: 1 }], leafUV: LEAF, widthRatio: 0.6887,
     clustersPerBranch: 9, clusterSize: 0.165, clusterSizeVar: 0.32, clusterQuads: 1,
@@ -71,7 +72,7 @@ export const wildHydrangea = {
     trunkSegRes: 3,
     segCurveRes: 3,
     radialSegs: 5,
-    tileWorldSize: 0.3,
+    tileWorldSize: 0.25,
     windWeightScale: 0.28,
   },
 };

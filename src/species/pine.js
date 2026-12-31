@@ -23,12 +23,12 @@ export const pine = {
   bark: 'pine_albedo.png',            // reddish plated conifer bark (Codex $imagegen → derived PBR)
   leaf: 'ponderosa_tufts_albedo.png', // whole tufts of needles
   biome: 'temperate',
-  tileWorldSize: 1.2,                 // bark tile (m)
+  tileWorldSize: 1.5, // metres of real bark the tile covers
   controls: levelsUpTo(3, shootControls),
   foliage: {
     mode: 'leaves',
     clustersPerBranch: 3, clusterSize: 1.1, clusterSizeVar: 0.3, clusterQuads: 2,
-    tint: 0xffffff, fine: 2, transmit: [0.22, 0.33, 0.06], // needles: thinner than a pixel from a few steps away, thick for the light
+    tint: 0xffffff, fine: 2, transmit: [0.153, 0.165, 0.06], // needles: thinner than a pixel from a few steps away, thick for the light
     // the needles live 3-5 years, so only the outer part of every twig is clothed: a dense brush at its end. Cards lean every way about the twig, so that from no side one looks along them all.
     pictures: BOUGHS, leafUV: BOUGHS[0].uv, widthRatio: BOUGHS[0].widthRatio, size: SIZE, sizeVar: 0.14, quads: 1, taper: 0,
     fullness: 6.6, startFrac: 0.12, downAngle: 58, downAngleEnd: 18, downAngleV: 14, droop: 4, droopV: 6, bend: 0, lengthScaled: 1,
@@ -36,7 +36,7 @@ export const pine = {
   params: {
     scale: 30, scaleV: 3, levels: 3, ratio: 0.02, ratioPower: 1.4,
     baseSize: 0.3 /* the mature tree sheds its lower limbs: a clear bole for the lower third */,
-    shape: 2 /* the crown's widest limbs low, shortening to a rounded top, no spire */, flare: 0.5,
+    shape: 2 /* the crown's widest limbs low, shortening to a rounded top, no spire */, flare: 0.5, foot: { height: 1.1, spread: 0.26, ribs: 0.8, roots: 7 },
     attractionUp: 0.5, // the twigs turn up at their ends, holding their tufts up
     baseSplits: 0, baseSplitAngle: 0,
     //          trunk  L1     L2(twig) L3

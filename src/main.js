@@ -13,7 +13,7 @@ import { makeCactusSkinMaterial, makeAreoleMaterial } from './core/cactus-materi
 import { buildEnvironment } from './core/environment.js';
 import { buildTerrainArrays, buildTerrainMaterial } from './core/terrain-material.js';
 import { buildVolumetricClouds } from './core/clouds.js';
-import { bakeImpostor, bakeSamples, createImpostor, disposeBillboard, impostorOf, meanFoliageRoughness, calibrateImpostorCoverage, calibrateImpostorTone, calibrateCardTone, calibrateCardCoverage } from './core/impostor.js';
+import { bakeImpostor, bakeSamples, createImpostor, disposeBillboard, impostorOf, lightThroughColour, meanFoliageRoughness, calibrateImpostorCoverage, calibrateImpostorTone, calibrateCardTone, calibrateCardCoverage } from './core/impostor.js';
 import { IMPOSTOR_DEFAULTS } from './core/impostor-layout.js';
 import { applyFoliageAssetMips, applyCoverageMips } from './core/coverage-mips.js';
 import { serializeSource } from './core/bake-transfer.js';
@@ -366,6 +366,9 @@ async function main() {
   // openLight): as much sky light as before in the sky's own colour, and from below the ground's colour under sun and sky,
   // a fifth of it lying in the plant's own shadow. The plants know nothing of it: they take the light they are given.
   let openLight = null;
+  // The sun's strength by its height. In the meadow a third more: on a clear day it gives some seven times the sky's light, and leaves, which
+  // throw back no more than real ones do, looked as if the sky were overcast. (The desert's light is set by its own sky and sand.)
+  const sunPower = () => (2.2 + 1.1 * Math.min(1, Math.max(0, sunState.el / 60))) * (openLight ? 1 : 1.35);
   const luminance = (c) => c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722;
   const lightFromScene = () => {
     skyLight.color.set(0x9fc0ff); skyLight.groundColor.set(0x3a4a2a);
@@ -508,7 +511,7 @@ async function main() {
     // cool bright white overhead.
     const t = Math.min(1, Math.max(0, sunState.el / 60)); // 0 = horizon, 1 = high
     sunLight.color.setHSL(0.095 + 0.045 * t, 0.55 - 0.35 * t, 0.62 + 0.24 * t);
-    sunLight.intensity = 2.2 + 1.1 * t;
+    sunLight.intensity = sunPower();
     lightFromScene();
     const s = environment?.getObjectByName('sun');
     if (s) s.position.copy(dir).multiplyScalar(700); // outside the far hills, inside the 850 sky dome
@@ -603,7 +606,7 @@ async function main() {
       sampler: horizonOn ? makeHorizonSampler(state.controls.seed) : null,
     });
     currentSampler = sampler;
-    openLight = light; lightFromScene();
+    openLight = light; sunLight.intensity = sunPower(); lightFromScene();
     horizonActive = horizonOn;
     biomeRefs = { terrain, sky, sun: group.getObjectByName('sun'), inlineTerrain: !terrainMaterial, groundTexture, groundNormal, rockTexture, rockNormal };
     camera.far = horizonOn ? 9000 : 1600;
@@ -644,9 +647,9 @@ async function main() {
       // Desert scrub in place of grass: sagebrush / blackbrush / creosote alpha
       // cards (skipped gracefully until Codex paints them).
       const scrubDefs = [
-        { base: 'sagebrush',  tint: [0.62, 0.68, 0.52], height: 0.55, share: 1.1, quads: 9, transmit: [0.32, 0.40, 0.20] }, // silver-green, rounded
-        { base: 'blackbrush', tint: [0.40, 0.42, 0.47], height: 0.48, share: 1.0, quads: 8, transmit: [0.20, 0.22, 0.20] }, // dormant slate-grey (measured vs reference), twiggy
-        { base: 'creosote',   tint: [0.50, 0.62, 0.40], height: 0.80, share: 0.9, quads: 7, transmit: [0.30, 0.44, 0.18] }, // olive, taller/open
+        { base: 'sagebrush',  tint: [0.62, 0.68, 0.52], height: 0.55, share: 1.1, quads: 9, transmit: [0.065, 0.08, 0.04] }, // silver-green, rounded
+        { base: 'blackbrush', tint: [0.40, 0.42, 0.47], height: 0.48, share: 1.0, quads: 8, transmit: [0.04, 0.045, 0.04] }, // dormant slate-grey (measured vs reference), twiggy
+        { base: 'creosote',   tint: [0.50, 0.62, 0.40], height: 0.80, share: 0.9, quads: 7, transmit: [0.075, 0.11, 0.03] }, // olive, taller/open
       ];
       const shrubs = await Promise.all(scrubDefs.map(async (d) => ({
         ...d,
@@ -1033,7 +1036,7 @@ async function main() {
         supersample: bakeSamples(species), // fine-leaved species: foliage finer than a bake texel kept as coverage
         // The far LOD's translucency is re-tinted with the SPECIES transmit — the
         // broadleaf-green default re-tinted grey desert shrubs at range.
-        transmit: species.impostorLight?.color ?? species.foliage?.transmit,
+        transmit: lightThroughColour(species, assets),
         light: species.impostorLight, limbs: species.impostorLimbs, // few clear limbs: the far impostor follows them through its depth
         selfShadowFloor: species.foliage?.selfShadowFloor, // a see-through crown's shadow floor, as its leaves take it
         roughness: meanFoliageRoughness(assets),

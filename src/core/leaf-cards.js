@@ -12,10 +12,10 @@ import {
   BufferGeometry, BufferAttribute, InstancedBufferAttribute, InstancedMesh, MeshSSSNodeMaterial,
   Matrix4, Quaternion, Vector3, Color, DoubleSide,
 } from 'three/webgpu';
-import { positionWorld, normalView, normalLocal, mix, normalize, uniform, texture, attribute, float, normalMap, cameraViewMatrix, vec3, vec4, luminance, color, Fn, uv, fwidth, log2, max, interleavedGradientNoise, screenCoordinate, materialAlphaTest, smoothstep, varying, modelWorldMatrix, cameraPosition, sign, dot, abs, positionViewDirection } from 'three/tsl';
+import { positionWorld, normalView, normalLocal, mix, normalize, uniform, texture, attribute, float, normalMap, cameraViewMatrix, vec3, vec4, luminance, color, Fn, uv, fwidth, log2, max, interleavedGradientNoise, screenCoordinate, materialAlphaTest, materialRoughness, subBuild, smoothstep, varying, modelWorldMatrix, cameraPosition, sign, dot, abs, positionViewDirection } from 'three/tsl';
 import { drawByShare, texelsInPixel } from './by-share.js';
 import { foliageWindPosition, inBake, WIND_DIR } from './wind.js';
-import { shineThrough, glossOfMany, LEAF_LIGHT, TRANSMIT } from './leaf-light.js';
+import { lightLeaves, TRANSMIT } from './leaf-light.js';
 import { woodPieces } from './on-wood.js';
 import { Rng } from './rng.js';
 import { buildWillowCurtains } from './willow-curtains.js';
@@ -273,18 +273,15 @@ export function makeFoliageMaterial(assets, cfg) {
   const single = c.mode === 'leaves' || c.mode === 'clusters', knowsItsFace = (builder) => builder.geometry.getAttribute('aThickness')?.itemSize === 4;
   // (a bent blade's own surface where there is one; a bake pictures leaves as crossed cards, which must not disagree)
   const ownFace = () => (c.blade ? mix(normalLocal, attribute('aThickness', 'vec4').yzw, inBake) : attribute('aThickness', 'vec4').yzw);
-  const upperSide = (dome) => { const face = varying(modelWorldMatrix.mul(vec4(ownFace(), 0)).xyz).normalize(); return face.mul(sign(dot(face, dome))); };
-  const faced = !single ? domeWorld : Fn((_, builder) => {
-    const dome = normalize(domeWorld).toVar();
-    if (!knowsItsFace(builder)) return dome;
-    const near = smoothstep(8, 40, positionWorld.sub(cameraPosition).length()).oneMinus().mul(inBake.oneMinus());
-    return dome.add(upperSide(dome).mul(mix(float(OWN_FACE[1]), float(OWN_FACE[0]), near)));
-  })();
+  const faceWorld = varying(modelWorldMatrix.mul(vec4(ownFace(), 0)).xyz), faceView = () => cameraViewMatrix.mul(vec4(faceWorld, 0)).xyz.normalize();
+  const upperSide = (dome) => { const face = faceWorld.normalize(); return face.mul(sign(dot(face, dome))); };
+  // (1 close by, where each leaf takes the light by its own lean, to 0 where it is a pixel)
+  const near = smoothstep(8, 40, positionWorld.sub(cameraPosition).length()).oneMinus().mul(inBake.oneMinus());
   // No two leaves are alike: lighter and darker, warmer and cooler (foliage.vary). And a leaf is paler and duller beneath
   // (foliage.underside): from below, and wherever the crown turns a leaf over, that side shows.
   if (tex && single && (c.vary > 0 || c.underside > 0)) {
     const seenFromBelow = () => smoothstep(-0.12, 0.12, dot(upperSide(normalize(domeWorld)), cameraPosition.sub(positionWorld).normalize())).oneMinus();
-    const colour = mat.colorNode, rough = texRoughness ? texture(texRoughness).g : float(mat.roughness);
+    const colour = mat.colorNode, rough = c.fine ? materialRoughness : mix(max(materialRoughness, 0.7), materialRoughness, near); // (from afar a waxy leaf is a pixel: its glint, spread over all its neighbours' leans)
     mat.colorNode = Fn((_, builder) => {
       if (!knowsItsFace(builder)) return vec3(colour);
       const own = attribute('aThickness', 'vec4').x.sub(0.4).div(0.6), warm = own.mul(7.31).fract();
@@ -293,9 +290,11 @@ export function makeFoliageMaterial(assets, cfg) {
     })();
     mat.roughnessNode = Fn((_, builder) => (knowsItsFace(builder) ? mix(rough, float(0.95), seenFromBelow().mul(c.underside)) : rough))();
   }
-  const domeView = cameraViewMatrix.mul(vec4(faced, 0)).xyz.normalize();
+  const domeView = cameraViewMatrix.mul(vec4(domeWorld, 0)).xyz.normalize();
   const relief = texNormal ? normalMap(texture(texNormal)).sub(normalView) : float(0);
-  mat.normalNode = normalize(domeView.add(relief.mul(0.9)));
+  // the side of a leaf that the viewer sees, its veins on it (read by the light as well: leaf-light.js lightLeaves)
+  const leafSide = () => { const face = faceView(); return face.mul(sign(dot(face, positionViewDirection))).add(relief.mul(0.9)).normalize(); };
+  mat.normalNode = Fn((_, builder) => (single && knowsItsFace(builder) ? domeView.add(leafSide().mul(c.fine ? float(OWN_FACE[1]) : mix(float(OWN_FACE[1]), float(OWN_FACE[0]), near))).normalize() : normalize(domeView.add(relief.mul(0.9)))))();
   if (c.atlasFruit) {
     // Atlas fruit (fruit.js makeAtlasFruitGeometry) shares this material (no
     // separate fruit material). Fruit is SOLID geometry: it carries a
@@ -324,11 +323,11 @@ export function makeFoliageMaterial(assets, cfg) {
   // (the picture in its own colours: a grey one dims the species' transmit, a coloured one tints it, petals beside leaves)
   const perTexel = texTranslucency ? texture(texTranslucency).rgb : float(1);
   mat.thicknessColorNode = perTexel.mul(attribute('aThickness', 'vec4').x).mul(transmit);
-  shineThrough(mat, LEAF_LIGHT, (L, V, builder) => { // (each leaf by its own face; fruit in the leaves' atlas is solid and shines all round)
-    if (!single || !knowsItsFace(builder)) return glossOfMany(L, V);
-    const face = cameraViewMatrix.mul(vec4(varying(modelWorldMatrix.mul(vec4(ownFace(), 0)).xyz), 0)).xyz.normalize(), own = smoothstep(0, 0.04, dot(face, L).mul(dot(face, V)));
-    return c.atlasFruit ? max(own, attribute('aThickness', 'vec4').x.mul(20).clamp(0, 1).oneMinus()) : own;
-  }, { transmit: tr });
+  lightLeaves(mat, (builder) => {
+    if (!single || c.fine || !knowsItsFace(builder)) return null; // (a tuft of needles is many leaves of every lean, at any distance)
+    const leaf = subBuild(leafSide(), 'NORMAL', 'vec3'), fruit = c.atlasFruit ? attribute('aThickness', 'vec4').x.mul(20).clamp(0, 1) : null; // (fruit in the leaves' atlas is solid, lit by its own surface)
+    return { near: fruit ? near.max(fruit.oneMinus()) : near, side: fruit ? mix(normalView, leaf, fruit).normalize() : leaf, out: domeView };
+  });
   // Opt-in see-through crowns (tamarisk): a canopy of thread-thin branchlets
   // passes light, but alpha-tested cards cast shadow-map blobs at the coarse
   // mips, so the interior self-shadows into dark opaque cores.
@@ -355,8 +354,7 @@ export function makeFoliageMaterial(assets, cfg) {
   const flatShoot = tex && single && (c.mode === 'clusters' ? c.clusterQuads : c.quads) === 1 && (c.mode === 'clusters' ? c.clusterSize : c.size) >= 0.25;
   const onEdge = Fn((_, builder) => { // 1: whole
     if (!knowsItsFace(builder)) return float(1);
-    const face = cameraViewMatrix.mul(vec4(varying(modelWorldMatrix.mul(vec4(ownFace(), 0)).xyz), 0)).xyz.normalize();
-    return smoothstep(...(c.edge ?? EDGE), abs(dot(face, positionViewDirection))).max(inBake);
+    return smoothstep(...(c.edge ?? EDGE), abs(dot(faceView(), positionViewDirection))).max(inBake);
   });
   // Needles (fine): by the share of a pixel they cover, once two of their picture's texels fall into one. The picture's
   // smaller levels hold plain means for them (coverage-mips.js).

@@ -6,14 +6,19 @@
     "file": "horse_chestnut_bark_commons_20140209_4.jpg",
     "page": "https://commons.wikimedia.org/wiki/File:20140209Aesculus_hippocastanum4.jpg",
     "license": "CC0",
-    "note": "a close-up filling the frame on an old trunk: grey-brown bark breaking into scaly plates that curl and flake; the ivy at the top left left out"
+    "note": "a close-up filling the frame on an old trunk: grey-brown bark breaking into scaly plates that curl and flake; the ivy at the top left left out. No measured bark has these plates, so the tile keeps the photograph's colour and pattern, and bark_relief.py builds its plates and fissures at their real depth; the plates' own fine roughness (skin) is measured, from an old plane's scaly bark. The script prints 0.34 for the light in the tile and its warning; the photograph itself has 0.25. Hardly any of it is sideways (0.06 and 0.01): it runs up and down, as the shade under the plates' lifted lower edges gives it"
   },
   "flat": { "cols": [300, 2736], "width_m": 0.55 },
   "rows": [800, 3600],
   "overlap": 0.12,
   "light": { "sigma": 0.22, "strength": 0.9 },
   "grow_to_m": 1.2,
-  "white_balance": [118, 108, 98],
-  "lum": 0.17,
-  "size": 1024
+  "white_balance": [117, 113, 105],
+  "lum": 0.165,
+  "size": 1024,
+  "relief": {
+    "metres": 1.18, "depth_mm": 9, "fissure": [5, 24], "plate_mm": 1.8, "tilt_deg": 6, "flake_mm": 0.7, "grain_mm": 0.0,
+    "skin": { "scan": { "library": "Poly Haven", "id": "bark_platanus", "resolution": "2k", "metres": [1.5, 1.5], "license": "CC0", "page": "https://polyhaven.com/a/bark_platanus" }, "finer_mm": 16, "much": 0.8 },
+    "strength": 1.0, "steepest": 1.6, "rough": 0.9, "floor": 0.1, "seed": 5
+  }
 }

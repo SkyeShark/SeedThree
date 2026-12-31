@@ -74,6 +74,7 @@ export const easternRedbud = {
   // Pods built by hand (scripts/bake_tree_fruit.py eastern_redbud): eight to a bunch, at their real size.
   fruit: { mesh: 'eastern_redbud_pods.glb', perBranch: 1, chance: 0.4, startFrac: 0, maxCount: 140, scaleVar: 0.15, tiltVar: 9, outside: 0.75 },
   foliage: {
+    transmit: [0.541, 0.36, 0.128], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 4, clusterSize: 0.3, clusterSizeVar: 0.2, clusterQuads: 1,
     leafUV: ATLAS.leaf,
     mergeExportPiles: true, // GLB export: the three pictures of flowers write one leaves primitive (export-glb.js)

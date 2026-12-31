@@ -43,7 +43,7 @@ export const poisonIvy = {
     pictures: LEAVES[0], picturePer: 'twig', leafUV: LEAVES[0][0].uv, widthRatio: LEAVES[0][0].widthRatio,
     clustersPerBranch: 3, clusterSize: 0.118, clusterSizeVar: 0.2, clusterQuads: 1,
     blade: { fold: 12, curl: 22, rows: 1, far: [1, 1] },
-    alphaTest: 0.42, tint: 0xffffff, transmit: [0.55, 0.62, 0.3], // (the light through a leaf has the leaf's own colour in the picture)
+    alphaTest: 0.42, tint: 0xffffff, transmit: [0.88, 0.492, 0.078], // (the light through a leaf has the leaf's own colour in the picture)
     whorlSize: 'all', rotate: 60, rotateV: 25,
     downAngle: 72, downAngleV: 10, droop: 20, droopV: 10, startFrac: 0.995,
     parentSprays: 0, lengthScaled: 0, windFloor: 0.06, flutterScale: 2,

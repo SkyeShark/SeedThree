@@ -25,7 +25,7 @@ export const apple = {
   bark: 'apple_bark_albedo.png',
   leaf: 'apple_atlas_albedo.png',
   biome: 'temperate',
-  tileWorldSize: 1.2,
+  tileWorldSize: 0.64, // metres of real bark the tile covers
   // moss on the old orchard trunk's foot and crotches, its scaly bark kept damp under the low crown (tree.js
   // barkLayersFor)
   barkLayers: { moss: 0.3, mossHeight: 1.0 },
@@ -39,6 +39,7 @@ export const apple = {
   // (the anti-clip rejection in buildFruits eats a share of attempts).
   fruit: { mesh: 'apple.glb', perBranch: 2, chance: 0.7, startFrac: 0.3, maxCount: 170 },
   foliage: {
+    transmit: [0.171, 0.177, 0.023], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 0.72, clusterSizeVar: 0.18, clusterQuads: 2,
     // Every card is a side shoot with its leaves at life size, one plane each. No tint: the picture has the leaf's own colour.
     pictures: SHOOTS, leafUV: SHOOTS[0].uv, widthRatio: SHOOTS[0].widthRatio,

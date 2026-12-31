@@ -1,0 +1,52 @@
+{
+  "name": "quaking_aspen",
+  "species": "Populus tremuloides",
+  "photos": [
+    {
+      "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/389047954/original.jpeg",
+      "file": "389047954.jpeg",
+      "page": "https://www.inaturalist.org/observations/219782416",
+      "license": "CC0",
+      "note": "an aspen trunk from two steps in soft light: white, ringed with short, dark, level dashes; taken as 24 cm through",
+      "trunk": [760, 1430, 930, 1630],
+      "rows": [30, 1340],
+      "radius_m": 0.12,
+      "band": 0.72,
+      "clean": [[0.0, 0.19, 0.15, 0.42]]
+    },
+    {
+      "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/27160915/original.jpg",
+      "file": "27160915.jpg",
+      "page": "https://www.inaturalist.org/observations/17800426",
+      "license": "CC0",
+      "note": "an older aspen from three steps under a grey sky: white, with level dashes and rough, dark scars; taken as 26 cm through",
+      "trunk": [505, 1088, 734, 1122],
+      "rows": [20, 2030],
+      "radius_m": 0.13,
+      "band": 0.75,
+      "clean": [[0.03, 0.08, 0.178, 0.34]]
+    },
+    {
+      "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/118621570/original.jpg",
+      "file": "118621570.jpg",
+      "page": "https://www.inaturalist.org/observations/72725058",
+      "license": "CC0",
+      "note": "an aspen from three steps under a grey sky: pale grey-white, a few dark brows where twigs have gone; taken as 20 cm through; the letters cut into it are left out",
+      "trunk": [662, 900, 662, 915],
+      "rows": [0, 1290],
+      "radius_m": 0.1,
+      "band": 0.75,
+      "clean": [[0.0, 0.03, 0.165, 0.44]]
+    }
+  ],
+  "cut": {"metres": 0.85, "piece": [0.14, 0.19], "lap": 0.045, "seed": 8, "join": 0.08},
+  "light": {"sigma": 0.03, "strength": 0.9},
+  "forms": {
+    "scars": {"wide": [10, 45], "share": 0.05, "stand": 1.6, "rough": 1.6},
+    "pores": [{"dark": true, "wide": [1.5, 14], "high": [0.8, 3.5], "share": 0.07, "stand": 0.9, "slit": 0.5}],
+    "skin": {"scan": {"library": "Poly Haven", "id": "chinese_hackberry_bark", "resolution": "2k", "metres": [1.4, 2.8]}, "at": [0.5, 1.5], "strength": 0.8, "form": 0.06}
+  },
+  "colour": {"white_balance": [196, 195, 181], "lum": 0.52, "even": {"metres": 0.06, "tone": 0.8, "tint": 0.95}, "vivid": 0.5, "calm": {"above": 1.25, "keep": 0.3}, "shade": 0.7},
+  "size": 1024,
+  "gloss": {"mean": 0.62, "rough": 0.95}
+}

@@ -38,7 +38,7 @@ export const fig = {
   biome: 'desert',
   groundTexture: 'desert_ground_albedo.png',
   rockTexture: 'desert_rock_albedo.png',
-  tileWorldSize: 1.1,
+  tileWorldSize: 0.66, // metres of real bark the tile covers
   controls: levelsUpTo(3, understoreyControls([fruitToggle('Figs')])),
   // Big leaves in terminal pads (dogwood recipe): keep every pad at the card
   // rung and cross its cards so edge-on pads never vanish.
@@ -64,7 +64,7 @@ export const fig = {
     taper: 0.15, startFrac: 0.35, downAngle: 56, downAngleV: 16, droop: 16, bend: 0.3,
     trunkClearRadius: 0.3,
     lengthScaled: 1, // leaves in proportion to each shoot's length: a short shoot carries a few, never a ball
-    transmit: [0.34, 0.58, 0.06],
+    transmit: [0.173, 0.199, 0.017],
   },
   params: {
     scale: 4.0, scaleV: 0.6, levels: 3, ratio: 0.05, ratioPower: 1.35,

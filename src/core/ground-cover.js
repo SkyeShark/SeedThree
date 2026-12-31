@@ -30,6 +30,7 @@ import {
 } from 'three/tsl';
 import { groundCoverWindPosition, WIND_DIR } from './wind.js';
 import { applyCoverageMipSet } from './coverage-mips.js';
+import { shineThrough } from './leaf-light.js';
 
 const loader = new TextureLoader();
 const TAU = Math.PI * 2;
@@ -61,7 +62,7 @@ export async function loadGroundCoverTextures(sources, maxAnisotropy = 4) {
 export function createGroundCoverMaterial({
   name = 'SeedThree ground cover',
   textures,
-  transmit = [0.3, 0.42, 0.16],
+  transmit = [0.1, 0.15, 0.02],
   windAmount = 0.16,
   positionNode = null,
   alphaTest = 0.38,
@@ -90,11 +91,7 @@ export function createGroundCoverMaterial({
   const transmitColor = uniform(new Color().setRGB(...transmit));
   const transmission = textures.translucency ? texture(textures.translucency).r : float(1);
   material.thicknessColorNode = transmission.mul(attribute('aTint', 'vec3').y).mul(transmitColor);
-  material.thicknessDistortionNode = uniform(0.3);
-  material.thicknessAmbientNode = uniform(0.026);
-  material.thicknessAttenuationNode = uniform(1);
-  material.thicknessPowerNode = uniform(5);
-  material.thicknessScaleNode = uniform(1.5);
+  shineThrough(material);
   material.colorNode = texture(textures.albedo).mul(
     vec4(attribute('aTint', 'vec3'), float(1)),
   );

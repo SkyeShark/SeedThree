@@ -12,7 +12,7 @@
 
 import { Mesh, BufferGeometry, BufferAttribute, MeshSSSNodeMaterial, Vector3, Quaternion, Vector2, DoubleSide, FrontSide } from 'three/webgpu';
 import { attribute, texture, float, vec3, varying, mix, fract, floor } from 'three/tsl';
-import { shineThrough } from './leaf-light.js';
+import { shineThrough, letThrough, mirrorSky } from './leaf-light.js';
 import { barkWindPosition, instancedBarkWindPosition } from './wind.js';
 
 const RUNGS = 3;
@@ -59,8 +59,9 @@ export function makeBloomMaterial(assets, { instanced = false } = {}) {
   }
   if (assets.bloomRoughness && assets.bloomTexture) {
     const own = texture(assets.bloomRoughness); mat.aoNode = own.r.mul(shade.mul(0.6).add(0.4));
-    mat.thicknessColorNode = texture(assets.bloomTexture).rgb.mul(own.b).mul(shade);
-    shineThrough(mat, { ambient: 0.05, distortion: 0.4, power: 1.3, scale: 0.28 }, null); // (petals and fruit in the round: normals of their own)
+    const petal = texture(assets.bloomTexture).rgb.mul(own.b).mul(shade); mat.thicknessColorNode = petal;
+    shineThrough(mat, { ambient: 0, distortion: 0.4, power: 3, scale: 0.12 }, null); // (petals and fruit in the round: normals of their own; the haze about the sun behind a petal)
+    letThrough(mat, petal.mul(0.6)); mirrorSky(mat, shade);
   }
   mat.metalnessNode = float(0);
   mat.positionNode = instanced ? instancedBarkWindPosition() : barkWindPosition();

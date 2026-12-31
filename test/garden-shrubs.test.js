@@ -16,9 +16,9 @@ const total = (list) => list.reduce((n, h) => { for (const [k, v] of Object.entr
 test('their pictures are there, the leaves from CC0 photographs, the petals in colours measured on CC0 photographs', () => {
   for (const key of ALL) {
     const S = SPECIES[key], leaf = S.leaf.replace('_albedo.png', ''); for (const map of ['albedo', 'normal', 'roughness', 'translucency']) assert.ok(existsSync(`${root}assets/leaves/${leaf}_${map}.png`), `${leaf}_${map}`);
-    if (S.bloomStalks) { for (const map of ['albedo', 'normal', 'orm']) assert.ok(existsSync(`${root}assets/leaves/${S.bloomStalks.map}_${map}.png`), S.bloomStalks.map); const r = JSON.parse(readFileSync(`${root}scripts/texture/recipes/${S.bloomStalks.map}.json`, 'utf8')); assert.ok(r.photos.length && r.photos.every((p) => p.license === 'CC0')); assert.equal(r.columns.length, S.bloomStalks.columns); }
+    if (S.bloomStalks) { for (const map of ['albedo', 'normal', 'orm']) assert.ok(existsSync(`${root}assets/leaves/${S.bloomStalks.map}_${map}.png`), S.bloomStalks.map); const r = JSON.parse(readFileSync(`${root}scripts/texture/recipes/${S.bloomStalks.map}.json`, 'utf8')); assert.ok(r.photos.length && r.photos.every((p) => p.license === 'CC0')); assert.equal(r.columns.reduce((n, c) => n + (c.span ?? 1), 0), S.bloomStalks.columns, `${key}: columns`); }
   }
-  for (const leaf of ['hydrangea_single', 'rhododendron_single', 'lilac_single', 'rose_leaf', 'oleander_single', 'hibiscus_single', 'boxwood_single', 'wild_hydrangea_single', 'wineberry_leaf', 'mountain_laurel_single', 'mountain_laurel_bark']) assert.equal(JSON.parse(readFileSync(`${root}scripts/texture/recipes/${leaf}.json`, 'utf8')).source.license, 'CC0', leaf);
+  for (const leaf of ['hydrangea_single', 'rhododendron_single', 'lilac_single', 'rose_leaf', 'oleander_single', 'hibiscus_single', 'boxwood_single', 'wild_hydrangea_single', 'wineberry_leaf', 'mountain_laurel_single', 'mountain_laurel_bark']) { const r = JSON.parse(readFileSync(`${root}scripts/texture/recipes/${leaf}.json`, 'utf8')); assert.equal((r.source ?? r.scan).license, 'CC0', leaf); }
 });
 
 test('the season runs from bud to flower to what comes after, and moves nothing else', () => {
@@ -35,8 +35,8 @@ test('fruit, colour, number and size answer their dials', () => {
     assert.equal(heads(key, { bloomShare: 0 }).length, 0, key); assert.ok(heads(key, { bloomShare: 1 }).length > heads(key, { bloomShare: 0.25 }).length * 1.4, key);
     const wide = (size) => { const h = heads(key, { headSize: size, bloomStage: 0.5 }); return h.reduce((s, x) => s + x.piece.radius, 0) / h.length; }; assert.ok(wide(1.5) > wide(0.6) * 1.4, key);
   }
-  const spec = SPECIES.hydrangea.bloomStalks, map = { columns: 9, gutter: 3 / 128, parts: spec.parts }, hue = (colour) => { const u = growHead({ ...spec.head, colour, core: 0 }, 5, map).lods[0].attributes.uv, n = [0, 0, 0, 0]; for (let i = 0; i < u.count; i++) if (u.getX(i) < 4 / 9) n[Math.floor(u.getX(i) * 9)]++; return n; };
-  for (let c = 0; c < 4; c++) { const n = hue(c); assert.ok(n[c] > 500 && n.every((v, i) => i === c || v === 0), `${c}: ${n}`); }
+  const spec = SPECIES.hydrangea.bloomStalks, [first, colours, each] = spec.parts.petal, map = { columns: spec.columns, gutter: 3 / 128, parts: spec.parts }, worn = (colour) => { const u = growHead({ ...spec.head, colour, core: 0 }, 5, map).lods[0].attributes.uv, n = new Array(colours * each).fill(0); for (let i = 0; i < u.count; i++) { const c = Math.floor(u.getX(i) * spec.columns) - first; if (c >= 0 && c < n.length) n[c]++; } return n; };
+  for (let c = 0; c < colours; c++) { const n = worn(c); assert.ok(n.every((v, i) => (Math.floor(i / each) === c ? v > 200 : v === 0)), `colour ${c} wears the petals of its own columns, all of them: ${n}`); }
 });
 
 test('no two heads of a plant are quite alike, and none reaches into another', () => {
@@ -54,8 +54,9 @@ test('a flat head may wear a ring of showy florets, and the garden hydrangea is 
 });
 
 test('a rose may have five petals or a hundred', () => {
-  const S = SPECIES.rose.bloomStalks, tris = (petals) => { const h = heads('rose', { petals, bloomStage: 0.5 }); return h.reduce((n, x) => n + x.piece.lods[0].index.count / 3, 0) / h.length; };
-  const [wild, bred, cabbage] = [0, 1, 2].map(tris); assert.ok(bred > wild * 1.5 && cabbage > bred * 1.4, `${wild}, ${bred}, ${cabbage}`); assert.equal(S.head.flower.layers[0].n, 5);
+  // (a petal starts from one point of its foot: as many as there are points at the lower edge of its column)
+  const S = SPECIES.rose.bloomStalks, [first, colours, each] = S.parts.petal, petals = (dial) => { let feet = 0, flowers = 0; for (const { piece } of heads('rose', { petals: dial, bloomStage: 0.5 })) { const u = piece.lods[0].attributes.uv; flowers += piece.count.flower; for (let i = 0; i < u.count; i++) if (u.getY(i) < 0.007 && u.getX(i) * S.columns > first && u.getX(i) * S.columns < first + colours * each) feet++; } return feet / flowers; };
+  const [wild, bred, cabbage] = [0, 1, 2].map(petals); assert.ok(Math.abs(wild - 5) < 0.01 && bred > 16 && cabbage > bred * 1.6, `petals of a flower: ${wild}, ${bred}, ${cabbage}`); assert.equal(S.head.flower.layers[0].n, 5);
 });
 
 test('every level is lighter than the one before, and the near one stays within a real-time budget', () => {

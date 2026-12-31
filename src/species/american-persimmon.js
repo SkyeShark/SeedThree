@@ -84,6 +84,7 @@ export const americanPersimmon = {
   controls,
   fruit: BARE,
   foliage: {
+    transmit: [0.127, 0.163, 0.007], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 0.7, clusterSizeVar: 0.25, clusterQuads: 2,
     // Every card is a spray hanging from its twig and falls off to both sides of its middle line like a roof, so that close by its leaves fall
     // every way and no card is ever a line. Not curled along its length: the farther levels draw it flat, along the same line.

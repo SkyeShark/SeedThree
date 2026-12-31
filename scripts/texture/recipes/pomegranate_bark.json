@@ -1,0 +1,29 @@
+{
+  "name": "pomegranate_bark",
+  "species": "Punica granatum",
+  "scan": {
+    "library": "Poly Haven",
+    "id": "chinese_cedar_bark",
+    "resolution": "4k",
+    "metres": [0.8, 0.8],
+    "license": "CC0",
+    "page": "https://polyhaven.com/a/chinese_cedar_bark",
+    "note": "a trunk whose thin bark parts into long, flat strips, tawny in the cracks between them, scanned at 2.27 m across. A pomegranate's stems are a few centimetres thick and peel in the same way: laid out at a third"
+  },
+  "cut": {"metres": 0.45, "from": [[0.04, 0.0, 0.52, 0.36], [0.1, 0.56, 0.6, 0.84]], "piece": [0.2, 0.24], "lap": 0.06, "seed": 3, "join": 0.07},
+  "size": 1024,
+  "colour": {
+    "photo": {"page": "https://www.inaturalist.org/photos/578699106", "license": "CC0", "note": "an old pomegranate's stem close by: grey, tan where a strip has come away"},
+    "white_balance": [137, 122, 107],
+    "lum": 0.19,
+    "even": {"metres": 0.12, "tone": 0.4, "tint": 0.3},
+    "vivid": 1.0,
+    "calm": {"above": 1.7, "keep": 0.35},
+    "plate": {"colour": [152, 146, 136], "share": 0.7, "from": 0.4, "to": 0.8},
+    "shade": 0.9,
+    "furrow": {"colour": [134, 98, 72], "share": 0.75, "from": 0.1, "to": 0.45},
+    "contrast": 1.1
+  },
+  "relief": {"form": 0.2, "strength": 1.15},
+  "gloss": {"mean": 0.86}
+}

@@ -2,8 +2,8 @@
 // very dense crown whose big limbs ascend before they spread; twigs and leaves in opposite pairs, each pair at right
 // angles to the last. Leaves large (10-20 cm), five-lobed with coarse rounded teeth, dark green and leathery above.
 // Bark grey and smooth at first, flaking in small plates over pinkish-brown on old trunks. Keys hang in racemes, the
-// two wings of a pair in a V. Textures made from photographs of the real tree
-// (scripts/texture/recipes/sycamore_maple_*.json).
+// two wings of a pair in a V. Leaves from photographs of the real tree, the
+// bark from a measured trunk (scripts/texture/recipes/sycamore_maple_*.json).
 
 import { shootControls } from './broadleaf-controls.js';
 
@@ -22,7 +22,7 @@ export const sycamoreMaple = {
   bark: 'sycamore_maple_albedo.png',
   leaf: 'sycamore_maple_atlas_albedo.png',
   biome: 'temperate',
-  tileWorldSize: 1.18,  // the bark tile covers 1.18 m of real bark at its true scale (bark_tile_from_photo.py)
+  tileWorldSize: 1.4,  // the tile covers 1.4 m of a measured bark in this species' colour (bark_from_scan.py, recipes/sycamore_maple_bark.json)
   // moss low on the flaking plates: base-rich bark, one of the good epiphyte trees of Britain and Ireland (JNCC 1996)
   // (tree.js barkLayersFor)
   barkLayers: { moss: 0.3, mossHeight: 1.3 },
@@ -30,6 +30,7 @@ export const sycamoreMaple = {
   // Hand-built key racemes (scripts/bake_tree_fruit.py sycamore_maple): five pairs, flushed pink-red in summer.
   fruit: { mesh: 'sycamore_maple_samaras.glb', perBranch: 1, scale: 1.15, chance: 0.5, startFrac: 0.6, maxCount: 120, scaleVar: 0.15, tiltVar: 15 },
   foliage: {
+    transmit: [0.231, 0.28, 0.02], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.3, clusterSizeVar: 0.3, clusterQuads: 2,
     // Every card is a side shoot with its leaves at life size, one plane each, half turned to the sky. No tint: the picture
     // has the leaf's own colour.
@@ -42,7 +43,7 @@ export const sycamoreMaple = {
   },
   params: {
     scale: 19, scaleV: 3, levels: 4, ratio: 0.03, ratioPower: 1.3,
-    baseSize: 0.12, shape: 8, crown: [0.8, 1, 0.93, 0.83, 0.62, 0.18] /* its outline from foot to top, off photographs */, flare: 0.6, attractionUp: 0.42,
+    baseSize: 0.12, shape: 8, crown: [0.8, 1, 0.93, 0.83, 0.62, 0.18] /* its outline from foot to top, off photographs */, flare: 0.6, foot: { height: 0.9, spread: 0.45, ribs: 0.85, roots: 7 }, attractionUp: 0.42,
     baseSplits: 0, baseSplitAngle: 0,
     //          trunk  limb     bough    twig
     length:    [1.0,  0.42,    0.2,     0.3], lengthV: [0.0, 0.03, 0.08, 0.06],

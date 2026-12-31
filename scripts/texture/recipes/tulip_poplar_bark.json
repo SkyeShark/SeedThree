@@ -1,0 +1,30 @@
+{
+  "name": "tulip_poplar",
+  "species": "Liriodendron tulipifera",
+  "scan": {
+    "library": "Poly Haven",
+    "id": "bark_brown_01",
+    "resolution": "2k",
+    "metres": [1.0, 1.0],
+    "license": "CC0",
+    "page": "https://polyhaven.com/a/bark_brown_01",
+    "note": "narrow, sharp-backed ridges that run into each other and part again, very evenly, as on a tulip poplar's long bole. The strips keep clear of its knots"
+  },
+  "cut": {"metres": 1.0, "strips": [[0.29, 0.6]], "strip": 0.24, "lap": 0.06, "seed": 3},
+  "size": 1024,
+  "colour": {
+    "photo": {
+      "page": "https://www.inaturalist.org/observations/64381441",
+      "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/103499473/original.jpg",
+      "license": "CC0",
+      "note": "the bark from half a step away; the hue follows the mean of three photographed trunks, each brought to one brightness"
+    },
+    "white_balance": [119, 113, 107],
+    "lum": 0.185,
+    "even": {"metres": 0.1, "tone": 0.85, "tint": 0.97},
+    "vivid": 0.3,
+    "shade": 0.6
+  },
+  "relief": {"form": 0.3},
+  "gloss": {"mean": 0.9}
+}

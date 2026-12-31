@@ -16,7 +16,7 @@ export const mountainLaurel = {
   bark: 'mountain_laurel_albedo.png',
   leaf: 'mountain_laurel_single_albedo.png',
   biome: 'temperate',
-  tileWorldSize: 0.41,
+  tileWorldSize: 0.33, // metres of real bark the tile covers
   plantSink: 0.03,
   foliageType: 'sprayClusters',
   lodDistanceMultipliers: { lod1: 1.4, lod2: 3, billboard: 6 },
@@ -34,6 +34,7 @@ export const mountainLaurel = {
     },
   },
   foliage: {
+    transmit: [0.083, 0.143, 0.003], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     // Every card is one leaf at life size, stiff and flat; they crowd at the shoot's end, all round it.
     pictures: [{ uv: LEAF, widthRatio: 0.3701, size: 1, share: 1 }], leafUV: LEAF, widthRatio: 0.3701,
     clustersPerBranch: 21, clusterSize: 0.105, clusterSizeVar: 0.26, clusterQuads: 1,
@@ -69,7 +70,7 @@ export const mountainLaurel = {
     trunkSegRes: 5,
     segCurveRes: 2,
     radialSegs: 5,
-    tileWorldSize: 0.41,
+    tileWorldSize: 0.33,
     windWeightScale: 0.22,
   },
 };

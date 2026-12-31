@@ -1,0 +1,30 @@
+{
+  "name": "loblolly",
+  "species": "Pinus taeda",
+  "scan": {
+    "library": "Poly Haven",
+    "id": "pine_bark",
+    "resolution": "2k",
+    "metres": [2.0, 2.0],
+    "license": "CC0",
+    "page": "https://polyhaven.com/a/pine_bark",
+    "note": "an old pine's trunk: scaly plates 8 to 15 cm wide between furrows, at the size it was scanned"
+  },
+  "cut": {"metres": 1.2, "from": [[0.62, 0.0, 1.4, 1.0], [0.1, 0.55, 1.35, 1.25], [0.85, 1.4, 1.38, 2.0]], "piece": [0.5, 0.5], "lap": 0.14, "seed": 3, "join": 0.16},
+  "size": 1024,
+  "colour": {
+    "photo": {
+      "page": "https://www.inaturalist.org/photos/15029349",
+      "license": "CC0",
+      "note": "a loblolly's trunk from two steps: red-brown, blocky plates, grey on their outer skins, dark furrows"
+    },
+    "white_balance": [131, 104, 89],
+    "lum": 0.15,
+    "even": {"metres": 0.4, "tone": 0.7, "tint": 0.7},
+    "vivid": 0.75,
+    "calm": {"above": 1.7, "keep": 0.25},
+    "furrow": {"colour": [60, 51, 45], "share": 0.75, "from": 0.05, "to": 0.36},
+    "shade": 0.9
+  },
+  "gloss": {"mean": 0.9}
+}

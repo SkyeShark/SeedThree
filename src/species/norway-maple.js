@@ -2,8 +2,8 @@
 // very DENSE, rounded crown, often wider than tall, on a short clear trunk that divides into a few strong
 // ascending limbs; branching is opposite, like every maple. Leaves large (10-18 cm across), five-lobed, each lobe
 // ending in a few long, sharp, bristle-free points; summer green, clear yellow in autumn. Bark grey-brown, finely and
-// shallowly fissured into interlacing ridges. Textures made from photographs of the real tree
-// (scripts/texture/recipes/norway_maple_*.json).
+// shallowly fissured into interlacing ridges. Leaves from photographs of the real tree, the
+// bark from a measured trunk (scripts/texture/recipes/norway_maple_*.json).
 
 import { shootControls } from './broadleaf-controls.js';
 
@@ -22,7 +22,7 @@ export const norwayMaple = {
   bark: 'norway_maple_albedo.png',
   leaf: 'norway_maple_atlas_albedo.png',
   biome: 'temperate',
-  tileWorldSize: 1.18,  // the bark tile covers 1.18 m of real bark at its true scale (bark_tile_from_photo.py)
+  tileWorldSize: 1.2,  // the tile covers 1.2 m of a measured bark in this species' colour (bark_from_scan.py, recipes/norway_maple_bark.json)
   // moss at the foot of its finely ridged, near-neutral bark (tree.js barkLayersFor)
   barkLayers: { moss: 0.25, mossHeight: 1.0 },
   controls: shootControls,
@@ -30,6 +30,7 @@ export const norwayMaple = {
   // hanging from the outer twigs as they do from June to autumn.
   fruit: { mesh: 'norway_maple_samaras.glb', perBranch: 1, scale: 1.15, chance: 0.5, startFrac: 0.55, maxCount: 180, scaleVar: 0.15, tiltVar: 18 },
   foliage: {
+    transmit: [0.217, 0.277, 0.02], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.25, clusterSizeVar: 0.3, clusterQuads: 2,
     // Every card is a side shoot with its leaves at life size, one plane each, half turned to the sky. No tint: the picture
     // has the leaf's own colour.
@@ -42,7 +43,7 @@ export const norwayMaple = {
   },
   params: {
     scale: 15, scaleV: 2.5, levels: 4, ratio: 0.033, ratioPower: 1.3,
-    baseSize: 0.12, shape: 8, crown: [0.78, 1, 0.96, 0.85, 0.6, 0.18] /* its outline from foot to top, off photographs */, flare: 0.6, attractionUp: 0.3,
+    baseSize: 0.12, shape: 8, crown: [0.78, 1, 0.96, 0.85, 0.6, 0.18] /* its outline from foot to top, off photographs */, flare: 0.6, foot: { height: 0.8, spread: 0.45, ribs: 0.85, roots: 7 }, attractionUp: 0.3,
     baseSplits: 0, baseSplitAngle: 0,
     //          trunk  limb     bough    twig
     length:    [1.0,  0.46,    0.2,     0.3], lengthV: [0.0, 0.03, 0.08, 0.06],

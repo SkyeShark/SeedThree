@@ -18,7 +18,7 @@ export const whiteOak = {
   bark: 'white_oak_albedo.png',
   leaf: 'white_oak_atlas_albedo.png',
   biome: 'temperate',
-  tileWorldSize: 1.55,   // bark tile size (m) — smaller = more tiling detail
+  tileWorldSize: 1.1,  // the tile covers 1.1 m of a measured bark in this species' colour (bark_from_scan.py, recipes/white_oak_bark.json)
   // Broadleaf control vocabulary (density/angle/gnarliness along the trunk).
   controls: [
     { key: 'height', name: 'Height (m)', min: 4, max: 26, step: 0.5, get: (s) => s.params.scale, set: (s, v) => { s.params.scale = v; } },
@@ -33,6 +33,7 @@ export const whiteOak = {
     { key: 'fullness', name: 'Crown fullness', min: 0.5, max: 12, step: 0.1, get: (s) => s.foliage.fullness, set: (s, v) => { s.foliage.fullness = v; } },
   ],
   foliage: {
+    transmit: [0.211, 0.265, 0.051], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.0, clusterSizeVar: 0.3, clusterQuads: 2,
     // Every card is a side shoot with its leaves at life size, one plane each, half turned to the sky, more of them toward
     // the twig's end. No tint: the picture has the colour a white oak leaf reflects.
@@ -49,7 +50,7 @@ export const whiteOak = {
     ratioPower: 1.4,     // fine twigs on massive limbs
     baseSize: 0.22,      // limbs start fairly low
     shape: 2,            // hemispherical: the low limbs longest → broad dome, wider than tall
-    flare: 0.8,          // heavy buttressed base
+    flare: 0.8, foot: { height: 1.1, spread: 0.5, ribs: 0.85, roots: 7 },   // heavy buttressed base, each root a rib of its own
     attractionUp: 0.35,  // shoots turn up at the tips, the sprays stay spread
     baseSplits: 0,       // one trunk dividing into heavy scaffolds (the Trunks slider adds more)
     baseSplitAngle: 18,

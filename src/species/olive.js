@@ -29,7 +29,7 @@ export const olive = {
   // and takes over farther out than for a broad-leaved crown: its neighbouring views disagree on narrow leaves, and up
   // close the per-pixel view pick turned the crown into a mottled grey-blue mass
   lodDistanceMultipliers: { lod1: 1.5, lod2: 3.0, billboard: 12 },
-  tileWorldSize: 1.18,  // the bark tile covers 1.18 m of real bark at its true scale (bark_tile_from_photo.py)
+  tileWorldSize: 1.1, // metres of real bark the tile covers
   // its card rung covered 0.91 of LOD0's crown at the switch and the grey limbs showed through it. Where the cards'
   // coverage gain starts (and stays without a calibration): a bake matches it to LOD0's (calibrateCardCoverage).
   lod2CoverGain: 1.35,
@@ -42,6 +42,7 @@ export const olive = {
     outside: 0.8,
   },
   foliage: {
+    transmit: [0.227, 0.249, 0.169], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.0, clusterSizeVar: 0.3, clusterQuads: 2,
     // Every card is a branchlet of several shoots with its leaves at life size, one plane each. No tint: the picture has the leaf's own colour.
     pictures: SHOOTS, leafUV: SHOOTS[0].uv, widthRatio: SHOOTS[0].widthRatio,

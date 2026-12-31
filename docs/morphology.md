@@ -356,7 +356,7 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
 - **Form:** evergreen, rocky wooded slopes: a **fountain of 15–40 fronds, 30–75 cm long, 8–12 cm wide, out of one scaly crown**; upright within, arching, the oldest flat on the ground after winter. Old plants have several crowns.
 - **Fronds:** once feathered, twenty to thirty-five pairs of leathery, bristle-toothed pinnae, 3–5 cm, **each a small stocking with an ear at its foot, pointing up the frond**; dark, glossy, the stalk pale and scaly.
 - **Fertile fronds:** taller, the **upper third suddenly narrowed**, brown with spores beneath.
-- **Spring:** silver-haired fiddleheads (not modelled).
+- **Spring:** silver-scaled fiddleheads among last year's fronds (the dial *Fiddleheads*).
 - **Signature:** a dark green shuttlecock among dead leaves.
 
 ### 48. Mayapple — *Podophyllum peltatum*

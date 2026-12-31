@@ -25,7 +25,7 @@ export const cherry = {
   bark: 'cherry_bark_albedo.png',
   leaf: 'cherry_atlas_albedo.png',
   biome: 'temperate',
-  tileWorldSize: 1.3,
+  tileWorldSize: 0.8, // metres of real bark the tile covers
   controls: shootControls,
   // Deepest order = leaf-placement twigs, not renderable wood (beech recipe).
   // (the finest twigs are wood like the rest, one thin straight piece each: for a while they were left out, and the leaves hung in the air beside the boughs)
@@ -34,6 +34,7 @@ export const cherry = {
   // Orrery-generated cherry-pair GLB (retopoed + baked) dangling from the twigs.
   fruit: { mesh: 'cherry_pair.glb', perBranch: 1, chance: 0.6, startFrac: 0.3, maxCount: 130 },
   foliage: {
+    transmit: [0.319, 0.27, 0.015], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 0.68, clusterSizeVar: 0.2, clusterQuads: 2,
     // Every card is a side shoot with its leaves at life size, one plane each. No tint: the picture has the leaf's own colour.
     pictures: SHOOTS, leafUV: SHOOTS[0].uv, widthRatio: SHOOTS[0].widthRatio,

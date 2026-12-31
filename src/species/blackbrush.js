@@ -60,7 +60,7 @@ export const blackbrush = {
     // target sits warm of that measurement, at the warm end of the photos
     // (lit blue - red -8 to +3): (105,101,90).
     tint: 0x7f889d,
-    transmit: [0.20, 0.21, 0.19], // neutral — any green glow re-tints the grey
+    transmit: [0.073, 0.077, 0.068], // neutral — any green glow re-tints the grey
     downAngle: 32,
     downAngleV: 14,
     droop: 16,

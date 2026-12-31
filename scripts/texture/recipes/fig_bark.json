@@ -1,0 +1,29 @@
+{
+  "name": "fig_bark",
+  "species": "Ficus carica",
+  "photos": [
+    {
+      "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/362217305/original.jpeg",
+      "file": "362217305.jpeg",
+      "page": "https://www.inaturalist.org/observations/204893308",
+      "license": "CC0",
+      "note": "a fig's trunk straight on from a step away, in soft light: smooth, pale grey, set with rows of small, dark, corky pores; hairline cracks run up and down it; a few old leaf scars go round it. The trunk is taken as 30 cm through",
+      "trunk": [20, 1560],
+      "rows": [60, 2040],
+      "radius_m": 0.15,
+      "band": 0.7,
+      "arc": 0.05,
+      "clean": [[0.0, 0.093, 0.14, 0.168], [0.0, 0.198, 0.235, 0.236], [0.0, 0.247, 0.235, 0.312]]
+    }
+  ],
+  "cut": {"metres": 0.66, "piece": [0.11, 0.037], "lap": 0.016, "seed": 5, "join": 0.04},
+  "light": {"sigma": 0.022, "strength": 1.0},
+  "forms": {
+    "pores": [{"dark": true, "wide": [1.2, 5], "high": [1.2, 4], "share": 0.13, "stand": 0.7, "slit": 0.25}],
+    "cracks": {"wide": 0.5, "share": 0.05, "deep": 0.25},
+    "skin": {"scan": {"library": "Poly Haven", "id": "chinese_hackberry_bark", "resolution": "2k", "metres": [1.1, 2.2]}, "at": [0.42, 1.5], "strength": 0.8, "form": 0.06}
+  },
+  "colour": {"white_balance": [158, 152, 142], "lum": 0.31, "even": {"metres": 0.05, "tone": 0.6, "tint": 0.95}, "vivid": 0.25, "shade": 0.7},
+  "gloss": {"mean": 0.72, "rough": 0.95},
+  "size": 1024
+}

@@ -13,11 +13,11 @@ const recipe = (piece) => JSON.parse(readFileSync(`${root}scripts/texture/recipe
 const dial = (key) => americanHolly.controls.find((c) => c.key === key);
 const withDial = (key, value) => { const s = structuredClone({ params: americanHolly.params, foliage: americanHolly.foliage, fruit: americanHolly.fruit }); dial(key).set(s, value); return s; };
 
-test('American holly is registered and owns its leaves, bark and berries, all from free photographs or our own hand', () => {
+test('American holly is registered and owns its leaves, bark and berries, all from free photographs and scans or our own hand', () => {
   assert.equal(SPECIES.americanHolly, americanHolly);
   for (const map of ['albedo', 'normal', 'roughness', 'translucency']) assert.ok(existsSync(`${root}assets/leaves/american_holly_shoots_${map}.png`), map);
   for (const map of ['albedo', 'normal', 'roughness']) assert.ok(existsSync(`${root}assets/bark/american_holly_${map}.png`), map);
-  for (const piece of ['single', 'second', 'bark']) { assert.equal(recipe(piece).species, 'Ilex opaca', piece); assert.equal(recipe(piece).source.license, 'CC0', piece); }
+  for (const piece of ['single', 'second', 'bark']) { assert.equal(recipe(piece).species, 'Ilex opaca', piece); assert.equal((recipe(piece).source ?? recipe(piece).scan).license, 'CC0', piece); }
   const berries = JSON.parse(readFileSync(`${root}assets/fruits/american_holly_berries.json`, 'utf8'));
   assert.ok(existsSync(`${root}assets/fruits/${americanHolly.fruit.mesh}`));
   assert.ok(berries.triangles <= 240, `a bunch hangs by the hundred: ${berries.triangles} triangles`);

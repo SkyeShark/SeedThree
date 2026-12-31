@@ -156,10 +156,9 @@ for (const [map, key] of [['albedo', 'albedo'], ['normal', 'normal'], ['roughnes
 
 const r5 = (x) => +x.toFixed(5);
 const rect = (x0, x1) => [r5((x0 + INSET) / W), r5(INSET / H), r5((x1 - INSET) / W), r5(1 - INSET / H)];
-// Dead fronds keep sampling a pale boot-face patch of the trunk tile (brightest
-// low-variance window of the date palm source tile, at u 0.9609..1, v
-// 0.3516..0.3906) — now inside the first tile copy.
-const deadTile = [0.9609, 0.3516, 1.0, 0.3906];
+// Dead fronds sample a calm, flat, dry patch of the trunk tile (the date palm's: u 0.7946..0.8337, v 0.9365..0.9756), inside the
+// first tile copy.
+const deadTile = [0.7946, 0.9365, 0.8337, 0.9756];
 const regionU = R / W;
 console.log(JSON.stringify({
   barkAtlas: { regionU: r5(regionU), tilesAround: TILES, tileAspect: r5(H / CW) },

@@ -29,7 +29,7 @@ export const pawpaw = {
   bark: 'pawpaw_albedo.png',
   leaf: 'pawpaw_single_albedo.png',
   biome: 'temperate',
-  tileWorldSize: 0.98,  // the bark tile covers 0.98 m of real bark at its true scale (bark_tile_from_photo.py)
+  tileWorldSize: 0.5, // metres of real bark the tile covers
   barkLayers: { macro: 0.17, macroScale: 0.42 }, // paler and darker blotches a hand or two across
   crossedLod2Cards: false, // the shoots are flat: one card each covers what the leaves do, at any distance
   impostorSupersample: 2,  // level leaves are slivers from the side: at twice the resolution they land as coverage
@@ -37,6 +37,7 @@ export const pawpaw = {
   controls: [...broadleafControls.map((c) => (c.key === 'trunks' ? { ...c, name: 'Stems (a patch)', max: 9 } : c)), fruit],
   fruit: BARE,
   foliage: {
+    transmit: [0.183, 0.267, 0.016], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 0.5, clusterSizeVar: 0.2, clusterQuads: 1,
     leafUV: LEAF,
     mergeExportPiles: true, // GLB export: the leaves at the shoots' ends join the others in one leaves primitive (export-glb.js)

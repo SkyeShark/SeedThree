@@ -55,52 +55,57 @@ Refs: SpeedTree leaf_generator (Global/Local/Card Smoothing, Puffiness), Barré-
 translucency, three.js `MeshSSSNodeMaterial` source + `webgpu_materials_sss`/`webgpu_lights_custom`
 examples, bgolus alpha-to-coverage, Valve Half-Lambert.
 
-## Translucency IMPLEMENTED (uniform-glow fix)
+## The light on leaves (`core/leaf-light.js`)
 
-Root cause of "every leaf glows the same lime-green when backlit" (verified in r184
-`MeshSSSNodeMaterial` source): the Barré-Brisebois term depends only on V/L/N, so all
-camera-facing cards transmit identically unless the **thickness inputs vary spatially**.
-Two culprits: `thicknessAmbientNode` is a flat view-independent glow floor (the example's
-0.4 is the classic mistake — set **0** for leaves), and a **constant** `thicknessColorNode`.
+One set of rules lights every rung of every tree: its leaves, its twig cards, its impostor, the far forest, the grass and the ground
+plants, and the files other programs draw them from. The amounts come from the pictures, point by point, and they are real ones.
 
-**Fix (implemented in `leaf-cards.js`):** `thicknessColorNode = perTexelMap × perInstanceRandom × transmit`.
+**What a leaf does with light.** Of the light that falls on it (linear red, green, blue; the mean of green tissue):
 
-**How much (`core/leaf-light.js`, one set for leaves, twig cards, impostors, far forest and exports).** three adds this
-light without the 1/π of its diffuse light, so its numbers are small: `ambient 0.1`, `scale 0.7`, `power 3.5`,
-`distortion 0.3`. A leaf before the sun is then a few times as bright as one in the sun, as in photographs, and stays green.
-(At `scale 3`, `power 6` it was forty times as bright: every backlit crown burned out to white.) What passes a leaf is a
-yellower green than what it throws back, with hardly any blue: `TRANSMIT` is `(0.36, 0.62, 0.06)`.
+| | thrown back (R) | let through (T) |
+|---|---|---|
+| a maple's thin leaf | 0.04 0.08 0.00 | 0.10 0.14 0.01 |
+| an oak's | 0.03 0.07 0.00 | 0.09 0.13 0.02 |
+| a rhododendron's leather | 0.02 0.05 0.00 | 0.02 0.05 0.00 |
+| a holly's | 0.03 0.05 0.00 | 0.02 0.04 0.00 |
 
-**Its mirror light.** A crown is shaded by round normals, so against the sun every leaf at its rim lies in grazing light, where
-GGX's Fresnel rise mirrors most of it: the rim shone white, though the viewer sees the side of the leaf the sun does not reach. three's
-direct light takes its `f90` as 1 whatever the material says, so `shineThrough` wraps the lighting model and takes the direct
-specular times a share: 1 or 0, by whether the leaf's own face turns the same side to sun and viewer. Pictures of many leaves
-(twig cards, impostors, the far forest) have one round normal for all, and a glossy leaf's mirror light (roughness 0.4) gathered round it in
-one white patch. Leaves of every lean have none: each throws the sun somewhere else, so what a crown mirrors is spread evenly over its lit side,
-`F(θ) / 4π`, θ half the angle between sun and viewer (`mirrorOfMany`). It takes the place of the direct specular there.
+So a thin leaf before the sun is about twice as bright as one in the sun, and yellower; a holly's is darker. (Earlier numbers let three
+to ten times as much through, the same for all: every backlit crown glowed lime green.) On top comes the wax: it mirrors 4 % of
+everything around, white, from wherever the leaf happens to mirror it: sun, sky or ground.
 
-**The light inside a crown** (`crownGlow`). A leaf passes on about 12, 28 and 7 % of the red, green and blue that falls on it,
-half of it either way, and about half the leaves around any one are in the sun: they light it from every side with some 5, 9 and
-2 % of the sun's light. What they throw back has the leaf's own colour, being of its kind (pink among a redbud's blossoms), what they
-let through is the species' `transmit`: `0.43 x base colour + 0.073 x transmit`. Without it a crown's shaded side has the blue sky alone and turns a cold black. It is added to the direct diffuse light
-from the sun as it is before any shadow (`lightNode.baseColorNode`), on leaves only.
+**The pictures** (`scripts/texture/leaf_optics.py`, `recipes/leaf_optics.json`). A photograph of a leaf holds both lights, what comes out of
+its tissue and what its wax mirrored that day. The second is taken off (leaf green swallows blue, so the blue in the picture is the wax's), or a leaf is
+greyed from every side by a sheen that never moves. From the colour that remains follows, point by point, the light through it: a leaf is a pile
+of thin plates, and one number for its kind, how many (1.3 a maple, 1.9 a holly), ties the two together; held against the
+spectra of 620 leaves it is right within 0.01 to 0.02. Ribs are more plates, wood lets nothing through. `_translucency.png` holds that light in colour, as a
+share of the brightest; `foliage.transmit` is that brightest over 0.7 (the mean of the thickness each leaf draws, `aThickness`). `_roughness.png`
+holds the wax: 0.38 a holly's blade, 0.45 to 0.55 most leaves, 0.65 to 0.75 downy ones. `test/material-values.test.js` keeps every species inside the measured ranges.
 
-**Each leaf's own face.** The dome normal alone lights all leaves of a crown alike, up close a flat pale sheet. So the instance
-attribute `aThickness` carries, beside the leaf's thickness, its blade's normal (`yzw`), the same for both cards of a crossed pair;
-turned to the side that looks out of the crown it takes a 0.6 share of the shading close by, 0.3 from 40 m on. Thickness also sets how much a leaf
-differs in lightness and hue (`foliage.vary`), and seen from beneath it is paler and duller (`foliage.underside`).
+**Single leaves** (`lightLeaves`, the near rung). Each takes the light by its own lean: the instance attribute `aThickness` carries, beside the thickness,
+its blade's normal (`yzw`; a bent blade has its own surface), turned to the side the viewer sees, the veins' relief on it. A sun on
+that side shows R and the wax's glint; a sun on the far side shows T, evenly to every side. (No leaf is flat: its bending, some twenty degrees, spreads the
+glint, or whole cards flash like paper.) Each side has the sky it faces past the leaves around it, `smoothstep(-0.7, 0.7, dot(side, out))` of it and a
+quarter in any case, `out` being the way out of the crown; and what the far side sees comes through as T. From 8 to 40 m, where a leaf becomes a pixel, this turns into:
 
-- **Per-texel translucency map** (`scripts/texture/derive-translucency.mjs`): whole leaf blade
-  transmits (bright), veins/midrib dark (luminance high-pass), soft edge cut at alpha<0.35.
-  Derived from the leaf's own texture → perfectly co-registered (do NOT generate a separate
-  unaligned map). **Gotcha found:** an early blurred-alpha "rim" version inverted on lobed
-  leaves (thin interior tissue lit, perimeter dark) — dropped it for uniform-blade + dark-veins.
-- **Per-instance random** thickness attribute `aThickness` (0.4–1, Unreal PerInstanceRandom
-  style) — the key lever that makes leaves vary card-to-card instead of glowing identically.
-- Still available if needed: shadow-based interior darkening (three folds shadow into lightColor
-  before transmission, so `receiveShadow=true` + a shadow-casting sun darkens interior leaves),
-  and a full custom `LightingModel` subclass (both `LightingModel`/`PhysicalLightingModel` are
-  exported from `three/webgpu`; hook via `setupLightingModel()`).
+**Many leaves at once** (`shineThrough`: twig cards, tufts of needles, impostors, the far forest, grass). Leaves of every lean, averaged. Of a sun
+at the angle g from the viewer they pass on `T * 2 (sin g - g cos g) / 3 pi^2`; three's own light through thin things says it as `pow(saturate(dot(V, -L)), 0.6) * 0.165 +
+0.028` (`LEAF_LIGHT`), within a tenth from side light to full back light. What they throw back keeps the crown's round normal: a ball of
+leaves and a dull ball shade alike. Their mirror light is no GGX round that normal (it gathered in one white patch at the rim) but
+spread evenly over the lit side, `F(theta) / 4 pi`, theta half the angle between sun and viewer (`mirrorOfMany`).
+
+**The sky in the wax.** three's hemisphere light colours a surface, but nothing mirrors it, so in the shade a waxy leaf was dull green paper, though much of what one
+sees of it there is the sky. Both rungs add it: `F(roughness, angle) * sky or ground / pi`, by where the mirrored ray goes; where it goes back into the crown,
+other leaves are in the way. A scene with an environment picture mirrors that instead, and this stays out.
+
+**The light inside a crown** (`GLOW`). A leaf's neighbours, half of them in the sun, throw what they reflect and let through at it from every side: an
+eighth of the sun's light times `R + 0.04 + T`; the leaf passes on `R + T` of it. Without it a crown's shaded side has the blue sky alone and
+turns a cold black. It comes from the sun as it is before any shadow (`lightNode.baseColorNode`). For the engines it is
+written as `crownGlow` in the form `(0.43 R + crownGlow) R / pi` (docs/engine-export.md).
+
+**Petals** (`letThrough`, `mirrorSky`). A petal is a thin sheet as well: sun and sky on its far side come through in its own colour (the blue of
+its `_orm` picture says how much), and it mirrors the sky. With three's glow alone, which shows only where one looks into the sun, a flower seen from behind was brown.
+
+**Thickness** also sets how much a leaf differs in lightness and hue (`foliage.vary`), and seen from beneath it is paler and duller (`foliage.underside`).
 
 ## Coverage-preserving mips IMPLEMENTED (far foliage keeps its density and colour)
 

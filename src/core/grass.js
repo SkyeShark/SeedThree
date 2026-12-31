@@ -21,6 +21,7 @@ import {
 } from 'three/tsl';
 import { Rng } from './rng.js';
 import { grassWindPosition } from './wind.js';
+import { shineThrough } from './leaf-light.js';
 
 const BLADES = 28;      // blades in a patch
 const SEGMENTS = 2;     // segments up a blade below its tip (5 triangles a blade, 140 a patch)
@@ -132,16 +133,12 @@ function bladeMaterial(maps = {}) {
   mat.colorNode = vec4(col, 1);
   mat.roughnessNode = maps.roughness ? texture(maps.roughness, atlasUV).r : mix(float(0.62), float(0.8), v);
   // light through the thin upper blade (the map: least through the midrib and veins), low sun behind the lawn glowing
-  const transmit = uniform(new Color().setRGB(0.42, 0.62, 0.18));
+  const transmit = uniform(new Color().setRGB(0.13, 0.21, 0.02)); // (what a blade lets through where it is thinnest, of the light that falls on it)
   const through = maps.translucency
     ? texture(maps.translucency, atlasUV).r
     : smoothstep(0.2, 1, v).mul(float(1).sub(dry.mul(0.6)));
   mat.thicknessColorNode = transmit.mul(tint.y).mul(through);
-  mat.thicknessDistortionNode = uniform(0.35);
-  mat.thicknessAmbientNode = uniform(0.05);
-  mat.thicknessAttenuationNode = uniform(1.0);
-  mat.thicknessPowerNode = uniform(4.0);
-  mat.thicknessScaleNode = uniform(2.2);
+  shineThrough(mat); // blades of every lean, as many leaves
   // normals pulled toward the sky: the lawn lights like the ground, the blades keep a little of their own face
   const upView = cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz;
   const lawn = upView.mul(0.7).add(normalView.mul(0.3));

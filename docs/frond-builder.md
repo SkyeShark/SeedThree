@@ -221,21 +221,13 @@ leaves primitive per LOD.
   Plain UV0 + the standard BaseColor/Normal/Roughness maps (no vertex colours,
   no second UV set), so it imports cleanly into any glTF consumer.
 
-  **Regenerating the source tile.** `assets/bark/source/` is not committed
-  (like `assets/leaves/sources/`). To rebuild it: generate a seamless 1024²
-  leaf-base "boot" lattice albedo (`$imagegen`, text prompt: an unrolled date
-  palm trunk surface — overlapping diamond lattice of trimmed leaf-base stubs,
-  pale straw cut faces, dark fibrous gaps, flat shadowless light, tileable),
-  save it as `assets/bark/source/date_palm_tile_albedo.png`, run
-  `node scripts/texture/derive-pbr.mjs assets/bark/source/date_palm_tile_albedo.png`
-  for the `_normal`/`_roughness` pair, then
-  `node scripts/texture/compose-palm-bark-atlas.mjs --tile assets/bark/source/date_palm_tile --out assets/bark/date_palm`.
-  The rachis and peduncle strips are procedural (hash noise in the script), so
-  only the tile comes from the image model.
+  **Regenerating the source tile.** `assets/bark/source/` is not committed (like `assets/leaves/sources/`): the tile of leaf-base
+  stubs is laid out from CC0 photographs of the trunk by `scripts/texture/bark_from_photos.py` (`recipes/date_palm_bark.json`), its
+  relief built in millimetres, then packed by `scripts/texture/compose-palm-bark-atlas.mjs`. The rachis and peduncle strips are
+  procedural (hash noise in the script).
 
-- **Provenance.** Every date palm source image was made with Codex `$imagegen`
-  from a text prompt (live-leaflet sheet, dead-leaflet sheet, date bunch,
-  trunk tile); the dead-leaflet sheet is an image *edit* of the generated
+- **Provenance.** The date palm's leaflets and dates were made with Codex `$imagegen`
+  from a text prompt (live-leaflet sheet, dead-leaflet sheet, date bunch), its trunk is photographed; the dead-leaflet sheet is an image *edit* of the generated
   live-leaflet sheet. No photograph was used as an image input — the Wikimedia
   Commons photos listed in `src/species/date-palm.js` were morphology
   reference only.

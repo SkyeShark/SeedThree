@@ -15,6 +15,7 @@ import { planHeads, shootTips } from './flower-heads.js';
 import { generateClimber } from './climber.js';
 import { weather, deadLayers } from './deadwood.js';
 import { planAgaveLeaves, buildAgaveLeaves, agaveSnowSeats, sizeOffsets } from './agave-leaves.js';
+import { planFern, buildFern } from './fern.js';
 import { buildBlooms } from './blooms.js';
 import { generateDichotomous, buildMergedMesh, stemFoliageView } from './dichotomous.js';
 import { planCactus, buildCactusBody, buildAreoleRows, cactusSnowSeats } from './cactus-body.js';
@@ -175,6 +176,8 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
   const leafPlan = yucca ? (agave ? planAgaveLeaves : planYuccaLeaves)(...(agave ? [terminalStems, { ...species.foliage, ground: species.plantSink }] : [terminalStems, stems, species.foliage]), new Rng(`${species.name}:${seed}:leaves`), bloomPlan) : null;
   // The flower heads of a shrub, grown from its own seed (flower-heads.js): planned once, each rung draws them with fewer triangles.
   const headPlan = species.foliageType === 'sprayClusters' && species.foliage !== false && assets.blooms?.grown?.head ? planHeads(terminalStems, stems, species.foliage, new Rng(`${species.name}:${seed}:blooms`), assets.blooms.grown) : null;
+  // A fern: every frond and leaflet planned once (fern.js), each rung draws the same ones with fewer triangles.
+  const fernPlan = species.foliage?.kind === 'fern' && assets.clusterMat ? planFern(terminalStems, { ...species.foliage, size, ground: species.plantSink ?? 0.2 }, new Rng(`${species.name}:${seed}:fronds`)) : null;
   const taperOf = leafPlan && !agave ? shootTaper(terminalStems, stems, species.foliage) : null;
   const coverOf = species.thatchBark ? (species.foliage === false ? () => 0 : skirtCover(terminalStems, stems, species.foliage)) : null;
 
@@ -335,7 +338,11 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
     }
 
     let leafInstances = 0;
-    if (species.foliageType === 'sprayClusters' && assets.clusterMat && species.foliage !== false && (lv.rosetteDensity ?? 1) > 0) {
+    if (fernPlan && (lv.rosetteDensity ?? 1) > 0) {
+      removeTransientGroup(level, 'folGroup');
+      const fern = buildFern(fernPlan, assets.clusterMat, { detail: lodOpts.mobileTarget ? [0, 1, 1][i] ?? 2 : i, density: Math.min(1, (lv.rosetteDensity ?? 1) / (shrub && i === 2 && !lodOpts.mobileTarget ? 0.9 : 1)), center: assets.clusterCenter });
+      fern.name = `${level.name}_leaves`; level.add(fern); level.userData.folGroup = fern; leafInstances += fern.userData.leafCount;
+    } else if (species.foliageType === 'sprayClusters' && assets.clusterMat && species.foliage !== false && (lv.rosetteDensity ?? 1) > 0) {
       // SHRUB foliage: the authored leaf-spray sheet placed by leaf-cards'
       // cluster grammar on the dichotomous terminal stems — same branch-frame
       // anchoring as temperate cluster cards, so sprays ride their twigs.

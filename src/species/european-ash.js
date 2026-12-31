@@ -2,8 +2,8 @@
 // steeply ascending limbs whose branches curve down and turn up again at their tips; branching opposite, the stout
 // grey twigs tipped with black buds. Leaves pinnate, 20-35 cm, nine to thirteen toothed, pointed leaflets, crowded
 // toward the shoot ends. Bark pale grey, smooth when young, later a close network of interlacing ridges. Fruit dense
-// hanging bunches of single-winged keys that stay on into winter. Textures made from photographs of the real tree
-// (scripts/texture/recipes/european_ash_*.json).
+// hanging bunches of single-winged keys that stay on into winter. Leaves from photographs of the real tree, the
+// bark from a measured trunk (scripts/texture/recipes/european_ash_*.json).
 
 import { shootControls } from './broadleaf-controls.js';
 
@@ -22,7 +22,7 @@ export const europeanAsh = {
   bark: 'european_ash_albedo.png',
   leaf: 'european_ash_atlas_albedo.png',
   biome: 'temperate',
-  tileWorldSize: 1.18,  // the bark tile covers 1.18 m of real bark at its true scale (bark_tile_from_photo.py)
+  tileWorldSize: 1,  // the tile covers 1 m of a measured bark in this species' colour (bark_from_scan.py, recipes/european_ash_bark.json)
   // moss on the foot and the shaded ridges: its base-rich, net-ridged bark is among Europe's best for bryophytes (JNCC
   // Report 483; the most moss-colonised street tree in Wroclaw) (tree.js barkLayersFor)
   barkLayers: { moss: 0.38, mossHeight: 1.4 },
@@ -30,6 +30,7 @@ export const europeanAsh = {
   // Hand-built key bunches (scripts/bake_tree_fruit.py european_ash).
   fruit: { mesh: 'european_ash_keys.glb', perBranch: 1, scale: 1.15, chance: 0.45, startFrac: 0.6, maxCount: 150, scaleVar: 0.15, tiltVar: 12 },
   foliage: {
+    transmit: [0.164, 0.224, 0.013], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.5, clusterSizeVar: 0.3, clusterQuads: 2,
     // Every card is a side shoot with its leaves at life size, one plane each, half turned to the sky. No tint: the picture
     // has the leaf's own colour.
@@ -42,7 +43,7 @@ export const europeanAsh = {
   },
   params: {
     scale: 24, scaleV: 4, levels: 4, ratio: 0.026, ratioPower: 1.3,
-    baseSize: 0.19, shape: 8, crown: [0.8, 1, 0.94, 0.86, 0.63, 0.18] /* its outline from foot to top, off photographs: an open-grown ash's tall dome */, flare: 0.6, attractionUp: 0.55,
+    baseSize: 0.19, shape: 8, crown: [0.8, 1, 0.94, 0.86, 0.63, 0.18] /* its outline from foot to top, off photographs: an open-grown ash's tall dome */, flare: 0.6, foot: { height: 0.9, spread: 0.42, ribs: 0.82, roots: 7 }, attractionUp: 0.55,
     baseSplits: 0, baseSplitAngle: 0,
     //          trunk  limb     bough    twig
     length:    [1.0,  0.37,    0.26,    0.3], lengthV: [0.0, 0.03, 0.08, 0.06],

@@ -1,33 +1,39 @@
-// The light that comes through leaves, by three's MeshSSSNodeMaterial: one set of numbers for every rung of every tree, its
-// leaves, its twig cards, its impostor and the far forest, and for the files other programs draw it from (export-glb.js).
+// The light on leaves and petals: what they throw back, what comes through them and what their wax mirrors, one set of rules for every rung of
+// every tree, its leaves, its twig cards, its impostor and the far forest, and for the files other programs draw it from (export-glb.js).
 //
-// A leaf lets through about as much light as it throws back, in a yellower green and hardly any blue. three adds this light
-// without the 1 / pi of its diffuse light, so these numbers are small: a leaf before the sun is a few times as bright as one
-// in the sun, and stays green. (At a scale of 3 it was forty times as bright and ran to white.)
+// The pictures say how much, point by point (scripts/texture/leaf_optics.py): the leaf's own colour R without any mirror light in it, and T,
+// the light it lets through. Both are measured shares of the light that falls on it: a thin maple leaf throws back 4, 8 and 0 % of red, green
+// and blue and lets 10, 13 and 1 % through; a holly's throws back 5 % of the green and lets 4 through. On top comes the wax, 4 % of everything
+// around, white, from wherever the leaf happens to mirror it: sun, sky or ground.
 
-import { acos, diffuseColor, dot, normalView, positionViewDirection, uniform, vec3 } from 'three/tsl';
-
-export const LEAF_LIGHT = { ambient: 0.1, distortion: 0.3, power: 3.5, scale: 0.7 };
-
-/** What passes a broad leaf of middling thickness (linear); a species says its own with foliage.transmit. */
-export const TRANSMIT = [0.36, 0.62, 0.06];
+import { acos, cameraViewMatrix, diffuseColor, dot, exp2, max, min, mix, normalView, positionViewDirection, roughness, smoothstep, uniform, vec3, vec4 } from 'three/tsl';
 
 /**
- * The light inside a crown: what the sunlit leaves around a leaf throw at it and let through to it, from every side. They are of
- * its own kind, so what they throw back has its own colour (green among leaves, pink among a redbud's blossoms), and what they let
- * through is the species' `transmit`. As shares of the sun's light: half of it goes either way, and about half of the leaves around are in
- * the sun; for a green leaf 5, 9 and 2 % of its red, green and blue. Without it a crown's shaded side had the blue sky's light
- * alone and was a cold black.
+ * Light through leaves of every lean at once (twig cards, far pictures), seen against a lamp: pow(saturate(dot(V, -L)), power) * scale + ambient,
+ * times T and the lamp's light. Exactly it is 2 (sin g - g cos g) / 3 pi^2, g the angle between lamp and viewer (each leaf passes T cos / pi, and a share
+ * of them turns one side to the lamp and the other to the viewer); these numbers follow that within a tenth from side light to full back light.
+ * (three adds this light without the 1 / pi of its diffuse light: it is in these numbers.)
  */
-export const GLOW = { back: 0.43, through: 0.073 };
-export const crownGlow = (transmit = TRANSMIT) => transmit.map((t) => t * GLOW.through);
+export const LEAF_LIGHT = { ambient: 0.028, distortion: 0, power: 0.6, scale: 0.165 };
+
+/** T of a thin leaf where it is brightest, over 0.7 (linear; the 0.7 is the mean of the thickness each leaf draws, aThickness); a species says its own with foliage.transmit. */
+export const TRANSMIT = [0.23, 0.28, 0.025];
+
+const WAX = 0.04, TYPICAL = [0.034, 0.07, 0.003]; // what the wax mirrors in all directions together; R of a common leaf
 
 /**
- * How much of a lamp's reflection a leaf can show: all of it from the side the lamp shines on, none from the other. Here for
- * leaves of every lean: the share of them that turn the same side to lamp and viewer.
- * @param L, V  toward the lamp and the viewer, view space
+ * The light inside a crown: a leaf's neighbours, some half of them in the sun, throw what they reflect and let through at it from every side, about an
+ * eighth of the sun's light times (R + wax + T); and the leaf again throws back R of that and lets T through. Without it a crown's shaded
+ * side had the blue sky's light alone and was a cold black.
  */
-export const glossOfMany = (L, V) => acos(dot(L, V).clamp(-1, 1)).div(-Math.PI).add(1);
+export const GLOW = 0.12;
+const glowOf = (R, T) => R.add(T).add(WAX).mul(R.add(T)).mul(GLOW / Math.PI);
+
+/** The same for the files (docs/engine-export.md): there it reads (0.43 R + crownGlow) R / pi. */
+export const crownGlow = (transmit = TRANSMIT) => transmit.map((t, i) => { const T = t * 0.45, R = TYPICAL[i]; return Math.max(0, GLOW * (R + WAX + T) * (R + T) / R - 0.43 * R); });
+
+/** The sky a leaf at the crown's surface sees past its neighbours, on average: on the side the viewer sees, and on the far one. */
+const OPEN = [0.8, 0.45];
 
 /**
  * The mirror light of leaves of every lean seen as one (twig cards, far pictures), a factor on the lamp's light: wherever one stands, some
@@ -41,33 +47,132 @@ export const mirrorOfMany = (L, V, N) => {
   return half.oneMinus().pow(5).mul(0.96).add(0.04).div(4 * Math.PI).mul(dot(N, L).mul(2).add(0.5).clamp(0, 1));
 };
 
+/** One leaf's glint of a lamp (GGX, f0 0.04), a factor on the lamp's light. No leaf is flat: its own bending, some twenty degrees, spreads it (0.16, a slope of 0.4 squared). nl, nv: its cosines to lamp and viewer. */
+const glint = (N, L, V, nl, nv) => {
+  const H = L.add(V).normalize(), nh = dot(N, H).clamp(0, 1), vh = dot(V, H).clamp(0, 1), a2 = roughness.pow(4).add(0.16), d = nh.mul(nh).mul(a2.sub(1)).add(1);
+  const reach = nl.mul(nv.mul(nv).mul(a2.oneMinus()).add(a2).sqrt()).add(nv.mul(nl.mul(nl).mul(a2.oneMinus()).add(a2).sqrt()));
+  return vh.oneMinus().pow(5).mul(0.96).add(0.04).mul(a2).div(d.mul(d).mul(Math.PI)).mul(0.5).div(max(reach, 1e-3)).mul(nl);
+};
+
+/** The share of the light around it that a surface mirrors (0.04 head on, more at a slant): Karis' short form of the GGX tables. nv: the cosine between its normal and the viewer. */
+const mirrored = (rough, nv) => {
+  const r = vec4(-1, -0.0275, -0.572, 0.022).mul(rough).add(vec4(1, 0.0425, 1.04, -0.04)).toVar();
+  const a = min(r.x.mul(r.x), exp2(nv.mul(-9.28))).mul(r.x).add(r.y).mul(1.04).toVar();
+  return r.z.sub(a).mul(0.04).add(r.w).add(a);
+};
+
+/** What a scene's hemisphere lights shed, as radiance: { sky, ground }. null: there are none, or the scene has an environment picture, which three mirrors itself. */
+const around = (mat, builder) => {
+  if (builder.environmentNode || mat.envNode || mat.envMap) return null;
+  const lights = (builder.lightsNode?.getLightNodes?.(builder) ?? []).filter((n) => n.groundColorNode), sum = (k) => lights.map((n) => n[k]).reduce((a, b) => a.add(b)).div(Math.PI);
+  return lights.length ? { sky: sum('colorNode'), ground: sum('groundColorNode') } : null;
+};
+const upInView = () => cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz;
+
+/** The light of a scene's lamps and sky, handed to `mat`'s lighting model with three's own as the last word. */
+function relight(mat, { direct = null, indirect = null }) {
+  const before = mat.setupLightingModel;
+  mat.setupLightingModel = function (builder) {
+    const model = before.call(this, builder), own = { direct: model.direct, indirect: model.indirect };
+    if (direct) model.direct = function (input, b) { direct(input, b, (changed = input) => own.direct.call(this, changed, b), this); };
+    if (indirect) model.indirect = function (b) { indirect(b); own.indirect.call(this, b); }; // (ours first: three's occlusion dims it too)
+    return model;
+  };
+}
+
+/** The sky and the ground as a surface mirrors them. three's hemisphere light only colours a surface, nothing mirrors it; so in the shade a waxy leaf was dull green paper, though much of what one sees of it there is the sky. */
+const mirroredSky = (from, N, V, out, open) => {
+  const nv = dot(N, V).clamp(0, 1).toVar(), ray = N.mul(nv.mul(2)).sub(V).toVar(), w = roughness.mul(0.5).add(0.15);
+  let light = mix(from.ground, from.sky, smoothstep(w.negate(), w, dot(ray, upInView()))).mul(mirrored(roughness, nv));
+  if (out) light = light.mul(smoothstep(-0.2, 0.7, dot(ray, out))); // (where the mirrored ray goes back into the crown other leaves are in the way)
+  return open ? light.mul(open) : light;
+};
+/** The same for leaves of every lean seen as one: the average over them, by the area each shows (fitted to a sum over 6000 of them, to a thousandth). */
+const mirroredSkyOfMany = (from, N, V) => {
+  const nv = dot(N, V), all = roughness.mul(0.0129).sub(0.0116).mul(nv).add(0.0281).sub(roughness.mul(0.0233));
+  return mix(from.ground, from.sky, dot(N, upInView()).mul(0.445).add(0.5)).mul(all.max(0));
+};
+
+/** The sky mirrored by a surface in the round, a petal, a fruit. `open`: the share of the sky it sees at all. */
+export function mirrorSky(mat, open = null) {
+  relight(mat, { indirect: (b) => { const from = around(mat, b); if (from) b.context.reflectedLight.indirectSpecular.addAssign(mirroredSky(from, normalView, positionViewDirection, null, open)); } });
+}
+
 /**
- * Sets a MeshSSSNodeMaterial's light through leaves; its colour is the caller's (thicknessColorNode). And its gloss: a crown is
- * shaded by round normals, so against the sun every leaf at its rim lay in grazing light and shone white, though the viewer sees
- * the side the sun doesn't reach. 'many', for pictures of many leaves: their mirror light is mirrorOfMany. `gloss(L, V, builder)`,
- * for single ones: what share of it is left. null leaves it as it is, and the crown's glow out.
- * `leafy`: the share of leaf where a picture shows wood besides (none of this on wood); `transmit`: the species' own.
+ * A petal is a thin sheet: what falls on its far side, sun or sky, comes through in its own colour, to every side alike. With three's
+ * glow alone, which shows only where one looks into the lamp, a flower seen from behind was brown.
+ * @param through T, a colour
  */
-export function shineThrough(mat, { ambient, distortion, power, scale } = LEAF_LIGHT, gloss = 'many', { leafy = null, transmit } = {}) {
-  if (gloss) {
-    const lighting = mat.setupLightingModel;
-    mat.setupLightingModel = function (builder) {
-      const model = lighting.call(this, builder), direct = model.direct;
-      model.direct = function (input, b) { // (three's direct light takes no other limit: its f90 is 1 whatever the material says)
-        const { reflectedLight, lightDirection, lightColor } = input, many = gloss === 'many', mirror = reflectedLight.directSpecular;
-        const share = many ? leafy?.oneMinus() ?? null : gloss(lightDirection, positionViewDirection, b);
-        direct.call(this, { ...input, reflectedLight: { ...reflectedLight, directSpecular: { addAssign: (light) => share && mirror.addAssign(light.mul(share)) } } }, b);
-        if (many) mirror.addAssign(lightColor.mul(mirrorOfMany(lightDirection, positionViewDirection, normalView)).mul(leafy ?? 1));
-        // the crown's glow: from the sun as it is before any shadow (a lamp beside the tree lights no crown through)
-        const { lightNode } = input, sun = lightNode?.light?.isDirectionalLight ? lightNode.baseColorNode ?? lightNode.colorNode : null;
-        if (sun) reflectedLight.directDiffuse.addAssign(sun.mul(diffuseColor.rgb.mul(GLOW.back).add(vec3(...crownGlow(transmit ?? undefined)))).mul(diffuseColor.rgb).div(Math.PI).mul(leafy ?? 1));
-      };
-      return model;
-    };
-  }
-  mat.thicknessAmbientNode = uniform(ambient);             // from every side: canopies are not black inside
+export function letThrough(mat, through) {
+  relight(mat, {
+    direct: (input, b, own) => { own(); input.reflectedLight.directDiffuse.addAssign(input.lightColor.mul(dot(normalView, input.lightDirection).negate().clamp(0, 1)).mul(through).div(Math.PI)); },
+    indirect: (b) => { const from = around(mat, b); if (from) b.context.reflectedLight.indirectDiffuse.addAssign(mix(from.sky, from.ground, dot(normalView, upInView()).mul(0.5).add(0.5)).mul(through)); },
+  });
+}
+
+/** the sun's light before any shadow (a lamp beside the tree lights no crown through) */
+const openSun = ({ lightNode }) => (lightNode?.light?.isDirectionalLight ? lightNode.baseColorNode ?? lightNode.colorNode : null);
+
+/**
+ * Pictures of many leaves (twig cards, impostors, the far forest): three's light through leaves by the numbers of `light`, T being mat.thicknessColorNode;
+ * their mirror light is the average of leaves of every lean, never GGX round the crown's one normal; the crown's glow; and the sky, whose light comes through too.
+ * @param light   LEAF_LIGHT, or numbers of a plant's own
+ * @param gloss   null: a plant that brings its own numbers and keeps three's mirror light (a yucca's blades, a cactus)
+ * @param leafy   the share of leaf where a picture shows wood besides (none of this on wood)
+ */
+export function shineThrough(mat, { ambient, distortion, power, scale } = LEAF_LIGHT, gloss = 'many', { leafy = null } = {}) {
+  mat.thicknessAmbientNode = uniform(ambient);
   mat.thicknessDistortionNode = uniform(distortion);
   mat.thicknessPowerNode = uniform(power);
   mat.thicknessScaleNode = uniform(scale);
   mat.thicknessAttenuationNode = uniform(1);
+  if (!gloss) return;
+  const of = (light) => (leafy ? light.mul(leafy) : light);
+  relight(mat, {
+    direct: (input, b, own) => { // (three's direct light takes no other limit: its f90 is 1 whatever the material says)
+      const { reflectedLight, lightDirection, lightColor } = input, mirror = reflectedLight.directSpecular, sun = openSun(input);
+      own({ ...input, reflectedLight: { ...reflectedLight, directSpecular: { addAssign: (light) => leafy && mirror.addAssign(light.mul(leafy.oneMinus())) } } });
+      mirror.addAssign(of(lightColor.mul(mirrorOfMany(lightDirection, positionViewDirection, normalView))));
+      if (sun) reflectedLight.directDiffuse.addAssign(of(sun.mul(glowOf(diffuseColor.rgb, vec3(mat.thicknessColorNode)))));
+    },
+    indirect: (b) => {
+      const { irradiance, iblIrradiance, reflectedLight } = b.context, from = around(mat, b);
+      reflectedLight.indirectDiffuse.addAssign(irradiance.add(iblIrradiance).mul(vec3(mat.thicknessColorNode)).mul(OPEN[1] / Math.PI));
+      irradiance.mulAssign(OPEN[0]); iblIrradiance.mulAssign(OPEN[0]);
+      if (from) reflectedLight.indirectSpecular.addAssign(of(mirroredSkyOfMany(from, normalView, positionViewDirection)));
+    },
+  });
+}
+
+/**
+ * Single leaves, each by its own lean: a lamp on the side the viewer sees shows R and the wax's glint, a lamp on the far side shows T; and each side has the
+ * sky it faces past its neighbours. From afar, where a leaf is a pixel, they turn into the average of shineThrough, which the twig cards take over from.
+ * @param one (builder) => { near, side, out }, view space: 1 close by to 0 afar; the leaf's side towards the viewer, veins and all; the way out of
+ *   the crown. null: a picture that does not know its leaves.
+ */
+export function lightLeaves(mat, one) {
+  shineThrough(mat); let last = null; const leafOf = (b) => { if (last?.b !== b) last = { b, leaf: one(b) }; return last.leaf; };
+  const before = mat.setupLightingModel;
+  mat.setupLightingModel = function (builder) {
+    const model = before.call(this, builder); if (!leafOf(builder)) return model;
+    const three = Object.getPrototypeOf(model).indirect, T = vec3(mat.thicknessColorNode), R = diffuseColor.rgb, V = positionViewDirection;
+    model.direct = (input, b) => {
+      const { near, side } = leafOf(b), { lightDirection: L, lightColor, reflectedLight } = input, sun = openSun(input), nl = dot(side, L).toVar(), nv = dot(side, V).clamp(0.02, 1).toVar();
+      const front = mix(dot(normalView, L).clamp(0, 1), nl.clamp(0, 1), near);
+      const back = mix(dot(V, L).negate().clamp(0, 1).pow(mat.thicknessPowerNode).mul(mat.thicknessScaleNode).add(mat.thicknessAmbientNode), nl.negate().clamp(0, 1).div(Math.PI), near);
+      reflectedLight.directDiffuse.addAssign(lightColor.mul(R.mul(front).div(Math.PI).add(T.mul(back))));
+      reflectedLight.directSpecular.addAssign(lightColor.mul(mix(mirrorOfMany(L, V, normalView), glint(side, L, V, nl.clamp(0, 1), nv), near)));
+      if (sun) reflectedLight.directDiffuse.addAssign(sun.mul(glowOf(R, T)));
+    };
+    model.indirect = function (b) {
+      const { near, side, out } = leafOf(b), { irradiance, iblIrradiance, reflectedLight } = b.context, from = around(mat, b), sees = (way) => smoothstep(-0.7, 0.7, way).mul(0.75).add(0.25), way = dot(side, out).toVar();
+      // through: what the far side sees of sky and ground (by the crown's round there, the leaf's lean taken the other way)
+      const far = from ? mix(from.ground, from.sky, dot(out.sub(side.mul(near.mul(0.3).add(0.3))).normalize(), upInView()).mul(0.5).add(0.5)) : irradiance.add(iblIrradiance).div(Math.PI);
+      reflectedLight.indirectDiffuse.addAssign(far.mul(T).mul(mix(OPEN[1], sees(way.negate()), near)));
+      const open = mix(OPEN[0], sees(way), near); irradiance.mulAssign(open); iblIrradiance.mulAssign(open);
+      if (from) reflectedLight.indirectSpecular.addAssign(mix(mirroredSkyOfMany(from, normalView, V), mirroredSky(from, side, V, out, null), near));
+      three.call(this, b);
+    };
+    return model;
+  };
 }

@@ -2,8 +2,8 @@
 // under a broad, high, irregular dome of big limbs that climb and then arch out, their ends sweeping down. Leaves
 // large (12-25 cm), palmate, three to five pointed lobes with a few big teeth, glossy above. Bark famous for flaking
 // away in jigsaw plates, leaving a camouflage of grey-brown, olive and cream. Fruit balls of achenes about 3 cm across,
-// usually two strung on one long hanging stalk, through the winter. Textures made from photographs of the real tree
-// (scripts/texture/recipes/london_plane_*.json).
+// usually two strung on one long hanging stalk, through the winter. Leaves from photographs of the real tree, the
+// bark from a measured trunk (scripts/texture/recipes/london_plane_*.json).
 
 import { shootControls } from './broadleaf-controls.js';
 
@@ -24,11 +24,12 @@ export const londonPlane = {
   bark: 'london_plane_albedo.png',
   leaf: 'london_plane_atlas_albedo.png',
   biome: 'temperate',
-  tileWorldSize: 1.18,  // the bark tile covers 1.18 m of real bark at its true scale (bark_tile_from_photo.py)
+  tileWorldSize: 1.1,  // the tile covers 1.1 m of a measured bark in this species' colour (bark_from_scan.py, recipes/london_plane_bark.json)
   controls: shootControls,
   // Hand-built fruit balls (scripts/bake_tree_fruit.py london_plane): two on a long hanging stalk.
   fruit: { mesh: 'london_plane_balls.glb', perBranch: 1, scale: 1.15, chance: 0.5, startFrac: 0.5, maxCount: 150, scaleVar: 0.15, tiltVar: 10 },
   foliage: {
+    transmit: [0.189, 0.252, 0.048], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.4, clusterSizeVar: 0.3, clusterQuads: 2,
     // Every card is a side shoot with its leaves at life size, one plane each, half turned to the sky. No tint: the picture
     // has the leaf's own colour.
@@ -40,7 +41,7 @@ export const londonPlane = {
   },
   params: {
     scale: 24, scaleV: 4, levels: 4, ratio: 0.03, ratioPower: 1.3,
-    baseSize: 0.17, shape: 8, crown: [0.68, 0.95, 1, 0.93, 0.7, 0.22] /* its outline from foot to top, off photographs */, flare: 0.6, attractionUp: 0.3,
+    baseSize: 0.17, shape: 8, crown: [0.68, 0.95, 1, 0.93, 0.7, 0.22] /* its outline from foot to top, off photographs */, flare: 0.6, foot: { height: 0.95, spread: 0.5, ribs: 0.9, roots: 8 }, attractionUp: 0.3,
     baseSplits: 0, baseSplitAngle: 0,
     //          trunk  limb     bough    twig
     length:    [1.0,  0.42,    0.26,    0.3], lengthV: [0.0, 0.04, 0.08, 0.06],

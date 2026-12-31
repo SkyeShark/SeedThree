@@ -20,13 +20,13 @@ export const douglasFir = {
   bark: 'douglas_fir_albedo.png',
   leaf: 'douglas_fir_sprays_albedo.png',
   biome: 'temperate',
-  tileWorldSize: 1.3,
+  tileWorldSize: 1.2, // metres of real bark the tile covers
   // moss low in the furrows of its thick corky bark, as across its humid Pacific Northwest range (tree.js barkLayersFor)
   barkLayers: { moss: 0.2, mossHeight: 1.0 },
   controls: levelsUpTo(3, shootControls),
   foliage: {
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.1, clusterSizeVar: 0.3, clusterQuads: 2,
-    fine: 2.2, transmit: [0.17, 0.28, 0.05], // needles: thinner than a pixel from a few steps away, thick for the light
+    fine: 2.2, transmit: [0.172, 0.151, 0.069], // needles: thinner than a pixel from a few steps away, thick for the light
     tint: 0xffffff, pictures: SPRAYS, leafUV: SPRAYS[0].uv, widthRatio: SPRAYS[0].widthRatio, size: SIZE, sizeVar: 0.18, quads: 1,
     fullness: 5, taper: 0.1, bend: 0, startFrac: 0.05,
     // each card is one needle-clad branchlet: it leaves the lateral forward and sags, so the laterals hang as
@@ -36,7 +36,7 @@ export const douglasFir = {
   },
   params: {
     scale: 34, scaleV: 3, levels: 3, ratio: 0.02, ratioPower: 1.4,
-    baseSize: 0.1 /* open-grown: clothed nearly to the ground */, shape: 7 /* widest a third of the way up, drawn out above to a spire: the lowest limbs stand in the others' shade */, flare: 0.5,
+    baseSize: 0.1 /* open-grown: clothed nearly to the ground */, shape: 7 /* widest a third of the way up, drawn out above to a spire: the lowest limbs stand in the others' shade */, flare: 0.5, foot: { height: 1.1, spread: 0.36, ribs: 0.85, roots: 8 },
     attractionUp: -0.5,   // the laterals hang from the limbs, as the coastal tree's branchlets do
     baseSplits: 0, baseSplitAngle: 0,
     //          trunk  L1     L2     L3

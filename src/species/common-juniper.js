@@ -35,7 +35,7 @@ export const commonJuniper = {
     clusterQuads: 2,
     alphaTest: 0.48,
     tint: 0xd6e4a6,
-    transmit: [0.18, 0.28, 0.16],
+    transmit: [0.345, 0.398, 0.312],
     downAngle: 24,
     downAngleV: 18,
     droop: 8,

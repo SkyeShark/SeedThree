@@ -8,6 +8,7 @@ shallow, even grain. A bark of thick plates needs more: its fissures are the dar
 that script than a dark stain, and its plates, all about equally bright, come out level. This script reads the tile that
 bark_tile_from_photo.py has just written, evens its colour, and writes all three maps: assets/bark/<name>_albedo.png,
 _normal.png and _roughness.png. A tile it has evened is marked in the file, so running it again redoes the relief only.
+With `even`: false in the recipe's `relief` the colour stays as it was cut.
 
 The photo must be lit head-on where the tile is cut. In light from the side every plate has a bright and a dark edge, and
 those edges would stay painted in the colour, lit from one side for ever. The script measures this: it compares the two
@@ -19,6 +20,9 @@ The relief, in millimetres (the recipe's `relief` block holds the numbers, the t
 - plates: the pieces of bark between the fissures (a watershed on the brightness), each at a height and a tilt of its own,
   so that they lie over one another; the paler ones, whose skin is freshest, stand a little higher
 - flakes and grain: the finer light and dark on the plates, as steps between their layers
+- skin: { scan, finer_mm, much }: the plates' own fine roughness, which light and dark in a photograph do not tell, from the
+  measured relief of a like bark (`scan` as in bark_from_scan.py): what is finer than `finer_mm` in it, `much` times (1 as
+  measured). Flakes and grain can then be small.
 The normals are taken at the tile's true size, so a `strength` of 1 is the real bark's steepness. Everything wraps.
 """
 import site; site.ENABLE_USER_SITE = True; site.addsitedir(site.getusersitepackages())
@@ -127,6 +131,14 @@ def relief(col, R, mm):
     return z.astype(np.float32), deep, light_shows(log, 1 - smooth(np.percentile(crack, 5), np.percentile(crack, 20), crack))
 
 
+def skin(R, size, mm, source):
+    """The fine relief of a measured bark, in millimetres, laid over the tile a whole number of times at (very nearly) its size."""
+    from bark_from_scan import fetch, scaled, summed                                          # (which takes its sums from here)
+    K = R['skin']; wide, high = K['scan']['metres']; n, m = (max(1, round(R['metres'] / k)) for k in (wide, high))
+    s = scaled(fetch(K['scan'], source), size // n, size // m)['slope']; s = np.tile(s, (m + 1, n + 1, 1))[:size, :size]
+    z = summed(s, mm); return (z - blur(z, K.get('finer_mm', 12) / mm / 5.3)) * K.get('much', 1.0)
+
+
 def normal_map(z, mm, strength, steepest):
     """Tangent-space normals (green up) at the relief's true steepness, times `strength`, bending off below `steepest`."""
     gx, gy = slopes(z)
@@ -147,6 +159,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('recipe')
     ap.add_argument('--preview', help='also save the finished bark lit from the left and from the right')
+    ap.add_argument('--source', default=os.path.join(ROOT, 'assets', 'bark', 'source'), help='where scans are kept (for `skin`)')
+    ap.add_argument('--into', default=os.path.join(ROOT, 'assets', 'bark'), help='where the three maps go')
     o = ap.parse_args()
     r = json.load(open(o.recipe, encoding='utf-8'))
     R = r['relief']
@@ -154,9 +168,11 @@ def main():
     im = Image.open(stem + '_albedo.png')
     col = srgb_to_lin(np.asarray(im.convert('RGB'), np.float32) / 255)
     mm = R['metres'] * 1000 / col.shape[1]
-    if im.info.get('colour') != 'evened':
+    if im.info.get('colour') != 'evened' and R.get('even', True):
         col = even(col, r, mm)
     z, deep, (shows, way) = relief(col, R, mm)
+    if 'skin' in R:                                                                          # (less of it down in the fissures)
+        z = z + skin(R, col.shape[1], mm, o.source) * (1 - 0.6 * deep)
     n = normal_map(z, mm, R.get('strength', 1.0), R.get('steepest', 1.8))
     y = np.maximum(col @ LUM, 1e-4) / float(np.median(col @ LUM))
     # dry cork is rough; the plates' pale outer skin is a little smoother, the fissures rougher still
@@ -164,7 +180,7 @@ def main():
     mark = PngImagePlugin.PngInfo()
     mark.add_text('colour', 'evened')
     for name, a in (('albedo', lin_to_srgb(col)), ('normal', n * 0.5 + 0.5), ('roughness', rough)):
-        path = f'{stem}_{name}.png'
+        path = os.path.join(o.into, f"{r['name']}_{name}.png")
         Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)).save(path, optimize=True, pnginfo=mark if name == 'albedo' else None)
         print(f"  {os.path.basename(path)}  {os.path.getsize(path) / 1e6:.2f} MB")
     slope = np.degrees(np.arccos(np.clip(n[:, :, 2], 0, 1)))

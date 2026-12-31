@@ -21,13 +21,14 @@ export const quakingAspen = {
   bark: 'quaking_aspen_albedo.png',
   leaf: 'quaking_aspen_atlas_albedo.png',
   biome: 'temperate',
-  tileWorldSize: 1.25,
+  tileWorldSize: 0.85, // metres of real bark the tile covers
   // Its LOD2 cards keep the soft edges of its small round leaves (the cards' coverage gain): LOD0's open crown blends
   // into every pixel it touches at range, and the cards covered only about 0.75 of it at the switch. Where the gain
   // starts (and stays without a calibration): a bake matches it to LOD0's coverage (impostor.js calibrateCardCoverage).
   lod2CoverGain: 1.6,
   controls: shootControls,
   foliage: {
+    transmit: [0.157, 0.186, 0.021], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.0, clusterSizeVar: 0.28, clusterQuads: 2,
     // Every card is a side shoot with its leaves at life size, one plane each. No tint: the picture has the leaf's own colour.
     pictures: SHOOTS, leafUV: SHOOTS[0].uv, widthRatio: SHOOTS[0].widthRatio,

@@ -6,16 +6,32 @@
     "file": "flowering_dogwood_trunk_inat478960868.jpg",
     "page": "https://www.inaturalist.org/observations/266562756",
     "license": "CC0",
-    "note": "a sound trunk about 19 cm through, seen whole and straight on from a few steps away: the alligator's hide, small rounded square blocks 1 to 1.5 cm across between dark cracks. The columns are the middle of its shaded face, clear of the strip of sun on the right, near enough flat (flat); the rows leave out the twig across the trunk and the pale lichen above. The picture shows some 38 cm of bark up the trunk, quilted from large pieces out to a metre at its true scale"
+    "note": "a sound trunk about 19 cm through, seen whole and straight on from a few steps away: the alligator's hide, small rounded square blocks 1 to 1.5 cm across between dark cracks. The columns are the middle of its shaded face, clear of the strip of sun on the right, near enough flat (flat); the rows leave out the twig across the trunk and the pale lichen above. The picture shows some 38 cm of bark up the trunk, quilted from large pieces out to a metre at its true scale. The relief is bark_relief.py's: small blocks standing 3 to 4 mm above the cracks between them; the colour stays as it was cut (relief.even)"
   },
-  "flat": { "cols": [688, 944], "width_m": 0.085 },
+  "flat": {"cols": [688, 944], "width_m": 0.085},
   "rows": [880, 2040],
   "overlap": 0.14,
-  "light": { "sigma": 0.3, "strength": 0.9 },
-  "algae": { "margin": 1.0, "keep": 0.4 },
+  "light": {"sigma": 0.3, "strength": 0.9},
+  "algae": {"margin": 1.0, "keep": 0.4},
   "grow_to_m": 1.0,
-  "quilt": { "patch": 0.75, "overlap": 0.3, "seed": 11, "tol": 0.2 },
+  "quilt": {"patch": 0.75, "overlap": 0.3, "seed": 11, "tol": 0.2},
   "white_balance": [128, 119, 110],
   "lum": 0.19,
-  "size": 1024
+  "size": 1024,
+  "relief": {
+    "metres": 0.98,
+    "depth_mm": 3.6,
+    "fissure": [8, 34],
+    "plate_mm": 0.9,
+    "tilt_deg": 7,
+    "flake_mm": 0.15,
+    "grain_mm": 0,
+    "strength": 1.0,
+    "steepest": 1.5,
+    "rough": 0.92,
+    "floor": 0.12,
+    "seed": 5,
+    "even": false,
+    "skin": {"scan": {"library": "Poly Haven", "id": "bark_platanus", "resolution": "2k", "metres": [1.0, 1.0]}, "finer_mm": 7, "much": 0.8}
+  }
 }

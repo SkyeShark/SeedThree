@@ -575,7 +575,7 @@ export function makeImpostorMaterial(tex, p) {
   mat.roughnessNode = sqrt(leafR2.add(uRoughness.mul(uRoughness).sub(leafR2).mul(clamp(lod.div(3), 0, 1))));
   mat.metalnessNode = float(0);
   mat.thicknessColorNode = uTransmitHue.mul(thick).mul(tone);
-  shineThrough(mat, p.light, p.light ? null : undefined, { leafy, transmit: p.transmit }); // (leaves unlike a broad leaf bring numbers of their own, as on the near rungs)
+  shineThrough(mat, p.light, p.light ? null : undefined, { leafy }); // (leaves unlike a broad leaf bring numbers of their own, as on the near rungs)
   // the receiver moves toward the sun by the depth steps its footprint spans: a texel
   // of mip level `lod` averages 2^lod x 2^lod texels' depths, deeper into the crown
   // than its front leaves (at a constant bias the far crown self-shadowed more with

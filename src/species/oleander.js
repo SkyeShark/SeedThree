@@ -12,10 +12,10 @@ export const oleander = {
   name: 'Oleander',
   latin: 'Nerium oleander',
   category: 'shrub',
-  bark: 'hornbeam_branch_albedo.png',
+  bark: 'pawpaw_albedo.png', barkTint: 0xdfd0ba, // smooth, grey-brown, with small warts and level dashes
   leaf: 'oleander_single_albedo.png',
   biome: 'desert',           // of dry summers, with the olive and the fig
-  tileWorldSize: 0.4,
+  tileWorldSize: 0.26,
   plantSink: 0.03,
   foliageType: 'sprayClusters',
   impostorSupersample: 2,    // narrow leaves: at twice the resolution they land as coverage
@@ -34,6 +34,7 @@ export const oleander = {
     },
   },
   foliage: {
+    transmit: [0.075, 0.118, 0.01], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     pictures: [{ uv: LEAF, widthRatio: 0.2549, size: 1, share: 1 }], leafUV: LEAF, widthRatio: 0.2549,
     clustersPerBranch: 21, clusterSize: 0.145, clusterSizeVar: 0.25, clusterQuads: 1,
     blade: { fold: 16, curl: 18, rows: 1 },
@@ -69,7 +70,7 @@ export const oleander = {
     trunkSegRes: 3,
     segCurveRes: 2,
     radialSegs: 5,
-    tileWorldSize: 0.4,
+    tileWorldSize: 0.26,
     windWeightScale: 0.28,
   },
 };

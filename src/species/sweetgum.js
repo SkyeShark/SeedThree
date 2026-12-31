@@ -17,9 +17,11 @@ export const sweetgum = {
   bark: 'sweetgum_albedo.png',
   leaf: 'sweetgum_atlas_albedo.png',
   biome: 'temperate',
-  tileWorldSize: 1.4,
+  tileWorldSize: 1,  // the tile covers 1 m of a measured bark in this species' colour (bark_from_scan.py, recipes/sweetgum_bark.json)
+  barkLayers: { cell: 1.8 }, // its long ridges run on: the break-up's default cell would cut them across every few hand's breadths
   controls: shootControls,
   foliage: {
+    transmit: [0.252, 0.279, 0.022], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.25, clusterSizeVar: 0.3, clusterQuads: 2,
     // Every card is a side shoot with its star leaves at life size, crowded toward the twig's end, one plane each.
     pictures: SHOOTS, leafUV: SHOOTS[0].uv, widthRatio: SHOOTS[0].widthRatio,
@@ -35,7 +37,7 @@ export const sweetgum = {
   // the upper ones climb in narrow crotches. The foliage fills the crown evenly.
   params: {
     scale: 16, scaleV: 2, levels: 4, ratio: 0.025, ratioPower: 1.3,
-    baseSize: 0.15 /* the crown starts about a sixth of the way up */, shape: 0 /* conical → pyramidal crown */, flare: 0.4,
+    baseSize: 0.15 /* the crown starts about a sixth of the way up */, shape: 0 /* conical → pyramidal crown */, flare: 0.4, foot: { height: 0.7, spread: 0.42, ribs: 0.85, roots: 8 },
     attractionUp: 0.3, // leafy shoots turn up toward the light
     baseSplits: 0, baseSplitAngle: 0,
     //          trunk  limb   bough    twig

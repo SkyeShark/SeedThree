@@ -130,8 +130,10 @@ export function planStalk(k, rng) {
 
 export class Shape {
   constructor(map) { this.map = map; this.pos = []; this.nrm = []; this.uv = []; this.shade = []; this.idx = []; this.n = 0; }
-  /** u of a place across a part's column (0..1): `pick` chooses among columns of its kind. */
-  u(part, pick, across) { const [first, many] = this.map.parts[part], col = first + Math.min(many - 1, Math.floor(pick * many)), g = this.map.gutter; return (col + g + (1 - 2 * g) * across) / this.map.columns; }
+  /** u of a place across a part's column (0..1): `pick` chooses among columns of its kind (parts: [first column, how many kinds, how many of each kind side by side, how many columns wide each is]). */
+  u(part, pick, across) { const [first, kinds, each = 1, wide = 1] = this.map.parts[part], many = kinds * each, col = first + wide * Math.min(many - 1, Math.floor(pick * many)), g = this.map.gutter; return (col + g + (wide - 2 * g) * across) / this.map.columns; }
+  /** How far across its column the picture has run at the j-th of so many sides round a body: over and back again. `evenly`: with an odd number of sides every one of them gets a piece of it (else the middle one has none). */
+  round(j, sides) { if (!this.evenly) return 1 - Math.abs(2 * (j / sides) - 1); const half = Math.ceil(sides / 2); return j <= half ? j / half : (sides - j) / (sides - half); }
   put(p, n, u, v, shade) { this.pos.push(p.x, p.y, p.z); const l = n.length() || 1; this.nrm.push(n.x / l, n.y / l, n.z / l); this.uv.push(u, 0.006 + 0.988 * clamp(v)); this.shade.push(shade); return this.n++; }
   tri(a, b, c) { this.idx.push(a, c, b); }
   done() {
@@ -155,7 +157,7 @@ export function body(S, at, dir, long, wide, rows, sides, spin, part, pick, shad
     for (let j = 0; j <= sides; j++) {
       const g = (j / sides) * TAU, c = Math.cos(g), s = Math.sin(g); _n.copy(x).multiplyScalar(c).addScaledVector(z, s);
       _p.copy(at).addScaledVector(dir, long * t).addScaledVector(_n, wide * w); _n.addScaledVector(dir, w ? slope : Math.sign(slope) * 2.5);
-      ring.push(S.put(_p, _n, S.u(part, pick, 1 - Math.abs(2 * (j / sides) - 1)), t, shade));
+      ring.push(S.put(_p, _n, S.u(part, pick, S.round(j, sides)), t, shade));
     }
     if (before) for (let j = 0; j < sides; j++) { if (rows[r - 1][1]) S.tri(before[j], before[j + 1], ring[j]); if (w) S.tri(before[j + 1], ring[j + 1], ring[j]); }
     before = ring;
@@ -185,7 +187,7 @@ export function tube(S, points, radii, sides, part, pick, shade, metres = 0.4) {
     t.subVectors(points[Math.min(points.length - 1, i + 1)], points[Math.max(0, i - 1)]).normalize(); if (i) run += points[i].distanceTo(points[i - 1]);
     if (!i) x.crossVectors(t, Math.abs(t.x) < 0.8 ? new Vector3(1, 0, 0) : new Vector3(0, 0, 1)).normalize(); else x.addScaledVector(t, -x.dot(t)).normalize(); z.crossVectors(t, x);
     const ring = [], turn = metres ? (run / metres) % 2 : 0, v = metres ? (turn > 1 ? 2 - turn : turn) : i / (points.length - 1);   // up the column and down again
-    for (let j = 0; j <= sides; j++) { const g = (j / sides) * TAU; _n.copy(x).multiplyScalar(Math.cos(g)).addScaledVector(z, Math.sin(g)); _p.copy(points[i]).addScaledVector(_n, radii[i]); ring.push(S.put(_p, _n, S.u(part, pick, 1 - Math.abs(2 * (j / sides) - 1)), v, shade)); }
+    for (let j = 0; j <= sides; j++) { const g = (j / sides) * TAU; _n.copy(x).multiplyScalar(Math.cos(g)).addScaledVector(z, Math.sin(g)); _p.copy(points[i]).addScaledVector(_n, radii[i]); ring.push(S.put(_p, _n, S.u(part, pick, S.round(j, sides)), v, shade)); }
     if (before) for (let j = 0; j < sides; j++) { S.tri(before[j], ring[j], before[j + 1]); S.tri(before[j + 1], ring[j], ring[j + 1]); }
     before = ring;
   }

@@ -66,6 +66,7 @@ export const spicebush = {
   advancedControls: shrubAdvancedControls({ firstForkHeight: [0.1, 1], trunkFlare: [0, 1], whips: [0, 24] }),
   fruit: BERRIES,
   foliage: {
+    transmit: [0.623, 0.451, 0.038], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     // Every card is one of this year's shoots with its leaves at life size, one plane each, turned most of the way to the
     // sky: quite level ones are lines for an eye at the height of the crown.
     pictures: SHOOTS, leafUV: SHOOTS[0].uv,

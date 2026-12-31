@@ -1,23 +1,31 @@
 // Christmas fern (Polystichum acrostichoides): the evergreen fern of eastern American woods, green at Christmas under old leaves and snow: a fountain of
-// leathery fronds out of one scaly crown, upright within, arching over and lying down round the outside.
+// dark, leathery, shining fronds out of one scaly crown, upright within, arching over and lying on the ground round the outside.
 //
-// A plant is nothing but fronds, so its dials are theirs: how many, how long, how far they spread and how much they arch over; several crowns make
-// a clump. Each frond is one card, bent along its length and folded a little across, on every level. The four pictures are put together from one
-// photographed pinna (recipes/christmas_fern_atlas.json); the third is a fertile frond, its upper third narrowed.
+// Every leaflet is its own (core/fern.js): twenty to thirty-five pairs on a wiry brown stalk, each like a small stocking with an ear at its upper foot,
+// overlapping like tiles. The plant is planned from its seed: where each frond stands on the crown, how long it is, how far it leans, arches, bows and turns; which are last
+// year's, darker and bronzed; which bear spores, their last third suddenly narrow; and beneath them the brown, limp ones of the year before. In April new ones rise in the middle, coiled
+// and silver-scaled, among last year's. So its dials are the fronds': several crowns make a clump. The leaflets were cut one by one from photographs (recipes/christmas_fern_leaflets.json).
 import { varietyControls } from './shrub-controls.js';
 
-const FRONDS = [
-  { uv: [0.02588, 0.00586, 0.22461, 0.99365], widthRatio: 0.2012, size: 1, share: 1 }, { uv: [0.28369, 0.00586, 0.4668, 0.99365], widthRatio: 0.1854, size: 0.92, share: 1 },
-  { uv: [0.51758, 0.00586, 0.73291, 0.99365], widthRatio: 0.218, size: 1.08, share: 0.5 }, { uv: [0.77979, 0.00586, 0.9707, 0.99365], widthRatio: 0.1933, size: 0.85, share: 1 },
-];
+// The cells of the atlas: where each picture lies, its width against its length, and where in it the leaflet's foot stands (scripts/texture/fern_leaflets.py prints them)
+const LEAFLETS = {
+  green: [{ uv: [0.12061, 0.50684, 0.20312, 0.86523], widthRatio: 0.4605, foot: [0.313, 0.005] }, { uv: [0.20947, 0.50781, 0.29102, 0.90039], widthRatio: 0.4154, foot: [0.311, 0.002] }, { uv: [0.29541, 0.50488, 0.37842, 0.8125], widthRatio: 0.5397, foot: [0.442, 0.011] }, { uv: [0.38428, 0.50684, 0.46631, 0.83008], widthRatio: 0.5076, foot: [0.37, 0.006] }],
+  old: [{ uv: [0.55957, 0.50684, 0.6416, 0.85547], widthRatio: 0.4706, foot: [0.335, 0.007] }, { uv: [0.64941, 0.50879, 0.73047, 0.85449], widthRatio: 0.4689, foot: [0.256, 0.001] }, { uv: [0.73535, 0.50684, 0.81836, 0.8125], widthRatio: 0.5431, foot: [0.436, 0.005] }, { uv: [0.82373, 0.50684, 0.90576, 0.83008], widthRatio: 0.5076, foot: [0.37, 0.006] }],
+  dead: [{ uv: [0.12061, 0.00879, 0.20312, 0.35449], widthRatio: 0.4774, foot: [0.269, 0.001] }, { uv: [0.20947, 0.00781, 0.29102, 0.40039], widthRatio: 0.4154, foot: [0.311, 0.002] }, { uv: [0.29541, 0.00488, 0.37891, 0.3125], widthRatio: 0.5429, foot: [0.439, 0.011] }],
+  bitten: { uv: [0.47314, 0.50684, 0.55371, 0.85547], widthRatio: 0.4622, foot: [0.323, 0.007] }, tip: { uv: [0.38379, 0.00684, 0.46631, 0.25391], widthRatio: 0.668, foot: [0.465, 0.017] }, oldTip: { uv: [0.47168, 0.00684, 0.5542, 0.25391], widthRatio: 0.668, foot: [0.465, 0.017] }, deadTip: { uv: [0.55957, 0.00684, 0.64209, 0.25391], widthRatio: 0.668, foot: [0.465, 0.017] },
+  fertile: { uv: [0.64746, 0.00879, 0.72998, 0.35352], widthRatio: 0.4788, foot: [0.486, 0.005] }, spores: { uv: [0.73535, 0.00879, 0.81787, 0.35352], widthRatio: 0.4788, foot: [0.486, 0.005] }, spent: { uv: [0.82324, 0.00879, 0.90576, 0.35352], widthRatio: 0.4788, foot: [0.486, 0.005] },
+  stalk: { uv: [0.00195, 0.0, 0.02148, 1.0] }, rib: { uv: [0.02539, 0.0, 0.04492, 1.0] }, deadStalk: { uv: [0.04883, 0.0, 0.06836, 1.0] }, scale: { uv: [0.00351, 0.31, 0.01015, 0.36] }, crook: { uv: [0.07227, 0.0, 0.11523, 1.0] }, silver: { uv: [0.07657, 0.69, 0.09031, 0.74] }, greenComb: { uv: [0.91113, 0.50586, 0.99316, 0.66504], widthRatio: 1.0307, foot: [0.427, 0.004] }, oldComb: { uv: [0.91113, 0.00586, 0.99316, 0.16504], widthRatio: 1.0307, foot: [0.427, 0.004] },
+};
+
 const frond = (key, name, min, max, step, get, set) => ({ key, name, min, max, step, get, set });
+const leaf = (key, name, min, max, step, field) => frond(key, name, min, max, step, (s) => s.foliage[field], (s, v) => { s.foliage[field] = v; });
 
 export const christmasFern = {
   name: 'Christmas Fern',
   latin: 'Polystichum acrostichoides',
   category: 'shrub',
   bark: 'hornbeam_branch_albedo.png', barkTint: 0x8a6a4c,
-  leaf: 'christmas_fern_atlas_albedo.png',
+  leaf: 'christmas_fern_leaflets_albedo.png',
   biome: 'temperate',
   tileWorldSize: 0.2,
   plantSink: 0.012,
@@ -26,24 +34,34 @@ export const christmasFern = {
   lodDistanceMultipliers: { lod1: 1.5, lod2: 3, billboard: 6 },
   controls: [
     frond('fronds', 'Fronds on a crown', 6, 48, 1, (s) => s.foliage.clustersPerBranch, (s, v) => { s.foliage.clustersPerBranch = Math.round(v); }),
-    frond('frondLength', 'Length of the fronds (m)', 0.2, 1, 0.02, (s) => s.foliage.clusterSize, (s, v) => { s.foliage.clusterSize = v; }),
-    frond('spread', 'How far the outer ones lean (°)', 40, 88, 1, (s) => s.foliage.downAngle, (s, v) => { s.foliage.downAngle = v; }),
-    frond('heart', 'How far the inner ones lean (°)', 4, 50, 1, (s) => s.foliage.downAngleEnd, (s, v) => { s.foliage.downAngleEnd = v; }),
-    frond('arching', 'How much they arch over (°)', 0, 120, 2, (s) => s.foliage.blade.curl, (s, v) => { s.foliage.blade = { ...s.foliage.blade, curl: v }; }),
+    leaf('frondLength', 'Length of the fronds (m)', 0.2, 1, 0.02, 'clusterSize'),
+    leaf('spread', 'How far the outer ones lean (°)', 30, 88, 1, 'downAngle'),
+    leaf('heart', 'How far the inner ones lean (°)', 4, 50, 1, 'downAngleEnd'),
+    frond('arching', 'How much they arch over (°)', 0, 140, 2, (s) => s.foliage.blade.curl, (s, v) => { s.foliage.blade = { ...s.foliage.blade, curl: v }; }),
     frond('crowns', 'Crowns in the clump', 1, 7, 1, (s) => s.params.trunks, (s, v) => { s.params.trunks = Math.round(v); }),
+    leaf('fertile', 'Fronds that bear spores', 0, 1, 0.02, 'fertile'),
+    leaf('lastYear', "Last year's fronds", 0, 1, 0.02, 'lastYear'),
+    leaf('wilted', 'Old brown ones beneath', 0, 16, 1, 'wilted'),
+    leaf('crooks', 'Fiddleheads (April)', 0, 16, 1, 'crooks'),
   ],
   advancedControls: [
-    frond('frondVary', 'How unlike the fronds are', 0, 0.6, 0.02, (s) => s.foliage.clusterSizeVar, (s, v) => { s.foliage.clusterSizeVar = v; }),
+    leaf('frondVary', 'How unlike the fronds are', 0, 0.6, 0.02, 'clusterSizeVar'),
+    leaf('pairs', 'Pairs of leaflets on a frond', 14, 40, 1, 'pairs'),
+    leaf('loss', 'Leaflets lost', 0, 4, 0.1, 'loss'),
+    leaf('stalk', 'Bare stalk', 0.12, 0.45, 0.01, 'stalk'),
     ...varietyControls().filter((c) => c.key === 'unlike'),
   ],
   foliage: {
-    pictures: FRONDS, leafUV: FRONDS[0].uv, widthRatio: FRONDS[0].widthRatio,
-    clustersPerBranch: 32, clusterSize: 0.58, clusterSizeVar: 0.24, clusterQuads: 1,
-    blade: { fold: 14, curl: 66, rows: 7, far: [4, 2] },   // bent on every level: a fern of flat cards is a star
+    kind: 'fern', leaflets: LEAFLETS,
+    clustersPerBranch: 33, clusterSize: 0.6, clusterSizeVar: 0.24,
+    downAngle: 60, downAngleEnd: 12, downAngleV: 9,
+    blade: { curl: 94 },
+    stalk: 0.25, pairs: 31, reach: 0.104,
+    fertile: 0.22, spent: 0.4, lastYear: 0.3, wilted: 4, loss: 1, stubs: 9, shag: 1, crooks: 0,
     alphaTest: 0.42, tint: 0xffffff,
-    downAngle: 70, downAngleEnd: 10, downAngleV: 9, droop: 0, droopV: 0, startFrac: 0, rotate: 137,
-    parentSprays: 0, lengthScaled: 0,
-    windFloor: 0.03, flutterScale: 11,       // the crown stands still, every frond sways by itself
+    transmit: [0.086, 0.121, 0.01],          // thick and tough: little light comes through
+    vary: 0.12, underside: 0.35,
+    sway: 0.16, flutterScale: 0.5,           // each frond sways as one, from its foot; its leaflets hardly tremble
   },
   params: {
     trunks: 1,

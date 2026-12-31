@@ -22,6 +22,7 @@ export const commonHornbeam = {
   controls: shrubControls({ stemSplay: [6, 40], armLength: [0.1, 0.5], spraySize: [0.1, 0.45] }),
   advancedControls: shrubAdvancedControls({ armFalloff: false, whips: [0, 20, 1] }),
   foliage: {
+    transmit: [0.248, 0.316, 0.024], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     // Every card is a leafy shoot with its leaves at life size, one plane each. No tint: the picture has the leaf's own colour.
     pictures: SHOOTS, leafUV: SHOOTS[0].uv, widthRatio: SHOOTS[0].widthRatio,
     clustersPerBranch: 7, clusterSize: SIZE, clusterSizeVar: 0.18, clusterQuads: 1,

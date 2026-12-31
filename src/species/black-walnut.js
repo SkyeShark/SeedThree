@@ -75,6 +75,7 @@ export const blackWalnut = {
   controls,
   fruit: NUTS,
   foliage: {
+    transmit: [0.254, 0.316, 0.044], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 0.9, clusterSizeVar: 0.25, clusterQuads: 2,
     pictures: PICTURES, leafUV: PICTURES[0].uv, widthRatio: PICTURES[0].widthRatio,
     // Every card hangs from its twig, its face outward, and falls off to both sides of its middle line like a roof (a fold

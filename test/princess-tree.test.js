@@ -19,12 +19,12 @@ const parts = (tree) => tree.group.levels.map(({ object }) => {
   return out;
 });
 
-test('princess tree is registered and owns its leaf, bark and flowers, all from free photographs', () => {
+test('princess tree is registered and owns its leaf, bark and flowers, all from free photographs and scans', () => {
   assert.equal(SPECIES.princessTree, princessTree);
   for (const map of ['albedo', 'normal', 'roughness', 'translucency']) assert.ok(existsSync(`${root}assets/leaves/princess_tree_single_${map}.png`), map);
   for (const map of ['albedo', 'normal', 'orm']) assert.ok(existsSync(`${root}assets/leaves/${princessTree.bloomStalks.map}_${map}.png`), `flowers ${map}`);
   for (const map of ['albedo', 'normal', 'roughness']) assert.ok(existsSync(`${root}assets/bark/princess_tree_${map}.png`), map);
-  for (const piece of ['single', 'bark']) { assert.equal(recipe(piece).species, 'Paulownia tomentosa', piece); assert.equal(recipe(piece).source.license, 'CC0', piece); }
+  for (const piece of ['single', 'bark']) { assert.equal(recipe(piece).species, 'Paulownia tomentosa', piece); assert.equal((recipe(piece).source ?? recipe(piece).scan).license, 'CC0', piece); }
   for (const photo of recipe('flowers').photos) assert.equal(photo.license, 'CC0');
 });
 

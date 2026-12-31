@@ -1,21 +1,29 @@
 {
   "name": "walnut",
   "species": "Juglans regia",
-  "source": {
-    "url": "https://upload.wikimedia.org/wikipedia/commons/5/51/20140212Juglans_regia_Walldorf4.jpg",
-    "file": "walnut_trunk_commons_20140212_4.jpg",
-    "page": "https://commons.wikimedia.org/wiki/File:20140212Juglans_regia_Walldorf4.jpg",
+  "scan": {
+    "library": "ambientCG",
+    "id": "Bark008",
+    "resolution": "4k",
+    "metres": [0.9, 1.8],
     "license": "CC0",
-    "note": "an old trunk straight on in winter sun: silvery grey bark split by deep vertical fissures into long, rough ridges; the rows above the shadow at the foot"
+    "page": "https://ambientcg.com/a/Bark008",
+    "note": "stout, flat-backed ridges, cracked across, between deep furrows. No size is given: a walnut's ridges stand about 6 cm apart, which makes it 0.9 m across and 1.8 m high. The green film on it is graded away"
   },
-  "trunk": [40, 2620],
-  "rows": [300, 2700],
-  "trunk_radius_m": 0.33,
-  "band": 0.7,
-  "overlap": 0.12,
-  "light": { "sigma": 0.22, "strength": 0.9 },
-  "grow_to_m": 1.2,
-  "lichen": { "ratio": 1.18, "sat_max": 60, "keep": 0.5 },
-  "lum": 0.2,
-  "size": 1024
+  "cut": {"metres": 1.25, "from": [[0.0, 0.3, 0.99, 2.0]], "piece": [0.48, 0.66], "lap": 0.1, "join": 0.1, "seed": 2},
+  "size": 1024,
+  "colour": {
+    "photo": {
+      "page": "https://www.inaturalist.org/observations/76888241",
+      "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/125748090/original.jpg",
+      "license": "CC0",
+      "note": "a trunk under its lowest fork: grey ridges, cracked across; the hue follows the mean of two photographed trunks, each brought to one brightness"
+    },
+    "white_balance": [120, 114, 105],
+    "lum": 0.19,
+    "even": {"metres": 0.15, "tone": 0.7, "tint": 0.95},
+    "vivid": 0.35,
+    "shade": 0.9
+  },
+  "gloss": {"mean": 0.9}
 }

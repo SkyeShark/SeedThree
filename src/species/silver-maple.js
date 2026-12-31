@@ -1,8 +1,8 @@
 // Silver maple (Acer saccharinum), the big tree of river banks and wet meadows in eastern North America, 18-28 m, growing fast. The trunk is short and
 // divides low into a few steep leaders; the crown is wide, loose and rounded, its outer twigs hanging and turning up again at their ends. Leaves 8-16 cm,
 // on long stalks, in opposite pairs, cut deep into five narrow, toothed lobes, bright green above and silvery white beneath, which flashes in the wind.
-// Old bark grey, in long narrow plates, many loose at one or both ends. Textures from photographs of the real tree
-// (scripts/texture/recipes/silver_maple_*.json).
+// Old bark grey, in long narrow plates, many loose at one or both ends. Leaves from photographs of the real tree, the
+// bark from a measured trunk (scripts/texture/recipes/silver_maple_*.json).
 
 import { shootControls } from './broadleaf-controls.js';
 
@@ -19,9 +19,10 @@ export const silverMaple = {
   bark: 'silver_maple_albedo.png',
   leaf: 'silver_maple_atlas_albedo.png',
   biome: 'temperate',
-  tileWorldSize: 1.28,  // the bark tile covers 1.28 m of real bark at its true scale (bark_tile_from_photo.py)
+  tileWorldSize: 1.25,  // the tile covers 1.25 m of a measured bark in this species' colour (bark_from_scan.py, recipes/silver_maple_bark.json)
   controls: shootControls,
   foliage: {
+    transmit: [0.223, 0.29, 0.061], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.4, clusterSizeVar: 0.3, clusterQuads: 2,
     // Every card is a branchlet, one plane each, in opposite pairs, half turned to the sky. No tint: the picture has the leaf's own colour.
     pictures: SHOOTS, leafUV: SHOOTS[0].uv, widthRatio: SHOOTS[0].widthRatio,
@@ -34,7 +35,7 @@ export const silverMaple = {
   },
   params: {
     scale: 21, scaleV: 2.5, levels: 4, ratio: 0.031, ratioPower: 1.28,
-    baseSize: 0.17, shape: 8, crown: [0.74, 0.98, 1, 0.92, 0.72, 0.34] /* its outline from foot to top, off photographs: broad and round */, flare: 0.8, attractionUp: 0.3,
+    baseSize: 0.17, shape: 8, crown: [0.74, 0.98, 1, 0.92, 0.72, 0.34] /* its outline from foot to top, off photographs: broad and round */, flare: 0.8, foot: { height: 1, spread: 0.5, ribs: 0.85, roots: 8 }, attractionUp: 0.3,
     baseSplits: 0, baseSplitAngle: 0,
     // the short trunk divides into three steep leaders, which carry the limbs
     trunkForkHeight: 0.16, trunkForkCount: 3, trunkForkAngle: 23, trunkForkAngleV: 5, trunkForkRadiusKeep: 0.66, trunkForkBaseTaper: 0.12, trunkForkFlareScale: 0.92,

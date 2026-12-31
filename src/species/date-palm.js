@@ -56,7 +56,7 @@ const BARK_ATLAS = { regionU: 0.875, tilesAround: 2, tileAspect: 1.14286 };
 export const datePalm = {
   name: 'Date Palm',
   latin: 'Phoenix dactylifera',
-  bark: 'date_palm_albedo.png',          // leaf-base "boot" lattice (seamless)
+  bark: 'date_palm_albedo.png',          // the weathered stubs of its leaves, from a photograph, over strips for the crown's stalks
   leaf: 'date_palm_frond_albedo.png',    // frond ATLAS: live + dead leaflets + date bunch
   // Arid / riverine (Tigris–Euphrates groves). Uses the existing 'desert' biome
   // (sky, ground, soundscape) — a new biome value would ripple into scenes and
@@ -104,7 +104,7 @@ export const datePalm = {
     mergeExportPiles: true,    // GLB export: the frond-card piles write ONE leaves primitive (export-glb.js)
     tint: 0xffffff,            // the dull gray-green grade is baked into the atlas (--live-tint) so exports match
     alphaTest: 0.4,
-    transmit: [0.30, 0.40, 0.18], // glaucous gray-green leaflets — muted backlight
+    transmit: [0.372, 0.237, 0.163], // glaucous gray-green leaflets — muted backlight
     // A mature crown carries ~60–120 live fronds; the mean here (±12% per seed)
     // fills a rounded, closed crown — the lower half droops well past horizontal.
     frondCount: 96,
@@ -149,10 +149,10 @@ export const datePalm = {
     atlas: ATLAS,
     // Crown tubes sample the bark atlas (compose-palm-bark-atlas.mjs output):
     // live rachis = yellow-green strip (pale cream at the base, paler underside),
-    // peduncle = orange-yellow strip, dead fronds = a pale boot-face patch of the trunk tile.
+    // peduncle = orange-yellow strip, dead fronds = a calm, dry patch of the trunk tile.
     rachisUV: [0.8916, 0.00195, 0.93652, 0.99805],
     peduncleUV: [0.93848, 0.00195, 0.9834, 0.99805],
-    deadRachisUV: [0.42039, 0.3516, 0.43652, 0.3906],
+    deadRachisUV: [0.34764, 0.9365, 0.36377, 0.9756],
     rachisNormalBend: 0.5,
   },
   params: {

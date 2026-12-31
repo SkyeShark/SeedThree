@@ -73,6 +73,7 @@ export const floweringDogwood = {
   controls: [...broadleafControls, flowers],
   crossedLod2Cards: true,
   foliage: {
+    transmit: [0.501, 0.512, 0.479], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 4, clusterSize: 0.22, clusterSizeVar: 0.2, clusterQuads: 1,
     leafUV: ATLAS.leaf,
     mergeExportPiles: true, // GLB export: bracts and young leaves write one leaves primitive (export-glb.js)

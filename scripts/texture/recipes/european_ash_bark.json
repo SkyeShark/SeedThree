@@ -1,22 +1,30 @@
 {
   "name": "european_ash",
   "species": "Fraxinus excelsior",
-  "source": {
-    "url": "https://upload.wikimedia.org/wikipedia/commons/e/e2/20130217Alte_Eschen_Saarbruecken4.jpg",
-    "file": "european_ash_trunk_commons_20130217_4.jpg",
-    "page": "https://commons.wikimedia.org/wiki/File:20130217Alte_Eschen_Saarbruecken4.jpg",
+  "scan": {
+    "library": "Poly Haven",
+    "id": "tree_bark_03",
+    "resolution": "2k",
+    "metres": [1.0, 1.0],
     "license": "CC0",
-    "note": "an old ash trunk straight on: grey bark in a close network of interlacing ridges with diamond-shaped fissures; the rows above the protection sign"
+    "page": "https://polyhaven.com/a/tree_bark_03",
+    "note": "a close net of narrow ridges round long, diamond-shaped furrows, as on an ash; the library does not name the tree. The strips keep clear of the mossy side"
   },
-  "trunk": [40, 2390],
-  "rows": [0, 780],
-  "trunk_radius_m": 0.75,
-  "band": 0.6,
-  "overlap": 0.12,
-  "light": { "sigma": 0.22, "strength": 0.9 },
-  "grow_to_m": 1.2,
-  "lichen": { "ratio": 1.18, "sat_max": 60, "keep": 0.5 },
-  "algae": { "keep": 0.2, "margin": 1.0 },
-  "lum": 0.18,
-  "size": 1024
+  "cut": {"metres": 1.0, "strips": [[0.53, 0.9]], "strip": 0.24, "lap": 0.06, "seed": 3},
+  "size": 1024,
+  "colour": {
+    "photo": {
+      "page": "https://commons.wikimedia.org/wiki/File:20130217Alte_Eschen_Saarbruecken4.jpg",
+      "license": "CC0",
+      "note": "an old trunk, straight on; the hue follows the mean of two photographed trunks, each brought to one brightness"
+    },
+    "white_balance": [118, 114, 107],
+    "lum": 0.17,
+    "even": {"metres": 0.12, "tone": 0.7, "tint": 0.95},
+    "vivid": 0.45,
+    "contrast": 1.15,
+    "furrow": {"colour": [60, 56, 49], "share": 0.6, "from": 0.03, "to": 0.28},
+    "shade": 1.0
+  },
+  "gloss": {"mean": 0.92}
 }

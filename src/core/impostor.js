@@ -195,7 +195,7 @@ function captureMaterial(srcMesh, channel) {
     // Raw world-space geometric normals (no face flip) — detail layer.
     m.colorNode = vec4(normalWorld.mul(0.5).add(0.5), alpha);
   } else if (channel === 'rough') {
-    const r = src.roughnessMap ? texture(src.roughnessMap).g : float(src.roughness ?? 1);
+    const r = src.roughnessMap ? texture(src.roughnessMap).g.mul(src.roughness ?? 1) : float(src.roughness ?? 1);
     m.colorNode = vec4(vec3(r), alpha);
   } else { // 'trans'
     const dtMap = src.userData?.gltfDiffuseTransmission?.map;
@@ -1459,7 +1459,27 @@ export function meanFoliageRoughness(assets) {
     const wt = sameSize ? a.data[i * 4 + 3] / 255 : 1;
     sum += (r.data[i * 4 + 1] / 255) * wt; w += wt;
   }
-  return w > 0 ? Math.min(1, Math.max(0.3, sum / w)) : fallback;
+  return w > 0 ? Math.min(1, Math.max(0.3, (sum / w) * (mat?.roughnessMap ? mat.roughness : 1))) : fallback;
+}
+
+/**
+ * The colour of the light through a plant's leaves, for its far picture (which holds only how much of it there is): the species' `transmit` times the mean of
+ * its light-through picture over the pieces its leaves are cut from. (The picture is in colour, and beside leaves it may hold petals, fruit or another
+ * month's leaves: a green creeper lit through in its October red.)
+ */
+export function lightThroughColour(species, assets) {
+  if (species?.impostorLight?.color) return species.impostorLight.color;
+  const f = species?.foliage, tr = f?.transmit ?? TRANSMIT, t = assets?.leafTranslucency ? readTexturePixels(assets.leafTranslucency) : null, a = assets?.leafTexture ? readTexturePixels(assets.leafTexture) : null;
+  if (!t || !a) return tr;
+  const pieces = (f?.pictures ?? []).filter((p) => p.uv && (p.share ?? 1) > 0), sum = [0, 0, 0], up = assets.leafTexture.flipY !== false, step = Math.max(1, Math.floor(t.width / 256));
+  for (const { uv, share = 1 } of pieces.length ? pieces : [{ uv: f?.leafUV ?? [0, 0, 1, 1] }]) {
+    const part = [0, 0, 0]; let n = 0;
+    for (let y = 0; y < t.height; y += step) { const v = (y + 0.5) / t.height, w = up ? 1 - v : v; if (w < uv[1] || w > uv[3]) continue;
+      for (let x = 0; x < t.width; x += step) { const u = (x + 0.5) / t.width; if (u < uv[0] || u > uv[2] || a.data[(Math.floor(v * a.height) * a.width + Math.floor(u * a.width)) * 4 + 3] < 128) continue;
+        const i = (y * t.width + x) * 4; for (let k = 0; k < 3; k++) part[k] += t.data[i + k]; n++; } }
+    if (n) for (let k = 0; k < 3; k++) sum[k] += (part[k] / n) * share;
+  }
+  return sum[1] > 0 ? tr.map((c, k) => (c * sum[k]) / Math.max(...sum)) : tr;
 }
 
 // ---- glTF export: two crossed cards from the impostor's own views ----------

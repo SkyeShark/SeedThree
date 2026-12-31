@@ -17,9 +17,11 @@ export const tulipPoplar = {
   bark: 'tulip_poplar_albedo.png',
   leaf: 'tulip_poplar_atlas_albedo.png',
   biome: 'temperate',
-  tileWorldSize: 1.7,
+  tileWorldSize: 1,  // the tile covers 1 m of a measured bark in this species' colour (bark_from_scan.py, recipes/tulip_poplar_bark.json)
+  barkLayers: { cell: 1.8 }, // its long ridges run on: the break-up's default cell would cut them across every few hand's breadths
   controls: shootControls,
   foliage: {
+    transmit: [0.234, 0.257, 0.012], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.2, clusterSizeVar: 0.3, clusterQuads: 2,
     // Every card is a side shoot with its leaves at life size, held out on their long stalks, one plane each.
     pictures: SHOOTS, leafUV: SHOOTS[0].uv, widthRatio: SHOOTS[0].widthRatio,
@@ -34,7 +36,7 @@ export const tulipPoplar = {
   // its limbs are small for the tree, the lower ones spreading level, the upper climbing.
   params: {
     scale: 26, scaleV: 2.5, levels: 4, ratio: 0.024, ratioPower: 1.35,
-    baseSize: 0.22 /* open-grown, the crown starts about a quarter of the way up */, shape: 8, crown: [0.68, 0.96, 1, 0.84, 0.64, 0.2] /* its outline from foot to top, off photographs */, flare: 0.4,
+    baseSize: 0.22 /* open-grown, the crown starts about a quarter of the way up */, shape: 8, crown: [0.68, 0.96, 1, 0.84, 0.64, 0.2] /* its outline from foot to top, off photographs */, flare: 0.4, foot: { height: 1.1, spread: 0.5, ribs: 0.85, roots: 9 },
     attractionUp: 0.4 /* leafy shoots spread to the light, tips turned up */,
     baseSplits: 0, baseSplitAngle: 0,
     //          trunk  limb   bough    twig

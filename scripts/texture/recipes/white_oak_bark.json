@@ -1,0 +1,34 @@
+{
+  "name": "white_oak",
+  "species": "Quercus alba",
+  "scan": {
+    "library": "ambientCG",
+    "id": "Bark007",
+    "resolution": "2k",
+    "metres": [1.1, 1.1],
+    "license": "CC0",
+    "page": "https://ambientcg.com/a/Bark007",
+    "note": "a pale, deeply cracked bark in upright rows of thick, irregular blocks, as white oak wears it. The library names neither the tree nor the size; the blocks are taken as 3 to 5 cm wide, a white oak's, which makes the scan 1.1 m. The parts leave out the scar of a branch near its upper left corner"
+  },
+  "cut": {
+    "metres": 1.1,
+    "from": [[0.36, 0.0, 1.42, 1.1], [0.0, 0.32, 0.9, 1.1]],
+    "piece": [0.42, 0.5],
+    "lap": 0.08,
+    "join": 0.09,
+    "seed": 2
+  },
+  "size": 1024,
+  "colour": {
+    "photo": {
+      "page": "https://commons.wikimedia.org/wiki/Category:Quercus_alba_(bark)",
+      "note": "the hue follows the mean of six photographed trunks, each brought to one brightness: ashy, almost neutral grey"
+    },
+    "white_balance": [118, 113, 107],
+    "lum": 0.225,
+    "even": {"metres": 0.15, "tone": 0.7, "tint": 0.95},
+    "vivid": 0.25,
+    "shade": 0.85
+  },
+  "gloss": {"mean": 0.86}
+}
