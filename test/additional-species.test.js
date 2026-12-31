@@ -30,6 +30,7 @@ const ADDED_SPECIES = [
   'princessTree',
   'spicebush',
   'blackWalnut',
+  'boxElder',
   'weepingWillow',
 ];
 

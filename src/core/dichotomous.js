@@ -458,7 +458,8 @@ export function stemFoliageView(stem, p) {
   const sv = decimatedStemView(stem, p);
   if (sv === stem) return stem;
   const { orients } = framesFor(sv.points);
-  return { ...stem, points: sv.points, radii: sv.radii, winds: sv.winds, orients };
+  let fullLength = 0; for (let i = 1; i < stem.points.length; i++) fullLength += stem.points[i].distanceTo(stem.points[i - 1]);
+  return { ...stem, fullLength, points: sv.points, radii: sv.radii, winds: sv.winds, orients };
 }
 
 // ---- merged tube mesh ------------------------------------------------------

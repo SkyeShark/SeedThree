@@ -7,13 +7,14 @@ import { Group, LOD, Mesh, MeshStandardNodeMaterial, Vector3 } from 'three/webgp
 import { Rng } from './rng.js';
 import { generateSkeleton } from './weber-penn.js';
 import { buildBranchGeometry, estimateBranchTriangles } from './branch-mesh.js';
-import { buildFoliage, keepSpraySubset, keepStemLeaves, buildAccentCards, splitPictures } from './leaf-cards.js';
+import { buildFoliage, keepSpraySubset, growLeaves, keepStemLeaves, buildAccentCards, splitPictures } from './leaf-cards.js';
 import { buildCardFoliage, stableStemSubset, crossedTwigCards } from './branch-cards.js';
 import { planYuccaLeaves, buildYuccaLeaves, skirtCover, shootTaper, snowSeats } from './yucca-leaves.js';
 import { planBlooms } from './yucca-blooms.js';
 import { planHeads, shootTips } from './flower-heads.js';
 import { generateClimber } from './climber.js';
 import { weather, deadLayers } from './deadwood.js';
+import { bareWood, barkOnWood } from './bare-wood.js';
 import { planAgaveLeaves, buildAgaveLeaves, agaveSnowSeats, sizeOffsets } from './agave-leaves.js';
 import { planFern, buildFern } from './fern.js';
 import { buildBlooms } from './blooms.js';
@@ -357,7 +358,10 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
       const frng = new Rng(`${species.name}:${seed}:sprays0`);
       const sprayDensity = lv.rosetteDensity ?? 1;
       const sprays = species.foliage.clustersPerBranch ?? 2, fullCount = sprays > 0 ? Math.max(1, Math.round(sprays * size * size)) : 0; // (a small plant and a large one stand equally dense: their crowns' surface goes with the square of their size)
-      const sprayKeep = Math.max(1, Math.round(fullCount * sprayDensity)) / fullCount;   // the rung's budget, as before
+      // foliage.farther { keep: [middle, far], grow: [middle, far] }: twigs with leaves at life size are many, and at the first switch such a leaf is
+      // a pixel wide; there a share of them, so much larger, covers as much.
+      const far = i > 0 && i < 3 && !lodOpts.mobileTarget ? species.foliage.farther : null, grow = far?.grow?.[i - 1] ?? 1;
+      const sprayKeep = Math.max(1, Math.round(fullCount * sprayDensity)) / fullCount * (far?.keep?.[i - 1] ?? 1);   // the rung's budget
       const bent = species.foliage.blade?.far, cfg = { ...species.foliage, mode: 'clusters', clustersPerBranch: fullCount, bladeFlat: lv.name !== 'LOD0' && !bent };
       if (bent && i > 0) cfg.blade = { ...species.foliage.blade, rows: bent[Math.min(i, bent.length) - 1] }; // (blade.far: rows of the middle and the far level; without it they lie flat)
       // Anchor sprays on the SAME decimated stem view the tube mesher renders
@@ -366,6 +370,7 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
       const anchorView = (s) => stemFoliageView(s, meshParams);
       const fol = buildFoliage(terminalStems.map(anchorView), cfg, frng, assets.clusterMat, assets.clusterCenter);
       if (fol && sprayKeep < 1) keepSpraySubset(fol, sprayKeep);
+      if (fol && grow !== 1) growLeaves(fol, grow);
       // parentSprays (0..1): sub-terminal parents also carry sprays — the
       // mid-canopy fill of the eidoverse shrub look. Fraction scales the
       // per-branch count; the terminals' call above owns the dome centre.
@@ -378,6 +383,7 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
             { ...cfg, clustersPerBranch: Math.max(1, Math.round(cfg.clustersPerBranch * pFrac)) },
             new Rng(`${species.name}:${seed}:psprays0`), assets.clusterMat, null);
           if (parentFol && sprayKeep < 1) keepSpraySubset(parentFol, sprayKeep);
+          if (parentFol && grow !== 1) growLeaves(parentFol, grow);
         }
       }
       // Flowers (foliage.accents), on the twigs or, with `wood`, on the bark of older stems: from the skeleton itself, so that each
@@ -729,14 +735,11 @@ function barkLayerNodes(maps, cfg, perInstance = false) {
     if (nrm) nrm = mix(nrm, vec3(0.5, 0.5, 1).add(nrm.sub(0.5).mul(0.3)), thin);
     rgh = mix(rgh, float(0.8), thin.mul(0.6));
   }
-  // Bare wood where the bark has died (deadwood.js): it shows along a ragged edge, first where the bark lies low, and the living bark stands up round it in a rounded lip
+  // Bare wood where the bark has died, and the bark thinning out over it (deadwood.js; its surface: bare-wood.js)
   if (maps.dead) {
-    const bare = Fn((_, builder) => (builder.geometry.hasAttribute('aDead') ? attribute('aDead', 'float') : float(0)))(), at = uv0.mul(1 / c.deadTile);
-    const rag = mx_noise_float(P.mul(5.3).add(seed)).mul(0.55).add(mx_noise_float(P.mul(vec3(19, 7, 19)).add(seed)).mul(0.4)), low = float(1).sub(h.div(max(luminance(texture(maps.map, uv0).level(10).rgb), 1e-3))).mul(0.35);
-    const m = clamp(bare.sub(0.5).mul(4.5).add(rag).add(low).mul(2.2).add(0.5), 0, 1).mul(smoothstep(0.02, 0.12, bare)).max(smoothstep(0.93, 0.99, bare)), lip = m.mul(m.oneMinus()).mul(4);
-    rgb = mix(rgb, texture(maps.dead, at).rgb, m).mul(lip.mul(-0.5).add(1));
-    if (nrm && maps.deadNormal) nrm = mix(nrm, texture(maps.deadNormal, at).rgb, m);
-    rgh = mix(rgh, maps.deadRoughness ? texture(maps.deadRoughness, at).r : float(0.8), m);
+    const story = Fn((_, builder) => (builder.geometry.hasAttribute('aDead') ? attribute('aDead', 'vec3') : vec3(0, 0.5, 0)))();
+    const wood = bareWood(maps, uv0.mul(1 / c.deadTile), P, story, seed), both = barkOnWood({ rgb, h, mean: max(luminance(texture(maps.map, uv0).level(10).rgb), 1e-3), nrm, rgh }, wood, uv0, story, seed);
+    rgb = both.rgb; nrm = both.nrm; rgh = both.rgh;
   }
   // variation over metres: value, and a drift between cool grey and warm
   const m1 = mx_fractal_noise_float(P.div(c.macroScale).add(seed.mul(0.37)), 2, 2.0, 0.5, 1.0);

@@ -69,11 +69,13 @@ import { oleander } from './oleander.js';
 import { hibiscus } from './hibiscus.js';
 import { blackWalnut } from './black-walnut.js';
 import { americanPersimmon } from './american-persimmon.js';
+import { boxElder } from './box-elder.js';
 
 export const SPECIES = {
   whiteOak,
   northernRedOak,
   redMaple,
+  boxElder,
   silverMaple,
   norwayMaple,
   sycamoreMaple,

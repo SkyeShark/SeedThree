@@ -1,66 +1,13 @@
 {
  "name": "bristlecone",
  "species": "Pinus longaeva",
- "source": {
-  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/105720229/original.jpg",
-  "file": "bristlecone_trunk_inat105720229.jpg",
-  "page": "https://www.inaturalist.org/observations/65661260",
-  "license": "CC0",
-  "note": "a sound trunk about half a metre through in open shade: grey-brown, thick, broken by shallow fissures into small rough plates. Two stretches clear of twigs and knots"
- },
- "patches": [
-  [
-   560,
-   1180,
-   1160,
-   2030
-  ]
- ],
- "flat": {
-  "cols": [
-   0,
-   600
-  ],
-  "width_m": 0.33
- },
- "rows": [
-  0,
-  850
- ],
- "overlap": 0.14,
- "light": {
-  "sigma": 0.22,
-  "strength": 0.9
- },
- "grow_to_m": 0.9,
- "quilt": {
-  "patch": 0.62,
-  "overlap": 0.2,
-  "seed": 9,
-  "tol": 0.2
- },
- "white_balance": [
-  132,
-  119,
-  104
- ],
- "lum": 0.155,
+ "scan": {"library": "Poly Haven", "id": "knotted_pine_bark", "resolution": "4k", "metres": [1.7, 1.7], "license": "CC0", "page": "https://polyhaven.com/a/knotted_pine_bark",
+  "note": "a pine's trunk, its bark broken into small flakes by shallow fissures, as a bristlecone's is; from its stretches without resin, lichen and the scars of limbs"},
+ "cut": {"metres": 0.88, "join": 0.12, "from": [[0.04, 0.655, 0.525, 1.33], [0.3, 1.3, 1.12, 1.575]], "piece": [0.38, 0.27], "lap": 0.09, "seed": 8},
  "size": 1024,
- "relief": {
-  "metres": 0.9,
-  "depth_mm": 9,
-  "fissure": [
-   4,
-   22
-  ],
-  "plate_mm": 3.2,
-  "tilt_deg": 4,
-  "flake_mm": 1.2,
-  "grain_mm": 0.25,
-  "strength": 1.0,
-  "steepest": 1.6,
-  "rough": 0.92,
-  "floor": 0.1,
-  "seed": 3
- }
+ "colour": {"photo": {"page": "https://www.inaturalist.org/observations/245999636", "license": "CC0", "note": "a thick trunk half in the sun: grey-brown flakes, red-brown in the fissures"},
+  "white_balance": [138, 120, 101], "lum": 0.185, "even": {"metres": 0.2, "tone": 0.85, "tint": 0.95}, "calm": {"above": 1.8, "keep": 0.4}, "vivid": 0.3, "contrast": 1.35, "shade": 0.8,
+  "furrow": {"colour": [82, 50, 33], "share": 0.55, "from": 0.05, "to": 0.4}, "plate": {"colour": [163, 151, 138], "share": 0.4, "from": 0.6, "to": 0.95}},
+ "relief": {"form": 0.12},
+ "gloss": {"mean": 0.9}
 }

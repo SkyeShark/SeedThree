@@ -93,6 +93,8 @@ const edgeOnKeep = Fn(() => {
 
 const chordVec = (stem, out) =>
   out.copy(stem.points[stem.points.length - 1]).sub(stem.points[0]);
+// ... and how steeply it rises from its foot to its tip (radians).
+const slopeOf = ({ points: P }) => Math.asin(Math.max(-1, Math.min(1, (P[P.length - 1].y - P[0].y) / Math.max(1e-9, P[0].distanceTo(P[P.length - 1])))));
 
 // A stem's own roll about its axis, 0..2π, from its id alone (an integer hash).
 function stemRoll(stem) {
@@ -580,9 +582,19 @@ async function pictureTwigs(renderer, species, assets, opts) {
   // drooping back along it, and on the level twigs that make up most of a crown that read as one big pinnate leaf.
   const elevation = (s) => { chordVec(s, v); return v.y / Math.max(1e-9, v.length()); };
   const medianElev = leafSet ? sorted.map(elevation).sort((a, b) => a - b)[sorted.length >> 1] : 0;
+  // Shoots that hang or turn up (foliage.droop) keep their way to the ground, however steep their twig is: turned with a level or a steep twig, the
+  // picture of one at a middling slope lays them aslant, and the crown broke into slanting plates at the switch. Such a tree's exemplars are twigs of
+  // different slopes (the middle of each slice by slope, there the one nearest the median length), and every twig takes the one nearest its own.
+  const plumb = leafSet && cardLevel === maxLevel && Math.abs(species.foliage?.droop ?? 0) >= 45;
+  const medianArc = plumb ? stemArcLen(sorted[sorted.length >> 1]) : 0;
+  if (plumb) sorted.sort((a, b) => slopeOf(a) - slopeOf(b));
   const picks = fractions.map((f) => {
     const at = Math.floor(f * (sorted.length - 1));
     if (!leafSet) return sorted[at];
+    if (plumb) {
+      const few = Math.floor((sorted.length / nPicks) * 0.15), off = (s) => Math.abs(stemArcLen(s) - medianArc);
+      return sorted.slice(Math.max(0, at - few), at + few + 1).reduce((a, b) => (off(b) < off(a) ? b : a));
+    }
     const half = Math.floor((sorted.length / nPicks) * 0.3);
     let best = at, bestD = Infinity;
     for (let j = Math.max(0, at - half); j <= Math.min(sorted.length - 1, at + half); j++) {
@@ -660,7 +672,8 @@ async function pictureTwigs(renderer, species, assets, opts) {
       const Y = new Vector3(0, 1, 0);
       const q = new Quaternion().setFromUnitVectors(chord, Y);
       const g = new Vector3(0, -1, 0).applyQuaternion(q);
-      if (Math.hypot(g.x, g.z) > 1e-3) q.premultiply(new Quaternion().setFromAxisAngle(Y, (3 * Math.PI) / 4 - Math.atan2(g.x, g.z)));
+      // (shoots that hang or stand up are seen whole in the profile alone: there the front camera takes that, the side camera the view from above)
+      if (Math.hypot(g.x, g.z) > 1e-3) q.premultiply(new Quaternion().setFromAxisAngle(Y, (plumb ? Math.PI / 2 : (3 * Math.PI) / 4) - Math.atan2(g.x, g.z)));
       holder = new Group();
       holder.quaternion.copy(q);
       holder.position.copy(stem.points[0]).applyQuaternion(q).negate();
@@ -839,6 +852,7 @@ async function pictureTwigs(renderer, species, assets, opts) {
       textures: baked,
       side,
       chordLen: stemArcLen(stem), // ARC length (stable), not the collapsing chord
+      slope: plumb ? slopeOf(stem) : null, // the slope of the twigs it stands for (picks)
       minY: center.y - halfH,
       floorMin,
       // a world-grown twig: the way down in the card frame, which placement turns back to the ground
@@ -929,9 +943,9 @@ export function buildCardFoliage(terminalStems, cards, rng, opts = {}) {
   const buckets = variants.map(() => []);
   for (const stem of terminalStems) {
     if (stableSurvivors ? !stableSurvivors.has(stem) : keep < 1 && rng.next() > keep) continue;
-    const a = stemArcLen(stem);
+    const bySlope = variants[0].slope != null, a = bySlope ? slopeOf(stem) : stemArcLen(stem);
     let best = 0, bestD = Infinity;
-    for (let vi = 0; vi < variants.length; vi++) { const d = Math.abs(a - variants[vi].chordLen); if (d < bestD) { bestD = d; best = vi; } }
+    for (let vi = 0; vi < variants.length; vi++) { const d = Math.abs(a - (bySlope ? variants[vi].slope : variants[vi].chordLen)); if (d < bestD) { bestD = d; best = vi; } }
     buckets[best].push(stem);
   }
 

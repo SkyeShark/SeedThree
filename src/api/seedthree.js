@@ -571,6 +571,7 @@ export function placeholderAssets(speciesKey, { sunLight = null } = {}) {
     assets.thatchTexture = px([158, 132, 88], true);
     assets.thatchNormal = px(FLAT_NORMAL);
   }
+  if (sp.deadBark) { assets.deadTexture = px([168, 150, 124], true); assets.deadNormal = px(FLAT_NORMAL); assets.deadRoughness = px(ROUGH); }
   if (sp.bloomStalks) Object.assign(assets, grownBlooms(sp.bloomStalks)); // (their shapes need no file)
   return composeMaterials(sp, assets, sunLight);
 }

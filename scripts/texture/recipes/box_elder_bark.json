@@ -1,0 +1,24 @@
+{
+  "name": "box_elder",
+  "species": "Acer negundo",
+  "source": {
+    "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/28438739/original.jpg",
+    "file": "box_elder_trunk_inat28438739.jpg",
+    "page": "https://www.inaturalist.org/observations/18585072",
+    "license": "CC0",
+    "note": "a sound trunk in a November wood, straight on from about a step away, in soft light: long, narrow, flat-topped ridges, finely cracked across, that part and run together again round narrow dark furrows. The trunk's edges lie at 360 and 1262; only a middle strip is used (columns 644 to 1094), set a little to the right, where the light from both sides balances. Nothing in the photo gives a measure: the trunk is taken as 38 cm through, which sets the ridges 1.8 cm apart, as they stand on the half-metre trunk of a grown tree by a lake in Maryland (inaturalist.org/photos/223105369, about 1.9 cm). At that size the strip shows 20 cm of bark across and 65 cm up the trunk, quilted from pieces 11 cm wide out to 1.1 m; the pieces overlap by almost half, so that no level line shows where a row of them ends. bark_relief.py prints 0.36 and its warning for the finished tile: 0.14 of that is sideways, the rest runs up and down and comes from the ends of the furrows. Trunks beside concrete and skin in other photos reflect 0.12 to 0.20 of the light, grey-brown; the tile has the middle of that. The relief is bark_relief.py's, the furrows 9 mm deep"
+  },
+  "trunk": [418, 1320],
+  "rows": [0, 1536],
+  "trunk_radius_m": 0.19,
+  "band": 0.5,
+  "overlap": 0.14,
+  "light": { "sigma": 0.2, "strength": 0.9 },
+  "algae": { "margin": 1.03, "keep": 0.3 },
+  "grow_to_m": 1.1,
+  "quilt": { "patch": 0.55, "overlap": 0.45, "seed": 8, "tol": 0.9 },
+  "white_balance": [121, 113, 103],
+  "lum": 0.15,
+  "size": 1024,
+  "relief": { "metres": 1.08, "depth_mm": 9, "fissure": [8, 34], "plate_mm": 1.2, "tilt_deg": 4, "flake_mm": 1.0, "grain_mm": 0.2, "strength": 1.0, "steepest": 1.6, "rough": 0.93, "floor": 0.12, "seed": 5 }
+}

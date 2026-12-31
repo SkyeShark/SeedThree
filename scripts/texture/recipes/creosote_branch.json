@@ -1,0 +1,49 @@
+{
+  "name": "creosote_branch",
+  "species": "Larrea tridentata",
+  "scan": {
+    "library": "Poly Haven",
+    "id": "palm_tree_bark",
+    "resolution": "2k",
+    "metres": [0.26, 0.52],
+    "license": "CC0",
+    "page": "https://polyhaven.com/a/palm_tree_bark",
+    "note": "No scan of a creosote bush exists. This is a smooth, grey, finely speckled bark, 1.3 m of it brought down to a fifth, so that its specks and wrinkles are those of a stem of two to three centimetres; the rings are laid on it (bark_rings.py)"
+  },
+  "cut": {
+    "metres": 0.2,
+    "join": 0.04
+  },
+  "size": 1024,
+  "colour": {
+    "photo": {
+      "page": "https://www.inaturalist.org/photos/731221369",
+      "license": "CC0",
+      "note": "ash-grey stems with black rings in open shade; and 61537191, 3360771"
+    },
+    "white_balance": [145, 140, 136],
+    "lum": 0.22,
+    "even": {
+      "metres": 0.05,
+      "tone": 0.75,
+      "tint": 0.9
+    },
+    "vivid": 0.35,
+    "contrast": 0.62,
+    "shade": 0.6
+  },
+  "gloss": {
+    "mean": 0.82
+  },
+  "rings": {
+    "apart": [17, 33],
+    "wide": [1.2, 2.4],
+    "swell": 0.7,
+    "over": 8,
+    "wander": 0.7,
+    "colour": [52, 45, 41],
+    "rough": 0.6,
+    "gaps": 0.26,
+    "seed": 5
+  }
+}

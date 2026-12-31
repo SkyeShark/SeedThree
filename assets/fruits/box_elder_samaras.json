@@ -1,0 +1,21 @@
+{
+  "asset": "box_elder_samaras",
+  "source": "scripts/bake_tree_fruit.py: procedural high, authored low (no decimation), Cycles bake",
+  "triangles": 156,
+  "dimensionsMeters": [
+    0.06323,
+    0.06012,
+    0.1738
+  ],
+  "maps": [
+    "base_color",
+    "normal",
+    "roughness"
+  ],
+  "mapSize": 512,
+  "bakeCoverage": {
+    "base_color": 0.415,
+    "normal": 0.415,
+    "roughness": 0.415
+  }
+}

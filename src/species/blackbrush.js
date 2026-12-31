@@ -1,108 +1,93 @@
-// Blackbrush (Coleogyne ramosissima) — SHRUB category: a dense, dark, low
-// dome. Many thin, rigid stems from the crown, high branchiness — the twiggy
-// thicket habit — with small spray cards dense through the canopy (its sheet
-// is a fine-twig spray, so more, smaller cards than creosote's open vase).
+// Blackbrush (Coleogyne ramosissima): the low dark thicket that covers whole valleys between the Mojave and the Colorado Plateau, from a distance nearly
+// black after rain. A dense mound, wider than tall, of stiff ash-grey stems that part at wide angles, always in twos, and end in bare points; close along
+// them, in bundles on short spurs, stand narrow felted leaves of half a centimetre to one. In April it wears yellow flowers of four sepals, and for a year
+// after them their dry red-brown calyces.
+//
+// Leaves, flower and calyx are traced on CC0 photographs (recipes/blackbrush_leaves.json, blackbrush_flowers_leaves.json), and whole spiny twigs of 14 to 16 cm
+// grown from them at life size (blackbrush_twigs.json). The bark is a measured scan of one that parts in the same fine net of fissures (blackbrush_branch.json).
+import { shrubControls, shrubAdvancedControls } from './shrub-controls.js';
 
-import { varietyControls } from './shrub-controls.js';
+const SIZE = 0.18, LEAFY = [
+  { uv: [0.00488, 0.50488, 0.32861, 0.92676], widthRatio: 0.7673, size: 0.983, share: 1 }, { uv: [0.33887, 0.50488, 0.66113, 0.99512], widthRatio: 0.6576, size: 0.967, share: 1 },
+  { uv: [0.67188, 0.50488, 0.99512, 0.94531], widthRatio: 0.7342, size: 1.0, share: 1 },
+], BARE = [
+  { uv: [0.00488, 0.00488, 0.24512, 0.33105], widthRatio: 0.7366, size: 0.983, share: 1 }, { uv: [0.25488, 0.00488, 0.49512, 0.26074], widthRatio: 0.9382, size: 0.933, share: 1 },
+]; // twigs in leaf, and one that has lost them
+const FLOWERING = [
+  { uv: [0.50488, 0.00488, 0.74512, 0.3418], widthRatio: 0.7134, size: 0.933, share: 1 },
+], DRY = [
+  { uv: [0.75488, 0.00488, 0.99512, 0.4209], widthRatio: 0.5772, size: 0.867, share: 1 },
+]; // in flower, and with the dry calyces
+
+// Bare points stand out all round it, one at every twig's end. (A chance of 2: on all of them, at every level.)
+const SPINES = BARE.map(({ uv, widthRatio, size }, i) => ({ uv, widthRatio, slim: true, quads: 2, chance: 2, perBranch: 0.6, size: size * SIZE * 1.12, sizeVar: 0.3, startFrac: i ? 0.5 : 0.85, downAngle: i ? 34 : 12, downAngleV: 14, droop: 0, droopV: 10 }));
+
+// Which twigs it wears: how many have kept their leaves (few in a drought), how many flowered, and how long ago that is.
+const of = (list, share) => list.map((p) => ({ ...p, share: Math.max(1e-4, share / list.length) }));
+const dressed = (f) => { const s = f.season ? f.bloom * f.leafy : 0; return { ...f, pictures: [...of(LEAFY, f.leafy + 0.02 - s), ...of(BARE, 1.02 - f.leafy), ...of(FLOWERING, f.season === 1 ? s : 0), ...of(DRY, f.season === 2 ? s : 0)], accents: SPINES }; };
+const dial = (key, name, more) => ({ key, name, ...more, get: (s) => s.foliage?.[key] ?? FOLIAGE[key], set: (s, v) => { if (s.foliage) s.foliage = dressed({ ...s.foliage, [key]: Number(v) }); } });
+
+const FOLIAGE = {
+  leafUV: LEAFY[0].uv, widthRatio: LEAFY[0].widthRatio,
+  clustersPerBranch: 17, farther: { keep: [0.6, 0.42], grow: [1.2, 1.4] }, clusterSize: SIZE, clusterSizeVar: 0.3, clusterQuads: 2,
+  alphaTest: 0.42, tint: 0xffffff, many: true, // (a picture holds a hundred leaves)
+  transmit: [0.585, 0.419, 0.107], // (thick felted leaves: hardly any light comes through)
+  downAngle: 46, downAngleV: 20, downAngleEnd: 14, droop: 0, droopV: 14, startFrac: 0.04,
+  parentSprays: 0.8, fromTheFoot: true, lengthScaled: 1, rotate: 137,
+  leafy: 0.62, season: 2, bloom: 0.35, // (last spring's calyces)
+};
 
 export const blackbrush = {
   name: 'Blackbrush',
   latin: 'Coleogyne ramosissima',
   category: 'shrub',
   bark: 'blackbrush_branch_albedo.png',
-  leaf: 'blackbrush_albedo.png',
+  leaf: 'blackbrush_twigs_albedo.png',
   biome: 'desert',
   groundTexture: 'desert_ground_albedo.png',
   rockTexture: 'desert_rock_albedo.png',
-  tileWorldSize: 0.4,
-  plantSink: 0.015,   // splayed multi-stem crown: deep sink buries the crotch
-  barkTint: 0xbfc7d9, // cool the warm-brown wood tile toward the slate twigs
+  tileWorldSize: 0.24,
+  plantSink: 0.015,
   foliageType: 'sprayClusters',
+  impostorSupersample: 2,
+  lodDistanceMultipliers: { lod1: 1.3, lod2: 2.8, billboard: 5 },
   controls: [
-    { key: 'stems', name: 'Stems from crown', min: 4, max: 14, step: 1, get: (s) => s.params.trunks, set: (s, v) => { s.params.trunks = Math.round(v); } },
-    { key: 'stemSplay', name: 'Stem splay (°)', min: 16, max: 60, step: 1, get: (s) => s.params.trunkSplayDeg, set: (s, v) => { s.params.trunkSplayDeg = v; } },
-    { key: 'armLength', name: 'Segment length (m)', min: 0.15, max: 0.45, step: 0.02, get: (s) => s.params.armLength, set: (s, v) => { s.params.armLength = v; } },
-    { key: 'forkGenerations', name: 'Fork generations', min: 3, max: 7, step: 1, get: (s) => s.params.forkGenerations, set: (s, v) => { s.params.forkGenerations = Math.round(v); } },
-    { key: 'branchiness', name: 'Branchiness', min: 0.5, max: 0.95, step: 0.05, get: (s) => s.params.branchiness, set: (s, v) => { s.params.branchiness = v; } },
-    { key: 'gnarliness', name: 'Gnarliness', min: 8, max: 35, step: 1, get: (s) => s.params.gnarliness, set: (s, v) => { s.params.gnarliness = v; } },
-    { key: 'sprayCount', name: 'Sprays per twig', min: 1, max: 10, step: 1, get: (s) => s.foliage.clustersPerBranch, set: (s, v) => { s.foliage.clustersPerBranch = Math.round(v); } },
-    { key: 'spraySize', name: 'Spray size', min: 0.2, max: 0.7, step: 0.05, get: (s) => s.foliage.clusterSize, set: (s, v) => { s.foliage.clusterSize = v; } },
+    ...shrubControls({ stems: [4, 20], stemSplay: [16, 70], armLength: [0.08, 0.45], forkGenerations: [3, 7], sprayCount: [1, 20], spraySize: [0.1, 0.3] }),
+    dial('leafy', 'In leaf: drought to spring', { min: 0, max: 1, step: 0.05 }),
+    dial('season', 'Season', { dropdown: { 'Neither': 0, 'In flower (April)': 1, 'Dry calyces': 2 } }),
+    dial('bloom', 'Twigs that flowered', { min: 0, max: 1, step: 0.05 }),
   ],
-  advancedControls: [
-    { key: 'armFalloff', name: 'Segment falloff / gen', min: 0.6, max: 1, step: 0.02, get: (s) => s.params.armFalloff ?? 0.82, set: (s, v) => { s.params.armFalloff = v; } },
-    { key: 'forkSpread', name: 'Fork spread (°)', min: 18, max: 45, step: 1, get: (s) => s.params.forkSpread ?? 30, set: (s, v) => { s.params.forkSpread = v; } },
-    { key: 'forkRadiusKeep', name: 'Twig thickness keep', min: 0.6, max: 1, step: 0.02, get: (s) => s.params.forkRadiusKeep ?? 0.8, set: (s, v) => { s.params.forkRadiusKeep = v; } },
-    { key: 'branchRepel', name: 'Branch repel', min: 0, max: 1.5, step: 0.05, get: (s) => s.params.branchRepel ?? 0.5, set: (s, v) => { s.params.branchRepel = v; } },
-    ...varietyControls(),
-  ],
-  foliage: {
-    // Eidoverse SHRUB_GEN.blackbrush grammar, re-weighted for THIS sheet: the
-    // authored spray art is pale silver-grey, so a dark tint and a harder alpha
-    // cut (the sheet's soft edge fringe reads as a pale halo) keep the shrub's
-    // namesake DARKNESS, with the near-black wood showing through the fine sprays.
-    // Leaves are 5-15 mm, in fascicles on spur shoots all along the young twigs:
-    // small sprays (the sheet's leaves land near true size), many of them, in
-    // proportion to each twig's length so no short twig carries a bunch.
-    clustersPerBranch: 7,
-    lengthScaled: 1,
-    clusterSize: 0.26,
-    clusterSizeVar: 0.3,
-    clusterQuads: 2,
-    alphaTest: 0.52,
-    // MEASURED from Skye's dormant-state reference (Downloads/
-    // blackbrush_coleogyne_ramossisima.jpg): shrub mass averages a neutral-cool
-    // dark grey (103,101,100). tint = target / sheet-mean(143,134,112) — the
-    // sheet's warm pale twigs land exactly on the reference tone. Blackbrush is
-    // near-BLACK dark grey most of the year; the silvery/green looks are its
-    // brief bloom season, not the famous state. Photographed in sun or shade the
-    // grey is never blue, but the open desert sky lights these cards blue, and a
-    // neutral grey on the tan desert ground reads lavender beside it; so the
-    // target sits warm of that measurement, at the warm end of the photos
-    // (lit blue - red -8 to +3): (105,101,90).
-    tint: 0x7f889d,
-    transmit: [0.073, 0.077, 0.068], // neutral — any green glow re-tints the grey
-    downAngle: 32,
-    downAngleV: 14,
-    droop: 16,
-    startFrac: 0.08,     // the spur shoots line each twig almost to its base
-    parentSprays: 1,     // and the two- and three-year twigs behind the tips
-    rotate: 137,
-  },
+  advancedControls: shrubAdvancedControls(),
+  foliage: dressed(FOLIAGE),
   params: {
-    // From eidoverse SHRUB_GEN.blackbrush — dense low dome. The real
-    // shrub has no few main limbs: a dozen-odd pencil-thin stems leave a woody
-    // root crown and fork at once, so the mound is a mass of fine stems.
-    trunks: 10,
+    trunks: 9,
     plantVary: { size: 0.22, stems: 0.3, girth: 0.12, splay: 0.15 },
-    rootCrownRadius: 0.05,
-    trunkSplayDeg: 50,       // outer stems lean far out: about twice as wide as tall
-    firstForkHeight: 0.08,
-    armLength: 0.32,
-    armFalloff: 0.82,
+    stemVary: 0.25,
+    rootCrownRadius: 0.07,
+    trunkSplayDeg: 56,       // outer stems lean far out: about twice as wide as tall
+    firstForkHeight: 0.07,
+    armLength: 0.28,
+    armFalloff: 0.84,
     forkGenerations: 4,
-    branchiness: 0.85,
+    branchiness: 0.76,
     forkSpread: 34,
-    forkTriChance: 0.12,
-    // Rigid stems run straight out (no up-curving elbows, which held the canopy
-    // off the ground on bare stems); a little tropism turns the rim twigs up off
-    // the sand instead of into it. The tangle is the number of stems, not kinks.
-    curlUp: 0.16,
-    armBend: 4,
-    gnarliness: 12,
-    continuationKink: 14,
-    forkRadiusKeep: 0.76,
-    // A stem running on through a node without forking narrows there too. That
-    // also keeps its rings on the reduced LODs, so every rung measures the same
-    // twig lengths and the length-scaled sprays never re-roll at a switch.
-    contRadiusKeep: 0.86,
-    trunkRadius: 0.010,
-    trunkFlare: 1.15,
-    trunkSegRes: 4,          // a few cm of stem below the first fork: few rings
+    forkTriChance: 0.1,
+    curlUp: 0.14,
+    armBend: 3,              // rigid: straight between its nodes, angled at them
+    gnarliness: 10,
+    continuationKink: 16,
+    forkRadiusKeep: 0.74,
+    segRadiusKeep: 0.88,
+    contRadiusKeep: 0.9,
+    trunkRadius: 0.0095,
+    trunkFlare: 0.4,
+    trunkSegRes: 3,
+    fineEnds: 0.6,           // every twig ends in a point
     branchRepel: 0.5,
-    minRadius: 0.002,        // spine-tipped twigs end 2-4 mm thick (unclamped, the narrowing holds)
+    minRadius: 0.0013,
     radialSegs: 6,
-    segCurveRes: 2,          // rigid twigs: straight between nodes, angled at them
-    tileWorldSize: 0.4,
+    segCurveRes: 2,
+    tileWorldSize: 0.24,
     windWeightScale: 0.25,  // stiff woody thicket — barely moves
   },
 };

@@ -73,6 +73,8 @@ const DEFAULTS = {
   forceStrength: 0,
   forceMinLevel: 0,             // leave trunk/scaffolds rigid while guiding fine twigs
   forceLevelScale: null,        // optional per-level multiplier (heavy limbs sag less than fine shoots)
+  trunkLean: 0,                 // 0..1: how far the trunk leans toward `forceDir` from its foot on. Unlike the force, which draws every
+                                // section back to the same line, it leaves the rest of the way to the trunk's own bends and to `attractionUp`
   baseSplits: 0,               // extra trunks from the base (decurrent multi-leader)
   patch: null,                 // { spread, small, lean }: those trunks as a patch of stems, not one splayed base. They stand up
                                // to `spread` metres apart, the tallest in the middle, the outermost `small` times its height
@@ -329,6 +331,8 @@ function buildStem({
   const pos = origin.clone();
 
   for (let i = 1; i <= curveRes; i++) {
+    // A leaning trunk turns in its first section; the ring it stands on stays level on the ground.
+    if (i === 1 && p.trunkLean && level === 0 && parentId == null) o.premultiply(new Quaternion().slerp(new Quaternion().setFromUnitVectors(Y, new Vector3(p.forceDir.x, p.forceDir.y, p.forceDir.z).normalize()), p.trunkLean));
     // Bend for this segment.
     let segCurve;
     if (curveBack === 0) segCurve = curve / curveRes;

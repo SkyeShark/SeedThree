@@ -433,6 +433,32 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
 - **Fruit:** crowded little clusters of ivory drupes of 4–5 mm that hang on all winter (*Clusters of berries*).
 - **Signature:** leaves of three; branches standing off a trunk that is not theirs. Every part of it burns the skin.
 
+### 55. Box Elder — *Acer negundo*
+- **Form:** 9–15 m, short-lived and crooked; river banks, wet meadows, wood edges. In the open **as wide as it is high, on a
+  short trunk that parts at an eighth of the height into a handful of limbs like the ribs of a fan**; in the wood slender,
+  parting at three metres and higher; beside water the trunk leans 40° and more out over it and its limbs climb from its back
+  (the *Stands* control has all three; *Trunks* gives several stems from one foot). In full leaf a tenth of the sky shows
+  through the crown. Opposite.
+- **Branching:** the lowest limbs level or sinking, each further one steeper, all wandering: a bend of 10–20° every metre. They
+  part again within a metre or two. **Every bough and twig ends upward, like the arms of a candlestick, so that the outline
+  bristles instead of being round**; leafy sprouts stand straight on the bark of trunk and limbs.
+  Built with eight limbs from the trunk's lowest third (44 cm of trunk at 11.3 m), its outline off photographs, twigs of 60 cm in
+  opposite pairs; in the wood ten limbs on 28 cm of trunk, over the water a trunk that leans 50° from its foot on,
+  crooked as its limbs.
+- **Bark:** grey-brown, lighter than an oak's: narrow ridges, 1.8 cm apart, that part and join again. Young stems and twigs
+  **smooth and olive green** under a bluish bloom.
+- **Foliage:** the maple with **feathered leaves: three to five coarsely toothed leaflets, 16–25 cm with the long stalk**. The
+  stalk stands out level, and from its end **the leaflets hang like a half-closed umbrella**. Light, slightly yellowish green;
+  yellow in October. The leaf card is a pair of upright shoots seen from the side, at life size, grown from four photographed
+  leaves (`hanging_shoots.py`); on the tree it always stands upright, folded like a roof close by.
+- **Fruit:** on female trees, by the thousand: **winged keys of 4 cm in pairs, tier under tier on thin stalks, two or more
+  stalks from one bud of last year's twigs, in hanging bunches of 10–20 cm**. Pale, yellowish green from May on; in autumn
+  straw-coloured on a thinned crown, and on the bare tree all winter (the *Seeds* control, June's by default; *Crop of seeds*
+  says how many). Bunches hang as meshes under the twigs; the rest of the crop is pictured from the same keys, twigs laden with
+  them among the shoots.
+- **Signature:** a bristling fan on a short, leaning trunk; drooping ash-like leaves on a maple; tassels of keys. Shoots with the
+  laden twigs, leaves (one atlas) and bark: `box_elder_*`; seeds: `scripts/bake_tree_fruit.py box_elder`.
+
 ### 14. Prickly Pear — *Opuntia* (bonus)
 - **Form:** Low spreading shrubby **clump of flattened oval paddle pads (cladodes) chained edge-to-edge**, essentially no woody trunk. Genus 3–20 ft tall × 3–15 ft wide. *O. engelmannii* dense clumps to 3.5 m; *O. humifusa* ground mat ~6–12 in.
 - **Growth:** **Chain-of-pads:** new pads bud from areoles along the **upper edge of older pads at varying angles** → branching chain (each pad a node). Params: from an old pad's top/edge areoles spawn 1–4 child pads, each rotated ±30–60° in/out of plane to fill volume; terminal *engelmannii* pads orient E–W to sun; pads pile/lean, mounding; oldest basal pads semi-woody. Pad sizes 10–40 cm × to 23 cm × ~2 cm.

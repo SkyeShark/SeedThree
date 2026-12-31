@@ -155,6 +155,7 @@ const DEFAULTS = {
 };
 
 const stemLength = (s) => {
+  if (s.fullLength > 0) return s.fullLength; // (a farther level straightens a stem and so shortens it a little: its leaves are counted on the whole one)
   if (Number.isFinite(s.length) && s.length > 0) return s.length;
   let arc = 0;
   for (let j = 1; j < s.points.length; j++) arc += s.points[j].distanceTo(s.points[j - 1]);
@@ -722,6 +723,13 @@ export function keepSpraySubset(mesh, keep, shell = 0.7, { envelope = false } = 
   mesh.instanceMatrix.needsUpdate = true;
   mesh.computeBoundingSphere();
   return mesh;
+}
+
+/** Every leaf of a pile `by` times as large, from its foot: what a farther level gives those it keeps, so that fewer cover as much. */
+export function growLeaves(mesh, by) {
+  const m = mesh.instanceMatrix.array, wind = mesh.geometry.attributes.aWindVec?.array;
+  for (let i = 0; i < mesh.count; i++) { for (let k = 0; k < 12; k++) if (k % 4 < 3) m[i * 16 + k] *= by; if (wind) for (let k = 0; k < 3; k++) wind[i * 3 + k] /= by; }
+  mesh.computeBoundingSphere(); return mesh;
 }
 
 /**

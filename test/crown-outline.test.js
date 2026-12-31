@@ -8,7 +8,7 @@ import { Rng } from '../src/core/rng.js';
 import { SPECIES } from '../src/species/index.js';
 import { applySpeciesControls } from '../src/ui/controls.js';
 
-const own = Object.entries(SPECIES).filter(([, s]) => s.params?.shape === 8 && s.params.trunkForkHeight == null), full = Object.entries(SPECIES).filter(([, s]) => s.foliage?.fullness);
+const own = Object.entries(SPECIES).filter(([, s]) => s.params?.shape === 8 && (s.params.trunkForkHeight == null || s === SPECIES.boxElder)), full = Object.entries(SPECIES).filter(([, s]) => s.foliage?.fullness);
 const grown = (s, seed = 4, more = {}) => generateSkeleton({ ...s.params, ...more }, new Rng(`${s.name}:${seed}`));
 
 // how far each limb's end stands from the trunk's line, as a share of what the outline allows at that height
@@ -23,7 +23,8 @@ function reached({ stems, params: p }) {
 test('limbs end on the outline their species gives', () => {
   assert.ok(own.length >= 9, `${own.length} species`);
   for (const [key, s] of own) for (const seed of [1, 4]) {
-    const vary = 1 + (1.02 * s.params.lengthV[1]) / s.params.length[1], ends = reached(grown(s, seed)), inside = ends.filter(({ u }) => u > 0.02 && u < 0.97);
+    // (a trunk that ends at its last limb is cut back once its limbs stand: the outline goes by its whole line)
+    const vary = 1 + (1.02 * s.params.lengthV[1]) / s.params.length[1], ends = reached(grown(s, seed, { decurrentTrunk: false })), inside = ends.filter(({ u }) => u > 0.02 && u < 0.97);
     for (const { u, out } of ends) assert.ok(out < vary + 0.02 && u < 1.09 && u > -0.09, `${key}: ${out.toFixed(2)} of the outline at ${u.toFixed(2)}`);
     assert.ok(inside.filter(({ out }) => out > 2 - vary - 0.12).length > inside.length * 0.85, `${key}: limbs stop short`);
   }

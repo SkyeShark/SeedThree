@@ -1,0 +1,245 @@
+{
+  "name": "creosote",
+  "out": "creosote_twigs",
+  "species": "Larrea tridentata",
+  "size": 2048,
+  "from": "creosote_leaves",
+  "leaves": [
+    { "uv": [0.0, 0.66667, 0.25, 1.0], "share": 1 },
+    { "uv": [0.25, 0.66667, 0.5, 1.0], "share": 1 },
+    { "uv": [0.5, 0.66667, 0.75, 1.0], "share": 1 },
+    { "uv": [0.75, 0.66667, 1.0, 1.0], "share": 1 },
+    { "uv": [0.0, 0.33333, 0.25, 0.66667], "share": 1 },
+    { "uv": [0.25, 0.33333, 0.5, 0.66667], "share": 1 },
+    { "uv": [0.5, 0.33333, 0.75, 0.66667], "share": 1 },
+    { "uv": [0.75, 0.33333, 1.0, 0.66667], "share": 1 },
+    {
+      "of": "creosote_flowers_leaves",
+      "uv": [0.0, 0.5, 0.5, 1.0],
+      "share": 0,
+      "mean": [0.62, 0.46, 0.045]
+    },
+    {
+      "of": "creosote_flowers_leaves",
+      "uv": [0.5, 0.5, 1.0, 1.0],
+      "share": 0,
+      "mean": [0.6, 0.44, 0.045]
+    },
+    {
+      "of": "creosote_flowers_leaves",
+      "uv": [0.0, 0.0, 0.5, 0.5],
+      "share": 0,
+      "mean": [0.6, 0.6, 0.54]
+    },
+    {
+      "of": "creosote_flowers_leaves",
+      "uv": [0.5, 0.0, 1.0, 0.5],
+      "share": 0,
+      "mean": [0.2, 0.2, 0.05]
+    }
+  ],
+  "mean": [0.152, 0.148, 0.041],
+  "young": { "mean": [0.265, 0.255, 0.06], "tip": 0.6 },
+  "old": { "mean": [0.25, 0.14, 0.04], "share": 0.03, "foot": 0.12 },
+  "bark": [
+    { "uv": [0.00293, 0.00195, 0.05957, 0.33138], "mean": [0.17, 0.165, 0.065], "long": 0.012 },
+    { "uv": [0.06543, 0.00195, 0.12207, 0.33138], "mean": [0.13, 0.075, 0.045], "long": 0.026 },
+    { "uv": [0.12793, 0.00195, 0.18457, 0.33138], "mean": [0.075, 0.036, 0.022], "long": 0.003 }
+  ],
+  "tone": { "vary": 0.16, "under": 1.05, "shade": 0.45, "even": 0.4 },
+  "blade": { "arch": 22, "fold": 14, "roll": 16 },
+  "pieces": [
+    {
+      "slot": [0, 0, 683, 1024],
+      "seed": 3,
+      "twig": 0.225,
+      "grows": "pairs",
+      "bend": 14,
+      "crook": 9,
+      "node": 0.0118,
+      "crowd": 1.25,
+      "width": [0.0028, 0.0013],
+      "bare": 0.12,
+      "leaf": 0.0108,
+      "leaf_var": 0.15,
+      "lean": [62, 30],
+      "spread": 24,
+      "joint": 0.3,
+      "lost": 0.1,
+      "ripe": 0.6,
+      "sides": { "count": 26, "from": 0.12, "to": 0.94, "lean": [52, 38], "length": [0.075, 0.095, 0.028], "flat": 0.55, "gaps": 0.2, "again": 4 }
+    },
+    {
+      "slot": [683, 0, 683, 1024],
+      "seed": 9,
+      "twig": 0.205,
+      "grows": "pairs",
+      "bend": 14,
+      "crook": 9,
+      "node": 0.0118,
+      "crowd": 1.25,
+      "width": [0.0028, 0.0013],
+      "bare": 0.12,
+      "leaf": 0.0108,
+      "leaf_var": 0.15,
+      "lean": [62, 30],
+      "spread": 24,
+      "joint": 0.3,
+      "lost": 0.1,
+      "ripe": 0.6,
+      "sides": { "count": 24, "from": 0.12, "to": 0.94, "lean": [52, 38], "length": [0.085, 0.092, 0.026], "flat": 0.55, "gaps": 0.2, "again": 4 }
+    },
+    {
+      "slot": [1366, 0, 682, 1024],
+      "seed": 15,
+      "twig": 0.235,
+      "grows": "pairs",
+      "bend": 14,
+      "crook": 9,
+      "node": 0.0118,
+      "crowd": 1.25,
+      "width": [0.0028, 0.0013],
+      "bare": 0.12,
+      "leaf": 0.0108,
+      "leaf_var": 0.15,
+      "lean": [62, 30],
+      "spread": 24,
+      "joint": 0.3,
+      "lost": 0.1,
+      "ripe": 0.6,
+      "sides": { "count": 28, "from": 0.12, "to": 0.94, "lean": [52, 38], "length": [0.07, 0.092, 0.03], "flat": 0.55, "gaps": 0.2, "again": 4 }
+    },
+    {
+      "slot": [0, 1024, 512, 1024],
+      "seed": 22,
+      "twig": 0.19,
+      "grows": "pairs",
+      "bend": 14,
+      "crook": 9,
+      "node": 0.0118,
+      "crowd": 1.25,
+      "width": [0.0028, 0.0013],
+      "bare": 0.12,
+      "leaf": 0.0108,
+      "leaf_var": 0.15,
+      "lean": [62, 30],
+      "spread": 24,
+      "joint": 0.3,
+      "lost": 0.1,
+      "ripe": 0.6,
+      "sides": { "count": 20, "from": 0.12, "to": 0.94, "lean": [52, 38], "length": [0.052, 0.062, 0.022], "flat": 0.55, "gaps": 0.2, "again": 4 },
+      "blooms": [
+        {
+          "leaves": [8, 9],
+          "many": 5,
+          "size": 0.023,
+          "stalk": 0.007,
+          "lift": 0.006
+        },
+        {
+          "leaves": [11],
+          "many": 4,
+          "size": 0.0075,
+          "stalk": 0.006,
+          "apart": 1.6
+        }
+      ]
+    },
+    {
+      "slot": [512, 1024, 512, 1024],
+      "seed": 27,
+      "twig": 0.2,
+      "grows": "pairs",
+      "bend": 14,
+      "crook": 9,
+      "node": 0.0118,
+      "crowd": 1.25,
+      "width": [0.0028, 0.0013],
+      "bare": 0.12,
+      "leaf": 0.0108,
+      "leaf_var": 0.15,
+      "lean": [62, 30],
+      "spread": 24,
+      "joint": 0.3,
+      "lost": 0.1,
+      "ripe": 0.6,
+      "sides": { "count": 22, "from": 0.12, "to": 0.94, "lean": [52, 38], "length": [0.05, 0.064, 0.022], "flat": 0.55, "gaps": 0.2, "again": 4 },
+      "blooms": [
+        {
+          "leaves": [8, 9],
+          "many": 4,
+          "size": 0.023,
+          "stalk": 0.007,
+          "lift": 0.006
+        },
+        {
+          "leaves": [11],
+          "many": 5,
+          "size": 0.0075,
+          "stalk": 0.006,
+          "apart": 1.6
+        }
+      ]
+    },
+    {
+      "slot": [1024, 1024, 512, 1024],
+      "seed": 36,
+      "twig": 0.195,
+      "grows": "pairs",
+      "bend": 14,
+      "crook": 9,
+      "node": 0.0118,
+      "crowd": 1.25,
+      "width": [0.0028, 0.0013],
+      "bare": 0.12,
+      "leaf": 0.0108,
+      "leaf_var": 0.15,
+      "lean": [62, 30],
+      "spread": 24,
+      "joint": 0.3,
+      "lost": 0.1,
+      "ripe": 0.6,
+      "sides": { "count": 20, "from": 0.12, "to": 0.94, "lean": [52, 38], "length": [0.052, 0.062, 0.022], "flat": 0.55, "gaps": 0.2, "again": 4 },
+      "blooms": [
+        {
+          "leaves": [10],
+          "many": 7,
+          "size": 0.011,
+          "stalk": 0.009,
+          "lift": 0.005,
+          "apart": 1.5
+        }
+      ]
+    },
+    {
+      "slot": [1536, 1024, 512, 1024],
+      "seed": 41,
+      "twig": 0.2,
+      "grows": "pairs",
+      "bend": 14,
+      "crook": 9,
+      "node": 0.0118,
+      "crowd": 1.25,
+      "width": [0.0028, 0.0013],
+      "bare": 0.12,
+      "leaf": 0.0108,
+      "leaf_var": 0.15,
+      "lean": [62, 30],
+      "spread": 24,
+      "joint": 0.3,
+      "lost": 0.1,
+      "ripe": 0.6,
+      "sides": { "count": 22, "from": 0.12, "to": 0.94, "lean": [52, 38], "length": [0.05, 0.062, 0.022], "flat": 0.55, "gaps": 0.2, "again": 4 },
+      "blooms": [
+        {
+          "leaves": [10],
+          "many": 6,
+          "size": 0.011,
+          "stalk": 0.009,
+          "lift": 0.005,
+          "apart": 1.5
+        }
+      ]
+    }
+  ]
+}

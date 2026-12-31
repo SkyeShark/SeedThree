@@ -38,6 +38,8 @@ Kinds:
 - american_persimmon (Diospyros virginiana): one berry of 3-4 cm on a short, stout stalk, the calyx's four lobes standing up
   round it, the dried style at its foot; two skins for one shape, side by side in one picture: summer's, pale green, and
   October's, orange under a bluish bloom.
+- box_elder (Acer negundo): a bunch of thirty keys of 4 cm in pairs, tier under tier on two thin stalks from one bud, 17 cm
+  long; two skins for one shape, side by side in one picture: June's, a pale, yellowish green, and autumn's, straw to brown.
 
 A cluster is built as bake units (one key, one acorn, a stalk...), each high and low baked in its own slot along X so
 no ray reaches a neighbour; copies of the baked units are then placed into the cluster, sharing their texels.
@@ -1708,6 +1710,179 @@ elif kind == 'american_persimmon':
     SEAT = Matrix.Translation((0, 0, -0.0006))
     assemble = make_assemble([(0, Matrix()), (3, SEAT), (4, Matrix())]
                              + [(1 + i % 2, SEAT @ Matrix.Rotation(math.radians(a), 4, 'Z')) for i, a in enumerate((4, 91, 186, 272))])
+
+elif kind == 'box_elder':
+    # Acer negundo: keys of 4 cm in pairs, each a slender, ribbed nutlet and a wing with one thick, straight margin and one thin, wavy
+    # one, its fine veins running over it aslant; between the two a notch. The two of a pair hang down like the legs of a compass,
+    # 40 to 60 degrees apart. The pairs stand in tiers, crosswise, along thin stalks that hang from last year's twigs, two or three
+    # stalks from one bud, 10 to 20 cm long. Two skins in one picture: June's in its left half, a paler, yellower green than the
+    # leaves; autumn's in its right half, straw to brown, the nutlets grey and shrunken. One shape fits both.
+    from mathutils import noise as perlin
+    NAME = 'box_elder_samaras'
+    L = 0.042                                                       # a key, from the stalk to the wing's tip (m)
+    HALVES = {'june': 0.0, 'autumn': 0.5}
+    KEY_UV = [(0.010 + 0.162 * k, 0.420, 0.164 + 0.162 * k, 0.990) for k in range(3)]
+    STALK_UV = (0.010, 0.300, 0.490, 0.400)
+    # the outline off a photographed key: (along, sideways), in shares of its length, down the thick outer margin and the thin inner one;
+    # and the low's, which leaves out the notch: the joint, the wing where it is widest, its blunt tip
+    OUTER = [(-0.01, 0.020), (0.035, 0.038), (0.146, 0.072), (0.29, 0.093), (0.428, 0.096), (0.589, 0.128), (0.731, 0.146), (0.862, 0.118), (0.955, 0.056), (1.0, -0.016)]
+    INNER = [(-0.01, 0.000), (0.075, -0.026), (0.193, -0.060), (0.32, -0.044), (0.385, -0.004), (0.49, -0.044), (0.60, -0.093), (0.718, -0.124), (0.84, -0.127), (0.94, -0.092), (1.0, -0.016)]
+    LOW = [[(-0.012, 0.033), (0.085, -0.036)], [(0.765, 0.152), (0.790, -0.136)], [(0.968, 0.056), (0.968, -0.086)]]
+    # the three keys: (June: how far flushed with red, how green), (autumn: how brown), the wave of the margin, a phase
+    KEYS = [((0.00, 0.0), 0.05, 0.9, 0.0), ((0.30, 0.5), 0.45, 1.4, 2.3), ((0.08, 0.9), 0.95, 1.1, 4.1)]
+
+    def half_of(uv, month):
+        return (uv[0] + HALVES[month], uv[1], uv[2] + HALVES[month], uv[3])
+
+    def along(line, t):
+        """The line through these points at t, smooth (cubic, its slopes from the neighbours)."""
+        i = max(0, min(len(line) - 2, sum(1 for p in line if p[0] <= t) - 1))
+        (a, p), (b, q) = line[i], line[i + 1]
+        def slope(k):
+            j, m = max(0, k - 1), min(len(line) - 1, k + 1)
+            return (line[m][1] - line[j][1]) / (line[m][0] - line[j][0])
+        h = b - a; u = min(1.0, max(0.0, (t - a) / h)); u2, u3 = u * u, u * u * u
+        return (2 * u3 - 3 * u2 + 1) * p + (u3 - 2 * u2 + u) * h * slope(i) + (3 * u2 - 2 * u3) * q + (u3 - u2) * h * slope(i + 1)
+
+    def chord(side, t):
+        """The low's outline at t, its outer (0) or inner (1) line, straight from corner to corner."""
+        c = [r[side] for r in LOW]
+        (a, p), (b, q) = (c[0], c[1]) if t < c[1][0] else (c[1], c[2])
+        return p + (q - p) * (t - a) / (b - a)
+
+    def grain(x, y, z=0.0):
+        return perlin.noise(Vector((x, y, z)))                      # about -0.6 to 0.6
+
+    def step(x, a, b):
+        x = min(1.0, max(0.0, (x - a) / (b - a)))
+        return x * x * (3 - 2 * x)
+
+    BOW = [(-0.01, 0.0), (0.40, 0.030), (0.77, 0.044), (1.0, 0.010)]     # out of its plane: it bows, and its tip turns back
+
+    def key_uv(k, month, t, x):
+        u0, v0, u1, v1 = half_of(KEY_UV[k], month)
+        return (u0 + (u1 - u0) * (0.153 - x) / 0.290, v1 - (v1 - v0) * (t + 0.015) / 0.985)
+
+    def key_high(k, month):
+        """A fine grid a little wider than the low, raised and painted: nutlet, thick margin, veins; what lies outside the key's own
+        outline, the notch above all, is dark, as the gaps of a bunch are."""
+        (flush, green), brown, wave, ph = KEYS[k]
+        dry = month == 'autumn'
+        nt, ns = 300, 96
+        bm = bmesh.new(); uvl = bm.loops.layers.uv.new(); col = bm.loops.layers.color.new('col')
+        rows, paint = [], []
+        for i in range(nt + 1):
+            t = -0.02 + 1.0 * i / nt
+            a, b = along(OUTER, t), min(along(INNER, t), along(OUTER, t) - 0.004)
+            x0, x1 = chord(0, t) + 0.012, chord(1, t) - 0.012
+            row, shades = [], []
+            for j in range(ns + 1):
+                x = x0 + (x1 - x0) * j / ns
+                s = min(1.0, max(0.0, (a - x) / (a - b))); q = 1 - 2 * s; edge = s * (a - b)          # q: 1 at the outer margin, -1 at the inner
+                off = max(0.0, x - a, b - x, 0.8 * (t - 0.985))                                       # how far outside the key
+                wing = step(t + 0.05 * q, 0.35, 0.43)
+                # the nutlet, plump in June, shrunken between its ribs in autumn; six ribs run together at both ends of it
+                plump = math.sqrt(max(0.0, 1 - ((t - 0.195) / 0.225) ** 2)) * math.sqrt(max(0.0, 1 - q * q))
+                crook = 0.12 * grain(9 * t, 2 * q, ph) + 0.06 * grain(23 * t, 5 * q, ph + 3)
+                rib = max(math.exp(-(((q + crook - (n - 2.5) / 2.9) / (0.055 if dry else 0.045)) ** 2)) for n in range(6)) * min(1.0, 1.6 * plump) * (1 - wing)
+                rise = (0.040 if dry else 0.052) * plump + (0.0085 if dry else 0.0034) * rib
+                # the thick margin, a cord that thins out toward the tip
+                cord = math.exp(-(((edge - 0.014) / 0.013) ** 2)) * step(t, 0.05, 0.3) * (1 - 0.85 * step(t, 0.74, 0.97))
+                rise += 0.013 * cord
+                # the wing's veins leave it aslant, steep at first, fork, and run out toward the thin margin
+                run = t - 0.150 * (1 - (1 - s) ** 2.1) + 0.0075 * grain(6 * t, 4 * s, ph + 7) + 0.0034 * grain(21 * t, 8 * s, ph)
+                line = max(abs(math.sin(math.pi * 47 * run)) ** 1.7, 0.75 * step(s, 0.35, 0.8) * abs(math.cos(math.pi * 47 * run)) ** 2.2)
+                line = min(1.0, line * (0.55 + 0.9 * max(0.0, grain(15 * run, 3.2 * s, ph + 5) + 0.35))) * step(s, 0.05, 0.16) * wing
+                rise += (0.0028 if dry else 0.0015) * line + wave * 0.0085 * wing * s * s * math.sin(19 * t + 3 * s + ph) + 0.004 * wing * grain(5 * t, 3 * s, ph + 11)
+                row.append((bm.verts.new((x * L, (along(BOW, t) + rise) * L, -t * L)), t, x))
+                shades.append((*to_srgb(colour(dry, flush, green, brown, ph, t, s, q, rib, cord, line, wing, off)), 1.0))
+            rows.append(row); paint.append(shades)
+        for i in range(nt):
+            for j in range(ns):
+                at = [(i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)]
+                f = bm.faces.new([rows[a][b][0] for a, b in at])
+                for lp, (a, b) in zip(f.loops, at):
+                    lp[uvl].uv = key_uv(k, month, rows[a][b][1], rows[a][b][2]); lp[col] = paint[a][b]
+        o = link('key high', bm); smooth(o)
+        o.data.materials.append(SKIN[month])
+        return [o]
+
+    def blend(a, b, f):
+        return [p + (q - p) * f for p, q in zip(a, b)]
+
+    def colour(dry, flush, green, brown, ph, t, s, q, rib, cord, line, wing, off):
+        cloud, fine = 0.5 + 0.8 * grain(6 * t, 5 * s, ph + 17), 0.5 + 0.8 * grain(30 * t, 21 * s, ph + 23)
+        if dry:
+            blade = [c * (0.80 + 0.32 * line) for c in blend((0.500, 0.385, 0.225), (0.330, 0.205, 0.100), min(1.0, max(0.0, brown + 0.45 * (cloud - 0.5))))]
+            nut = blend([c * (0.78 + 0.35 * fine) for c in (0.215, 0.150, 0.105)], (0.400, 0.300, 0.205), 0.75 * rib)
+            margin, scorch, burnt = (0.270, 0.150, 0.080), (0.235, 0.120, 0.058), 0.55 * step(t, 0.90, 1.0) * cloud
+        else:
+            blade = [c * (0.90 + 0.16 * line) for c in blend((0.290, 0.322, 0.058), (0.212, 0.272, 0.047), min(1.0, max(0.0, green * 0.8 + 0.5 * (cloud - 0.5))))]
+            nut = blend([c * (0.88 + 0.22 * fine) for c in (0.180, 0.218, 0.052)], (0.242, 0.278, 0.074), 0.6 * rib)
+            margin, scorch, burnt = (0.252, 0.258, 0.052), (0.300, 0.140, 0.050), min(1.0, flush * (0.35 + 0.9 * step(s, 0.55, 1.0) + 0.7 * step(t, 0.80, 1.0)) * (0.5 + cloud))
+        c = blend(blend(blend(nut, blade, wing), margin, 0.75 * cord), scorch, burnt * wing)
+        # each key hangs from between the wings of the tier above: its nutlet lies in their shade
+        shade = (0.72 + 0.28 * step(t, 0.05, 0.50)) * (1 - 0.62 * step(off, 0.002, 0.028))
+        return tuple(min(1.0, max(0.0, p * shade)) for p in c)
+
+    def key_low(k, month):
+        """Four triangles on the low's outline."""
+        bm = bmesh.new(); uvl = bm.loops.layers.uv.new()
+        vs = [[(bm.verts.new((x * L, along(BOW, t) * L, -t * L)), t, x) for t, x in r] for r in LOW]
+        for (a, b), (d, c) in zip(vs, vs[1:]):
+            f = bm.faces.new([p[0] for p in (a, b, c, d)])
+            for lp, (_, t, x) in zip(f.loops, (a, b, c, d)):
+                lp[uvl].uv = key_uv(k, month, t, x)
+        o = link('key', bm); smooth(o)
+        return [o]
+    SKIN = {'june': vcol_material('key in June', 0.64, var=0.07, scale=900.0), 'autumn': vcol_material('key in autumn', 0.72, var=0.10, scale=900.0)}
+
+    STEM = 0.05                                                    # the piece of stalk the picture shows (m); stretched to length
+    WOOD = {'june': flat_m('stalk in June', (0.115, 0.135, 0.042), (0.205, 0.165, 0.070), 0.65, 260.0),
+            'autumn': flat_m('stalk in autumn', (0.115, 0.070, 0.042), (0.235, 0.155, 0.095), 0.75, 260.0)}
+    def stalk(month, high):
+        o = tube('stalk', [(0, 0, -STEM), (0, 0, 0)], [0.00062, 0.00062] if high else [0.00078, 0.00078], 20 if high else 3, half_of(STALK_UV, month), cap_top=False)
+        if high: o.data.materials.append(WOOD[month])
+        return [o]
+
+    def units(high):
+        out, k = [], 0
+        for month in HALVES:
+            for part in (*((key_high if high else key_low)(n, month) for n in range(3)), stalk(month, high)):
+                out += slot(part, k); k += 1
+        return out
+    high, low = join(units(True), NAME + '_high'), join(units(False), NAME)
+    EXTRUDE, RAY = 0.0040, 0.0085
+
+    # the bunch: two stalks from one bud: where each bends down beside the twig, its first tier, its last, how many keys hang on each
+    # tier, the way the first one faces
+    rnd = random.Random(11)
+    CHAINS = [((0.004, 0.003, -0.012), (0.007, 0.005, -0.046), (0.004, 0.004, -0.126), (4, 4, 4, 4, 4), 20),
+              ((-0.006, -0.005, -0.009), (-0.013, -0.011, -0.050), (-0.017, -0.013, -0.090), (3, 4, 3), 65)]
+    DOWN = Vector((0, 0, -1))
+    places, span = [], []
+    for _, first, last, tiers, turn in CHAINS:
+        first, last = Vector(first), Vector(last)
+        for i, count in enumerate(tiers):
+            tier, end = first.lerp(last, i / (len(tiers) - 1)), i == len(tiers) - 1
+            for n in range(count):
+                # two pairs to a tier, across from each other, each tier crosswise to the one above
+                yaw = math.radians(turn + 90 * i + 180 * (n // 2) + rnd.uniform(-22, 22)); hand = 1 if n % 2 else -1
+                away, side = Vector((math.cos(yaw), math.sin(yaw), 0)), Vector((-math.sin(yaw), math.cos(yaw), 0)) * hand
+                lean, spread, twist = (math.radians(rnd.uniform(*r)) for r in ((5, 15) if end else (10, 25), (12, 24) if end else (17, 31), (-22, 22)))
+                fall = DOWN * math.cos(lean) + away * math.sin(lean)
+                z = -(fall * math.cos(spread) + side * math.sin(spread)); x = side * math.cos(spread) - fall * math.sin(spread)
+                M = (Matrix.Translation(tier + away * 0.0028 + DOWN * rnd.uniform(0.0, 0.007)) @ Matrix((x, z.cross(x), z)).transposed().to_4x4()
+                     @ Matrix.Rotation(twist, 4, 'Z') @ Matrix.Scale(rnd.uniform(0.88, 1.1), 4))
+                places.append((rnd.choice((0, 0, 1, 1, 2)), M))
+                span += [M @ Vector((across * L, along(BOW, t) * L, -t * L)) for r in LOW for t, across in r]
+    # a fruit hangs from the middle of its box: there the stalks leave the twig
+    top = Vector([(min(p[a] for p in span) + max(p[a] for p in span)) / 2 for a in (0, 1)] + [0.0])
+    for bend, first, last, _, _ in CHAINS:
+        for a, b in ((top, top + Vector(bend)), (top + Vector(bend), Vector(first)), (Vector(first), Vector(last))):
+            d = a - b
+            places.append((3, Matrix.Translation(a) @ d.to_track_quat('Z', 'Y').to_matrix().to_4x4() @ Matrix.Diagonal((1, 1, d.length / STEM, 1))))
+    assemble = make_assemble(places)
 
 else:
     raise SystemExit(f'unknown kind {kind}')

@@ -1,0 +1,50 @@
+{
+  "name": "sagebrush_branch",
+  "species": "Artemisia tridentata",
+  "scan": {
+    "library": "Poly Haven",
+    "id": "japanese_cedar_bark",
+    "resolution": "2k",
+    "metres": [0.3, 0.6],
+    "license": "CC0",
+    "page": "https://polyhaven.com/a/japanese_cedar_bark",
+    "note": "No scan of a sagebrush exists. This is a cedar, whose bark comes off in the same long, fibrous strips: a metre of it in width, brought down to 30 cm, so that its strips are as wide as those on a sagebrush stem of three to five centimetres (2 to 5 mm)"
+  },
+  "cut": {
+    "metres": 0.3,
+    "join": 0.05
+  },
+  "size": 1024,
+  "colour": {
+    "photo": {
+      "page": "https://www.inaturalist.org/photos/13706062",
+      "license": "CC0",
+      "note": "the stem in open shade behind the leaves; and 82886603 and 118078261, old stems in sun and under cloud"
+    },
+    "white_balance": [142, 131, 121],
+    "lum": 0.25,
+    "even": {
+      "metres": 0.1,
+      "tone": 0.7,
+      "tint": 0.9
+    },
+    "vivid": 0.45,
+    "contrast": 1.05,
+    "furrow": {
+      "colour": [92, 70, 54],
+      "share": 0.55,
+      "from": 0.05,
+      "to": 0.4
+    },
+    "plate": {
+      "colour": [158, 150, 142],
+      "share": 0.45,
+      "from": 0.62,
+      "to": 0.95
+    },
+    "shade": 0.65
+  },
+  "gloss": {
+    "mean": 0.93
+  }
+}

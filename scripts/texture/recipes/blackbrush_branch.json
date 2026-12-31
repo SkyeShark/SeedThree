@@ -1,0 +1,44 @@
+{
+  "name": "blackbrush_branch",
+  "species": "Coleogyne ramosissima",
+  "scan": {
+    "library": "Poly Haven",
+    "id": "japanese_camphor_bark",
+    "resolution": "2k",
+    "metres": [0.24, 0.24],
+    "license": "CC0",
+    "page": "https://polyhaven.com/a/japanese_camphor_bark",
+    "note": "No scan of a blackbrush exists. This bark parts in the same fine net of short lengthwise fissures; it is brought down until they stand two millimetres apart, as on a stem of one to two centimetres"
+  },
+  "cut": {
+    "metres": 0.24,
+    "join": 0.04
+  },
+  "size": 1024,
+  "colour": {
+    "photo": {
+      "page": "https://www.inaturalist.org/photos/339153766",
+      "license": "CC0",
+      "note": "ash-grey twigs and an older stem; and 319274781, 339153780"
+    },
+    "white_balance": [154, 149, 146],
+    "lum": 0.235,
+    "even": {
+      "metres": 0.08,
+      "tone": 0.75,
+      "tint": 0.9
+    },
+    "vivid": 0.3,
+    "contrast": 1.1,
+    "furrow": {
+      "colour": [78, 70, 66],
+      "share": 0.5,
+      "from": 0.05,
+      "to": 0.35
+    },
+    "shade": 0.8
+  },
+  "gloss": {
+    "mean": 0.92
+  }
+}

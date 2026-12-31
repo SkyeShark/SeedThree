@@ -1,92 +1,86 @@
-// Creosote bush (Larrea tridentata) — the first SHRUB category species: the
-// dichotomous L-system grown as brush (multi-stem root crown, low V-forks, thin
-// wiry wood), with the authored leaf-spray sheet placed as cluster cards on the
-// terminal stems (foliageType 'sprayClusters' — leaf-cards' cluster grammar on
-// the dichotomous skeleton). Not a small tree: no leader, no clear trunk.
+// Creosote bush (Larrea tridentata): the open, wiry fan that stands by itself, mile after mile, over the hot deserts of North America. Many slender stems
+// rise from one crown, ash grey with a black ring of gum every two or three centimetres, and part at narrow angles; only their outer ends are leafy, held up
+// to the light, so that one looks through the shrub at its wood. The leaves are pairs of small varnished wings, a centimetre long. After rain it flowers
+// yellow, five petals turned like the blades of a propeller, and then it wears white balls of hair, its seeds.
+//
+// Leaflets, flowers and seed balls are traced on CC0 photographs (recipes/creosote_leaves.json, creosote_flowers_leaves.json), and whole jointed twigs of
+// 15 to 19 cm grown from them at life size (creosote_twigs.json). The bark is a measured scan of a smooth grey one, with the rings laid on it (creosote_branch.json).
+import { shrubControls, shrubAdvancedControls } from './shrub-controls.js';
 
-import { varietyControls } from './shrub-controls.js';
+const SIZE = 0.2, LEAFY = [
+  { uv: [0.00488, 0.50488, 0.32861, 0.95361], widthRatio: 0.7216, size: 1.19, share: 1 }, { uv: [0.33838, 0.50488, 0.66211, 0.89893], widthRatio: 0.8218, size: 1.135, share: 1 },
+  { uv: [0.67188, 0.50488, 0.99512, 0.94971], widthRatio: 0.727, size: 1.315, share: 1 },
+]; // twigs with leaves only,
+const FLOWERING = [
+  { uv: [0.00488, 0.00488, 0.24512, 0.36523], widthRatio: 0.667, size: 1.06, share: 1 }, { uv: [0.25488, 0.00488, 0.49512, 0.37451], widthRatio: 0.6496, size: 1.145, share: 1 },
+], FRUITING = [
+  { uv: [0.50488, 0.00488, 0.74512, 0.43115], widthRatio: 0.5636, size: 1.105, share: 1 }, { uv: [0.75488, 0.00488, 0.99512, 0.48535], widthRatio: 0.5001, size: 1.05, share: 1 },
+]; // in flower, and with seed balls
+
+// Which twigs it wears: in every season some without either.
+const of = (list, share) => list.map((p) => ({ ...p, share: Math.max(1e-4, share / list.length) }));
+const dressed = (f) => { const s = f.season ? f.bloom : 0, open = [0, 1, 0, 0.6][f.season]; return { ...f, pictures: [...of(LEAFY, 1.02 - s), ...of(FLOWERING, s * open), ...of(FRUITING, s * (1 - open))] }; };
+const dial = (key, name, more) => ({ key, name, ...more, get: (s) => s.foliage?.[key] ?? FOLIAGE[key], set: (s, v) => { if (s.foliage) s.foliage = dressed({ ...s.foliage, [key]: Number(v) }); } });
+
+const FOLIAGE = {
+  leafUV: LEAFY[0].uv, widthRatio: LEAFY[0].widthRatio,
+  clustersPerBranch: 10, farther: { keep: [0.6, 0.42], grow: [1.2, 1.4] }, clusterSize: SIZE, clusterSizeVar: 0.4, clusterQuads: 2,
+  alphaTest: 0.42, tint: 0xffffff, many: true, // (a picture holds a hundred leaves)
+  transmit: [0.58, 0.541, 0.49],
+  downAngle: 46, downAngleV: 20, downAngleEnd: 18, droop: -4, droopV: 14, startFrac: 0.03, crowd: 0,
+  parentSprays: 0.6, lengthScaled: 1, rotate: 137,
+  season: 3, bloom: 0.25, // (a few of each: so it stands for months after a rain)
+};
 
 export const creosote = {
   name: 'Creosote Bush',
   latin: 'Larrea tridentata',
   category: 'shrub',
   bark: 'creosote_branch_albedo.png',
-  leaf: 'creosote_albedo.png',
+  leaf: 'creosote_twigs_albedo.png',
   biome: 'desert',
   groundTexture: 'desert_ground_albedo.png',
   rockTexture: 'desert_rock_albedo.png',
-  tileWorldSize: 0.5,
-  plantSink: 0.015,   // splayed multi-stem crown: deep sink buries the crotch
+  tileWorldSize: 0.2,
+  plantSink: 0.015,
   foliageType: 'sprayClusters',
+  impostorSupersample: 2,
+  lodDistanceMultipliers: { lod1: 1.3, lod2: 2.8, billboard: 5 },
   controls: [
-    { key: 'stems', name: 'Stems from crown', min: 3, max: 8, step: 1, get: (s) => s.params.trunks, set: (s, v) => { s.params.trunks = Math.round(v); } },
-    { key: 'stemSplay', name: 'Stem splay (°)', min: 12, max: 40, step: 1, get: (s) => s.params.trunkSplayDeg, set: (s, v) => { s.params.trunkSplayDeg = v; } },
-    { key: 'armLength', name: 'Segment length (m)', min: 0.25, max: 0.8, step: 0.05, get: (s) => s.params.armLength, set: (s, v) => { s.params.armLength = v; } },
-    { key: 'forkGenerations', name: 'Fork generations', min: 3, max: 7, step: 1, get: (s) => s.params.forkGenerations, set: (s, v) => { s.params.forkGenerations = Math.round(v); } },
-    { key: 'branchiness', name: 'Branchiness', min: 0.4, max: 0.9, step: 0.05, get: (s) => s.params.branchiness, set: (s, v) => { s.params.branchiness = v; } },
-    { key: 'forkSpread', name: 'Fork spread (°)', min: 14, max: 40, step: 1, get: (s) => s.params.forkSpread, set: (s, v) => { s.params.forkSpread = v; } },
-    { key: 'gnarliness', name: 'Gnarliness', min: 4, max: 28, step: 1, get: (s) => s.params.gnarliness, set: (s, v) => { s.params.gnarliness = v; } },
-    { key: 'sprayCount', name: 'Sprays per twig', min: 2, max: 30, step: 1, get: (s) => s.foliage.clustersPerBranch, set: (s, v) => { s.foliage.clustersPerBranch = Math.round(v); } },
-    { key: 'spraySize', name: 'Spray size', min: 0.15, max: 0.6, step: 0.01, get: (s) => s.foliage.clusterSize, set: (s, v) => { s.foliage.clusterSize = v; } },
+    ...shrubControls({ stems: [3, 20], stemSplay: [12, 60], armLength: [0.12, 0.8], forkGenerations: [3, 7], sprayCount: [1, 20], spraySize: [0.12, 0.34] }),
+    dial('season', 'Season', { dropdown: { 'Leaves only': 0, 'In flower': 1, 'White seed balls': 2, 'Flowers and seed balls': 3 } }),
+    dial('bloom', 'Twigs that bear them', { min: 0, max: 1, step: 0.05 }),
   ],
-  advancedControls: [
-    { key: 'armFalloff', name: 'Segment falloff / gen', min: 0.6, max: 1, step: 0.02, get: (s) => s.params.armFalloff ?? 0.85, set: (s, v) => { s.params.armFalloff = v; } },
-    { key: 'forkRadiusKeep', name: 'Twig thickness keep', min: 0.6, max: 1, step: 0.02, get: (s) => s.params.forkRadiusKeep ?? 0.82, set: (s, v) => { s.params.forkRadiusKeep = v; } },
-    { key: 'curlUp', name: 'Curl-up', min: 0, max: 0.7, step: 0.05, get: (s) => s.params.curlUp ?? 0.3, set: (s, v) => { s.params.curlUp = v; } },
-    { key: 'branchRepel', name: 'Branch repel', min: 0, max: 1.5, step: 0.05, get: (s) => s.params.branchRepel ?? 0.6, set: (s, v) => { s.params.branchRepel = v; } },
-    ...varietyControls(),
-  ],
-  foliage: {
-    // The leaves are small (leaflets about a centimetre), paired at the nodes
-    // all along the outer part of each wand: fine sleeves of sprigs round the
-    // stem ends, sky between the branch systems. Many small sprays, spaced by
-    // each wand's length so a short shoot never carries a ball of them.
-    clustersPerBranch: 24,
-    clusterSize: 0.3,       // a leaflet ~2 cm and a flower ~3 cm on the sheet
-    clusterSizeVar: 0.35,
-    clusterQuads: 2,        // crossed pair per spray
-    lengthScaled: 1,
-    alphaTest: 0.4,
-    tint: 0xffffff,
-    transmit: [0.153, 0.23, 0.05], // muted desert backlight (scrub.js twin)
-    downAngle: 24,
-    downAngleV: 12,
-    droop: 14,
-    startFrac: 0.1,         // leafy along nearly the whole wand
-    parentSprays: 0.75,     // the wood under the wands is leafy too, a little thinner: the crown fills down
-                            // to the lower third and the grey stems still show through its inside
-    rotate: 137,
-  },
+  advancedControls: shrubAdvancedControls(),
+  foliage: dressed(FOLIAGE),
   params: {
-    // brush habit: no leader. Many slender stems rise steeply from a root
-    // crown a hand wide and fan into an open vase, a little wider than tall;
-    // they fork at narrow angles and keep climbing, so bare grey stems show
-    // through the lower third and the leaves sit on the upper two thirds.
-    trunks: 6,
-    plantVary: { size: 0.22, stems: 0.3, girth: 0.12, splay: 0.3 },
-    trunkSplayDeg: 22,
-    rootCrownRadius: 0.06,
-    firstForkHeight: 0.28,  // each stem runs a span unbranched above the crown
-    armLength: 0.55,
-    armFalloff: 0.85,
+    trunks: 15,
+    plantVary: { size: 0.22, stems: 0.3, girth: 0.12, splay: 0.22 },
+    stemVary: 0.25,
+    trunkSplayDeg: 38,
+    rootCrownRadius: 0.11,
+    firstForkHeight: 0.26,   // each stem runs a span unbranched above the crown
+    armLength: 0.46,
+    armFalloff: 0.84,
     forkGenerations: 4,
-    branchiness: 0.78,
-    forkSpread: 20,
-    forkTriChance: 0.1,
-    curlUp: 0.2,
-    armBend: 12,
-    gnarliness: 14,
-    continuationKink: 10,
-    forkRadiusKeep: 0.7,    // stems ~3 cm at the crown thin to wands of a few mm
-    segRadiusKeep: 0.92,
-    trunkRadius: 0.016,     // wiry, never trunk-like
-    trunkFlare: 1.2,
+    branchiness: 0.77,
+    forkSpread: 30,
+    forkTriChance: 0.08,
+    curlUp: 0.3,
+    armBend: 7,
+    gnarliness: 11,
+    continuationKink: 16,    // jointed: it veers at its nodes and runs straight between them
+    forkRadiusKeep: 0.72,
+    segRadiusKeep: 0.88,
+    trunkRadius: 0.0098,
+    trunkFlare: 0.35,
+    trunkSegRes: 4,
+    fineEnds: 0.45,
+    minRadius: 0.0014,
     branchRepel: 0.6,
-    minRadius: 0.003,
-    radialSegs: 6,          // stems of a few cm still read round at six sides
-    segCurveRes: 3,
-    tileWorldSize: 0.5,
-    barkGrainU: true,       // twig-pile tile: grain runs along the wand
+    radialSegs: 7,
+    segCurveRes: 2,
+    tileWorldSize: 0.2,
     windWeightScale: 0.3,   // sub-metre plant: tree wind amplitudes = jello
   },
 };
