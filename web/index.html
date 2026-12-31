@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><plant></title>
+<style>
+  body { margin: 0; overflow: hidden; background: #b9c8d6; font: 14px/1.5 system-ui, sans-serif; color: #16202a; }
+  #panel { position: fixed; left: 12px; top: 12px; padding: 10px 14px; border-radius: 10px; background: #ffffffcc; }
+  #panel label { margin-right: 14px; white-space: nowrap; }
+</style>
+<div id="panel">
+  <b><plant></b><br>
+  <label><input type="checkbox" id="walk" checked> Walk</label>
+  <label><input type="checkbox" id="phone"> Phone</label>
+  <label>Wind <input type="range" id="wind" min="0" max="1" step="0.05" value="0.5"></label>
+  <div id="info">Loading …</div>
+</div>
+<!-- three.js out of the folder beside this page; in a project of your own, your own copy -->
+<script type="importmap">
+{ "imports": {
+  "three": "./lib/three.webgpu.min.js",
+  "three/webgpu": "./lib/three.webgpu.min.js",
+  "three/tsl": "./lib/three.tsl.min.js",
+  "three/addons/": "./lib/addons/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three/webgpu';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { loadPlant, plantForest, closeShadow } from './plant.js';
+
+const PLANT = './<name>.glb';
+const $ = (id) => document.getElementById(id);
+
+const renderer = new THREE.WebGPURenderer({ antialias: true }); // its samples smooth the leaves' edges
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.3;
+document.body.append(renderer.domElement);
+
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, 0.05, 4000);
+scene.background = new THREE.Color(0xb9c8d6);
+const sun = new THREE.DirectionalLight(0xffecd2, <bright>), sky = new THREE.HemisphereLight(<sky>, 1.2);
+scene.add(sun, sun.target, sky);
+const ground = new THREE.Mesh(new THREE.CircleGeometry(3000, 64).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: <ground>, roughness: 1 }));
+ground.receiveShadow = true;
+scene.add(ground);
+const controls = new OrbitControls(camera, renderer.domElement);
+
+// The plant, and a small wood behind it: 200 of them in a spiral, each with a turn and a size of its own. In front a way stays free.
+const planted = {}; // the full ladder of levels (false) and the phone's (true), once they are asked for
+let shown = null;
+async function show(phone) { // true, false, or 'auto': this device's own
+  if (!planted[phone]) {
+    const plant = await loadPlant(PLANT, { phone }), apart = Math.max(plant.spread, plant.height * 0.35) * 0.85, places = [];
+    for (let i = 1; places.length < 200; i++) {
+      const angle = i * 2.39996, away = apart * Math.sqrt(i), x = Math.cos(angle) * away, z = Math.sin(angle) * away - apart * 4;
+      if (Math.hypot(x, z) > apart * 1.2 && !(Math.abs(x) < apart * 0.8 && z > 0)) places.push({ x, z, turn: i * 1.7, size: 0.75 + 0.4 * ((i * 0.7549) % 1) });
+    }
+    planted[phone = plant.phone] = { plant, wood: plantForest(plant, places) };
+  }
+  if (shown) scene.remove(shown.plant, shown.wood);
+  shown = planted[phone];
+  shown.plant.wind = { strength: +$('wind').value };
+  scene.add(shown.plant, shown.wood);
+}
+await show('auto');
+$('phone').checked = shown.plant.phone;
+const { height, spread, levels } = shown.plant, size = Math.max(height, spread), far = levels.at(-1).distance; // (where the impostor takes over)
+
+// The sun: a wide shadow map over the plant and the wood before it, and a fine one round the place that is looked at.
+sun.position.set(0.55, 0.62, 0.56).multiplyScalar(size * 6);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -size * 2.5, right: size * 2.5, top: size * 2.5, bottom: -size * 2.5, near: 0.1, far: size * 14 });
+sun.shadow.bias = -Math.min(0.1, size * 0.02) / (size * 14); // ten centimetres, or leaves shade themselves
+if (!shown.plant.phone) closeShadow(sun, camera, controls.target);
+
+$('phone').onchange = () => show($('phone').checked);
+$('wind').oninput = () => { shown.plant.wind = { strength: +$('wind').value }; };
+controls.addEventListener('start', () => { $('walk').checked = false; });
+
+function resize() {
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+resize();
+
+// From a few steps before the plant to where the impostors stand, and back
+const near = size * 0.75, start = performance.now();
+renderer.setAnimationLoop(() => {
+  if ($('walk').checked) {
+    const away = near * ((far * 1.4) / near) ** (0.5 - 0.5 * Math.cos((performance.now() - start) / 9000));
+    controls.target.set(0, height * 0.5, 0);
+    camera.position.set(away * 0.25, height * 0.35 + away * 0.06, away);
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  const { triangles, drawCalls } = renderer.info.render, level = shown.plant.getCurrentLevel(), last = shown.plant.levels.length - 1, { levels } = shown.wood.stats;
+  $('info').textContent = `${camera.position.distanceTo(controls.target).toFixed(1)} m: ${level === last ? 'the impostor' : `level ${level}`}; the wood: ${levels.join(' + ')} trees (last: impostors). `
+    + `Drawn: ${Math.round(triangles).toLocaleString()} triangles in ${drawCalls} calls, shadows included`;
+});
+</script>
+</html>
