@@ -6,6 +6,13 @@
   --st-dim: #a7bba3;
   --st-green: #4e8f5a;   /* primary accent (temperate = forest green) */
   --st-amber: #d9a441;
+  --st-glint: rgba(217, 164, 65, 0.65);  /* the light in the panel's border */
+  --st-press: rgba(217, 164, 65, 0.15);  /* a button's row under the pointer */
+  --st-frame: rgba(120, 160, 120, 0.3);  /* the line round the HUD */
+  --st-ground: #10160f;  /* opaque ground of panel and HUD */
+  /* readability scrim over the veins: lighter at the panel's two ends */
+  --st-scrim: linear-gradient(180deg, rgba(13, 19, 12, 0.28) 0%, rgba(13, 19, 12, 0.64) 16%,
+    rgba(13, 19, 12, 0.70) 82%, rgba(13, 19, 12, 0.42) 100%);
   --st-radius: 14px;
 }
 
@@ -23,17 +30,28 @@ body.biome-desert .lil-gui {
   --focus-color: rgba(230, 178, 77, 0.30);
 }
 
-/* Island biome — the same with body.biome-island: the lagoon's blue-green and pale sand. */
+/* Island biome — the same with body.biome-island, all of it blue: the deep sea and the
+   sky over it. Every colour in :root has its island value here. */
 body.biome-island {
-  --st-green: #3a94a0;   /* primary accent → the lagoon */
-  --st-amber: #e2c891;   /* highlight → coral sand */
-  --st-dim: #a6c0c4;
-  --st-text: #e8f0ef;
+  --st-green: #2b83d3;   /* primary accent → clear deep water */
+  --st-amber: #9ad4f7;   /* highlight → pale sky */
+  --st-dim: #b0c5d9;     /* muted labels → blue-grey */
+  --st-text: #e6eff8;
+  --st-glint: rgba(150, 210, 247, 0.7);
+  --st-press: rgba(84, 164, 230, 0.18);
+  --st-frame: rgba(110, 168, 220, 0.32);
+  --st-ground: #08111f;  /* blue-black */
+  /* measured from the edges, so the first and the last label of a tall panel lie on it in full */
+  --st-scrim: linear-gradient(180deg, rgba(7, 17, 33, 0.30) 0px, rgba(7, 17, 33, 0.66) 56px,
+    rgba(7, 17, 33, 0.70) calc(100% - 20px), rgba(7, 17, 33, 0.44) 100%);
 }
 body.biome-island .lil-gui {
-  --number-color: #a3dce0;
-  --focus-color: rgba(96, 190, 202, 0.28);
+  --number-color: #c6e4fb;
+  --string-color: #9ad4f7;
+  --focus-color: rgba(84, 164, 230, 0.30);
 }
+/* the buttons' symbols as plain signs in their label's colour (as pictures the folder is yellow) */
+body.biome-island .lil-gui .lil-function .lil-name { font-variant-emoji: text; }
 
 /* ---------- lil-gui reskin (this lil-gui version uses lil-* classes) -------- */
 .lil-gui {
@@ -57,7 +75,7 @@ body.biome-island .lil-gui {
   right: 12px;
   margin: 0;
   border-radius: var(--st-radius);
-  background: #10160f; /* opaque — the coolness is the shader, not glass */
+  background: var(--st-ground); /* opaque — the coolness is the shader, not glass */
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
   overflow: hidden auto;
   max-height: calc(100vh - 24px);
@@ -70,7 +88,7 @@ body.biome-island .lil-gui {
   inset: 0;
   border-radius: var(--st-radius);
   padding: 1.5px;
-  background: linear-gradient(140deg, var(--st-green), rgba(217, 164, 65, 0.65), var(--st-green));
+  background: linear-gradient(140deg, var(--st-green), var(--st-glint), var(--st-green));
   background-size: 300% 300%;
   animation: st-border-breathe 9s ease-in-out infinite;
   -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
@@ -104,9 +122,7 @@ body.biome-island .lil-gui {
   /* Lighter scrim so the living-sap veins actually read through the content
      column (was 0.88–0.92 — the veins only glowed at the very edges). Still dark
      enough behind the widgets for legible text. */
-  background:
-    linear-gradient(180deg, rgba(13, 19, 12, 0.28) 0%, rgba(13, 19, 12, 0.64) 16%,
-      rgba(13, 19, 12, 0.70) 82%, rgba(13, 19, 12, 0.42) 100%);
+  background: var(--st-scrim);
   pointer-events: none;
   z-index: 1;
 }
@@ -145,7 +161,7 @@ body.biome-island .lil-gui {
   color: var(--st-text);
   font-weight: 600;
 }
-.lil-gui .lil-function:hover { background: rgba(217, 164, 65, 0.15); }
+.lil-gui .lil-function:hover { background: var(--st-press); }
 
 /* branding header injected by controls.js */
 .st-brand {
@@ -169,8 +185,8 @@ body.biome-island .lil-gui {
   align-items: center;
   gap: 10px;
   border-radius: var(--st-radius);
-  background: #10160f;
-  border: 1px solid rgba(120, 160, 120, 0.3);
+  background: var(--st-ground);
+  border: 1px solid var(--st-frame);
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
   color: var(--st-text);
   font: 12px/1.5 'Segoe UI', system-ui, sans-serif;
@@ -193,15 +209,15 @@ body.biome-island .lil-gui {
   height: 100%;
   width: 0;
   border-radius: 6px;
-  background: linear-gradient(90deg, var(--st-green), var(--st-amber)); /* same fill as the sliders → retints amber in desert */
+  background: linear-gradient(90deg, var(--st-green), var(--st-amber)); /* same fill as the sliders → retints with the biome */
   transition: width 0.12s;
 }
 
 /* ---------- HUD to match ---------- */
 #hud {
   border-radius: var(--st-radius);
-  background: #10160f;
-  border: 1px solid rgba(120, 160, 120, 0.3);
+  background: var(--st-ground);
+  border: 1px solid var(--st-frame);
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
   color: var(--st-text);
   padding: 10px 14px !important;

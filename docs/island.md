@@ -50,4 +50,4 @@ The horizon forest is not planted here. Snow falls on the plants as anywhere; th
 
 The pictures are made in `scripts/texture/`: the sands and the shells by `beach_from_scan.py`,
 the bushes' leaves by `broad_leaves.py`, the clouds by `cumulus.py` (the recipes name every
-source, all CC0 or in the public domain); the sound of the waves by `scripts/audio/surf-loop.mjs`.
+source, all CC0 or in the public domain); the sound of the waves by `scripts/audio/surf-loop.mjs`, the calls of the gulls by `scripts/audio/bird-calls.py`.

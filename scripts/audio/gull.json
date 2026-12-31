@@ -1,0 +1,23 @@
+{
+ "name": "gull",
+ "loudness": -20,
+ "peak": -2,
+ "calls": [
+  { "page": "https://freesound.org/s/744592/", "license": "CC0", "url": "https://cdn.freesound.org/previews/744/744592_205108-hq.mp3", "channel": 0, "from": 2.68, "to": 6.62, "above": 700,
+    "note": "a herring gull passing over a roof: one drawn-out cry, then four shorter ones" },
+  { "page": "https://freesound.org/s/524269/", "license": "CC0", "url": "https://cdn.freesound.org/previews/524/524269_11625139-hq.mp3", "from": 1.33, "to": 5.2, "above": 600, "end": 0.03,
+    "note": "a gull wheeling over a beach: a long mew, two short calls, a long mew" },
+  { "page": "https://freesound.org/s/784947/", "license": "CC0", "url": "https://cdn.freesound.org/previews/784/784947_934979-hq.mp3", "from": 15.86, "to": 17.75, "above": 500,
+    "note": "two single cries, from Ireland" },
+  { "page": "https://freesound.org/s/318092/", "license": "CC0", "url": "https://cdn.freesound.org/previews/318/318092_3200265-hq.mp3", "from": 9.61, "to": 13.3, "above": 700,
+    "note": "the end of a long call, slower and slower, from the shore of Normandy" },
+  { "page": "https://freesound.org/s/818829/", "license": "CC0", "url": "https://cdn.freesound.org/previews/818/818829_10711943-hq.mp3", "channel": 1, "from": 53.2, "to": 57.68, "above": 1150, "hiss": 18,
+    "note": "two or three herring gulls answering one another over cliffs" },
+  { "page": "https://www.inaturalist.org/observations/197895263", "license": "CC0", "url": "https://static.inaturalist.org/sounds/886235.m4a", "from": 0.95, "to": 3.68, "above": 1050, "below": 5200, "hiss": 18, "end": 0.08,
+    "note": "the laugh of a laughing gull, from the coast of Texas" },
+  { "page": "https://www.inaturalist.org/observations/207087826", "license": "CC0", "url": "https://static.inaturalist.org/sounds/966755.wav", "from": 1.64, "to": 3.9, "above": 1550, "hiss": 18,
+    "note": "two laughing gulls, turn and turn about, from Virginia" },
+  { "page": "https://www.inaturalist.org/observations/357218226", "license": "CC0", "url": "https://static.inaturalist.org/sounds/1917827.m4a", "from": 0.66, "to": 2.8, "above": 900,
+    "note": "a laughing gull cackling on a beach in Mexico" }
+ ]
+}

@@ -1,8 +1,9 @@
 // Ambient soundscape — a looping bed (a seamless loop, one per biome) plus
 // randomly-interspersed BIRD CALLS. Temperate = leafy wind + crow/mallard; desert =
-// dry wind + roadrunner/cactus-wren; island = small waves on sand, no birds. Each bird
+// dry wind + roadrunner/cactus-wren; island = small waves on sand + gulls. Each bird
 // kind has multiple variant recordings; a call picks a random variant, plays it SUBTLY
-// with a fade in and fade out, at a random pan/pitch.
+// with a fade in and fade out, at a random pan/pitch. Gulls call out of the air: from
+// near or (mostly) far, gliding across, and now and then another one answers.
 //
 // Autoplay policy: browsers block audio until a user gesture, so nothing starts on
 // load. The bottom-left button is that gesture — first click creates/resumes the
@@ -17,8 +18,10 @@ const URLS = {};
 for (const [p, url] of Object.entries(modules)) URLS[p.split('/').pop().replace(/\.(mp3|wav)$/, '')] = url;
 
 // Bird KINDS per biome; variants are any file named "<kind>" or "<kind>_<n>".
-const BIRD_KINDS = { temperate: ['crow', 'mallard'], desert: ['roadrunner', 'cactus_wren'], island: [] };
+const BIRD_KINDS = { temperate: ['crow', 'mallard'], desert: ['roadrunner', 'cactus_wren'], island: ['gull'] };
 const INTERVAL = { temperate: [6, 18], desert: [8, 24], island: [8, 24] }; // seconds between calls
+const FIRST = { island: [2.5, 6] }; // the first one, soon after one has arrived
+const ON_THE_WING = { gull: 0.4 };  // kinds heard out of the air, and how often another one answers
 const variantsOf = (kind) => Object.keys(URLS).filter((n) => n === kind || n.startsWith(kind + '_'));
 
 // The bed of each biome and how loud it plays: the winds barely there (whisper-quiet);
@@ -35,7 +38,8 @@ export function createAmbience() {
   let biome = 'temperate';
   let curBed = null;             // { biome, src, gain }
   const buffers = {};            // name -> AudioBuffer | Promise | 'missing'
-  let birdTimer = 0;
+  let birdTimer = 0, last = null, answering = false;
+  const calling = new Set();     // the calls that sound at this moment
   // "Live" = the user wants sound AND the context is actually running (autoplay
   // policy keeps it suspended until the first real interaction). The UI icon
   // tracks THIS, not intent — it must not show ON while the browser has us gagged.
@@ -82,15 +86,18 @@ export function createAmbience() {
     curBed = { biome: b, src, gain };
   }
 
-  function playBird(name) {
+  // One call; returns how many seconds it lasts. `wing`: it comes out of the air. Then it has
+  // a distance, and the farther the bird, the quieter, the duller and the slower to cross.
+  function playBird(name, wing) {
     const buf = buffers[name];
-    if (!(buf instanceof AudioBuffer)) return;
+    if (!(buf instanceof AudioBuffer)) return 0;
     const src = ctx.createBufferSource();
     src.buffer = buf;
     const rate = rand(0.96, 1.05);
     src.playbackRate.value = rate;
     const dur = buf.duration / rate;
-    const peak = rand(BIRD_PEAK[0], BIRD_PEAK[1]);
+    const far = wing ? Math.sqrt(Math.random()) : 0; // 0 near, 1 far: most are far
+    const peak = rand(BIRD_PEAK[0], BIRD_PEAK[1]) * (wing ? 1.4 - 0.8 * far : 1); // (waves are louder than wind)
     const fin = Math.min(0.35, dur * 0.3);          // fade in
     const fout = Math.min(0.8, dur * 0.45);         // fade out
     const g = ctx.createGain();
@@ -99,26 +106,49 @@ export function createAmbience() {
     g.gain.exponentialRampToValueAtTime(peak, now + fin);
     g.gain.setValueAtTime(peak, now + Math.max(fin, dur - fout));
     g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-    src.connect(g);
+    let end = src.connect(g);
+    if (wing) {
+      const air = ctx.createBiquadFilter(); air.type = 'lowpass'; air.frequency.value = 9000 - 6000 * far;
+      end = end.connect(air);
+    }
     if (ctx.createStereoPanner) {
-      const pan = ctx.createStereoPanner(); pan.pan.value = rand(-0.7, 0.7);
-      g.connect(pan); pan.connect(birdBus);
-    } else g.connect(birdBus);
+      const pan = ctx.createStereoPanner(), from = rand(-0.7, 0.7); pan.pan.setValueAtTime(from, now);
+      if (wing) pan.pan.linearRampToValueAtTime(from + (rand(-0.7, 0.7) - from) * (1 - 0.5 * far), now + dur);
+      end = end.connect(pan);
+    }
+    end.connect(birdBus);
+    calling.add(src); src.onended = () => calling.delete(src);
     try { src.start(now); src.stop(now + dur + 0.05); } catch { /* ctx not running */ }
+    return dur;
   }
 
-  function scheduleNextBird() {
+  // One call after another, `wait` = [from, to] seconds from now. A bird on the wing may be
+  // answered: by another recording, a second or two after it has ended.
+  function scheduleNextBird(wait = INTERVAL[biome]) {
     clearTimeout(birdTimer);
     if (!BIRD_KINDS[biome].length) return;
-    const [lo, hi] = INTERVAL[biome];
     birdTimer = setTimeout(async () => {
-      if (enabled) {
-        const kind = pick(BIRD_KINDS[biome]);
-        const variant = pick(variantsOf(kind));
-        if (variant) { await load(variant); if (enabled) playBird(variant); }
-      }
-      scheduleNextBird();
-    }, rand(lo, hi) * 1000);
+      const timer = birdTimer, kind = pick(BIRD_KINDS[biome]), all = variantsOf(kind);
+      const variant = pick(all.length > 2 ? all.filter((v) => v !== last) : all); // (out of many, never one twice running)
+      if (variant) await load(variant);
+      if (timer !== birdTimer) return; // (muted, or gone elsewhere, while it loaded)
+      const wing = kind in ON_THE_WING, lasts = isLive() ? playBird(last = variant, wing) : 0;
+      answering = wing && lasts > 0 && !answering && Math.random() < ON_THE_WING[kind];
+      scheduleNextBird(answering ? [lasts + 0.1, lasts + 1.3] : undefined);
+    }, rand(...wait) * 1000);
+  }
+
+  // Nobody calls on once the sound is off or one has gone elsewhere: what was to come is
+  // called off, what sounds dies away.
+  function hush() {
+    clearTimeout(birdTimer); birdTimer = 0; answering = false;
+    if (!calling.size) return;
+    const now = ctx.currentTime;
+    birdBus.gain.cancelScheduledValues(now);
+    birdBus.gain.setTargetAtTime(0, now, 0.12);
+    birdBus.gain.setValueAtTime(1, now + 0.8); // (open again for the next)
+    for (const src of calling) try { src.stop(now + 0.75); } catch { /* already stopped */ }
+    calling.clear();
   }
 
   const preloadBirds = () => { for (const k of BIRD_KINDS[biome]) for (const v of variantsOf(k)) load(v); };
@@ -135,13 +165,14 @@ export function createAmbience() {
     notify();
     master.gain.setTargetAtTime(MASTER_ON, ctx.currentTime, 0.35);
     await startBed(biome);
+    if (!enabled) return; // (muted again while it loaded)
     preloadBirds();
-    scheduleNextBird();
+    scheduleNextBird(FIRST[biome]);
   }
 
   function disable() {
     enabled = false;
-    clearTimeout(birdTimer);
+    hush();
     if (ctx && master) master.gain.setTargetAtTime(0, ctx.currentTime, 0.25);
     notify();
   }
@@ -169,8 +200,8 @@ export function createAmbience() {
     setBiome(b) {
       const next = BEDS[b] ? b : 'temperate';
       if (next === biome) return;
-      biome = next;
-      if (enabled) { startBed(biome); preloadBirds(); scheduleNextBird(); }
+      biome = next; hush();
+      if (enabled) { startBed(biome); preloadBirds(); scheduleNextBird(FIRST[biome]); }
     },
   };
 }
@@ -203,9 +234,9 @@ export function mountAmbience(parent = document.body) {
       body.biome-desert #ambience-toggle { border-color: #5a4327; }
       body.biome-desert #ambience-toggle:hover { border-color: #d9a441; color: #f0d9a8; }
       body.biome-desert #ambience-toggle.on { color: #d9a441; border-color: #b98a34; }
-      body.biome-island #ambience-toggle { border-color: #1f4a52; }
-      body.biome-island #ambience-toggle:hover { border-color: #5fbcc6; color: #d3eef0; }
-      body.biome-island #ambience-toggle.on { color: #5fbcc6; border-color: #3a94a0; }
+      body.biome-island #ambience-toggle { color: #b0c5d9; border-color: #1d4a76; background: rgba(8,20,36,0.74); }
+      body.biome-island #ambience-toggle:hover { border-color: #9ad4f7; color: #e6eff8; background: rgba(14,36,62,0.84); }
+      body.biome-island #ambience-toggle.on { color: #7cc4f3; border-color: #2b83d3; }
     `;
     document.head.appendChild(style);
   }

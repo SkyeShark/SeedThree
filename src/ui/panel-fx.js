@@ -1,14 +1,26 @@
 // Panel GPU effect: "living sap veins" — thin organic veins meandering through
 // dark wood, pulsing with amber-green light, via a domain-warped fbm fragment
 // shader. Opaque (no glassmorphism), cheap (quarter-res canvas, 30fps cap),
-// and unmistakably SeedThree.
+// and unmistakably SeedThree. On the island the wood is deep water, and light-blue
+// light travels through its blue.
+
+// The colours in each biome, as they stand on the screen (r, g, b from 0 to 1): the ground
+// from uDark to uPale and a tinge over it, the sap, and the light traveling in the sap.
+const WOOD = { uDark: [0.043, 0.040, 0.031], uPale: [0.074, 0.066, 0.048], uTinge: [0.008, 0.016, 0.007] }; // dark bark, faint moss tinge
+export const VEINS = {
+  temperate: { ...WOOD, uSap: [0.11, 0.36, 0.16], uLight: [0.90, 0.64, 0.24] }, // forest green sap, amber light
+  desert: { ...WOOD, uSap: [0.44, 0.26, 0.07], uLight: [0.90, 0.64, 0.24] },    // amber sap
+  island: {
+    uDark: [0.016, 0.034, 0.068], uPale: [0.028, 0.058, 0.114], uTinge: [0.003, 0.009, 0.022],
+    uSap: [0.02, 0.15, 0.46], uLight: [0.24, 0.64, 0.98],
+  },
+};
 
 const FS = `#version 300 es
 precision highp float;
 uniform vec2 uRes;
 uniform float uT;
-uniform float uAmber; // 0 = forest green sap, 1 = desert amber sap
-uniform float uSea;   // 1 = the island's: the lagoon's blue-green
+uniform vec3 uDark, uPale, uTinge, uSap, uLight; // the biome's, out of VEINS
 out vec4 o;
 float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float n2(vec2 p){
@@ -23,20 +35,16 @@ void main(){
   // domain warp: veins meander like growth rings gone wandering
   vec2 w = vec2(fbm(p + uT * 0.012), fbm(p + 5.2 - uT * 0.009));
   float v = fbm(p + 1.8 * w);
-  // Sap veins — fatter, brighter filaments plus a broad green "pooling" between
+  // Sap veins — fatter, brighter filaments plus a broad "pooling" of sap between
   // them so the effect reads as flowing liquid, not faint threads.
   float band = abs(fract(v * 4.0) - 0.5);
   float vein = smoothstep(0.030, 0.003, band - 0.462);      // fatter filaments
   float gate = smoothstep(0.40, 0.66, fbm(p * 0.9 + 13.0)); // more veins carry sap
   float flow = 0.5 + 0.5 * sin(v * 30.0 - uT * 0.9);        // light traveling the thread
-  float pool = smoothstep(0.55, 0.96, v) * gate;            // broad green pools between veins
-  // dark bark, faint moss tinge — brown base, green rides on top
-  vec3 wood = mix(vec3(0.043, 0.040, 0.031), vec3(0.074, 0.066, 0.048), fbm(p * 3.1));
-  wood += vec3(0.008, 0.016, 0.007) * fbm(p * 1.3);
-  // sap base shifts green→amber for the desert biome (uAmber), →blue-green for the island (uSea)
-  vec3 green = mix(mix(vec3(0.11, 0.36, 0.16), vec3(0.44, 0.26, 0.07), uAmber), vec3(0.05, 0.33, 0.39), uSea);
-  vec3 sap = mix(green, vec3(0.90, 0.64, 0.24), flow * flow * 0.65);
-  vec3 col = wood + pool * green * 0.30 + vein * gate * sap * (0.32 + 0.62 * flow);
+  float pool = smoothstep(0.55, 0.96, v) * gate;            // broad pools between veins
+  vec3 wood = mix(uDark, uPale, fbm(p * 3.1)) + uTinge * fbm(p * 1.3);
+  vec3 sap = mix(uSap, uLight, flow * flow * 0.65);
+  vec3 col = wood + pool * uSap * 0.30 + vein * gate * sap * (0.32 + 0.62 * flow);
   col += 0.012 * fbm(p * 9.0); // grain
   o = vec4(col, 1.0);
 }`;
@@ -68,7 +76,7 @@ export function mountPanelFX(host) {
   gl.useProgram(prog);
   const uRes = gl.getUniformLocation(prog, 'uRes');
   const uT = gl.getUniformLocation(prog, 'uT');
-  const uAmber = gl.getUniformLocation(prog, 'uAmber'), uSea = gl.getUniformLocation(prog, 'uSea');
+  const tones = Object.keys(VEINS.temperate).map((name) => [name, gl.getUniformLocation(prog, name)]);
 
   const fit = () => {
     // quarter-res is plenty for soft veins — keeps the effect ~free
@@ -91,8 +99,8 @@ export function mountPanelFX(host) {
     gl.uniform2f(uRes, canvas.width, canvas.height);
     gl.uniform1f(uT, t / 1000);
     // read the biome straight off the body class each frame — no plumbing needed
-    gl.uniform1f(uAmber, document.body.classList.contains('biome-desert') ? 1 : 0);
-    gl.uniform1f(uSea, document.body.classList.contains('biome-island') ? 1 : 0);
+    const biome = Object.keys(VEINS).find((b) => document.body.classList.contains(`biome-${b}`)) ?? 'temperate';
+    for (const [name, at] of tones) gl.uniform3fv(at, VEINS[biome][name]);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
   requestAnimationFrame(loop);
