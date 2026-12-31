@@ -75,7 +75,7 @@ void fragment() {
 	float leaf = smoothstep(0.004, 0.03, s.leaf);
 	thrown = s.color;
 	through = transmission * s.leaf;
-	kind = vec2(leaf * glow.a, 0.0);
+	kind = vec2(leaf * many, 0.0);
 	place = SeedThreePlaceOf(surface);
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 	place.w = 1.0;
@@ -84,6 +84,6 @@ void fragment() {
 	SPECULAR = 0.5 * (1.0 - kind.x);
 	// what it makes of the sky's light: a leaf in a crown sees four fifths of the sky past its neighbours, lets through some of what falls on its
 	// far side, and mirrors a little
-	vec3 open = thrown * mix(1.0, 0.8, kind.x) + through * 0.45 * glow.a + SeedThreeWax(ROUGHNESS, dot(NORMAL, VIEW)) * kind.x;
+	vec3 open = thrown * mix(1.0, 0.8, kind.x) + through * 0.45 * many + SeedThreeWax(ROUGHNESS, dot(NORMAL, VIEW)) * kind.x;
 	ALBEDO = SeedThreeAlbedo(open * tone_mean);
 }

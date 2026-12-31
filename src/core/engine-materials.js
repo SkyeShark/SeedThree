@@ -91,6 +91,8 @@ function normalPicture(m, { data, width, height }) {
  * darkens them below it. And on leaves of every kind
  *   lightThrough  { color, ambient, distortion, power, scale } of the light through leaves unlike a broad leaf's (spines, a
  *                 Joshua tree's blades), in the impostor's terms (export-glb.js impostorFields, translucency), x its picture
+ *   sheet         on a date palm's fronds and a willow's curtains: their leaflets are lit as many, by the crown's round, near by as far
+ *                 off, never each by its own lean
  *   byShare       on needles and spines: from where two texels fall into a pixel they are drawn by the share of it they cover,
  *                 the picture's alpha x this number, instead of a cut (by-share.js)
  */
@@ -169,6 +171,7 @@ export function engineMaterials(root = null) {
       if (chain) Object.assign(out.userData, farCut(chain, drawn, cover));
       if (tone) out.userData.tone = tone;
       if (drawn.shadowFloor != null) out.userData.shadowFloor = drawn.shadowFloor;
+      if (drawn.sheet) out.userData.sheet = true;
     }
     if (light?.light) out.userData.lightThrough = light.light;
     const share = m.userData.byShare; // (by-share.js; the number: what the picture's share is multiplied by)

@@ -53,7 +53,8 @@ out, wears `_skin_far`, a picture that has them.
   of that cut, between `low` and `high`, and the crown is a haze. `tone`, on cards that picture whole twigs: they shade each
   other less than the leaves they stand for. The mean of that is in the base colour factor; this is what it changes with the
   sun, in the form of the impostor's `tone` below, a factor on base colour and light through the leaf. `shadowFloor`: a
-  received shadow never darkens these leaves below that share of the light.
+  received shadow never darkens these leaves below that share of the light. `sheet`, on a date palm's fronds and a willow's curtains:
+  their leaflets are lit as many, by the crown's normals and their own relief, near by as far off, never each by its own lean.
   `lightThrough`, on leaves unlike a broad leaf (a cactus's spines, a Joshua tree's blades): `color`, `ambient`, `distortion`,
   `power` and `scale` of the light that comes through them, in the terms of the impostor's `translucency` below, `color` in the
   place of its `transmission`, times the picture of `KHR_materials_diffuse_transmission` and the vertex colour.
@@ -284,16 +285,19 @@ as the script for it. The script reads the JSON and the .glb, gives every level 
 place of the crossed cards, and shows each level at its distance.
 
 Seen in Godot 4.8 itself, in its editor and in all three renderers, with devices that need no graphics card: Forward+ and Mobile over
-Direct3D 12 and Vulkan, Compatibility over OpenGL ES. **Not seen yet**: the same on a graphics card, and so how fast it is; other
-versions of Godot; phones and VR. Beside the same views by three.js, from the same packs under the same light:
+Direct3D 12 and Vulkan, Compatibility over OpenGL ES. And Forward+ on a card: an island of 156 palms and bushes by `forest.gd`, at
+3840 x 2160 with four shadow maps of 4096, took a laptop's RTX 5090 10 ms a picture. **Not seen yet**: the other two renderers on a
+card; other versions of Godot; phones and VR. Beside the same views by three.js, from the same packs under the same light:
 
 - An oak, a pine, a hydrangea, a fern and a mayapple cover what they cover there, every level to 1 percent and the impostor to 3; a saguaro
   5 percent more. So do an oak's impostor from four sides, from above, against the sun, and a copy that is turned, leaning and doubled.
   Its shadow on the ground lies where the shadow of the leaves lies.
-- An oak's leaves are 1.03 to 1.06 times as bright as the app draws them, a mayapple's 1.03 and a fern's 1.13 up close. (The three.js
-  loader is a fifth darker: it leaves out the sky's light that comes through a leaf.)
+- An oak's leaves are 0.95 to 1.06 times as bright as the app draws them, a royal palm's 1.01 to 1.03, a coconut palm's 0.87 to 0.97, a
+  mayapple's 1.03 and a fern's 1.13 up close. (The three.js loader is a fifth darker: it leaves out the sky's light that comes through a
+  leaf.)
 - At its switch the oak's impostor is 0.92 to 1.03 times as bright as the level before it, 0.90 to 1.07 from all sides, and the saguaro's
-  0.90 to 1.08, much as in three.js.
+  0.90 to 1.08, much as in three.js; a royal palm's 1.02 to 1.12, a coconut palm's 1.13 to 1.21. The mesh levels of these palms follow one
+  another at 0.98 to 1.03.
 - Mobile draws what Forward+ draws. So does Compatibility without shadows; it adds the light of a lamp with shadows in sRGB, like all of
   Godot's in that renderer, and near leaves shade themselves more there (by up to a fifth, with a light's usual *Normal Bias*).
 - What does not fit: the pine's impostor is 1.6 times as bright as its twig cards against the sun (in three.js 1.5), and those of low plants

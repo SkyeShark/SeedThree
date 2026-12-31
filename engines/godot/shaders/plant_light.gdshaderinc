@@ -12,7 +12,7 @@ uniform vec4 tone_b = vec4(-0.5, 1.0, -0.25, 1.0);
 uniform vec4 tone_c = vec4(0.5, 1.0, 1.0, 1.0);
 uniform float tone_mean = 1.0; // the same for light that comes from everywhere
 uniform vec4 translucency = vec4(0.028, 0.0, 0.6, 0.165); // ambient, distortion, power, scale of the light through leaves
-uniform vec4 glow; // rgb: what a crown's sunlit leaves throw on the others; a: 1 for leaves lit as many, 0 for those with a light of their own
+uniform float many; // 1 for leaves lit as many, 0 for those with a light of their own
 uniform float shadow_floor; // a shadow never darkens the plant below this
 uniform float crown_opacity = 0.5; // 0: no crown, but a few clear limbs
 uniform float shadow_distance = 100.0; // how far the sun's shadows reach (its Max Distance; 0: it has none): past that a crown is
@@ -64,6 +64,18 @@ float SeedThreeWax(float roughness, float slant) {
 	return max((0.0129 * roughness - 0.0116) * slant + 0.0281 - 0.0233 * roughness, 0.0);
 }
 
+// What a leaf by itself mirrors of the sky, likewise a share of the light around it: by its own side, more at a slant, and none where the
+// mirrored ray goes back into the crown. (Godot's own mirror goes by the normal, mostly the crown's: glossy crowns would be grey.)
+float SeedThreeGloss(float roughness, vec3 leaf_side, vec3 crown, vec3 normal, vec3 to_camera, vec3 up) {
+	float slant = clamp(dot(leaf_side, to_camera), 0.0, 1.0), wide = roughness * 0.5 + 0.15;
+	vec3 ray = leaf_side * slant * 2.0 - to_camera;
+	vec4 r = vec4(-1.0, -0.0275, -0.572, 0.022) * roughness + vec4(1.0, 0.0425, 1.04, -0.04);
+	float a = (min(r.x * r.x, exp2(slant * -9.28)) * r.x + r.y) * 1.04, mirrored = (r.z - a) * 0.04 + r.w + a;
+	// (Godot gives the light around the normal; a ray up into the sky brings more than that, one down to the ground less)
+	float brings = mix(0.25, 1.0, smoothstep(-wide, wide, dot(ray, up))) / mix(0.25, 1.0, dot(normal, up) * 0.5 + 0.5);
+	return mirrored * brings * smoothstep(-0.2, 0.7, dot(ray, crown));
+}
+
 vec4 SeedThreePlaceOf(vec3 surface) {
 	return vec4((surface - middle) / (radius * size), smoothstep(0.8, 1.0, -surface.z / max(shadow_distance, 1e-3))); // (where Godot fades a sun's shadow out)
 }
@@ -91,7 +103,7 @@ void light() {
 	}
 	vec3 sent = (thrown * front + through * back) * reaches;
 	if (LIGHT_IS_DIRECTIONAL) {
-		sent += (thrown * 0.43 + glow.rgb) * thrown / PI * kind.x; // what the leaves in the sun throw on one another, before any shadow
+		sent += (thrown + through + 0.04) * (thrown + through) * 0.12 / PI * kind.x; // what the leaves in the sun throw on one another, and each throws back and lets through of that; before any shadow
 	}
 	// (LIGHT_COLOR: a white surface that faces the light sends back a PI-th of it. Godot multiplies DIFFUSE_LIGHT by ALBEDO, which is what the
 	// surface makes of the sky's light, from both of its sides.)

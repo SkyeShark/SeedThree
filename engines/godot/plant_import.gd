@@ -124,7 +124,7 @@ func _impostor_material(from: float) -> ShaderMaterial:
 		"views": Vector3(_plant["grid"] as float, _plant["frameSize"] as float, _plant["maxMip"] as float),
 		"limbs": 2.0 if limbs is String else 1.0 if limbs else 0.0,
 		"cover_gain": _plant["coverGain"], "rough": Vector2(_plant["roughness"] as float, _plant["farRoughness"] as float),
-		"transmission": _vector(_plant["transmission"]), "shadow_floor": _plant.get("shadowFloor", 0.0), "glow": _glow(_plant.has("crownGlow")),
+		"transmission": _vector(_plant["transmission"]), "shadow_floor": _plant.get("shadowFloor", 0.0), "many": 1.0 if _plant.has("crownGlow") else 0.0,
 	}, _plant["translucency"] as Dictionary, _plant["tone"] as Dictionary)
 
 
@@ -146,9 +146,9 @@ func _part_material(called: String, shown: Vector2) -> ShaderMaterial:
 	while cuts.size() < 12:
 		cuts.append(cuts[-1])
 	# Leaves on cards have the crown's normals. A card that is one leaf is lit by its own lean close by; not where two cross each other for
-	# one leaf (the one would be bright, the other dark), nor where a card pictures a whole twig or a tuft of needles.
+	# one leaf (the one would be bright, the other dark), nor where a card pictures a whole twig or a tuft of needles, nor in a sheet of leaflets.
 	var card := cut and not light.is_empty()
-	var single := card and own.is_empty() and not share and not extras.has("tone") and not _stand_crossed(index)
+	var single := card and own.is_empty() and not share and not extras.has("tone") and not extras.has("sheet") and not _stand_crossed(index)
 	var factor := 0.7 * (light.get("diffuseTransmissionFactor", 0.0) as float) # (0.7: how thick a leaf is on average)
 
 	var numbers := {
@@ -157,7 +157,7 @@ func _part_material(called: String, shown: Vector2) -> ShaderMaterial:
 		"transmission": _vector(own["color"]) if own else _vector(light.get("diffuseTransmissionColorFactor", [1.0, 1.0, 1.0])) * factor,
 		"cut_out": cut, "cuts": cuts, "deepest": float(deepest), "haze": Vector3(haze["level"] as float, haze["low"] as float, haze["high"] as float),
 		"shadow_cut": extras.get("alphaShadow", 1.0), "by_share": share, "card": card, "single": single,
-		"shadow_floor": extras.get("shadowFloor", 0.0), "glow": _glow(card and own.is_empty()),
+		"shadow_floor": extras.get("shadowFloor", 0.0), "many": 1.0 if card and own.is_empty() else 0.0,
 	}
 	for picture: Array in [
 			["color_picture", "color", look.get("baseColorTexture"), {}], ["relief_picture", "relief", from.get("normalTexture"), {"compress/normal_map": 1}],
@@ -191,12 +191,6 @@ func _material(shader: String, called: String, numbers: Dictionary, through: Dic
 
 func _vector(numbers: Array) -> Vector3:
 	return Vector3(numbers[0] as float, numbers[1] as float, numbers[2] as float)
-
-
-## What the leaves in the sun throw on the others, for leaves lit as many.
-func _glow(many: bool) -> Vector4:
-	var color := _vector(_plant.get("crownGlow", [0.0, 0.0, 0.0]))
-	return Vector4(color.x, color.y, color.z, 1.0) if many else Vector4.ZERO
 
 
 ## Whether the leaves of a material are pairs of cards, the second across the first.

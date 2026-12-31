@@ -89,16 +89,15 @@ void fragment() {
 		side = normalize(blade + relief);
 		vec3 crown = normalize(outward);
 		kind.y = single ? 1.0 - smoothstep(8.0, 40.0, length(VERTEX) / size) : 0.0; // (from 40 metres on it is one of many)
-		kind.x = glow.a;
+		kind.x = many;
 		ROUGHNESS = single ? mix(max(ROUGHNESS, 0.7), ROUGHNESS, kind.y) : ROUGHNESS; // (seen from afar its glint is spread over its neighbours' leans)
 		NORMAL = normalize(crown + (single ? side * mix(0.3, 0.6, kind.y) : relief));
 		// a leaf in a crown sees a part of the sky past its neighbours, and lets through what falls on its far side
 		float way = dot(side, crown);
 		vec3 seen = thrown * mix(0.8, sky_seen(way), kind.y) + through * mix(0.45, sky_seen(-way), kind.y);
-		seen += SeedThreeWax(ROUGHNESS, dot(NORMAL, VIEW)) * (1.0 - kind.y);
-		open = mix(thrown, seen, glow.a);
-		// (a leaf by itself mirrors it like anything else, but not where the mirrored ray goes back into the crown)
-		SPECULAR = mix(0.5, 0.5 * sqrt(kind.y * smoothstep(-0.2, 0.7, dot(reflect(-VIEW, side), crown))), glow.a);
+		seen += mix(SeedThreeWax(ROUGHNESS, dot(NORMAL, VIEW)), SeedThreeGloss(ROUGHNESS, side, crown, NORMAL, VIEW, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz), kind.y);
+		open = mix(thrown, seen, many);
+		SPECULAR = 0.5 - 0.5 * many; // (what it mirrors of the sky is in there already)
 	} else {
 		NORMAL_MAP = bend;
 	}
