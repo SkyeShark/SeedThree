@@ -41,8 +41,8 @@ export const chickenOfTheWoods = {
     head: {
       form: 'mushroom', kind: 'shelf',
       // [age, how far it stands out (mm), how wide on either side against that, how thick at the wood and at the margin (mm), how far the margin hangs]
-      growth: [[0, 20, 0.8, 26, 22, 0.02], [0.25, 58, 0.95, 40, 30, 0.06], [0.6, 124, 1.12, 42, 20, 0.08], [1, 185, 1.22, 36, 9, 0.12]],
-      inset: 0.18, round: 110, dome: 0.08, hump: 0.3, lobes: 0.22, wavy: 0.13, scallop: 0.1, pleats: { n: 8, deep: 0.075 }, rise: 16, tilt: 9, fan: 40,
+      growth: [[0, 20, 0.8, 26, 22, 0.02], [0.25, 58, 0.88, 40, 27, 0.06], [0.6, 124, 0.95, 42, 16, 0.08], [1, 185, 1, 36, 6, 0.12]],
+      inset: 0.18, round: 118, close: 0.7, dome: 0.08, hump: 0.3, lobes: 0.22, wavy: 0.12, scallop: 0.1, lip: 0.4, pleats: { n: 9, deep: 0.07 }, pores: 60, below: [0.8, 1], rise: 16, tilt: 9, fan: 40,
     },
   },
   foliage: {

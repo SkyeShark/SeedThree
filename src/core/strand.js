@@ -73,7 +73,7 @@ export function buildStrand({ sampler, seed = 1, wood = {} }) {
   lay([weed(rng, 120, 0.46, 0.085), weed(rng, 85, 0.36, 0.065)], 9, { spread: 0.10, size: [0.8, 1.2], weedy: true, shadow: true });
   lay(Array.from({ length: 6 }, () => finger(rng)), 420, { off: 0.1, spread: 0.7, size: [0.6, 1.5], shadow: true });
   if (wood.albedo) {
-    const places = Array.from({ length: 5 }, () => near(1.1, 0.7)).filter(Boolean), logs = buildFallenLimbs({ barkTexture: wood.albedo, barkNormal: wood.normal, barkRoughness: wood.roughness, sampler, seed, count: places.length, places, size: [0.8, 1.7], tint: new Color(0xd9d4c8) }); if (logs) group.add(logs);
+    const places = Array.from({ length: 5 }, () => near(1.1, 0.7)).filter(Boolean), logs = buildFallenLimbs({ barkTexture: wood.albedo, barkNormal: wood.normal, barkRoughness: wood.roughness, tornWood: wood.albedo, tornMetres: 0.64, sampler, seed, count: places.length, places, size: [0.8, 1.7], tint: new Color(0xd9d4c8) }); if (logs) group.add(logs);
   }
   return group;
 }

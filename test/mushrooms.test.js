@@ -6,6 +6,7 @@ import { generate, SPECIES } from '../src/api/seedthree.js';
 import { BODY, comeUp, crowded, growMushroom, planCap } from '../src/core/mushrooms.js';
 import { generateBed } from '../src/core/mushroom-bed.js';
 import { planMorel } from '../src/core/morel-fungi.js';
+import { drawShelf } from '../src/core/shelf-fungi.js';
 import { Rng } from '../src/core/rng.js';
 
 const MUSHROOMS = Object.keys(SPECIES).filter((k) => SPECIES[k].params?.bed), UP = new Vector3(0, 1, 0), level = (group, i) => group.levels[i].object, part = (object, name) => { let found = null; object.traverse((o) => { if (o.isMesh && o.name.includes(name)) found = o; }); return found; };
@@ -205,3 +206,21 @@ test('no cap grows into another and no stalk through a cap; in a dense tuft thos
     assert.ok(left <= 0.12 * all, `${key} at ${growth}: ${left} of ${all} stand in each other`);
   }
 });
+
+test('nobody looks into a shelf: from beneath, from above and from the side one meets a skin that looks back, at every age and rung', () => {
+  const a = new Vector3(), b = new Vector3(), c = new Vector3(), hit = new Vector3();
+  for (const key of ['turkeyTail', 'chickenOfTheWoods', 'oysterMushroom']) {
+    const spec = SPECIES[key].bloomStalks, map = { pieces: spec.pieces, colours: spec.colours };
+    for (const age of [0.2, 0.55, 0.9]) for (const rung of [0, 1, 2]) for (const seed of ['a', 'b', 'c']) {
+      const { S, m } = drawShelf({ seed, age, size: 1, n: new Vector3(1, 0, 0), colour: 0 }, { ...BODY, ...spec.head }, map, rung), at = (v, i) => v.fromArray(S.pos, i * 3), rng = new Rng(`${key}${age}${rung}${seed}`), size = m.long / 1000; let met = 0, inside = 0;
+      for (let k = 0; k < 160; k++) { // (from outside the wood, at a point within its outline)
+        const aim = m.point(rng.range(0.35, 1), rng.range(-0.55, 0.55), rng.next()).multiplyScalar(0.001); if (aim.x < 0.15 * size) continue;
+        const from = new Vector3(rng.range(0.1, 1), rng.range(-1, 1), rng.range(-1, 1)).normalize().multiplyScalar(6 * size).add(aim), ray = new Ray(from, aim.clone().sub(from).normalize()); let first = Infinity, looks = 0;
+        for (let i = 0; i < S.idx.length; i += 3) { at(a, S.idx[i]); at(b, S.idx[i + 1]); at(c, S.idx[i + 2]); if (!ray.intersectTriangle(a, b, c, false, hit)) continue; const d = hit.distanceTo(from); if (d < first - 1e-7) { first = d; looks = -b.clone().sub(a).cross(c.clone().sub(a)).dot(ray.direction); } }
+        if (first < Infinity) { met++; if (looks < 0) inside++; }
+      }
+      assert.ok(met > 24, `${key} ${age} ${rung} ${seed}: ${met} rays met it`); assert.ok(inside <= 1, `${key}, age ${age}, rung ${rung}, ${seed}: ${inside} of ${met} rays look into it`);
+    }
+  }
+});
+

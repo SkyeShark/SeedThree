@@ -661,13 +661,14 @@ async function main() {
     // A species that drops no branches (palms shed whole fronds) sets fallenLimbs: false.
     if (species.fallenLimbs !== false) {
       const limbBase = species.bark.replace('_albedo.png', '');
-      const [limbA, limbN, limbR] = await Promise.all([
+      const [limbA, limbN, limbR, tornWood] = await Promise.all([
         loadTex(barkUrl(species.bark), true).catch(() => null),
         loadTex(barkUrl(`${limbBase}_normal.png`), false).catch(() => null),
         loadTex(barkUrl(`${limbBase}_roughness.png`), false).catch(() => null),
+        loadTex(barkUrl('broken_wood_albedo.png'), true).catch(() => null), // (where they broke)
       ]);
       const limbs = buildFallenLimbs({
-        barkTexture: limbA, barkNormal: limbN, barkRoughness: limbR,
+        barkTexture: limbA, barkNormal: limbN, barkRoughness: limbR, tornWood,
         sampler, seed: state.controls.seed, flatRadius: 15,
         count: isDesert ? 10 : 16,
       });
