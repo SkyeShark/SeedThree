@@ -17,6 +17,7 @@ import { weather, deadLayers } from './deadwood.js';
 import { bareWood, barkOnWood } from './bare-wood.js';
 import { planAgaveLeaves, buildAgaveLeaves, agaveSnowSeats, sizeOffsets } from './agave-leaves.js';
 import { planFern, buildFern } from './fern.js';
+import { planHerb, buildHerb } from './herb-leaves.js';
 import { buildBlooms } from './blooms.js';
 import { generateDichotomous, buildMergedMesh, stemFoliageView } from './dichotomous.js';
 import { planCactus, buildCactusBody, buildAreoleRows, cactusSnowSeats } from './cactus-body.js';
@@ -178,8 +179,8 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
   const leafPlan = yucca ? (agave ? planAgaveLeaves : planYuccaLeaves)(...(agave ? [terminalStems, { ...species.foliage, ground: species.plantSink }] : [terminalStems, stems, species.foliage]), new Rng(`${species.name}:${seed}:leaves`), bloomPlan) : null;
   // The flower heads of a shrub, grown from its own seed (flower-heads.js): planned once, each rung draws them with fewer triangles.
   const headPlan = species.foliageType === 'sprayClusters' && species.foliage !== false && assets.blooms?.grown?.head ? planHeads(terminalStems, stems, species.foliage, new Rng(`${species.name}:${seed}:blooms`), assets.blooms.grown) : null;
-  // A fern: every frond and leaflet planned once (fern.js), each rung draws the same ones with fewer triangles.
-  const fernPlan = species.foliage?.kind === 'fern' && assets.clusterMat ? planFern(terminalStems, { ...species.foliage, size, ground: species.plantSink ?? 0.2 }, new Rng(`${species.name}:${seed}:fronds`)) : null;
+  // A fern: every frond and leaflet planned once (fern.js), each rung draws the same ones with fewer triangles. A herb likewise, every leaf a bent sheet of its own (herb-leaves.js).
+  const herb = species.foliage?.kind === 'herb', fernPlan = (herb || species.foliage?.kind === 'fern') && assets.clusterMat ? (herb ? planHerb : planFern)(terminalStems, { ...species.foliage, size, ground: species.plantSink ?? 0.2 }, new Rng(`${species.name}:${seed}:fronds`), stems) : null;
   const taperOf = leafPlan && !agave ? shootTaper(terminalStems, stems, species.foliage) : null;
   const coverOf = species.thatchBark ? (species.foliage === false ? () => 0 : skirtCover(terminalStems, stems, species.foliage)) : null;
 
@@ -232,9 +233,9 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
   // THE PHONE (lodOpts.mobileTarget) leaves out the full plant where it is over the limit; LOD1 stands nearest there (lod-distances.js) and is grown for it: a shrub's keeps every leaf, as bent as
   // there is room for, a rosette's is LOD0 again with fewer leaves.
   const phoneNear = lodOpts.phoneNear ?? PHONE_NEAR;
-  let leafCount = 0; // (of LOD0, and of every level that thins none)
+  let leafCount = 0, leafRoom = 0; // (of LOD0, and of every level that thins none; and the triangles they want at the least: two a leaf, a fern's and a herb's as they are)
   const fitPhone = (level) => {
-    level.userData.folGroup?.traverse((m) => { if (m.isInstancedMesh) leafCount += m.count; });
+    level.userData.folGroup?.traverse((m) => { if (m.isInstancedMesh) leafCount += m.count; }); leafRoom = fernPlan ? trianglesOf(level.userData.folGroup) : 2 * leafCount;
     const whole = trianglesOf(level); if (!lodOpts.mobileTarget || whole <= phoneNear) return;
     level.userData.hiddenInApp = true;
     if (shrub) Object.assign(levels[1], { radialSegs: Math.min(rs(nativeSides > 6 ? 5 : 4), nativeSides), ...ring(0.35, 14), room: phoneNear });
@@ -298,12 +299,12 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
       if (heads && !kept) { heads.name = `${level.name}_blooms`; level.userData.bloomMesh = heads; }
       if (heads) stand(level, heads);
     };
-    if (headPlan && lv.room) drawHeads(lv.room - 2 * leafCount); // (a phone's nearest level: the leaves, two triangles each at the least, come after them and take what is left)
+    if (headPlan && lv.room) drawHeads(lv.room - leafRoom); // (a phone's nearest level: the leaves come after them and take what is left)
 
     let leafInstances = 0;
     if (fernPlan && (lv.rosetteDensity ?? 1) > 0) {
       removeTransientGroup(level, 'folGroup');
-      const fern = buildFern(fernPlan, assets.clusterMat, { detail: i, density: Math.min(1, (lv.rosetteDensity ?? 1) / (i === 2 ? 0.9 : 1)), center: assets.clusterCenter });
+      const fern = (herb ? buildHerb : buildFern)(fernPlan, assets.clusterMat, { view: (s) => stemFoliageView(s, meshParams), detail: lv.room ? 0 : i, density: Math.min(1, (lv.rosetteDensity ?? 1) / (i === 2 ? 0.9 : 1)), center: assets.clusterCenter });
       fern.name = `${level.name}_leaves`; level.add(fern); level.userData.folGroup = fern; leafInstances += fern.userData.leafCount;
     } else if (species.foliageType === 'sprayClusters' && assets.clusterMat && species.foliage !== false && (lv.rosetteDensity ?? 1) > 0) {
       // SHRUB foliage: the authored leaf-spray sheet placed by leaf-cards'

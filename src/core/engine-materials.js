@@ -9,7 +9,7 @@
 // nothing but base colour, normal map, roughness and alpha cut.
 //
 // What a glTF material can't say stays in the app: the layers that break up a bark's tile
-// (tree.js barkLayerNodes), the wind, the crown's own dome shading (its normals are exported
+// (bark-layers.js), the wind, the crown's own dome shading (its normals are exported
 // bent instead, export-glb.js).
 
 import { DoubleSide, FrontSide, MeshStandardMaterial } from 'three/webgpu';
@@ -22,14 +22,14 @@ const opaque = (data) => { for (let i = 3; i < data.length; i += 4) data[i] = 25
 
 /**
  * Pixels of a leaf atlas's pictures with the leaves' own values where no leaf is, so that mipmaps mix nothing else in: the
- * colour by its own alpha, its companions (relief, roughness, the light through the leaf) by the colour's. The bakes'
- * pictures are filled already, and an opaque one has nothing to fill. `chain`: the colour's mipmaps (coverage-mips.js).
+ * colour by its own alpha, its companions (relief, roughness, the light through the leaf; some half as large) by the colour's. The bakes'
+ * pictures are filled already (`baked`), and an opaque one has nothing to fill. `chain`: the colour's mipmaps (coverage-mips.js).
  */
-const filledPixels = (map, chain) => (texture) => {
-  const image = readTexturePixels(texture);
-  if (!chain || map.isDataTexture || chain.alpha[0].length !== image.width * image.height) return { ...image, data: new Uint8Array(image.data) };
+const filledPixels = (map, chain, baked) => (texture) => {
+  const image = readTexturePixels(texture), level = chain && !baked ? chain.levels.findIndex((l) => l.width === image.width && l.height === image.height) : -1;
+  if (level < 0) return { ...image, data: new Uint8Array(image.data) };
   if (texture === map) return { ...image, data: chain.levels[0].data.slice() };
-  return { ...image, data: buildCoverageMips(image, { weights: chain.alpha, preserveCoverage: false }).levels[0].data };
+  return { ...image, data: buildCoverageMips(image, { weights: chain.alpha.slice(level), preserveCoverage: false }).levels[0].data };
 };
 
 /** Base colour, the leaves' tint in it (leaf-cards.js). */
@@ -145,7 +145,7 @@ export function engineMaterials() {
     if (map && !map.flipY && !map.isDataTexture) Object.assign(out, { map, normalMap: m.normalMap, roughnessMap: rough }); // out of a glTF, right as they are (fruit)
     else if (map) {
       const chain = out.alphaTest ? chainOf(map, cut) : null;
-      const pixels = filledPixels(map, chain), plainPicture = (t) => { const p = pixels(t); return { ...p, data: opaque(p.data) }; };
+      const pixels = filledPixels(map, chain, kind === 'twigs'), plainPicture = (t) => { const p = pixels(t); return { ...p, data: opaque(p.data) }; };
       hide(out.userData, 'pictures', {
         baseColor: picture(map, () => colorPicture(m, pixels(map))),
         normal: picture(m.normalMap, () => normalPicture(m, pixels(m.normalMap)), 'normal'),

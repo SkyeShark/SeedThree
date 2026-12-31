@@ -372,7 +372,11 @@ class Graph:
         attributes = self.node('MakeMaterialAttributes', looks)
         MATERIALS.connect_material_property(attributes, '', unreal.MaterialProperty.MP_MATERIAL_ATTRIBUTES)
         MATERIALS.layout_material_expressions(self.material)
-        faults = MATERIALS.recompile_material(self.material)  # (from 5.8 on it tells them)
+        try:
+            faults = MATERIALS.recompile_material(self.material)  # (from 5.8 on it tells them)
+        except Exception as reason:  # (an editor started with -nullrhi compiles nothing, and from 5.9 on it says so. The rest can be made)
+            unreal.log_warning(f'SeedThree: {self.material.get_name()} will be compiled when it is first drawn. {reason}')
+            faults = None
         if faults:
             raise RuntimeError(f'{self.material.get_name()} does not compile: ' + '\n'.join(faults))
 

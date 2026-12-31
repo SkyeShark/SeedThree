@@ -1,0 +1,133 @@
+{
+ "name": "common_milkweed_stem",
+ "species": "Asclepias syriaca",
+ "size": [
+  512,
+  512
+ ],
+ "photos": {
+  "june": {
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/205235614/original.jpg",
+   "file": "common_milkweed_inat205235614.jpg",
+   "page": "https://www.inaturalist.org/observations/121294586",
+   "license": "CC0",
+   "note": "a stem in bud, its middle in soft light"
+  },
+  "winter": {
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/115335034/original.jpg",
+   "file": "common_milkweed_inat115335034.jpg",
+   "page": "https://www.inaturalist.org/observations/70893964",
+   "license": "CC0",
+   "note": "a dry stem with its empty pods, in snow"
+  }
+ },
+ "skins": [
+  {
+   "photo": "june",
+   "left": [
+    [
+     675,
+     945
+    ],
+    [
+     682,
+     1040
+    ],
+    [
+     692,
+     1140
+    ],
+    [
+     707,
+     1235
+    ]
+   ],
+   "right": [
+    [
+     751,
+     945
+    ],
+    [
+     760,
+     1040
+    ],
+    [
+     772,
+     1140
+    ],
+    [
+     787,
+     1235
+    ]
+   ],
+   "thick_mm": 9,
+   "colour": [
+    116,
+    138,
+    74
+   ],
+   "ribs": 0.05,
+   "down": 0.012,
+   "rough": 0.68,
+   "patch_mm": 7,
+   "seed": 5
+  },
+  {
+   "photo": "winter",
+   "zoom": [
+    1180,
+    950,
+    2.2
+   ],
+   "left": [
+    [
+     137,
+     270
+    ],
+    [
+     132,
+     400
+    ],
+    [
+     120,
+     520
+    ],
+    [
+     110,
+     620
+    ]
+   ],
+   "right": [
+    [
+     209,
+     260
+    ],
+    [
+     204,
+     400
+    ],
+    [
+     195,
+     520
+    ],
+    [
+     191,
+     610
+    ]
+   ],
+   "thick_mm": 6,
+   "colour": [
+    132,
+    118,
+    101
+   ],
+   "clear": 0.9,
+   "ribs": 0.08,
+   "cracks": 0.12,
+   "down": 0.02,
+   "rough": 0.86,
+   "patch_mm": 5,
+   "seed": 4
+  }
+ ]
+}

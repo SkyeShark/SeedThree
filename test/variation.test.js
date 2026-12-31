@@ -6,7 +6,7 @@ import { applySpeciesControls, controlsFromSpecies } from '../src/ui/controls.js
 
 const SHRUBS = Object.keys(SPECIES).filter((k) => SPECIES[k].foliageType === 'sprayClusters');
 const NEEDS_FRUIT = new Set(['berries', 'fruit']); // (a fruit's dial shows only where its model is loaded)
-const UNDER = { clipDepth: { clip: 3 }, parentSprays: { clip: 0 }, fruitSet: { bloomStage: 1 } };  // (a hedge's depth is seen on a hedge, fruit when the flowers are over)
+const UNDER = { clipDepth: { clip: 3 }, parentSprays: { clip: 0 }, fruitSet: { bloomStage: 1 }, podShare: { season: 2 }, berrySet: { season: 2 } };  // (a hedge's depth is seen on a hedge, fruit when the flowers are over)
 
 /** One number for everything the near rung draws: every point, every card. */
 function drawn({ group }) {

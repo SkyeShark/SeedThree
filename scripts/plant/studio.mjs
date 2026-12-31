@@ -46,7 +46,7 @@ scene.background = new THREE.Color(desert ? 0xb9cbdc : 0xa9bccb); scene.add(sun,
 Object.assign(sun.shadow.camera, { left: -74, right: 74, top: 76, bottom: -30, near: 1, far: 340 }); const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 900), looked = new THREE.Vector3();
 sun.shadow.shadowNode = new CloseShadowNode(sun, (at) => { at.copy(looked); return camera.position.distanceTo(looked); });
 const RAD = Math.PI / 180, way = (az, el) => new THREE.Vector3(Math.cos(el * RAD) * Math.cos(az * RAD), Math.sin(el * RAD), Math.cos(el * RAD) * Math.sin(az * RAD));
-const shine = (az, el) => { const t = Math.min(1, el / 60); sun.position.copy(way(az, el)).multiplyScalar(100); sun.color.setHSL(0.095 + 0.045 * t, 0.55 - 0.35 * t, 0.62 + 0.24 * t); sun.intensity = (2.2 + 1.1 * t) * (desert ? 1 : 1.35); };
+const shine = (az, el) => { const t = Math.min(1, el / 60); API.setSun(way(az, el)); sun.position.copy(way(az, el)).multiplyScalar(100); sun.color.setHSL(0.095 + 0.045 * t, 0.55 - 0.35 * t, 0.62 + 0.24 * t); sun.intensity = (2.2 + 1.1 * t) * (desert ? 1 : 1.35); };
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), new THREE.MeshStandardNodeMaterial({ color: desert ? new THREE.Color(0.36, 0.27, 0.18) : new THREE.Color(0.05, 0.095, 0.022), roughness: 1 })); floor.receiveShadow = true;
 
 // ---- pictures ----

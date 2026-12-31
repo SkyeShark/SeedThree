@@ -3,12 +3,12 @@
 
 import { shootControls } from './broadleaf-controls.js';
 
-// Four leafy shoots at their real size, 38 to 44 cm long with five to eight leaves of 10 to 15 cm on long stalks, built from a photographed leaf
-// (scripts/texture/compose_shoots.py, recipes/tulip_poplar_shoots.json): [u0, v0, u1, v1] in the atlas, width / length, metres.
+// Four branchlets at their real size, 64 to 78 cm long, of three to five shoots with seven to ten leaves each on long stalks, built from three leaves of the real tree
+// (scripts/texture/recipes/tulip_poplar_single_*.json; compose_shoots.py, recipes/tulip_poplar_twigs.json, tulip_poplar_shoots.json): [u0, v0, u1, v1] in the atlas, width / length, metres, the leaf's share.
 const SIZE = 0.69;
 const SHOOTS = [
-  [[0.00488, 0.50488, 0.49512, 0.80469], 1.6347, 0.653, 0.272], [[0.50879, 0.50488, 0.99121, 0.99512], 0.9844, 0.775, 0.377],
-  [[0.00488, 0.00488, 0.49512, 0.36768], 1.3511, 0.637, 0.408], [[0.50488, 0.00488, 0.99512, 0.38867], 1.2771, 0.708, 0.341],
+  [[0.00488, 0.50488, 0.49512, 0.83203], 1.4976, 0.657, 0.272], [[0.50928, 0.50488, 0.99023, 0.99512], 0.9815, 0.781, 0.368],
+  [[0.00488, 0.00488, 0.49512, 0.3667], 1.3546, 0.635, 0.388], [[0.50488, 0.00488, 0.99512, 0.40332], 1.2304, 0.708, 0.323],
 ].map(([uv, widthRatio, length, cover]) => ({ uv, widthRatio, size: length / SIZE, cover }));
 
 export const tulipPoplar = {
@@ -21,11 +21,11 @@ export const tulipPoplar = {
   barkLayers: { cell: 1.8 }, // its long ridges run on: the break-up's default cell would cut them across every few hand's breadths
   controls: shootControls,
   foliage: {
-    transmit: [0.224, 0.256, 0.013], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
+    transmit: [0.224, 0.289, 0.015], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.2, clusterSizeVar: 0.3, clusterQuads: 2,
-    // Every card is a side shoot with its leaves at life size, held out on their long stalks, one plane each.
+    // Every card is a branchlet with its leaves at life size, held out on their long stalks, one plane each.
     pictures: SHOOTS, leafUV: SHOOTS[0].uv, widthRatio: SHOOTS[0].widthRatio,
-    tint: 0xffffff, fullness: 5, size: SIZE, sizeVar: 0.18, quads: 1, taper: 0, startFrac: 0.1, crowd: 0.4,
+    tint: 0xffffff, fullness: 4.7, size: SIZE, sizeVar: 0.18, quads: 1, taper: 0, startFrac: 0.1, crowd: 0.4,
     downAngle: 52, downAngleV: 16, droop: 14, droopV: 10, bend: 0, level: 0.3,
     trunkClearRadius: 2.0, // the low inner crown is shaded bare: no leaves hugging the bole (height-tapered, the top keeps its leaves)
     lengthScaled: 1,   // leaves spaced evenly along every shoot: the short upper shoots carry fewer, no pile at the top
@@ -43,7 +43,7 @@ export const tulipPoplar = {
     length:    [1.0,  0.27,  0.26,   0.3], lengthV: [0.0, 0.025, 0.07, 0.06], // limbs of an even length under the strong leader; long leafy sprays
     lengthAbsolute: [null, null, null, 0.6], lengthAbsoluteV: [0, 0, 0, 0.14], lengthMin: [0, 0, 0.8, 0.35],
     taper:     [1.0,  1.0,   1.0,    1.0],  curveRes: [18, 7, 3, 2],
-    curve:     [4,    16,    10,     -8],    curveBack: [0, 0, 0, 0], curveV: [8, 34, 38, 38],
+    curve:     [4,    16,    10,     -8],    curveBack: [0, 0, 0, 0], curveV: [8, 34, 38, 38], swing: [3, 0, 0, 0],
     downAngle: [0,    80,    55,     52],   downAngleV: [0, 12, 14, 14],
     downAngleProgress: [0, -42, 0, 0],      // low limbs spread near level, the upper ones climb steeply
     rotate:    [0,    140,   140,    140],  rotateV: [0, 20, 20, 20],

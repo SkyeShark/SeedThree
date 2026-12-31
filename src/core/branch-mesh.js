@@ -305,7 +305,8 @@ export function buildBranchGeometry(stems, opts = {}) {
       if (i > 0) vAlong += points[i].distanceTo(points[i - 1]);
       const v = vAlong / tileV + (from?.v ?? 0);
       const axN = fN[i], axB = fB[i];
-      const r = from && i === 0 ? joint.R : radii[i];
+      // (its first ring is the one it goes on from; with fewer sides than that one it stands round it, not in it, or a gap would show between their corners)
+      const r = from && i === 0 ? joint.R * (from.sides > seg ? 1 / Math.cos(Math.PI / seg) : 1) : radii[i];
       const collared = joint && !joint.fork && vAlong < joint.out + 5 * joint.r;
 
       // Wind weight: the skeleton's fork-continuous field (children inherit
@@ -377,7 +378,7 @@ export function buildBranchGeometry(stems, opts = {}) {
       }
     }
 
-    if (byId) ends.set(stem.id, { tan: tangentAt(points, rings - 1, new Vector3()), N: fN[rings - 1], v: vAlong / tileV + (from?.v ?? 0), uScale });
+    if (byId) ends.set(stem.id, { sides: seg, tan: tangentAt(points, rings - 1, new Vector3()), N: fN[rings - 1], v: vAlong / tileV + (from?.v ?? 0), uScale });
 
     // Tip cap: seal the terminal ring when it ends at a real radius (editable
     // taper < 1, or a level that doesn't close to a point). Default trees taper

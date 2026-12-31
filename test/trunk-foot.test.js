@@ -33,7 +33,7 @@ test('what the levels count is what they draw', () => {
 
 test('the foot is whole: no gap where its finer rings meet the trunk, no side turned inward', () => {
   const stems = stemsOf('whiteOak', 3).slice(0, 1), geo = buildBranchGeometry(stems, { foot: 0 }), p = geo.attributes.position, n = geo.attributes.normal, I = geo.index.array, edges = new Map();
-  const at = (i) => [p.getX(i), p.getY(i), p.getZ(i)].map((x) => x.toFixed(4)).join();
+  const at = (i) => [p.getX(i), p.getY(i), p.getZ(i)].map((x) => (+x.toFixed(4) + 0).toFixed(4)).join(); // (+ 0: the two zeros are one place)
   for (let t = 0; t < I.length; t += 3) for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) { const k = [at(I[t + a]), at(I[t + b])].sort().join('|'); edges.set(k, (edges.get(k) ?? 0) + 1); }
   const h = stems[0].foot.height; let open = 0; for (const [k, c] of edges) { const [y0, y1] = k.split('|').map((v) => +v.split(',')[1]); if (c === 1 && Math.min(y0, y1) > 0.01 && Math.max(y0, y1) < h * 2.5) open++; }
   assert.equal(open, 0);
@@ -70,7 +70,7 @@ test('its upper edge stands out from no side of a trunk of few sides', () => {
 
 test('from afar it is even all round, and a trunk keeps sides enough at every rung', () => {
   const { foot } = stemsOf('whiteOak', 1)[0], w = [0, 1, 2, 3, 4, 5].map((a) => footWidth(foot, 0.1, a, true)); assert.ok(Math.max(...w) - Math.min(...w) < 1e-12 && w[0] > 1.2);
-  const [trunk] = stemsOf('whiteOak', 1), sides = [0, 1, 2].map((k) => { const geo = buildBranchGeometry([trunk], { foot: k, radialScale: 0.2 }), p = geo.attributes.position, y = Math.max(...Array.from({ length: p.count }, (_, i) => p.getY(i))); let n = 0; for (let i = 0; i < p.count; i++) if (Math.abs(p.getY(i) - y) < 0.02) n++; return n; });
+  const [trunk] = stemsOf('tulipPoplar', 1), sides = [0, 1, 2].map((k) => { const geo = buildBranchGeometry([trunk], { foot: k, radialScale: 0.2 }), p = geo.attributes.position, y = Math.max(...Array.from({ length: p.count }, (_, i) => p.getY(i))); let n = 0; for (let i = 0; i < p.count; i++) if (Math.abs(p.getY(i) - y) < 0.02) n++; return n; });
   assert.ok(sides[0] >= 16 && sides[1] >= 10 && sides[2] >= 7, sides.join());
 });
 

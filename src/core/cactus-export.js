@@ -1,7 +1,7 @@
 // A ribbed cactus (cactus-body.js) for programs without its materials, an exported .glb above all: skin, cork and rows of
 // spines as plain meshes with plain glTF materials.
 
-import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, MeshStandardMaterial, SRGBColorSpace, Texture } from 'three/webgpu';
+import { BufferAttribute, BufferGeometry, DataTexture, DoubleSide, Mesh, MeshStandardMaterial, SRGBColorSpace, Texture } from 'three/webgpu';
 import { cactusLayers, foldShade, FAR_RIBS } from './cactus-body.js';
 import { readTexturePixels } from './coverage-mips.js';
 
@@ -60,9 +60,10 @@ function ribbedSkin({ barkTexture, barkNormal }) {
     for (let c = 0; c < 3; c++) relief[at + c] = 127.5 + 127.5 * n[c] / l;
     colour[at + 3] = relief[at + 3] = 255;
   }
+  const drawn = (data) => { const canvas = new OffscreenCanvas(W, H); canvas.getContext('2d').putImageData(new ImageData(data, W, H), 0, 0); return new Texture(canvas); };
   const texture = (data, like) => {
-    const canvas = new OffscreenCanvas(W, H); canvas.getContext('2d').putImageData(new ImageData(data, W, H), 0, 0);
-    const out = new Texture(canvas); for (const key of ['flipY', 'wrapS', 'wrapT', 'magFilter', 'minFilter', 'colorSpace']) out[key] = like[key];
+    const out = typeof OffscreenCanvas === 'undefined' ? new DataTexture(new Uint8Array(data.buffer), W, H) : drawn(data); // (Node and Deno have none)
+    for (const key of ['flipY', 'wrapS', 'wrapT', 'magFilter', 'minFilter', 'colorSpace']) out[key] = like[key];
     return out;
   };
   return { map: texture(colour, barkTexture), normalMap: texture(relief, barkNormal) };

@@ -14,6 +14,8 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
 ### 1. White Oak — *Quercus alba*
 - **Form:** 80–100 ft (24–30 m), forest to ~135 ft; trunk 3–4 ft dia; spread ~80 ft (≈ height). Pyramidal young → broad, rounded, irregular, wide-spreading. Alternate leaves; **decurrent** (no leader). Squat, muscular, silvery.
 - **Branching:** Trunk divides low into heavy scaffold limbs. **Massive near-horizontal low limbs (~60–90° from vertical)**, thick, gnarled, contorted. High density, crooked secondaries → rugged "old-tree" character.
+  Built after winter photographs of open-grown trees: 15–18 m high and as wide; the trunk clear for 3 to 4.5 m, gone at 5 to 7 m into three steep limbs, four to six more given off below them, the lowest nearly level, each
+  three to four tenths as thick as the trunk. Every limb parts three times on its way to the crown's outline and strays up to 30° from it with every metre (`params.parting`, `wander`). The leaves stand in tufts at the shoots' ends: about an eighth of the crown is sky.
 - **Bark:** Pale ashy-gray to whitish, almost silvery; scaly upper → irregular blocky/platy lower; shallow furrows, flat narrow vertical plates with flaky lifting edges. Prompt: *"pale ashy-gray to whitish oak bark, loose overlapping flaky scales and flat narrow vertical plates, shallow furrows, blocky lifting edges, weathered silvery texture."*
 - **Foliage:** Obovate, **5–9 rounded lobes, NO bristle tips**, deep sinuses; 4–9 in. Dull green/blue-green above, pale glaucous below. Fall wine-red/purplish-brown, often marcescent. Dense terminal rosette-like clusters.
 - **Signature:** Rounded bristle-less lobes; pale flaky bark; horizontal low limbs; wider-than-tall crown.
@@ -21,8 +23,8 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
 ### 2. Northern Red Oak — *Quercus rubra*
 - **Form:** 60–90 ft (18–27 m); spread 60–75 ft. Round, broadly rounded, symmetrical — cleaner than white oak. Alternate; excurrent young → decurrent with age; straight bole in forest.
 - **Branching:** Stout branches at near-right angles (~70–90°), relatively straight (vs white oak gnarl); medium-high density, even rounded canopy; keeps central stem longer.
-  Built as one leader to the top with 28 limbs round it: the low ones rise some 25° and are bare for their inner third, the
-  top ones some 50°, so the crown (24–27 m, nine tenths as wide) is widest at its middle and closes in a dome.
+  Built after winter photographs: the trunk goes up into the crown and out there, at some two fifths of its height, into two or three limbs; four to six more leave it below, the lowest spreading, the next at half a right
+  angle, all straighter than a white oak's. The crown (23–27 m, eight to nine tenths as wide) is widest at its middle and closes in a dome.
 - **Bark:** Dark gray/gray-brown with signature **smooth shiny pale-gray stripes down ridge centers ("ski tracks")**; wide flat-topped ridges, shallow furrows. Prompt: *"dark gray oak bark with wide flat-topped vertical ridges separated by shallow furrows, smooth shiny pale-gray stripes running down the center of each ridge like ski tracks, continuous vertical striping."*
 - **Foliage:** Oblong, **7–11 bristle-tipped lobes**, sinuses 1/3–1/2 to midrib; 5–8 in. Dull dark green above. Fall russet-to-bright-red, reliable. Even medium-coarse dark canopy. The leaves crowd at the **ends of the shoots, held out all round the clustered buds in loose bunches**; the leaf card is a whole photographed bunch of nine, with single leaves between.
 - **Signature:** Bristle-tipped lobes; shiny vertical striped bark; round symmetrical crown; saucer-cap acorns. Bunch, leaf (one atlas) and bark: `northern_red_oak_*`; the relief of the bark is `bark_relief.py`'s.
@@ -30,6 +32,8 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
 ### 3. Red Maple — *Acer rubrum*
 - **Form:** 40–70 ft (12–21 m); spread 30–50 ft. Pyramidal/oval → rounded/oval, ascending branches. **OPPOSITE** leaves/branches. Fast, neat, dense.
 - **Branching:** Opposite pairs → symmetrical mirrored splits (procedural rule: every split = mirrored pair). Branches ascend ~30–60° then spread; medium-fine density, slender twigs; single leader young, codominant stems common.
+  Built after photographs of trees in the open, in winter and in April: a short trunk gives off slender, spreading limbs from a sixth of its height on and goes out at a third into three to five steep leaders; all part early and wide, so that the
+  shell of leaves closes into one egg, 14–17 m high and five sixths as wide.
 - **Bark:** Young smooth silvery-gray (beech-like); mature darker gray-brown in long narrow vertical scaly plates/ridges, shaggy lifting edges. Prompt: *"maple bark, young smooth silvery-gray, mature dark gray with long narrow vertical scaly plates and ridges, peeling/shaggy lifting plate edges."* Twigs/buds red & glossy.
 - **Foliage:** Palmate, **3–5 (usually 3) triangular toothed lobes**, shallow V-sinuses; 2–6 in. Opposite. Dark green above, whitened/glaucous below. Fall brilliant reliable scarlet-to-red.
 - **Signature:** Red across all seasons (flowers, samaras, twigs, fall); opposite branching; small 3-lobed toothed leaves.
@@ -57,7 +61,8 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
 
 ### 7. American Sycamore — *Platanus occidentalis*
 - **Form:** 75–100 ft (23–30 m), to 140+; **largest-diameter eastern hardwood trunk, 3–8 ft dbh** (record ~13 ft); spread ≈ height. Broad, open, irregular, spreading, decurrent; often forks near base. Colossal, ghostly-pale in winter.
-- **Branching:** A few very large crooked gnarled wide-spreading primaries that twist/zigzag; wide angles, ascend then arch to near-horizontal. Open coarse density. **Zigzag stout orange-brown twigs, NO terminal bud**; ring-like leaf scar. Model high angular irregularity.
+- **Branching:** A few very large crooked gnarled wide-spreading primaries that twist/zigzag; wide angles, ascend then arch to near-horizontal. Open coarse density.
+  Built after winter photographs: a trunk 1.6 to 1.9 m thick goes out at a quarter of its height into two or three steep stems over three to six great limbs, a fan; they run in long sweeps and part unevenly, and what they carry is crooked to the twigs. 25–32 m high, nearly as wide. **Zigzag stout orange-brown twigs, NO terminal bud**; ring-like leaf scar. Model high angular irregularity.
 - **Bark (signature):** **Camouflage exfoliating patchwork** — thin outer bark flakes in irregular jigsaw patches of olive-green/khaki-tan/gray-green/warm-brown over **smooth chalky creamy-white inner bark**. Vertical gradient: dark furrowed scaly reddish-gray base → mottled camo middle → smooth creamy-white upper limbs (ghostly white from afar). Prompt: *"exfoliating camouflage bark of American sycamore: smooth chalky creamy-white and pale gray inner bark exposed in irregular jigsaw patches, surrounded by peeling flakes of olive-green, khaki tan, and warm reddish-brown outer bark; mottled patchwork mosaic; upper trunk and limbs almost pure white, lower trunk darker, thick, deeply furrowed and scaly reddish-gray."*
 - **Foliage:** Large maple-like **palmate 3–5 lobed**, as wide as long, coarsely toothed, 4–10 in wide (among largest simple eastern leaves). Fall dull yellow-brown. Cards: large individual palmate silhouettes in loose sparse clumps showing pale branches.
 - **Signature:** White camo exfoliating bark; massiveness; crooked gnarled limbs; single ~1 in hanging "buttonball" per stalk; zigzag twigs.
@@ -509,6 +514,31 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
   longest (20–30 cm) in front. On every finger two rows of small leaflets of 1.5–2 cm, thin, blue-green, dull, **straight on the margin toward its foot, scalloped on the other**.
 - **Spring:** wine-dark wires in late April, each with a bunch of coils. **Autumn:** clear yellow in October, soon withered.
 - **Signature:** half-rings of green fingers on black wires. Leaflets and fingers: `maidenhair_fern_leaflets`; the fan: `src/core/fern-fan.js`.
+
+### 61. Common Milkweed — *Asclepias syriaca*
+- **Form:** patches of a metre to many metres from one creeping root, at wood edges and in unmown meadows: **stout, unbranched, upright stems of
+  0.9–1.6 m**, a hand to a step apart, downy and green. Built with fourteen stems on a metre, each its own height.
+- **Leaves:** **opposite, each pair across the one below, 12–22 cm long and half as wide**, thick, broadly oval, the margin wavy, a stout cream
+  midrib; dull blue-green above, **paler and velvety beneath**. The uppermost steep, their under sides out; those in the middle rise and arch over;
+  the lowest hang. Every leaf is a bent sheet of its own, with its other side where one sees it (`foliage.kind: 'herb'`, `src/core/herb-leaves.js`).
+- **Flowers:** June, on the upper nodes, one ball a node, **the topmost the youngest: 5–9 cm, thirty to a hundred flowers on thin downy stalks from
+  one point**; each a crown of five hoods over five petals folded back; dusty pink to purple or nearly white (*Colour*). Buds green, then rosy. Grown
+  flower by flower (`src/core/umbels.js`).
+- **The year** (*Season*): shoots in May; in August a ball or two on a stem have set one to four **pods that stand up, 8–12 cm, warty, grey-green**;
+  in October the leaves are yellow and the pods split down one side and let out white silk; empty boats, satin inside, on grey stems all winter.
+- **Signature:** pairs of great pale-ribbed leaves, and balls of pink among them. Leaves, flowers and stem: `common_milkweed_*`.
+
+### 62. Jack-in-the-Pulpit — *Arisaema triphyllum*
+- **Form:** moist woods, single or in loose groups: **one leaf or two, 25–60 cm high, each on a mottled stalk of its own from the ground**, and
+  between them on a lower stalk the pulpit. Built with six plants; three in four bear a pulpit.
+- **Leaves:** **three broad pointed leaflets of 8–18 cm**, one forward and one to either side, their side veins sunk and joined by one line along the
+  margin.
+- **Flower:** a leaf rolled up to a **tube of 5–6 cm, its rim turned outward, its back drawn on into a hood that bends forward over the opening and
+  hangs down in a point**; green with pale stripes, or striped brown purple (*Pulpits striped outside too*), the stripes running on up into the hood;
+  inside dark with white stripes; in it the club, "jack". Drawn in the round (`src/core/pulpits.js`).
+- **The year** (*Season*): in May the leaves are still half folded; in September they turn yellow and sink down, and on the bare stalk stands a **club
+  of scarlet berries, 3–5 cm**.
+- **Signature:** a striped hood under a roof of three leaflets. Leaflets, pulpit, berries and stalk: `jack_in_the_pulpit_*`.
 
 ### 14. Prickly Pear — *Opuntia* (bonus)
 - **Form:** Low spreading shrubby **clump of flattened oval paddle pads (cladodes) chained edge-to-edge**, essentially no woody trunk. Genus 3–20 ft tall × 3–15 ft wide. *O. engelmannii* dense clumps to 3.5 m; *O. humifusa* ground mat ~6–12 in.

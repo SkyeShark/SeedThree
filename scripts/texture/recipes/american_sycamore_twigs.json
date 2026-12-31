@@ -2,7 +2,7 @@
   "name": "american_sycamore",
   "out": "sources/american_sycamore_twigs",
   "species": "Platanus occidentalis",
-  "leaves": [{ "of": "american_sycamore_single", "stalk": 0.21 }],
+  "leaves": [{"of": "american_sycamore_single_a", "stalk": 0.171}, {"of": "american_sycamore_single_b", "stalk": 0.137}, {"of": "american_sycamore_single_a", "stalk": 0.171}, {"of": "american_sycamore_single_b", "stalk": 0.137}, {"of": "american_sycamore_single_c", "stalk": 0.328}],
   "size": 2048,
   "pieces": [
     { "slot": [0, 0, 1024, 1024], "seed": 3, "leaves": 7, "leaf": 0.168, "leaf_var": 0.22, "stalk": 0.05, "twig": 0.27, "bare": 0.1, "crowd": 0.2, "fan": [14, 18, 78] },

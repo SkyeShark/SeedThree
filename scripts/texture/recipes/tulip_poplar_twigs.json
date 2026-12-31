@@ -2,7 +2,7 @@
   "name": "tulip_poplar",
   "out": "sources/tulip_poplar_twigs",
   "species": "Liriodendron tulipifera",
-  "leaves": [{ "of": "tulip_poplar_single", "stalk": 0.21 }],
+  "leaves": [{"of": "tulip_poplar_single_a", "stalk": 0.225}, {"of": "tulip_poplar_single_b", "stalk": 0.319}, {"of": "tulip_poplar_single_c", "stalk": 0.195}],
   "size": 2048,
   "pieces": [
     { "slot": [0, 0, 1024, 1024], "seed": 3, "leaves": 9, "leaf": 0.12, "stalk": 0.075, "twig": 0.24, "bare": 0.1, "crowd": 0.4, "fan": [12, 17, 80] },

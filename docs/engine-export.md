@@ -219,16 +219,16 @@ its materials and textures. It needs Unreal Engine 5.7, the first that lets a sc
 **It has not been opened in the Unreal editor yet.** What it was checked against:
 
 - Every class, function, argument, property and value that the script uses is on Epic's pages of the Python API for 5.7, 5.8 and 5.9.
-  Not on them: how the pins of the node *Make Material Attributes* are called. The script takes the names of its properties.
+  How a node's pins are called is not on them, but in the source of 5.9: like its properties, as the script has it.
 - The script runs from end to end against a stand-in for the editor that knows those names and types and no others, and records what
   is made. The meshes, the numbers of every material and the distances of the levels are what the pack says
   ([`test/engine-unreal.test.js`](../test/engine-unreal.test.js)).
 - Both materials, their graphs written as HLSL the way Unreal does it, compile without a warning with Microsoft's `dxc` and `fxc`:
   vertices and pixels, picture and shadow map, and what a ray hits.
 - Compiled like that, with the meshes, numbers and pictures that the script had set, they were drawn by Windows' software rasterizer
-  under a sun with its shadow map and a sky, by the published formulas of Unreal's light, that of two-sided foliage as articles
-  quote it. The impostor stands where the level before it stands, turned the same way, also in copies that are turned, leaning,
-  stretched or mirrored; and leaves are 0.86 to 1.06 times as bright as SeedThree's own light
+  under a sun with its shadow map and a sky, by the formulas of Unreal's light: that of two-sided foliage is the one in the shaders of
+  5.9, with Substrate and without. The impostor stands where the level before it stands, turned the same way, also in copies that are
+  turned, leaning, stretched or mirrored; and leaves are 0.86 to 1.06 times as bright as SeedThree's own light
   ([`src/core/leaf-light.js`](../src/core/leaf-light.js)) makes them on the same surface.
 - What does not fit there: the impostors of two saguaros and two Joshua trees came out 1.2 to 1.3 times as bright as the level before
   them. Their normals lean upward in the picture, in every engine: it holds none that point below the horizon, and those that a texel

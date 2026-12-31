@@ -1,0 +1,22 @@
+{
+  "name": "white_oak_single_a",
+  "species": "Quercus alba",
+  "source": {"url": "https://inaturalist-open-data.s3.amazonaws.com/photos/188192783/original.jpeg", "file": "white_oak_leaf_inat188192783.jpeg", "page": "https://www.inaturalist.org/observations/111483923", "license": "CC0", "note": "a whole leaf with its stalk lying flat on concrete, from above in even light: nine long, rounded lobes, cut deep, no two alike. Told from the concrete by its green alone"},
+  "green": {"h": [62, 178], "s_min": 0.2, "v_min": 0.1, "close": 5},
+  "seed_radius": 6,
+  "grabcut": true,
+  "fg": [[420, 730], [540, 665], [540, 880], [645, 900], [700, 640], [600, 740], [840, 1050], [800, 860], [900, 780], [915, 600], [1000, 650], [1000, 900], [1100, 1050], [1100, 780], [1240, 690], [1220, 940], [1150, 880], [1290, 850], [1060, 1115], [1070, 570]],
+  "hull": [[260, 640], [500, 540], [1340, 530], [1340, 1000], [1180, 1170], [760, 1175], [600, 960], [480, 920], [300, 800]],
+  "base": [352, 709],
+  "tip": [1308, 848],
+  "petiole": {"sample": [[335, 703], [318, 698], [300, 692]], "width": [0.013, 0.011], "curve": 0.006},
+  "tint": "ffffff",
+  "grade": {"lum": 0.1, "hue": 92, "hue_pull": 0.3, "sat": 1.0},
+  "light": {"sigma": 0.07, "strength": 0.7, "chroma": 0.4},
+  "card": {"size": 1024, "top": 0.025, "side": 0.02, "blade_bottom": 0.95, "petiole_end": 0.985},
+  "clean": {"specks": 1.35, "max_area": 500},
+  "clone": [[767, 621, 13, -40, 18]],
+  "rim": 3,
+  "smooth": 3.4,
+  "fill": [[[340, 702], [372, 700], [400, 712], [402, 745], [385, 745], [362, 722], [340, 712]]]
+}

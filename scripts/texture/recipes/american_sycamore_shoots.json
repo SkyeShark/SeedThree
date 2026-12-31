@@ -3,10 +3,10 @@
   "out": "american_sycamore_atlas",
   "species": "Platanus occidentalis",
   "leaves": [
-    { "of": "sources/american_sycamore_twigs", "uv": [0.01514, 0.50488, 0.48486, 0.99512] },
-    { "of": "sources/american_sycamore_twigs", "uv": [0.50488, 0.50488, 0.99512, 0.93457] },
-    { "of": "sources/american_sycamore_twigs", "uv": [0.00488, 0.00488, 0.49512, 0.48145] },
-    { "of": "sources/american_sycamore_twigs", "uv": [0.50586, 0.00488, 0.99365, 0.49512] }
+    { "of": "sources/american_sycamore_twigs", "uv": [0.00488, 0.50488, 0.49512, 0.93066] },
+    { "of": "sources/american_sycamore_twigs", "uv": [0.50488, 0.50488, 0.99512, 0.95508] },
+    { "of": "sources/american_sycamore_twigs", "uv": [0.02783, 0.00488, 0.47217, 0.49512] },
+    { "of": "sources/american_sycamore_twigs", "uv": [0.50732, 0.00488, 0.99268, 0.49512] }
   ],
   "size": 2048,
   "pieces": [
@@ -16,6 +16,6 @@
     { "slot": [1024, 1024, 1024, 1024], "seed": 22, "arrangement": "alternate", "leaves": 6, "leaf": 0.42, "leaf_var": 0.13, "twig": 0.491, "bare": 0.1, "crowd": 0.0, "fan": [8, 14, 76] }
   ],
   "bend": { "arch": 22, "fold": 6, "twist": 24, "face": 26, "wave": 0.0 },
-  "tone": { "vary": 0.16, "under": 1.0, "shade": 0.55 },
+  "tone": { "vary": 0.2, "under": 1.0, "shade": 0.72 },
   "twig": { "rgb": [0.1196, 0.092, 0.0644], "stalk_rgb": [0.13, 0.1, 0.07], "width": 0.0066 }
 }

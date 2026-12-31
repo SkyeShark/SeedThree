@@ -32,13 +32,15 @@ everything is updated in its place.
 - The plant asks where the sun stands: that is the directional light with *Atmosphere Sun Light* on. Twig cards and impostor shade
   themselves less than the leaves they picture, and how much less depends on it.
 - Leaves are lit by Unreal's *Two Sided Foliage*, which sends light through a leaf by a rule of its own. Three rows of numbers at
-  the top of the script bring it near to SeedThree's light: by the formula, as articles quote it, a crown comes out a few
-  hundredths darker, and parts of it a tenth to a fifth brighter or darker. The plant's materials have them as `OneLeaf` and
-  `ManyLeaves`, the impostor's as `Leaves`.
+  the top of the script bring it near to SeedThree's light: by the formulas of both, a crown comes out a few hundredths darker,
+  and parts of it a tenth to a fifth brighter or darker. The plant's materials have them as `OneLeaf` and `ManyLeaves`, the
+  impostor's as `Leaves`.
 - The impostor of a cactus or a Joshua tree may show brighter than the level before it, most under a high sun: a sixth to a third
   in the drawings mentioned above. `Tone0` and `Tone1` in its material instance turn it down.
 - What sunlit leaves throw on their neighbours is left to Unreal, whose Lumen lets light bounce by itself. Without Lumen a crown
   lacks it, a tenth of its light, and a seventh in its shade.
+- The impostor turns toward the camera by World Position Offset. It is on unless you change it: leave *Evaluate World Position
+  Offset* on and *World Position Offset Disable Distance* at 0, on the plants and in a foliage type.
 - Virtual shadow maps draw anew in every frame whatever a material moves, and the impostor's turns it toward the one who looks.
   The plants themselves stand still: set *Shadow Cache Invalidation Behavior* to *Rigid* on them, and in the settings of a
   foliage type.

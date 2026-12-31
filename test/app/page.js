@@ -17,7 +17,7 @@ function noteTaker() {
     createShaderModule: (d) => ({ code: d.code, getCompilationInfo: async () => ({ messages: [] }) }), createRenderPipeline: build, createRenderPipelineAsync: async (d) => build(d), createComputePipeline: () => ({}), createComputePipelineAsync: async () => ({}), createRenderBundleEncoder: pass,
     createCommandEncoder: () => new Proxy({}, { get: (_, k) => (k === 'beginRenderPass' || k === 'beginComputePass' ? pass : k === 'finish' ? () => ({}) : nothing) }), queue: { submit: nothing, writeBuffer: nothing, writeTexture: nothing, copyExternalImageToTexture: nothing, onSubmittedWorkDone: async () => {} },
   };
-  return { pipelines, texture, gpu: { requestAdapter: async () => ({ features, limits, info: {}, requestDevice: async () => device }), getPreferredCanvasFormat: () => 'bgra8unorm' } };
+  return { pipelines, texture, limits, gpu: { requestAdapter: async () => ({ features, limits, info: {}, requestDevice: async (o) => { for (const [k, v] of Object.entries(o?.requiredLimits ?? {})) if (v > limits[k]) throw new Error(`this device has no ${v} ${k}, only ${limits[k]}`); return device; } }), getPreferredCanvasFormat: () => 'bgra8unorm' } };
 }
 
 class Pixels { constructor(data, width, height) { Object.assign(this, { data, width, height, naturalWidth: width, naturalHeight: height, complete: true }); } close() {} addEventListener() {} removeEventListener() {} }
@@ -48,8 +48,9 @@ class Element {
 }
 many(Element, ['addEventListener', 'removeEventListener', 'dispatchEvent', 'removeAttribute', 'insertAdjacentHTML', 'replaceWith', 'focus', 'blur', 'click', 'setPointerCapture', 'releasePointerCapture']);
 
-/** Sets the page up; `species`: what the app begins with. Returns the app's own handles once it is ready. */
-export async function startApp({ species } = {}) {
+/** Sets the page up; `species`: what the app begins with, `pictures`: how many the graphics device lets a shader read. Returns the app's own handles once it is ready. */
+export async function startApp({ species, pictures = 48 } = {}) {
+  notes.limits.maxSampledTexturesPerShaderStage = pictures;
   const byId = new Map(), put = (k, value) => Object.defineProperty(globalThis, k, { configurable: true, writable: true, value });
   put('window', globalThis); put('self', globalThis); put('innerWidth', 960); put('innerHeight', 600); put('devicePixelRatio', 1); put('matchMedia', () => ({ matches: false, addEventListener: nothing })); put('location', { pathname: '/', search: '', hash: '', href: 'http://page/' });
   put('document', { body: new Element('body'), head: new Element('head'), documentElement: new Element('html'), visibilityState: 'visible', createElement: (t) => new Element(t), createElementNS: (_, t) => new Element(t), getElementById: (i) => { if (!byId.has(i)) byId.set(i, new Element()); return byId.get(i); }, querySelector: () => null, querySelectorAll: () => [], addEventListener: nothing, removeEventListener: nothing });
@@ -75,5 +76,5 @@ export async function startApp({ species } = {}) {
   const errors = [], tell = console.error; console.error = (...a) => { if (!/bake-worker/.test(String(a[0]))) errors.push(a.map((x) => x?.stack ?? String(x)).join(' ')); }; process.on('unhandledRejection', (e) => errors.push(e?.stack ?? String(e)));
   await import('../../src/main.js'); const loading = document.getElementById('loading'), pause = (ms) => new Promise((d) => setTimeout(d, ms)), settled = async () => { for (let still = 0; still < 3; ) { draw?.(); await pause(150); still = window.__app?.busy() ? 0 : still + 1; } };
   for (let i = 0; !(window.getTree?.() && loading.querySelector('.msg').textContent === 'Ready' && !window.__app.busy()); i++) { if (document.getElementById('err').textContent || i > 2400) { console.error = tell; throw new Error(`the app does not start: ${document.getElementById('err').textContent || loading.querySelector('.msg').textContent}\n${errors.join('\n')}`); } await pause(50); }
-  await settled(); return { errors, pipelines: notes.pipelines, settled, tree: () => window.getTree(), hud: () => window.__app.hud(), options: window.optState, state: window.state, draw: () => draw(), camera: window.camera, controls: window.controls, rebuild: async () => { window.rebuild(); await pause(200); await settled(); for (let i = 0; i < 200 && !window.getTree().levels.some((l) => l.object.userData.isBillboard); i++) await pause(100); await settled(); } }; // (the far picture follows a moment later)
+  await settled(); return { errors, pipelines: notes.pipelines, asksFor: () => notes.pipelines.map((d) => { const code = d.fragment?.module.code ?? '', count = (r) => (code.match(r) ?? []).length; return { samplers: count(/var \w+ : sampler(_comparison)?;/g), pictures: count(/var \w+ : texture_\w+(<\w+>)?;/g), buffers: d.vertex.buffers?.length ?? 0 }; }), settled, tree: () => window.getTree(), hud: () => window.__app.hud(), options: window.optState, state: window.state, draw: () => draw(), camera: window.camera, controls: window.controls, rebuild: async () => { window.rebuild(); await pause(200); await settled(); for (let i = 0; i < 200 && !window.getTree().levels.some((l) => l.object.userData.isBillboard); i++) await pause(100); await settled(); } }; // (the far picture follows a moment later)
 }

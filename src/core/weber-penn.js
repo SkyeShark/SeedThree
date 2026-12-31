@@ -12,7 +12,7 @@
 // Import three math from 'three/webgpu' to avoid mixing with the bare 'three'
 // entry (which the WebGPU docs warn against).
 
-import { Vector3, Quaternion } from 'three/webgpu';
+import { Vector3, Quaternion, Matrix4 } from 'three/webgpu';
 import { Rng } from './rng.js';
 
 const UP = new Vector3(0, 1, 0);
@@ -90,6 +90,20 @@ const DEFAULTS = {
   trunkForkRadiusKeep: 0.72,   // near da Vinci R/sqrt(2)
   trunkForkBaseTaper: 0.18,    // preserve a substantial radius at the crotch
   trunkForkFlareScale: 1,
+  // A trunk that parts, as an oak's or a maple's does in the open: it does not run on to the top. Between `starts` and `ends` it gives off its limbs
+  // (branches[1] of them, the lowest leaning out by downAngle[1], each further one steeper by downAngleProgress[1]), each at a height of its own and
+  // with its own share of the trunk's cross-section, and it ends in the last of them. Every limb runs to the crown's outline (`crown`, with length[1] its
+  // width, as for shape 8) and parts again on its way; its boughs stand on all its parts, from branchStart[2] to branchEnd[2] of the whole way.
+  //   starts, ends   [least, most], shares of the trunk's length, by the seed
+  //   into           how many limbs the trunk ends in (2), or [least, most], by the seed
+  //   more           up to so many limbs more or fewer, by the seed (0)
+  //   share          [lowest, last] how much of the trunk's cross-section goes to the lowest limb and to the last, against each other ([1, 1.35])
+  //   again          [[least, most], ...] where on its way a limb parts, once for each entry
+  //   angle, angleV  how far apart the two parts head (50, 12), degrees; the thinner one turns off farther
+  //   uneven         0..1 how unlike in thickness the limbs are, and the two parts of each (0.4)
+  //   keep           how much of its thickness a limb still has where it parts (0.86)
+  //   clear          how near the ground its limbs come, metres (2.6): from there on they run level; boughs and twigs to three and two quarters of it
+  parting: null,
   decurrentTrunk: false,       // end leaders just beyond their last scaffold
   decurrentTrunkExtension: 0.018,
   forkChance: 0.82,            // dichotomous-fork frequency (tipCluster species)
@@ -101,6 +115,13 @@ const DEFAULTS = {
   curve:     [10, 40, 40, 0],
   curveBack: [0, 0, 0, 0],
   curveV:    [40, 60, 60, 60],
+  // A crooked stem: each of its sections strays from the stem's way to another side, by up to this share of curveV; and how many metres
+  // a section is, where not a number of them says so (curveRes): old limbs bend as often in a small tree as in a large one.
+  wander:    [0, 0, 0, 0],
+  bendEvery: null,
+  // Long, soft bends, for a trunk above all: how far (degrees) a stem's heading swings out from its way, to sides of the seed's choosing, and back. (`curve` and
+  // `curveV` bend it in one plane, the same for every seed.) It leaves the ground upright, and its limbs are those its seed grows without it.
+  swing:     [0, 0, 0, 0],
   zigzagAngle:  [0, 0, 0, 0], // alternating lateral heading per section
   zigzagAngleV: [0, 0, 0, 0],
   downAngle: [0, 60, 50, 45],
@@ -228,11 +249,12 @@ export function generateSkeleton(userParams, rng) {
       });
     }
   } else {
+    const trunk = p.parting ? partedTrunk : buildStem;
     const nTrunks = 1 + (p.baseSplits | 0), patch = nTrunks > 1 ? p.patch : null, turned = patch ? rng.range(0, 360) : 0;
     for (let t = 0; patch && t < nTrunks; t++) {
       const out = Math.sqrt(t / (nTrunks - 1)), az = turned + t * 137.5 + rng.vary(0, 24), far = patch.spread * out * (1 + rng.vary(0, 0.18));
       const size = t ? (1 + ((patch.small ?? 0.55) - 1) * out) * (1 + rng.vary(0, 0.12)) : 1, a = (az * Math.PI) / 180;
-      buildStem({
+      trunk({
         level: 0,
         origin: new Vector3(Math.sin(a) * far, 0, Math.cos(a) * far),
         orient: new Quaternion().multiply(qAround(Y, az)).multiply(qAround(X, (patch.lean ?? 5) * out + rng.vary(0, 2.5))),
@@ -251,12 +273,13 @@ export function generateSkeleton(userParams, rng) {
         orient.multiply(qAround(Y, az));
         orient.multiply(qAround(X, rng.vary(p.baseSplitAngle, 8)));
       }
-      buildStem({
+      trunk({
         level: 0,
         origin: new Vector3(0, 0, 0),
         orient,
         length: trunkLen,
         radius: trunkRadius,
+        ...(p.parting && nTrunks > 1 ? { radius: trunkRadius * nTrunks ** -0.3, childCountOverride: p.branches[1] / Math.sqrt(nTrunks) } : null), // (parted trunks share the girth and the limbs)
         // A normal one-trunk tree may shorten its leader just above the last
         // scaffold. Base-split clones stay full-length so one clone cannot be
         // trimmed by a child layout that belongs only to that cloned crown.
@@ -267,6 +290,76 @@ export function generateSkeleton(userParams, rng) {
   }
 
   return { stems, tips, params: p };
+}
+
+// ---- a trunk that parts (params.parting) -------------------------------------------
+//
+// Leonardo's rule holds all the way up, nearly: what a fork's parts have of cross-section together is what the wood had below it, and a little more. So the trunk
+// grows thinner by a step at each limb it gives off, nothing is ever thicker than what bears it, and the thinner part of a fork turns off the farther.
+// A limb bows under its weight (curve, curveBack) as far as it leans: a level one whole, a steep one hardly.
+
+const PIPES = 1 / 2.3; // (1 / 2 would be the rule to the letter; measured trees keep a little more)
+
+function partedTrunk({ origin, orient, length, radius, childCountOverride, p, rng, stems, tips }) {
+  const q = p.parting, uneven = q.uneven ?? 0.4, [least, most] = q.share ?? [1, 1.35], into = Math.max(2, Array.isArray(q.into) ? rng.int(...q.into) : q.into ?? 2), between = ([a, b]) => rng.range(a, b);
+  const n = Math.max(into, Math.round((childCountOverride ?? p.branches[1]) + rng.vary(0, q.more ?? 0))), side = n - into;
+  const ends = between(q.ends), starts = Math.min(ends * 0.96, between(q.starts ?? [p.baseSize, p.baseSize]));
+  const share = Array.from({ length: n }, (_, i) => Math.exp(rng.vary(0, 1.3 * uneven)) * (least + ((most - least) * i) / (n - 1))), all = share.reduce((a, b) => a + b); share.forEach((s, i) => { share[i] = s / all; });
+  const heights = Array.from({ length: side }, (_, i) => starts + (ends - starts) * Math.max(0, (i + rng.vary(0, 0.32)) / side));
+  const lean = (i) => p.downAngle[1] + (p.downAngleProgress?.[1] ?? 0) * (i / (n - 1)) + rng.vary(0, p.downAngleV[1]);
+  const limbs = []; let azimuth = rng.range(0, 360), left = 1;
+  for (let i = 0; i < n; i++) { azimuth += i > side ? 360 / into + rng.vary(0, p.rotateV[1] * 0.6) : p.rotate[1] + rng.vary(0, p.rotateV[1]); limbs.push({ share: share[i], lean: lean(i), azimuth, height: i < side ? heights[i] : ends }); }
+
+  // The trunk up to where it ends: a section to each limb, swelling toward it, and one past its shoulder, turning a little away from it.
+  const line = [{ at: 0, r: radius }], thick = (at) => radius * left ** PIPES * (1 - 0.1 * Math.min(1, at / starts)), first = limbs[0].height;
+  for (let k = 1; k < 4; k++) line.push({ at: (first * k) / 4, r: thick((first * k) / 4) });
+  for (let i = 0; i < side; i++) {
+    const { height: at, share: s, lean: out, azimuth: a } = limbs[i], next = limbs[i + 1].height, shoulder = at + Math.min((next - at) * 0.6, (2.2 * radius * s ** PIPES) / length);
+    limbs[i].ring = line.push({ at, r: thick(at) * (1 + 0.3 * Math.sqrt(s)) }) - 1; const turn = qAround(Y, a).multiply(qAround(X, (-0.32 * out * s) / left)).multiply(qAround(Y, -a)); left -= s;
+    line.push({ at: shoulder, r: thick(shoulder), turn });
+  }
+  line.push({ at: ends, r: thick(ends) * 1.08 }); for (const c of line) c.at /= ends;
+  const bole = buildStem({ level: 0, origin, orient, length: length * ends, radius, line, curveScale: ends, sway: ends, suppressChildren: true, openTip: true, role: 'partedTrunk', p, rng, stems, tips });
+
+  const up = Y.clone().applyQuaternion(orient), reach = p.shape === 8 ? p.crown : Array.from({ length: 7 }, (_, i) => shapeRatio(p.shape, 1 - i / 6));
+  const outline = { foot: origin.clone().addScaledVector(up, length * p.baseSize), top: origin.clone().addScaledVector(up, length), wide: length * p.length[1], reach }, last = line.length - 1;
+  for (const [i, { share: s, lean: out, azimuth: a, ring = last }] of limbs.entries()) {
+    const angle = i < side ? out : Math.min(78, (out * into * (1 - s / left)) / (into - 1)), wide = outline.wide * (1 + rng.vary(0, p.lengthV[1] / p.length[1]));
+    partedLimb({ origin: bole.points[ring].clone(), orient: bole.orients[ring].clone().multiply(qAround(Y, a)).multiply(qAround(X, angle)), radius: Math.min(0.94 * bole.radii[ring], radius * 0.9 * s ** PIPES), windBase: bole.winds[ring], parentId: bole.id, outline: { ...outline, wide }, bow: Math.min(1, angle / Math.max(1, p.downAngle[1])), p, rng, stems, tips });
+  }
+  return bole;
+}
+
+// A limb from its foot, or from where it parted (`from`, a share of its way), to where it parts next or ends on the crown's outline.
+function partedLimb({ origin, orient, radius, from = 0, long, thick = radius, parted = 0, windBase, parentId, outline, bow, p, rng, stems, tips }) {
+  const q = p.parting, clear = q.clear ?? 2.6, far = (o) => outline.wide * toOutline([origin, origin.clone().addScaledVector(Y.clone().applyQuaternion(o), outline.wide)], outline);
+  orient = raised(orient, (clear - origin.y) / Math.max(1, (1 - from) * (long ?? outline.wide))); const out = far(orient);
+  const rest = from ? Math.max(0.5, Math.min(1.3, out / ((1 - from) * long))) * (1 - from) * long : out; long ??= rest; // (a part that heads for the middle doesn't cross the whole crown)
+  const next = q.again?.[parted], to = next ? Math.max(from + 0.08, Math.min(0.96, rng.range(next[0], next[1]))) : 1, length = (rest * (to - from)) / (1 - from), every = p.bendEvery?.[1];
+  const limb = buildStem({
+    level: 1, origin, orient, length, radius, way: { from, to, long, thick }, clear, bow, sway: to - from, curveScale: to - from, windBase, parentId, role: 'partedLimb', openTip: to < 1, p, rng, stems, tips,
+    curveResOverride: every > 0 ? Math.max(to < 1 ? 1 : 2, Math.round(length / every)) : Math.max(2, Math.round(p.curveRes[1] * (to - from))),
+    ...(to < 1 ? { taperOverride: 1 - (q.keep ?? 0.86) } : { crown: { ...outline, most: 1.25 } }),
+  });
+  if (to === 1) return;
+  const big = 0.5 + rng.range(0, 0.5) * (q.uneven ?? 0.4), angle = Math.max(8, rng.vary(q.angle ?? 50, q.angleV ?? 12)), side = rng.next() < 0.5 ? -1 : 1, turn = 180 + side * rng.range(12, 105); // (the thinner one goes up or aside, seldom down)
+  const end = limb.points.at(-1), there = levelled(limb.orients.at(-1)), r = limb.radii.at(-1), wind = limb.winds.at(-1);
+  limb.openTip = r * (1 - big) ** PIPES > 0.024; // (thinner parts get no joint, branch-mesh.js: the wood is closed under them)
+  for (const [s, around] of [[big, turn + 180], [1 - big, turn]]) {
+    partedLimb({ origin: end.clone(), orient: levelled(there.clone().multiply(qAround(Y, around)).multiply(qAround(X, angle * (1 - s)))), radius: r * Math.min(0.94, s ** PIPES), from: to, long, thick, parted: parted + 1, windBase: wind, parentId: limb.id, outline, bow, p, rng, stems, tips });
+  }
+}
+
+// The heading brought up, straight, until it climbs at least so steeply (`least`: metres up a metre; under 0 it may sink).
+function raised(o, least) {
+  const y = Y.clone().applyQuaternion(o), high = Math.max(-0.95, Math.min(0.6, least)), axis = new Vector3().crossVectors(y, UP);
+  return y.y >= high || axis.lengthSq() < 1e-8 ? o : new Quaternion().setFromAxisAngle(axis.normalize(), Math.asin(high) - Math.asin(y.y)).multiply(o);
+}
+
+// The same heading, turned about itself until its X axis lies level: what bends about X then goes up or down.
+function levelled(o) {
+  const y = Y.clone().applyQuaternion(o), x = new Vector3().crossVectors(UP, y); if (x.lengthSq() < 1e-6) return o.clone();
+  x.normalize(); return new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(x, y, new Vector3().crossVectors(x, y)));
 }
 
 // A trunk's foot (branch-mesh.js footWidth): some roots about it, no two alike. Drawn from a source of its own, so that the
@@ -283,6 +376,12 @@ function footOf(p, radius, length) {
       at: turn + ((i + rng.range(-0.26, 0.26)) / n) * Math.PI * 2, wide: (Math.PI / n) * rng.range(0.5, 0.82), much: rng.range(0.5, 1.25), high: rng.range(0.6, 1.25),
     })),
   };
+}
+
+// How a stem's heading swings (params.swing), by the share of its length: two waves, the quicker one the smaller, each in a plane of its own.
+function swingOf(much, length, height) {
+  const rng = new Rng(`swing:${length.toFixed(5)}:${height.toFixed(4)}`), waves = [[0.85, 0.75, 1.2], [0.45, 0.34, 0.52]].map(([high, least, most]) => ({ high: much * high, to: rng.range(0, 360), from: rng.range(0, Math.PI * 2), wide: rng.range(least, most) }));
+  return (t) => waves.reduce((q, { high, to, from, wide }) => q.multiply(qAround(Y, to)).multiply(qAround(X, high * Math.min(1, t / 0.2) * Math.sin(from + (t / wide) * Math.PI * 2))).multiply(qAround(Y, -to)), new Quaternion());
 }
 
 // How many times as long a limb has to grow to end on its crown's outline (params.crown).
@@ -308,21 +407,28 @@ function buildStem({
   curveResOverride, curveScale = 1, taperOverride, suppressChildren = false,
   skipBaseFlare = false, flareBase, windBase = 0.05, childCountOverride,
   decurrentEligible = false, openTip = false, role = null, crown = null, crownAxis = null,
+  line = null, // its sections one by one: [{ at: share of its length, r, turn }]
+  way = null,  // it is a part of a longer limb: { from, to } shares of the way, { long } metres that is, { thick } at its foot
+  clear = null, // metres from the ground where it stops sinking, and its own shoots a little lower
+  sway = 1,    // how much of its level's give in the wind it has
+  bow = 1,     // how much of its level's curve and curveBack
 }) {
   // (one straight piece only where the species asks for it: twigs hidden in their leaves, by the thousand)
-  const curveRes = Math.max(p.curveRes[level] === 1 ? 1 : 2, curveResOverride ?? (p.curveRes[level] | 0));
+  const curveRes = line ? line.length - 1 : Math.max(p.curveRes[level] === 1 ? 1 : 2, curveResOverride ?? (p.bendEvery?.[level] > 0 ? Math.round(length / p.bendEvery[level]) : p.curveRes[level] | 0));
   const segLen = length / curveRes;
   const taperValue = taperOverride ?? p.taper[level];
   const uTaper = unitTaper(taperValue);
 
   // Total curve for the stem, split across segments; curveBack makes an S.
-  const curve = (p.curve[level] ?? 0) * curveScale;
-  const curveBack = (p.curveBack[level] ?? 0) * curveScale;
+  const curve = (p.curve[level] ?? 0) * curveScale * bow;
+  const curveBack = (p.curveBack[level] ?? 0) * curveScale * bow;
   const curveV = (p.curveV[level] ?? 0) * curveScale;
   const zigzag = Math.max(0, p.zigzagAngle?.[level] ?? 0);
   const zigzagV = Math.max(0, p.zigzagAngleV?.[level] ?? 0);
   const zigzagPhase = zigzag > 0 && rng.next() < 0.5 ? -1 : 1;
   let zigzagHeading = 0;
+  const strays = (p.wander?.[level] ?? 0) * (p.curveV[level] ?? 0); let strayTo = strays > 0 ? rng.range(0, 360) : 0;
+  const swing = p.swing?.[level] > 0 ? swingOf(p.swing[level], length, origin.y) : null;
 
   const points = [origin.clone()];
   const radii = [radius];
@@ -336,9 +442,11 @@ function buildStem({
     if (i === 1 && p.trunkLean && level === 0 && parentId == null) o.premultiply(new Quaternion().slerp(new Quaternion().setFromUnitVectors(Y, new Vector3(p.forceDir.x, p.forceDir.y, p.forceDir.z).normalize()), p.trunkLean));
     // Bend for this segment.
     let segCurve;
+    if (line?.[i].turn) o.multiply(line[i].turn);
     if (curveBack === 0) segCurve = curve / curveRes;
-    else segCurve = (i <= curveRes / 2 ? curve : curveBack) / (curveRes / 2);
+    else segCurve = ((way ? way.from + (way.to - way.from) * (i / curveRes) <= 0.5 : i <= curveRes / 2) ? curve : curveBack) / (curveRes / 2);
     segCurve += rng.vary(0, curveV / curveRes);
+    if (line && level === 0 && i === 1) segCurve = 0; // (a parted trunk rises straight out of its foot, which so lies level on the ground)
     o.multiply(qAround(X, segCurve));
     if (zigzag > 0) {
       // Alternate an absolute lateral heading around the centreline. Applying
@@ -367,8 +475,14 @@ function buildStem({
     const levelForce = p.forceStrength * (p.forceLevelScale?.[level] ?? 1);
     if (levelForce && level >= (p.forceMinLevel ?? 0)) applyForce(o, p.forceDir, levelForce * segLen, radius * (1 - uTaper * (i / curveRes)));
 
-    const fwd = Y.clone().applyQuaternion(o).normalize();
-    pos.addScaledVector(fwd, segLen);
+    // A crooked stem's section heads to another side of its way than the one before it (a limb's first one less; a trunk's not at all: its foot stands level).
+    let head = swing && (level > 0 || i > 1) ? o.clone().multiply(swing(line ? line[i].at : (i - 0.5) / curveRes)) : o;
+    if (strays > 0) { strayTo += rng.range(100, 260); head = head.clone().multiply(qAround(Y, strayTo)).multiply(qAround(X, strays * rng.range(0.3, 1) * (i > 1 ? 1 : level > 0 ? 0.4 : 0))).multiply(qAround(Y, -strayTo)); }
+
+    if (clear != null) head = raised(head, (clear - pos.y) / (1.6 * segLen));
+
+    const fwd = Y.clone().applyQuaternion(head).normalize();
+    pos.addScaledVector(fwd, line ? length * (line[i].at - line[i - 1].at) : segLen);
 
     // Radius taper along the stem; the terminal level closes to a point so the
     // (uncapped) tube is sealed and the rosette sits on it. Arm CHUNKINESS is
@@ -381,17 +495,26 @@ function buildStem({
     // edited terminal taper (e.g. L2 taper 0) actually takes effect. Open ends
     // from a lowered taper are sealed by the tip cap in branch-mesh.js.
     if (level === p.levels - 1 && taperValue >= 0.99) r = radius * (1 - z);
+    if (line) r = line[i].r;
     r = Math.max(r, 0.002);
 
     points.push(pos.clone());
     radii.push(r);
-    orients.push(o.clone());
+    orients.push(head.clone());
   }
 
   if (crown) {
     const k = toOutline(points, crown), thick = crown.thickest ? Math.min(k ** p.ratioPower, crown.thickest / radius) : 1;
     for (let i = 0; i < points.length; i++) { points[i].sub(origin).multiplyScalar(k).add(origin); radii[i] = Math.max(0.002, radii[i] * thick); }
     length *= k; radius *= thick;
+  }
+
+  // A limb bends in rounds, not in corners: each corner cut off at a quarter of its two sides. `places` are the points' shares of its length from then on.
+  let places = null;
+  if (way && strays > 0 && points.length > 2) {
+    const n = points.length - 1, cut = [{ at: 0, i: 0, t: 0 }]; for (let i = 1; i < n; i++) cut.push({ at: (i - 0.25) / n, i: i - 1, t: 0.75 }, { at: (i + 0.25) / n, i, t: 0.25 }); cut.push({ at: 1, i: n - 1, t: 1 });
+    const P = cut.map(({ i, t }) => points[i].clone().lerp(points[i + 1], t)), R = cut.map(({ i, t }) => radii[i] * (1 - t) + radii[i + 1] * t), O = cut.map(({ i }, k) => orients[k ? i + 1 : 0].clone());
+    points.splice(0, n + 1, ...P); radii.splice(0, n + 1, ...R); orients.splice(0, n + 1, ...O); places = cut.map((c) => c.at);
   }
 
   // Terminal guides may describe a curved hanging spray whose render card uses
@@ -451,9 +574,9 @@ function buildStem({
   // flexibility toward its tip — so a child's base always sways exactly with
   // the parent ring it grows from (no joint separation in the wind shader).
   const flexGain = [0.3, 0.4, 0.5, 0.55][Math.min(level, 3)];
-  const windTip = Math.min(1, windBase + flexGain);
+  const windTip = Math.min(1, windBase + flexGain * sway);
   const winds = points.map((_, i) =>
-    windBase + (windTip - windBase) * Math.pow(i / (points.length - 1), 1.15));
+    windBase + (windTip - windBase) * Math.pow(places ? places[i] : i / (points.length - 1), 1.15));
 
   const stem = {
     level,
@@ -491,10 +614,6 @@ function buildStem({
   // Spawn children (parent-before-children keeps RNG deterministic).
   const childLevel = level + 1;
   if (childLevel >= p.levels) return stem;
-  const nChildren = Number.isFinite(childCountOverride)
-    ? Math.max(0, Math.round(childCountOverride))
-    : childCount(level, childLevel, p, rng, length);
-  if (nChildren <= 0) return stem;
 
   // Children distributed over a configurable interval of the parent. A power
   // profile lets species such as willow retain an open structural interior by
@@ -502,6 +621,13 @@ function buildStem({
   const defaultStart = level === 0 ? p.baseSize : 0.1;
   const offsetStart = Math.max(0, Math.min(0.98, p.branchStart?.[childLevel] ?? defaultStart));
   const offsetEnd = Math.max(offsetStart + 0.01, Math.min(1, p.branchEnd?.[childLevel] ?? 1));
+  // (a limb that parts bears its boughs over the same share of its whole way, whichever of its parts that falls on)
+  const span = way ? way.to - way.from : 1, lowest = way ? Math.max(0.04, (offsetStart - way.from) / span) : offsetStart, highest = way ? Math.min(way.to < 1 ? 0.95 : 1, (offsetEnd - way.from) / span) : offsetEnd;
+  const nChildren = Number.isFinite(childCountOverride)
+    ? Math.max(0, Math.round(childCountOverride))
+    : way ? Math.round(p.branchSpacing?.[childLevel] > 0 ? (length * (highest - lowest)) / p.branchSpacing[childLevel] : (p.branches[childLevel] ?? 0) * 0.6 * span * (highest - lowest))
+      : childCount(level, childLevel, p, rng, length);
+  if (nChildren <= 0) return stem;
   const distPower = Math.max(0.05, p.branchDistPower?.[childLevel] ?? 1);
   let azimuth = rng.range(0, 360);
   const tipC = p.tipCluster?.[childLevel] ?? 0;
@@ -529,16 +655,17 @@ function buildStem({
       nodeJitter = rng.vary(0, p.branchJitter?.[childLevel] ?? 0);
     }
     const nodeT = ((whorlSize > 1 ? nodeIndex : c) + 0.5) / (whorlSize > 1 ? whorlNodes : nChildren);
-    const spawnT = Math.pow(nodeT, distPower);
-    let frac = Math.max(offsetStart, Math.min(offsetEnd, offsetStart + (offsetEnd - offsetStart) * spawnT + nodeJitter));
+    let spawnT = Math.pow(nodeT, distPower);
+    let frac = Math.max(lowest, Math.min(highest, lowest + (highest - lowest) * spawnT + nodeJitter));
+    if (way) spawnT = Math.max(0, Math.min(1, (way.from + span * frac - offsetStart) / (offsetEnd - offsetStart)));
     // Tip clustering: children spawn AT the parent's tip (frac→1) so they
     // emanate from one point and cover the parent's open tube end — no bare
     // spike above the fork.
     if (tipC > 0) frac = frac * (1 - tipC) + 1.0 * tipC;
     maxChildFrac = Math.max(maxChildFrac, frac);
     const seg = frac * curveRes;
-    const si = Math.min(curveRes - 1, Math.floor(seg));
-    const st = seg - si;
+    const si = places ? places.findLastIndex((at, i) => at <= frac && i < points.length - 1) : Math.min(curveRes - 1, Math.floor(seg));
+    const st = places ? (frac - places[si]) / (places[si + 1] - places[si]) : seg - si;
 
     const cpos = points[si].clone().lerp(points[si + 1], st);
     const cor = orients[si].clone().slerp(orients[si + 1], st);
@@ -586,19 +713,20 @@ function buildStem({
       rawLength = (absoluteLength + rng.vary(0, p.lengthAbsoluteV?.[childLevel] ?? 0)) * placementScale;
     } else {
       const lenFactor = p.length[childLevel] + rng.vary(0, p.lengthV[childLevel]);
-      rawLength = length * lenFactor * shapeFrac * placementScale;
+      rawLength = (way ? way.long : length) * lenFactor * shapeFrac * placementScale;
     }
     const childLen = Math.max(
       p.lengthMin?.[childLevel] ?? 0.05,
       Math.min(p.lengthMax?.[childLevel] ?? Infinity, rawLength),
     );
+    const above = clear == null ? null : clear * (level === 1 ? 0.75 : 0.67); if (above != null) cOrient.copy(raised(cOrient, (above - cpos.y) / childLen));
     let childRadius;
     if (tipC > 0.5) {
       // A single continuation keeps the parent radius (same arm); a real fork
       // steps down by forkRadiusKeep.
       childRadius = (nChildren === 1 ? radius * 0.97 : forkRadius) * (0.94 + 0.12 * rng.next());
     } else {
-      const pipeRadius = radius * Math.pow(childLen / length, p.ratioPower);
+      const pipeRadius = way ? way.thick * Math.pow(childLen / way.long, p.ratioPower) : radius * Math.pow(childLen / length, p.ratioPower);
       childRadius = Math.min(pipeRadius, pradiusHere * 0.9);
     }
 
@@ -612,6 +740,7 @@ function buildStem({
       // fork children flare their base to the parent radius here → joined split
       flareBase: tipC > 0.5 ? pradiusHere : undefined,
       crown: outline && { ...outline, wide: childLen * share, thickest: pradiusHere * 0.9, ...(crownAxis ? { most: share * 0.9 } : null) }, // (a limb that heads for the middle doesn't cross the whole crown)
+      clear: above,
       p, rng, stems, tips,
       parentId: stem.id, // topology link — lets consumers gather whole subtrees
     });

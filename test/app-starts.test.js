@@ -14,7 +14,7 @@ test('the app starts, and its levels follow the phone switch', { skip: nodeModul
   app.state.controls.seed = 7; await app.rebuild(); assert.match(app.hud(), /seed 7/);
   // every shader of the app, the meadow's ground and sky among them, within what a graphics card grants unasked: sixteen samplers a stage, eight vertex buffers; and the 32 pictures the app asks for
   assert.ok(app.pipelines.length > 20, `${app.pipelines.length} pipelines`);
-  const over = app.pipelines.flatMap((p) => { const code = p.fragment?.module.code ?? '', count = (r) => (code.match(r) ?? []).length, samplers = count(/var \w+ : sampler(_comparison)?;/g), pictures = count(/var \w+ : texture_\w+(<\w+>)?;/g), buffers = p.vertex.buffers?.length ?? 0; return samplers > 16 || pictures > 32 || buffers > 8 ? [{ samplers, pictures, buffers, what: /(?:roughness|colorNode|\w+_texture)/.exec(code)?.[0] }] : []; });
+  const over = app.asksFor().filter(({ samplers, pictures, buffers }) => samplers > 16 || pictures > 32 || buffers > 8);
   assert.deepEqual(over, []);
   assert.deepEqual(app.errors, []); setTimeout(() => process.exit(process.exitCode ?? 0), 500).unref();
 });

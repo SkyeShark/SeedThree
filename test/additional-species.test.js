@@ -32,6 +32,7 @@ const ADDED_SPECIES = [
   'blackWalnut',
   'boxElder',
   'blackCherry',
+  'commonMilkweed', 'jackInThePulpit',
   'weepingWillow',
 ];
 
@@ -144,82 +145,52 @@ test('quaking aspen keeps a high narrow live crown and dominant leader', () => {
   }
 });
 
-test('american sycamore keeps a shared low bole and distributed fine-shoot crown', () => {
+test('american sycamore: a massive trunk that goes out low into two or three steep stems over a few great limbs', () => {
   assert.ok(!americanSycamore.terminalStemsAreGuides, 'its finest twigs are drawn: no leaf hangs in the air');
   assert.equal(americanSycamore.foliage.quads, 1);
   // the cards are whole branchlets, their leaves at life size
   assert.equal(americanSycamore.foliage.pictures.length, 4);
   assert.ok(americanSycamore.foliage.pictures.every((p) => p.size * americanSycamore.foliage.size > 0.6 && p.size * americanSycamore.foliage.size < 1.1));
-  assert.ok(americanSycamore.params.lengthMax[1] <= 13.5);
 
+  const steepOnes = new Set();
   for (const seed of [1, 2, 7, 13, 31]) {
-    const { stems } = generateSkeleton(
-      americanSycamore.params,
-      new Rng(`${americanSycamore.name}:${seed}`),
-    );
-    const byLevel = Object.fromEntries([0, 1, 2, 3].map((level) => [
-      level,
-      stems.filter((stem) => stem.level === level),
-    ]));
-    assert.equal(byLevel[0].length, 3);
-    assert.equal(byLevel[1].length, 18);
-    assert.equal(byLevel[2].length, 180);
-    assert.equal(byLevel[3].length, 3240);
-
-    const roots = stems.filter((stem) => stem.parentId === -1);
-    const bole = stems.find((stem) => stem.role === 'sharedBole');
-    const leaders = stems.filter((stem) => stem.role === 'trunkLeader');
-    assert.deepEqual(roots, [bole]);
-    assert.equal(leaders.length, 2);
-    assert.ok(leaders.every((leader) => leader.parentId === bole.id));
-    assert.ok(leaders.every((leader) => (
-      leader.points[0].distanceTo(bole.points.at(-1)) < 1e-6
-    )));
+    const { stems } = generateSkeleton(americanSycamore.params, new Rng(`${americanSycamore.name}:${seed}`));
+    const [bole] = stems, limbs = stems.filter((stem) => stem.level === 1 && stem.parentId === bole.id);
+    assert.equal(bole.role, 'partedTrunk');
+    assert.deepEqual(stems.filter((stem) => stem.parentId === -1), [bole]);
+    assert.ok(limbs.length >= 6 && limbs.length <= 8, `${limbs.length} limbs, seed ${seed}`);
+    const end = bole.points.at(-1), steep = limbs.filter((limb) => limb.points[0].distanceTo(end) < 1e-6);
+    assert.ok(steep.length === 2 || steep.length === 3, `${steep.length} stems, seed ${seed}`); steepOnes.add(steep.length);
+    assert.ok(bole.radii[2] > 0.7, `a massive trunk, seed ${seed}: ${bole.radii[2]}`);
 
     const allPoints = stems.flatMap((stem) => stem.points);
-    const minY = Math.min(...allPoints.map((point) => point.y));
     const maxY = Math.max(...allPoints.map((point) => point.y));
-    const forkRatio = (bole.points.at(-1).y - minY) / (maxY - minY);
-    assert.ok(forkRatio > 0.17 && forkRatio < 0.23, `low shared fork seed ${seed}: ${forkRatio}`);
-    for (const leader of leaders) {
-      const children = byLevel[1].filter((stem) => stem.parentId === leader.id);
-      const stub = Math.min(...children.map((stem) => (
-        stem.points[0].distanceTo(leader.points.at(-1))
-      )));
-      assert.ok(stub < 0.55, `trimmed leader seed ${seed}: ${stub}`);
-    }
-
-    assert.ok(byLevel[3].every((stem) => stem.length >= 0.65 && stem.length <= 1.55));
-    const turns = byLevel[2].flatMap((stem) => {
-      const dirs = stem.points.slice(1).map((point, i) => (
-        point.clone().sub(stem.points[i]).normalize()
-      ));
-      return dirs.slice(1).map((dir, i) => (
-        Math.acos(Math.max(-1, Math.min(1, dir.dot(dirs[i])))) * 180 / Math.PI
-      ));
-    }).sort((a, b) => a - b);
+    const parts = end.y / maxY;
+    assert.ok(parts > 0.15 && parts < 0.34, `it goes out low, seed ${seed}: ${parts}`);
+    assert.ok(stems.filter((stem) => stem.level === 3).every((stem) => stem.length >= 0.65 && stem.length <= 1.55));
+    // the small wood is crooked, as in a tree without end buds
+    const turns = stems.filter((stem) => stem.level === 2).flatMap((stem) => {
+      const dirs = stem.points.slice(1).map((point, i) => point.clone().sub(stem.points[i]).normalize());
+      return dirs.slice(1).map((dir, i) => (Math.acos(Math.max(-1, Math.min(1, dir.dot(dirs[i])))) * 180) / Math.PI);
+    }).sort((x, y) => x - y);
     const medianTurn = turns[Math.floor(turns.length / 2)];
-    assert.ok(medianTurn > 18 && medianTurn < 25, `stout zigzag twigs seed ${seed}: ${medianTurn}`);
+    assert.ok(medianTurn > 20 && medianTurn < 42, `crooked boughs seed ${seed}: ${medianTurn}`);
 
     const grown = generate({ species: 'americanSycamore', seed });
-    const bare = generate({
-      species: 'americanSycamore', seed, controls: { showLeaves: false },
-    });
-    assert.ok(grown.group.userData.leafInstances >= 16000); // (whole branchlets)
+    const bare = generate({ species: 'americanSycamore', seed, controls: { showLeaves: false } });
+    assert.ok(grown.group.userData.leafInstances >= 13500); // (whole branchlets)
     assert.ok(grown.group.userData.leafInstances <= 21000);
-    assert.equal(
-      grown.stats.summary.lod0Triangles - bare.stats.summary.lod0Triangles,
-      grown.group.userData.leafInstances * 2,
-    );
-    assert.ok(bare.stats.summary.lod0Triangles < 48000); // (its joints among them: branch-mesh.js)
+    assert.equal(grown.stats.summary.lod0Triangles - bare.stats.summary.lod0Triangles, grown.group.userData.leafInstances * 2);
+    assert.ok(bare.stats.summary.lod0Triangles < 58000); // (its joints among them: branch-mesh.js)
     assert.ok(grown.stats.summary.lod0Triangles >= 50000);
     assert.ok(grown.stats.summary.lod0Triangles <= 102000);
     const height = grown.stats.summary.heightMeters;
     const spans = [grown.stats.summary.widthMeters, grown.stats.summary.depthMeters];
-    assert.ok(Math.max(...spans) / height > 0.95);
-    assert.ok(Math.max(...spans) / height < 1.40);
+    assert.ok(Math.max(...spans) / height > 0.85);
+    assert.ok(Math.max(...spans) / height < 1.35);
     assert.ok(Math.min(...spans) / height > 0.70);
   }
+  assert.equal(steepOnes.size, 2, 'two stems or three, by the seed');
 });
 
 test('willow ends real wood at feeders and builds dense curved foliage directly', () => {

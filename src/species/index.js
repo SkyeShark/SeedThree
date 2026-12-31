@@ -64,6 +64,8 @@ import { sensitiveFern } from './sensitive-fern.js';
 import { hayScentedFern } from './hay-scented-fern.js';
 import { maidenhairFern } from './maidenhair-fern.js';
 import { mayapple } from './mayapple.js';
+import { commonMilkweed } from './common-milkweed.js';
+import { jackInThePulpit } from './jack-in-the-pulpit.js';
 import { mountainLaurel } from './mountain-laurel.js';
 import { americanHolly } from './american-holly.js';
 import { princessTree } from './princess-tree.js';
@@ -116,6 +118,8 @@ export const SPECIES = {
   hayScentedFern,
   maidenhairFern,
   mayapple,
+  commonMilkweed,
+  jackInThePulpit,
   virginiaCreeper,
   poisonIvy,
   hydrangea,

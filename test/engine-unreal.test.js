@@ -91,9 +91,17 @@ function made({ name, files }, { times = 1, variants = '' } = {}) {
   assert.equal(status, 0, stderr);
   return JSON.parse(readFileSync(out, 'utf8'));
 }
+/** The same pack with fewer levels, as a plant for phones has them, or a willow: `nodes` and `distances` alone say which there are, and the impostor's is the last. */
+function fewer({ name, files }, as, keep) {
+  const { [`${name}_impostor.json`]: text, [`${name}.glb`]: model, ...rest } = files, plant = JSON.parse(Buffer.from(text).toString());
+  const less = { ...plant, model: `${as}.glb`, nodes: keep.map((i) => plant.nodes[i]), distances: keep.map((i, k) => (k ? plant.distances[i] : 0)) };
+  return { name: as, files: { ...rest, [`${as}.glb`]: model, [`${as}_impostor.json`]: Buffer.from(JSON.stringify(less)) } };
+}
+
 let kept = null; // (made once for all tests)
 const packs = () => (kept ??= (async () => {
   const all = [await packOf('Test_Oak', 'whiteOak'), await packOf('Test_Saguaro', 'saguaro')], more = process.env.SEEDTHREE_PACKS, files = (folder, path = '') => readdirSync(join(folder, path), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(folder, `${path}${e.name}/`) : [[`${path}${e.name}`, readFileSync(join(folder, path, e.name))]]));
+  all.push(fewer(all[0], 'Test_Oak_of_three', [1, 2, 3]), fewer(all[1], 'Test_Saguaro_of_two', [2, 3]));
   if (more) for (const name of readdirSync(more)) all.push({ name, files: { ...Object.fromEntries(files(join(more, name))), ...Object.fromEntries(Object.entries(ours).map(([path, text]) => [`unreal/${path}`, text])) } });
   return all.map((pack) => ({ ...pack, ...made(pack) }));
 })());
@@ -182,12 +190,14 @@ test('leaves: one by one, many as one, or with a light of their own, by what the
   assert.ok(leaves.length > 0); for (const [path, { parameters }] of leaves) assert.deepEqual([parameters.Single, parameters.Many], [0, 1], path);
 });
 
-test('run again it makes the same once more in its place; and it goes with an importer that turns files another way, or sorts them into folders', { skip: withoutPython }, async () => {
+test('run again it makes the same once more in its place; and it goes with an importer that turns files another way or sorts them into folders, and without a renderer', { skip: withoutPython }, async () => {
   const [oak, saguaro] = await packs(), { name, files } = saguaro;
   assert.deepEqual(made({ name, files }, { times: 2 }).assets, saguaro.assets);
   const turned = made({ name, files }, { variants: 'turned folders' }), { parameters: n } = turned.assets[`/Game/SeedThree/${name}/${name}_impostor`];
   assert.deepEqual(turned.log.map(([kind]) => kind), ['warning', 'log']); assert.deepEqual([n.AxisX, n.AxisY, n.AxisZ].map(three), [[0, 1, 0], [0, 0, 1], [1, 0, 0]]);
   assert.equal(turned.assets[`/Game/SeedThree/${name}/${name}`].levels.length, saguaro.assets[`/Game/SeedThree/${name}/${name}`].levels.length); assert.ok(oak);
+  // an editor without a renderer compiles nothing and says so; all the rest is made
+  const blind = made({ name, files }, { variants: 'blind' }); assert.deepEqual(blind.assets, saguaro.assets); assert.deepEqual(blind.log.map(([kind]) => kind), ['warning', 'warning', 'log']);
 });
 
 // ---- the materials as shaders ----

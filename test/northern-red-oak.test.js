@@ -74,14 +74,16 @@ test('northern red oak holds whole branchlets out all round its shoots, their le
 
   const matrix = new Matrix4(), base = new Vector3(), scale = new Vector3(), turn = new Quaternion();
   const facing = [0, 0, 0, 0];
-  let count = 0;
+  let count = 0, shortened = 0;
   for (const pile of piles) for (let i = 0; i < pile.count; i++, count++) {
     pile.getMatrixAt(i, matrix);
     matrix.decompose(base, turn, scale);
-    assert.ok(scale.y > 0.6 && scale.y < 1.15, `branchlet ${scale.y} m`);
+    assert.ok(scale.y > 0.2 && scale.y < 1.15, `branchlet ${scale.y} m`);
+    if (scale.y <= 0.6) shortened++; // a bough stands in its way (leaf-cards.js turnFromWood)
     const along = new Vector3(0, 1, 0).applyQuaternion(turn);
     facing[(along.x > 0 ? 1 : 0) + (along.z > 0 ? 2 : 0)]++;
   }
+  assert.ok(shortened <= count / 1000, `${shortened} of ${count} branchlets shortened by a bough`);
   assert.ok(Math.min(...facing) > count * 0.18, `no side of the crown without: ${facing}`);
 });
 

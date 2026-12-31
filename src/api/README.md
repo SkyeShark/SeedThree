@@ -111,6 +111,7 @@ const { group, assets, distances, stats } = await st.createFullTree({
     assetsDir: '../SeedThree/assets', sunLight: sun,
 });
 scene.add(group);               // a THREE.LOD; three.js switches its levels with the camera
+// when your sun moves: st.setSun(sun)
 ```
 
 Stop your render loop while it runs (it draws into its own targets), and give `assets` back for the next seed of the
@@ -282,6 +283,7 @@ It bakes an impostor of its own (16 x 16 views) and needs a tree that stands in 
 | `createTree({…,loadTexture,loadModel,assetsDir,sunLight,level,coverageMips})` | `{ object, group, stats, assets }` (async) |
 | `createFullTree({renderer,scene,species,seed,controls,loadTexture,loadModel,assetsDir,sunLight,phone,farPicture,cardSize,assets})` | `{ group, object, stats, assets, distances, farStats }` — **the plant as the app shows it**, every level (async; needs a renderer) |
 | `setWind({strength,speed})` | current wind values |
+| `setSun(light or direction)` | tells the twig cards, the far picture and the forest where the sun stands; again whenever it moves |
 | `CloseShadowNode` | the app's fine shadow map round the place one looks at |
 | `listSpecies()` | species descriptors (JSON) |
 | `getSchema(key)` | full knob vocabulary (JSON) |

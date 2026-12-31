@@ -43,7 +43,7 @@ import {
   RGBAFormat, UnsignedByteType, SRGBColorSpace, NoColorSpace, LinearFilter, NearestFilter, ClampToEdgeWrapping, DynamicDrawUsage,
 } from 'three/webgpu';
 import { texture, float, vec2, vec3, vec4, normalWorld, normalView, positionView, luminance, abs, max, materialNormal } from 'three/tsl';
-import { windStrength, inBake, stilled } from './wind.js';
+import { windStrength, inBake, stilled, sunDirectionUniform } from './wind.js';
 import { TRANSMIT } from './leaf-light.js';
 import { buildCoverageMips, mipChainTexture, readTexturePixels } from './coverage-mips.js';
 import {
@@ -1241,6 +1241,8 @@ async function measureTone(renderer, o) {
   // raised beside it; without a sun, the coverage calibration's six
   const sun = lights.find((l) => l.isDirectionalLight);
   const toSun = sun ? sun.position.clone().sub(sun.target.position).normalize() : null;
+  // (the materials' tones and the far picture's shade go by this uniform; a page that is not the app may never have set it)
+  const told = sunDirectionUniform.value.clone(); if (toSun) sunDirectionUniform.value.copy(toSun);
   const sunAz = toSun ? (Math.atan2(toSun.z, toSun.x) * 180) / Math.PI : 0;
   const dirs = o.directions ?? (toSun
     ? [[sunAz, 12], [sunAz + 60, 12], [sunAz + 120, 12], [sunAz + 150, 12], [sunAz + 180, 12], [sunAz + 210, 12],
@@ -1296,6 +1298,7 @@ async function measureTone(renderer, o) {
       passMs[key] = Math.round(now() - t);
     }
   } finally {
+    sunDirectionUniform.value.copy(told);
     for (const l of lights) l.shadow?.dispose?.(); // the shadow maps' memory (the lights stay: syncToneLights)
     rt.dispose(); rtWhite.dispose();
     renderer.setRenderTarget(prev.rt);

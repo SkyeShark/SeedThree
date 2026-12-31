@@ -2,7 +2,7 @@
   "name": "sweetgum",
   "out": "sources/sweetgum_twigs",
   "species": "Liquidambar styraciflua",
-  "leaves": [{ "of": "sweetgum_single", "stalk": 0.29 }],
+  "leaves": [{"of": "sweetgum_single_a", "stalk": 0.422}, {"of": "sweetgum_single_b", "stalk": 0.186}, {"of": "sweetgum_single_c", "stalk": 0.265}],
   "size": 2048,
   "pieces": [
     { "slot": [0, 0, 1024, 1024], "seed": 2, "leaves": 10, "leaf": 0.119, "stalk": 0.065, "twig": 0.2, "bare": 0.12, "crowd": 1.0, "fan": [10, 15, 86] },

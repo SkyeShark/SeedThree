@@ -48,7 +48,7 @@ import { applyFoliageAssetMips } from '../core/coverage-mips.js';
 import { bakeImpostor, bakeSamples, impostorOf, lightThroughColour, meanFoliageRoughness, calibrateImpostorCoverage, calibrateImpostorTone, calibrateCardTone, calibrateCardCoverage } from '../core/impostor.js';
 import { IMPOSTOR_DEFAULTS, IMPOSTOR_GRIDS, IMPOSTOR_FRAME_SIZES, atlasBytes } from '../core/impostor-layout.js';
 import { Rng } from '../core/rng.js';
-import { windStrength, windSpeed } from '../core/wind.js';
+import { windStrength, windSpeed, sunDirectionUniform } from '../core/wind.js';
 import { setSnow } from '../core/snow.js';
 import { FOREST_MIXES, DEFAULT_FOREST_MIX } from '../species/mixes.js';
 import { FOREST_BANDS, scatterForest, canopyField, sampleField, bandState } from '../core/forest-scatter.js';
@@ -491,6 +491,16 @@ export function setWind({ strength, speed } = {}) {
   return { strength: windStrength.value, speed: windSpeed.value };
 }
 
+/**
+ * Tells the plants where the sun stands: a DirectionalLight (from its position to its target), or a direction toward the sun. The twig cards, the far picture and the forest take their
+ * brightness and their shade by it; createFullTree() reads it off its `sunLight`. Call it again whenever the sun has moved.
+ */
+export function setSun(sun) {
+  const to = sunDirectionUniform.value;
+  if (sun.isLight) { sun.updateWorldMatrix(true, false); sun.target.updateWorldMatrix(true, false); to.setFromMatrixPosition(sun.matrixWorld).sub(new Vector3().setFromMatrixPosition(sun.target.matrixWorld)); } else to.set(sun.x, sun.y, sun.z);
+  return to.normalize();
+}
+
 // Snow from a host's weather: the far things (impostors, the instanced grove and forest) whiten by it, and what a host
 // needs to lay snow on the near trees (docs/snow.md).
 export { setSnow };
@@ -692,6 +702,7 @@ export async function createTree({ species, seed = 1, controls = {}, lod = {}, l
  */
 export async function createFullTree({ renderer, scene = null, species, seed = 1, controls = {}, loadTexture, loadModel = null, assetsDir = 'assets', sunLight = null, phone = false, farPicture = true, cardSize = 512, assets = null } = {}) {
   if (!renderer) throw new Error('[seedthree] createFullTree needs a renderer (it pictures twigs and the far level); createTree() goes without');
+  if (sunLight) setSun(sunLight);
   const sp = speciesOrThrow(species), bag = assets ?? await buildAssets({ species, loadTexture, loadModel, assetsDir, sunLight }), { group: first, shaped } = generate({ species, seed, controls, assets: bag });
   const distances = lodDistances(sp, openingDistance(new Box3().setFromObject(first.levels[0].object).getSize(new Vector3())));
   const branchCards = sp.foliageType === 'rosette' || !shaped.foliage ? null : sp.foliageType === 'fronds' ? await bakeFrondCards(renderer, shaped, bag, { size: Math.max(512, cardSize) }) : await bakeCardSets(renderer, shaped, bag, { size: cardSize });

@@ -269,14 +269,14 @@ async function main() {
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 1600);
   camera.position.set(16, 13, 20);
 
-  // The 5-way terrain blend samples 18 textures in one shader (3 grass + 5
-  // rock albedo/normal/roughness sets); WebGPU's default limit is 16 per
-  // stage, so ask the adapter for more (desktop GPUs support 100+).
-  // (Samplers stay at the default 16 — three dedupes them by descriptor, and
-  // this adapter caps samplers at 16 while allowing 48 sampled textures.)
+  // The ground blends fifteen pictures and the sun's two shadow maps in one shader. A graphics device grants
+  // sixteen a stage unasked, and most have many more: ask for what there is, up to 32. Where there are no more,
+  // as on some phones, the ground does without its last kind of rock (buildBiome). Of samplers there are sixteen
+  // everywhere, and the ground uses them all: nothing more may ask for one there.
+  const pictures = Math.min(32, (await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' }))?.limits.maxSampledTexturesPerShaderStage ?? 16);
   const renderer = new THREE.WebGPURenderer({
     antialias: true,
-    requiredLimits: { maxSampledTexturesPerShaderStage: 32 },
+    requiredLimits: { maxSampledTexturesPerShaderStage: pictures },
   });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.setSize(innerWidth, innerHeight);
@@ -542,9 +542,10 @@ async function main() {
     // environment.js, to stay under the 16-samplers-per-stage cap). Missing files
     // degrade gracefully (null → the shader's `if (rockNT)` guard skips them).
     const tryTex = (name, srgb) => loadTex(groundUrl(name), srgb).catch(() => null);
-    const variantBases = isDesert
+    const variantBases = (isDesert
       ? ['desert_rock2', 'desert_rock3', 'desert_rock4', 'desert_sandstone'] // muted SW roster + warm accent
-      : ['rock2', 'rock3', 'rock4', 'rock5'];                                 // temperate granite/slate/limestone/basalt
+      : ['rock2', 'rock3', 'rock4', 'rock5']                                  // temperate granite/slate/limestone/basalt
+    ).slice(0, pictures < 17 ? 3 : 4); // (two pictures each)
     const [rockTexture2, rockTexture3, rockTexture4, rockTexture5] =
       await Promise.all(variantBases.map((b) => tryTex(`${b}_albedo.png`, true)));
     const [rockNormal2, rockNormal3, rockNormal4, rockNormal5] =

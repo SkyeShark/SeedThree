@@ -1,0 +1,74 @@
+{
+ "name": "jack_in_the_pulpit_stalk",
+ "species": "Arisaema triphyllum",
+ "size": [
+  256,
+  512
+ ],
+ "photos": {
+  "stalk": {
+   "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/285905157/original.jpg",
+   "file": "jack_in_the_pulpit_inat285905157.jpg",
+   "page": "https://www.inaturalist.org/observations/165184370",
+   "license": "CC0",
+   "note": "the mottled stalk of a leaf"
+  }
+ },
+ "skins": [
+  {
+   "photo": "stalk",
+   "zoom": [
+    0,
+    560,
+    0.9
+   ],
+   "left": [
+    [
+     104,
+     342
+    ],
+    [
+     203,
+     508
+    ],
+    [
+     303,
+     688
+    ],
+    [
+     373,
+     798
+    ]
+   ],
+   "right": [
+    [
+     166,
+     302
+    ],
+    [
+     264,
+     473
+    ],
+    [
+     367,
+     652
+    ],
+    [
+     427,
+     772
+    ]
+   ],
+   "thick_mm": 7,
+   "colour": [
+    126,
+    114,
+    80
+   ],
+   "ribs": 0.03,
+   "down": 0.004,
+   "rough": 0.5,
+   "patch_mm": 9,
+   "seed": 3
+  }
+ ]
+}

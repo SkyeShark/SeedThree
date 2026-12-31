@@ -2,7 +2,7 @@
   "name": "red_maple",
   "out": "sources/red_maple_twigs",
   "species": "Acer rubrum",
-  "leaves": [{ "of": "red_maple_single", "stalk": 0.2 }],
+  "leaves": [{"of": "red_maple_single_a", "stalk": 0.135}, {"of": "red_maple_single_b", "stalk": 0.186}, {"of": "red_maple_single_c", "stalk": 0.14}],
   "size": 2048,
   "pieces": [
     { "slot": [0, 0, 1024, 1024], "seed": 2, "arrangement": "opposite", "leaves": 10, "leaf": 0.084, "stalk": 0.055, "twig": 0.17, "bare": 0.14, "crowd": 0.5, "fan": [24, 20, 78] },

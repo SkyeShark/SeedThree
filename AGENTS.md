@@ -26,7 +26,7 @@ node scripts/plant.mjs export hydrangea --seed 7 --as engine --out out/garden
 In code, one call grows a plant with everything it has:
 
 ```js
-import { createFullTree, exportEnginePack, setWind } from './src/api/seedthree.js';
+import { createFullTree, exportEnginePack, setSun, setWind } from './src/api/seedthree.js';
 
 const { group, assets, distances } = await createFullTree({
   renderer, scene,                       // a WebGPURenderer after init(), and the scene whose light the plant will stand in
@@ -34,6 +34,7 @@ const { group, assets, distances } = await createFullTree({
   loadTexture, loadModel, assetsDir: 'assets', sunLight, // your loaders: (path, { srgb }) => Texture, (path) => glTF
 });
 scene.add(group);                        // a THREE.LOD: it changes its levels by itself
+// setWind({ strength, speed }) moves it; setSun(light) after every move of the sun
 ```
 
 Without a renderer, `generate({ species, seed, controls })` gives the same plant's geometry and numbers under placeholder materials, in Node. All of it: [`src/api/README.md`](src/api/README.md).

@@ -302,7 +302,8 @@ def picture_of(data, ending, path):
 
 # ---- the glTF importer ----
 
-VARIANTS = set((os.environ.get('UNREAL_VARIANTS') or '').split())  # other ways in which a version or a project might import: turned, folders
+# other ways in which a version or a project might import: turned, folders; and blind, an editor without a renderer (-nullrhi)
+VARIANTS = set((os.environ.get('UNREAL_VARIANTS') or '').split())
 AXES = ((0, 1, 0), (0, 0, 1), (1, 0, 0)) if 'turned' in VARIANTS else ((1, 0, 0), (0, 0, 1), (0, 1, 0))  # where x, y and z of the file point
 
 
@@ -487,6 +488,8 @@ def delete_nodes(material):
 
 
 def recompile(material):
+    if 'blind' in VARIANTS:
+        raise Exception(f"MaterialEditingLibrary: Cannot compile material '{material._path}': this editor has no renderer")
     faults = []
     for node in material._nodes:
         needs = [pin for pin in pins(node)[0] if pin not in node._feeds] if kind_of(node) not in ('MakeMaterialAttributes', 'TextureSampleParameter2D') else []
