@@ -3,23 +3,30 @@
 
 import { BufferAttribute, BufferGeometry, DataTexture, DoubleSide, Mesh, MeshStandardMaterial, SRGBColorSpace, Texture } from 'three/webgpu';
 import { cactusLayers, foldShade, FAR_RIBS } from './cactus-body.js';
-import { readTexturePixels } from './coverage-mips.js';
+import { hasCanvas2D, readTexturePixels } from './coverage-mips.js';
 
 const OLD = 0.58;                                          // from this age on a row wears the old areoles' picture (cactus-material.js blends about it)
+
+/** A picture of these pixels with the settings of `like`: on a canvas where there is one (a browser's exporters take no bare pixels), else as they are (Node, Deno). */
+function pictureOf(data, width, height, like) {
+  let out;
+  if (hasCanvas2D()) { const canvas = new OffscreenCanvas(width, height); canvas.getContext('2d').putImageData(new ImageData(data, width, height), 0, 0); out = new Texture(canvas); }
+  else out = new DataTexture(new Uint8Array(data.buffer), width, height);
+  for (const key of ['flipY', 'wrapS', 'wrapT', 'magFilter', 'minFilter', 'colorSpace']) out[key] = like[key];
+  return out;
+}
 
 // The cork's colour, darker in its cracks, with its height as the alpha it is cut by (cactusLayers).
 function corkPicture({ corkTexture, corkHeight }) {
   const colour = readTexturePixels(corkTexture), height = readTexturePixels(corkHeight);
   if (!colour || height?.data.length !== colour.data.length) return corkTexture;
-  const { width, height: rows } = colour, data = new Uint8ClampedArray(colour.data), canvas = new OffscreenCanvas(width, rows);
+  const { width, height: rows } = colour, data = new Uint8ClampedArray(colour.data);
   for (let i = 0; i < data.length; i += 4) {
     const h = height.data[i] / 255, shade = Math.min(1, 0.35 + 0.9 * h) ** (1 / 2.2); // (linear light, on sRGB values)
     for (let c = 0; c < 3; c++) data[i + c] *= shade;
     data[i + 3] = Math.round(127.5 + 127.5 * h);
   }
-  canvas.getContext('2d').putImageData(new ImageData(data, width, rows), 0, 0);
-  const out = new Texture(canvas);
-  for (const key of ['flipY', 'wrapS', 'wrapT', 'magFilter', 'minFilter']) out[key] = corkTexture[key];
+  const out = pictureOf(data, width, rows, corkTexture);
   out.colorSpace = SRGBColorSpace;
   return out;
 }
@@ -60,13 +67,7 @@ function ribbedSkin({ barkTexture, barkNormal }) {
     for (let c = 0; c < 3; c++) relief[at + c] = 127.5 + 127.5 * n[c] / l;
     colour[at + 3] = relief[at + 3] = 255;
   }
-  const drawn = (data) => { const canvas = new OffscreenCanvas(W, H); canvas.getContext('2d').putImageData(new ImageData(data, W, H), 0, 0); return new Texture(canvas); };
-  const texture = (data, like) => {
-    const out = typeof OffscreenCanvas === 'undefined' ? new DataTexture(new Uint8Array(data.buffer), W, H) : drawn(data); // (Node and Deno have none)
-    for (const key of ['flipY', 'wrapS', 'wrapT', 'magFilter', 'minFilter', 'colorSpace']) out[key] = like[key];
-    return out;
-  };
-  return { map: texture(colour, barkTexture), normalMap: texture(relief, barkNormal) };
+  return { map: pictureOf(colour, W, H, barkTexture), normalMap: pictureOf(relief, W, H, barkNormal) };
 }
 
 /**

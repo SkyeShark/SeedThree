@@ -133,12 +133,12 @@ export function applySpeciesControls(species, c) {
 }
 
 /**
- * @param {object} opts { speciesList, state, onChange, onRandomize, onExport, onExportPack, stats }
+ * @param {object} opts { speciesList, state, onChange, onRandomize, onExport, onExportPack, onExportWeb, stats }
  *   state: { speciesKey, controls }  (mutated live by the GUI)
  *   stats: { species, seed, stems, leaves, triangles } — updated via returned api
  */
 export function buildGUI(opts) {
-  const { speciesMap, state, sunState, envState, optState, windState, camState, onChange, onRandomize, onExport, onExportPack, onExportPNG, onSun, onScaleRef, onFog, onWind, onForest, onSpom, onGtao, onAA, onOpt, onCamera, onLoadRebuild, onMaterialTweak } = opts;
+  const { speciesMap, state, sunState, envState, optState, windState, camState, onChange, onRandomize, onExport, onExportPack, onExportWeb, onExportPNG, onSun, onScaleRef, onFog, onWind, onForest, onSpom, onGtao, onAA, onOpt, onCamera, onLoadRebuild, onMaterialTweak } = opts;
   const gui = new GUI({ title: '' });
 
   // Branding header (Codex-generated logo + wordmark; falls back to plain text
@@ -405,6 +405,8 @@ export function buildGUI(opts) {
   gui.add({ export: () => onExport() }, 'export').name('⬇ Download .glb');
   // the same plant for other engines, with what each needs to draw its impostor (core/engine-pack.js)
   gui.add({ pack: () => onExportPack() }, 'pack').name('⬇ Download engine pack (.zip)');
+  // and for a web page: every level of both ladders, the module that draws them, a page that works as it is (core/web-pack.js)
+  if (onExportWeb) gui.add({ web: () => onExportWeb() }, 'web').name('⬇ Download web pack (.zip)');
   if (onExportPNG) gui.add({ png: () => onExportPNG() }, 'png').name('📷 Export PNG');
 
   // Save / Load preset (ez-tree parity): the whole editable state (species +

@@ -327,6 +327,8 @@ export function describe(speciesKey = null, folder = null) {
       'usually all a scene needs. Fine dials exist behind folders:',
       "  describe('<species>')            → that species' quick-start + folder index",
       "  describe('<species>', '<folder>') → open one folder's dials",
+      '',
+      ...TAKING_OUT,
     ].join('\n');
   }
   const schema = getSchema(speciesKey);
@@ -367,8 +369,17 @@ export function describe(speciesKey = null, folder = null) {
     '',
     `Closed folders — open with describe('${speciesKey}', '<folder>'):`,
     `  ${counts}`,
+    '',
+    ...TAKING_OUT,
   ].join('\n');
 }
+const TAKING_OUT = [
+  'Taking a plant out: const res = await createTree({ species, seed, loadTexture, assetsDir }), then one of',
+  '  await exportWebPack({ renderer, group: res.group, assets: res.assets, name, scene })     → { files, zip }: a folder for any web page',
+  '      (the .glb with every level, plant.js: loadPlant / plantForest, an example page, an AGENTS.md)',
+  '  await exportEnginePack({ renderer, group: res.group, assets: res.assets, name, scene })  → { files, zip }: for other engines',
+  '  await exportGLB(res.group)                                                               → its geometry alone; no renderer',
+];
 
 // Merge a partial control override over the species defaults (deep-merges the one
 // nested field, paramOverrides, so setting one per-level dial doesn't wipe others).
@@ -784,6 +795,27 @@ export async function exportEnginePack({ renderer, group, assets = null, name = 
   if (!group.levels.some((l) => impostorOf(l.object))) await bakeImpostorLevel({ renderer, group, assets, scene });
   const pack = await import('../core/engine-pack.js'); // (it brings three's glTF exporter: only for who asks for it)
   return pack.exportEnginePack({ renderer, group, name: name ?? (group.userData.species ?? 'tree').replace(/\s+/g, '_'), frameSize, scene, onProgress });
+}
+
+/**
+ * The web pack: this tree as a folder for a web page, with all it takes to show it there: its .glb with every level and a
+ * lighter near one for phones, plant.js (loadPlant, plantForest, the wind, the far impostor), an example with three.js beside it, the same in one
+ * file for a double click, a README.md for people and an AGENTS.md for coding agents (core/web-pack.js; docs/engine-export.md).
+ * Works like exportEnginePack, with the same arguments. The twigs' pictures that levels far off are drawn by, which generate() leaves out,
+ * it bakes itself.
+ * @param {object} o  as exportEnginePack; and
+ * @param {(image: { data, width, height }, how: { quality: number }) => Promise<Uint8Array>} [o.encode]  makes a picture's file (WebP) out of RGBA pixels,
+ *        rows from the top, if you have an encoder of your own. A browser writes WebP by itself, Node and Deno with this repository's sharp; without
+ *        that the pictures are PNG, and the .glb some four times as heavy
+ * @param {string} [o.three]  the folder of the npm package three, if it is not in this repository's node_modules
+ * @returns {Promise<{ name: string, files: Record<string, Uint8Array>, zip: Uint8Array }>}  `files` by path in the pack
+ */
+export async function exportWebPack({ renderer, group, assets = null, name = null, frameSize, scene, onProgress, encode, three } = {}) {
+  if (!renderer) throw new Error('[seedthree] exportWebPack needs a renderer (it bakes the impostor)');
+  if (!group?.isLOD) throw new Error('[seedthree] exportWebPack needs the THREE.LOD from createTree()');
+  if (!group.levels.some((l) => impostorOf(l.object))) await bakeImpostorLevel({ renderer, group, assets, scene });
+  const pack = await import('../core/web-pack.js'); // (it brings the texts of the pack: only for who asks for it)
+  return pack.exportWebPack({ renderer, group, name: name ?? (group.userData.species ?? 'tree').replace(/\s+/g, '_'), frameSize, scene, onProgress, encode, three });
 }
 
 // ---- presets (app-compatible seedthree-preset/1) --------------------------

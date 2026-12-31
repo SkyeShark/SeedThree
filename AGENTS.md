@@ -52,7 +52,7 @@ The distances grow with the plant (`src/core/lod-distances.js`). **For phones** 
 
 ### Exports
 
-`glb` is one file for anything that reads glTF; `engine` is a folder with the textured `.glb`, the far picture's atlases and numbers, and what each engine needs to draw it. What is in it and how the impostor is drawn, step by step: [`docs/engine-export.md`](docs/engine-export.md). An export holds the levels the app shows, numbered from `_LOD0`; read them from `nodes` and `distances` in `<name>_impostor.json`.
+`glb` is one file for anything that reads glTF; `engine` is a folder with the textured `.glb`, the far picture's atlases and numbers, and what each engine needs to draw it; `web` is a folder for web pages: copy it into a project or onto any static host, double-click its `<name>.html` to see the plant, and read its own `AGENTS.md` before you write code against it (`loadPlant`, `plantForest`, `closeShadow`, three recipes that run as they stand). What is in the packs and how the impostor is drawn, step by step: [`docs/engine-export.md`](docs/engine-export.md). `glb` and `engine` hold the levels the app shows, numbered from `_LOD0`; read them from `nodes` and `distances` in `<name>_impostor.json`.
 
 ## Changing things
 

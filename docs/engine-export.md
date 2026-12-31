@@ -1,14 +1,15 @@
 # Plants in other engines
 
-Two buttons at the foot of the app's panel save a plant:
+Three buttons at the foot of the app's panel save a plant:
 
 - **Download .glb**: every level of detail in one glTF file.
 - **Download engine pack (.zip)**: the same levels with materials that say in plain glTF what the app draws, a far impostor
   baked for engines, its pictures and numbers as files of their own, and a folder per engine with what that engine needs to
   draw it.
+- **Download web pack (.zip)**: a folder for a web page, with all it takes to show the plant there ([below](#the-web-pack)).
 
-In the headless API the pack is `exportEnginePack({ renderer, group, assets, name, frameSize })`
-([`src/api/README.md`](../src/api/README.md)), which returns `{ name, files, zip }`.
+In the headless API the packs are `exportEnginePack({ renderer, group, assets, name, frameSize })` and `exportWebPack()` with the same
+arguments ([`src/api/README.md`](../src/api/README.md)); both return `{ name, files, zip }`. The engine pack:
 
 ```
 White_Oak_seed1/
@@ -207,6 +208,8 @@ nearer levels' leaves their light and their unturned normals. The impostor is li
 shadows at its real surface and writes its real depth, also with a logarithmic or reversed depth buffer. A forest is one draw
 call; each plant has its own place, turn (any rotation) and size.
 
+For whole plants on a web page, nearer levels of a wood and the wind included, take the web pack below.
+
 ## Unity
 
 [`engines/unity/`](../engines/unity/README.md) holds two shaders and an editor script for Unity 2022.3 and newer. Its shaders compile against Unity's own libraries, but nobody has opened
@@ -306,6 +309,49 @@ engine's program, it lets that import two plants, without a window, and reads ba
   undecoded, in sRGB, and takes `ALBEDO` like that. And it looks shadows up between the places of the vertices, not at the surface that a
   pixel finds: there the impostor's quad stands before the plant for them, and the plant shades itself, near and far, as where shadows end.
 - Godot averages mipmaps in sRGB. That darkens the atlas of a tree by less than 1 percent, by 3 where thin leaves lie against pale stalks.
+
+## The web pack
+
+```
+White_Oak_seed1/
+  White_Oak_seed1.html     the plant and a small wood, everything in one file: a double click shows it
+  index.html  lib/         the same page out of its parts, with the files of three.js it needs
+  White_Oak_seed1.glb      every level, a lighter near one for phones, the far impostor, the wind
+  plant.js                 the module that draws it (plant.d.ts: its types)
+  README.md  AGENTS.md     how to use it, for people and for coding agents
+```
+
+It goes on any static host as it is: nothing to install, nothing from elsewhere. In a project, `White_Oak_seed1.glb` and `plant.js` are all
+one needs:
+
+```js
+const plant = await loadPlant('./White_Oak_seed1.glb', { phone: 'auto' }); // a THREE.LOD, the impostor its last level
+const wood = plantForest(plant, places);                                    // each tree at the level its distance asks for, instanced
+```
+
+**`plant.js`** is [`src/api/plant.js`](../src/api/plant.js) with the modules it takes whole put behind it: the impostor
+([`impostor-loader.js`](../src/api/impostor-loader.js)) and the app's own rules for the light on leaves, bark, needles and close shadows
+([`leaf-light.js`](../src/core/leaf-light.js), [`bark-layers.js`](../src/core/bark-layers.js), [`bare-wood.js`](../src/core/bare-wood.js),
+[`by-share.js`](../src/core/by-share.js), [`close-shadow.js`](../src/core/close-shadow.js)), so that every level looks as it does in the app. `joined` in
+[`src/core/web-pack.js`](../src/core/web-pack.js) makes one file of them.
+
+**The .glb** ([`src/core/web-glb.js`](../src/core/web-glb.js)) is plain glTF, but written for a browser: leaves and flowers as instances
+(`EXT_mesh_gpu_instancing`), numbers in 8 and 16 bits (`KHR_mesh_quantization`) and packed (`EXT_meshopt_compression`), pictures as WebP
+(`EXT_texture_webp`), nothing in it twice. Its scene holds the finest level alone, so any viewer that knows these extensions shows a plant. The other levels
+are nodes that only `SEEDTHREE_plant`, at the root of the file, and `MSFT_lod` know of. The ground is y = 0. Materials are the engine pack's; the head of the
+writer lists what is added: how far the wind carries each vertex and each leaf, how much sky the wood sees and how stout it is, where a limb wears its
+bough's bark, and what the app's shaders know of a leaf (how much they differ, how pale they are beneath) and of a species' bark.
+
+**For a phone** the plant is the one of the app's *Mobile performance target*: where the finest level is too heavy, its next one, grown for that limit,
+stands nearest. The exporter grows it out of the same seed beside the plant that is shown, writes that one level beside the others, and lets it go. A
+plant that is light enough has the same levels on both.
+
+**A dense wood.** `plantForest` keeps the near trees under a number of triangles: when they ask for more, all levels change at a smaller
+share of their distances. What is out of view is drawn as an impostor, for its shadow's sake.
+
+Snow stays behind.
+
+The pages and texts of the pack lie in [`web/`](../web/). `<name>` in them is the file's name, `<plant>` the plant's; `wordsOf` in `web-pack.js` lists the rest.
 
 ## Adding to an engine's folder
 

@@ -382,6 +382,11 @@ export function makeFoliageMaterial(assets, cfg) {
     drawn.haze = { level: c.alphaDitherMip, range: [lo, hi] };
   }
   if (flatShoot && !c.fine) mat.alphaTestNode = mix(float(1.01), mat.alphaTestNode ?? materialAlphaTest, onEdge());
+  // (and what a web page needs to draw these leaves as they are drawn here: web-glb.js)
+  Object.assign(drawn, {
+    center: centerUniform, many: !single || !!c.fine || !!c.many, sheet: !single, domed: c.mode === 'fronds', solids: !!c.atlasFruit, edge: flatShoot ? c.edge ?? EDGE : null,
+    vary: tex && single ? c.vary : 0, underside: tex && single ? c.underside : 0, flutter: c.mode === 'willowCurtains' || c.mode === 'fronds' ? 0 : c.flutterScale,
+  });
   // Carry the translucency data for glTF export: our live SSS is a custom TSL node
   // that GLTFExporter can't serialize, so the export-glb plugin reads this to write
   // the standard KHR_materials_diffuse_transmission extension (leaf transmission).

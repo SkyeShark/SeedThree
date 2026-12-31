@@ -399,6 +399,7 @@ export function makeCardMaterial(t, centerUniform, opts = {}) {
   // card's has the same alpha again: its shadow cut falls on the square.)
   const drawn = { shadowCut: opts.shadowAlphaCut ?? (opts.tone ? Math.sqrt(CARD_SHADOW_CUT) : CARD_SHADOW_CUT), shadowFloor: opts.selfShadowFloor };
   Object.defineProperty(mat.userData, 'drawn', { value: drawn });
+  Object.assign(drawn, { center: centerUniform, many: true, card: true, pair: !!opts.edgeFade, flutter: opts.noFlutter ? 0 : 1 }); // (for a web page: web-glb.js)
   // The set's coverage gain (opts.cover, shared by its materials and the forest's copies; or a fixed opts.coverGain):
   // the cut falls by that factor, so partly covered texels (a leaf's soft edge, a mip's share of a small leaf) pass,
   // or rises, so fewer do. LOD0's sub-pixel leaves blend into every pixel they touch while a card's cut keeps fewer

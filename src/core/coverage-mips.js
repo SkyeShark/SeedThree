@@ -291,6 +291,9 @@ export function mipChainTexture(levels, { srgb = false, anisotropy = 8 } = {}) {
   return tex;
 }
 
+/** Whether pixels can be put on a canvas here, as in a browser. (Node has no canvas, and Deno's knows WebGPU alone: its 2D context is null.) */
+export const hasCanvas2D = () => typeof OffscreenCanvas !== 'undefined' && typeof ImageData !== 'undefined' && !!new OffscreenCanvas(1, 1).getContext('2d');
+
 /**
  * Straight-alpha RGBA8 pixels of a texture's level 0, or null when they can't be
  * read here. A DataTexture (eidoverse's loader, the bakes) gives its bytes exactly.

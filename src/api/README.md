@@ -252,6 +252,27 @@ const buf = await exportGLB(group, { exporter: GLTFExporter });
 await Deno.writeFile('tree.glb', new Uint8Array(buf));
 ```
 
+## The web pack
+
+With a renderer, `exportWebPack()` writes what the app's *Download web pack* does: a folder that works on any static host and in
+any three.js project. It takes and returns what `exportEnginePack()` does. From the command line:
+`node scripts/plant.mjs export whiteOak --as web`.
+
+```js
+const { files, zip, name } = await st.exportWebPack({
+    renderer, group: res.group, assets: res.assets, // from createFullTree() or createTree(); stop your render loop meanwhile
+    name: 'White_Oak', scene,                       // the lit scene the tree stands in: its light sets the levels' tones
+});
+for (const [path, bytes] of Object.entries(files)) await write(`out/${name}/${path}`, bytes);
+// White_Oak.glb  plant.js  index.html  lib/  White_Oak.html (double-click it)  README.md  AGENTS.md
+```
+
+In a page: `import { loadPlant, plantForest } from './plant.js'`; the pack's `AGENTS.md` says the rest. From this repository
+the same module is [`plant.js`](./plant.js), in parts. The levels the pack holds (a phone's beside a desk's) and the twigs' pictures that the
+farther ones wear it makes itself if they are missing. `npm install` brings what it needs beside: three.js for `lib/` (or name another folder as
+`three`) and, outside a browser, `sharp`, which writes the pictures as WebP (or give `encode`; without either they are PNG, four times as heavy).
+What is in it: [`docs/engine-export.md`](../../docs/engine-export.md#the-web-pack).
+
 ## The engine pack
 
 With a renderer, `exportEnginePack()` writes what the app's *Download engine pack* does: the
@@ -298,6 +319,7 @@ It bakes an impostor of its own (16 x 16 views) and needs a tree that stands in 
 | `statsOf(group)` | per-LOD + summary stats |
 | `toPreset(...)` / `fromPreset(preset)` | preset ⇄ design |
 | `exportGLB(object,{binary,exporter})` | glb ArrayBuffer (async) |
+| `exportWebPack({renderer,group,assets,name,frameSize,scene,encode,three})` | `{ name, files, zip }` — the tree as a folder for a web page (async; needs a renderer) |
 | `exportEnginePack({renderer,group,assets,name,frameSize,scene})` | `{ name, files, zip }` — the tree for other engines (async; needs a renderer) |
 | `SPECIES`, `DEFAULT_SPECIES`, `CROWN_SHAPES`, `LOD_OPTIONS`, `TEXTURE_OPTIONS`, `IMPOSTOR_OPTIONS`, `FOREST_OPTIONS`, `FOREST_MIXES`, `FOREST_BANDS`, `HORIZON_TERRAIN` | constants |
 

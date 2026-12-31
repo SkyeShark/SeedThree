@@ -177,7 +177,7 @@ const glossOfOne = (L, V) => { const face = normalize(cross(dFdx(positionView), 
 // GLTFLoader leaves out the light that comes through a leaf (KHR_materials_diffuse_transmission). And it turns the normals
 // round on the back of a double-sided face, which is wrong for leaf cards: theirs are the crown's, bent outward, for both
 // sides; turned round, every second leaf faces into the crown and goes black. (Leaves that are real blades do turn.)
-function leafMaterial(from, light, picture, { translucency, crownGlow, center = [0, 0, 0] } = {}) {
+export function leafMaterial(from, light, picture, { translucency, crownGlow, center = [0, 0, 0] } = {}) {
   const { map, color, normalMap: relief, normalScale, roughnessMap, roughness, metalness, vertexColors, alphaTest, side, name } = from;
   const mat = new LeafMaterial({ map, color, normalMap: relief, normalScale, roughnessMap, roughness, metalness, vertexColors, alphaTest, side, name });
   const { alphaCutoffs: cuts, alphaShadow = 1, alphaHaze: haze, tone: curve, shadowFloor, lightThrough: own, byShare: share } = from.userData;
@@ -189,7 +189,7 @@ function leafMaterial(from, light, picture, { translucency, crownGlow, center = 
   if (own && vertexColors) through = through.mul(vertexColor().g);
   shineThrough(mat, picture ? texture(picture).rgb.mul(through) : through, own ?? translucency, !own && crownGlow ? { glow: crownGlow, gloss: curve ? null : glossOfOne } : null);
   if (shadowFloor != null) floorShadow(mat, shadowFloor);
-  if (alphaTest > 0) mat.normalNode = normalize(relief ? normalViewGeometry.add(normalMap(texture(relief)).sub(normalView).mul(0.9)) : normalViewGeometry);
+  if (alphaTest > 0) mat.normalNode = normalize(relief ? normalViewGeometry.add(normalMap(texture(relief), vec2(1, -1)).sub(normalView).mul(0.9)) : normalViewGeometry); // (glTF's normal maps point their green up the picture, and v runs down it)
   if (share && map) return drawnByShare(mat, map, share, alphaTest || 0.4, tone);
   if (!cuts) return mat;
   // Far away a texel of the mipmaps is a share of leaf and gap. Each level has a cut of its own, which leaves as much leaf as
@@ -231,7 +231,7 @@ function drawnByShare(mat, map, times, cutAt, tone) {
 }
 
 // A haze of a crown lets light pass: a shadow never darkens it below this.
-function floorShadow(mat, least) {
+export function floorShadow(mat, least) {
   mat.receivedShadowNode = Fn(([shadow]) => mix(uniform(least), float(1), shadow));
 }
 
@@ -240,7 +240,7 @@ function floorShadow(mat, least) {
 // The material turns and places each quad by itself (it has to know where the camera stands), so the matrices reach it as
 // vertex data, and three, which would move the quads by them as well, must not take them for its own instancing: an
 // interleaved attribute is what it passes over, while setMatrixAt, getMatrixAt and needsUpdate work on it as ever.
-function impostorMesh(material, { center, radius: r }, count = null) {
+export function impostorMesh(material, { center, radius: r }, count = null) {
   const [x, y, z] = center, geometry = new BufferGeometry();
   const matrices = new InstancedInterleavedBuffer(new Float32Array(16 * (count ?? 1)), 16);
   for (let i = 0; i < matrices.count; i++) new Matrix4().toArray(matrices.array, 16 * i);
@@ -306,8 +306,10 @@ class ImpostorMaterial extends LeafMaterial {
   setupLightingModel(builder) {
     const model = super.setupLightingModel(builder), direct = model.direct.bind(model);
     model.direct = (light, b) => {
+      const reaching = this.sunShare ? { ...light, lightColor: light.lightColor.mul(this.sunShare) } : light;
+      if (!this.sheen) return direct(reaching, b);
       const specular = light.reflectedLight.directSpecular, before = specular.toVar();
-      direct(this.sunShare ? { ...light, lightColor: light.lightColor.mul(this.sunShare) } : light, b);
+      direct(reaching, b);
       specular.assign(mix(before, specular, this.sheen));
     };
     return model;
@@ -315,20 +317,45 @@ class ImpostorMaterial extends LeafMaterial {
 }
 
 // The scene's sun, as the shader is built: its brightest directional light.
-const sunOf = (builder) => (builder.lightsNode?.getLights() ?? []).filter((l) => l.isDirectionalLight).sort((a, b) => b.intensity - a.intensity)[0];
-const toward = (sun) => (sun ? normalize(lightPosition(sun).sub(lightTargetPosition(sun))) : vec3(0, 1, 0));
+export const sunOf = (builder) => (builder.lightsNode?.getLights() ?? []).filter((l) => l.isDirectionalLight).sort((a, b) => b.intensity - a.intensity)[0];
+export const toward = (sun) => (sun ? normalize(lightPosition(sun).sub(lightTargetPosition(sun))) : vec3(0, 1, 0));
 
 // The curve through the points (xs[i], ys[i]), straight between them.
-const piecewise = (x, xs, ys) => ys.slice(1).reduce((y, v, i) => mix(y, uniform(v), clamp(x.sub(xs[i]).div(xs[i + 1] - xs[i]), 0, 1)), uniform(ys[0]));
+export const piecewise = (x, xs, ys) => ys.slice(1).reduce((y, v, i) => mix(y, uniform(v), clamp(x.sub(xs[i]).div(xs[i + 1] - xs[i]), 0, 1)), uniform(ys[0]));
 
 // The tone: one surface a pixel shades itself less than layers of leaves do. A curve over the cosine between the sun and the
 // viewer (direction d), both seen from the plant, measured against the real leaves under a sun and its shadow.
-function toneFrom(d, { cosines, values }, builder) {
+export function toneFrom(d, { cosines, values }, builder) {
   const sun = sunOf(builder);
   return sun ? piecewise(dot(d, toward(sun)), cosines, values) : float(1);
 }
 
-function impostorMaterial(albedo, normalDepth, data, forest = false) {
+// 0 where the sun's shadow map reaches the place `C`, 1 past it.
+export function pastShadowMap(sun, C) {
+  const own = sun?.castShadow ? sun.shadow.shadowNode : null;
+  if (!sun?.castShadow || (own && !own.wide)) return float(0); // (a shadow of the page's own making knows itself how far it reaches; plant.js's fine one lies in a wide one)
+  const q = lightShadowMatrix(sun).mul(vec4(C, 1)).xyz.toVar(), edge = min(min(q.x, q.y), min(q.x.oneMinus(), q.y.oneMinus()));
+  return max(smoothstep(0, 0.05, edge).oneMinus(), q.z.greaterThan(1).select(1, 0));
+}
+
+// The share of the sun that reaches a place in a crown where no shadow map tells: from the side of its ball in the sun (0.8 of it) to
+// its far side, darker the denser the crown. `from`: the place from the ball's middle, in radii. (A see-through crown's shadow floor
+// holds for this shade as for a shadow it receives.)
+export function throughCrown(from, toSun, { opacity = 0.5, shadowFloor = 0 }) {
+  const dense = Math.min(1, Math.max(0, (opacity - 0.3) / 0.42));
+  return mix(uniform(shadowFloor ?? 0), float(1), mix(uniform(0.25 - 0.17 * dense), float(0.8), smoothstep(uniform(-0.6 + 0.25 * dense), 0.6, dot(from, toSun))));
+}
+
+/**
+ * The impostor's material. `forest`: of a mesh of many. `ladder`: the plants' nearer levels stand in the same scene and give way to
+ * it at the distance the file says, times the plant's size (plant.js): { reach: a factor on the distance, as a uniform; wind(place,
+ * leafy, high): how far that place is blown, in the world, `high` above the foot in radii; shaded: true where no shadow map is drawn at all;
+ * light(material, leafy): lights it as the nearer levels are lit, `leafy` the share of leaf in a pixel. The tone then leaves the mirror light alone;
+ * normals: a picture of its own for them, half as fine, their two numbers as grey pictures, the first below the second. `normalDepth` is then grey
+ * as well, the heights, and its alpha is 1 less the light through. (A lossy picture keeps grey as it is and blurs colours; and under a low alpha some
+ * browsers round away what lies there) }.
+ */
+export function impostorMaterial(albedo, normalDepth, data, forest = false, ladder = null) {
   // Files of the first kind (no version) hold the pictures upside down, and their normals and heights went through a canvas
   // that rounded them away wherever little light passes the leaves.
   const { version = 1, grid: perSide, frameSize, opacity = 0.5, coverGain = 1, tone, shadowFloor, distances = [0], limbs = false } = data;
@@ -336,15 +363,15 @@ function impostorMaterial(albedo, normalDepth, data, forest = false) {
 
   // Plain mipmaps serve: a texel of level n averages 2^n x 2^n texels of one picture as long as those are no more than a
   // picture is wide, so reading stops one level before that, and half a texel inside the picture's edge.
-  for (const t of [albedo, normalDepth]) {
+  const apart = ladder?.normals ?? null;
+  for (const t of [albedo, normalDepth, apart].filter(Boolean)) {
     t.wrapS = t.wrapT = ClampToEdgeWrapping;
     t.magFilter = LinearFilter;
     t.minFilter = LinearMipmapLinearFilter;
     t.generateMipmaps = true;
     t.anisotropy = 1;
+    t.colorSpace = t === albedo ? SRGBColorSpace : NoColorSpace;
   }
-  albedo.colorSpace = SRGBColorSpace;
-  normalDepth.colorSpace = NoColorSpace;
 
   const grid = uniform(perSide), frame = uniform(frameSize), deepest = uniform(Math.log2(frameSize) - 1), last = grid.sub(1);
   const center = uniform(new Vector3(...data.center)), radius = uniform(data.radius);
@@ -365,7 +392,7 @@ function impostorMaterial(albedo, normalDepth, data, forest = false) {
   };
 
   mat.positionNode = Fn((_, builder) => {
-    const column = (name) => modelWorldMatrix.mul(vec4(attribute(name, 'vec4').xyz, 0)).xyz;
+    const column = (name) => modelWorldMatrix.mul(vec4(attribute(name, 'vec4').xyz, 0)).xyz, shown = attribute('plantFoot', 'vec4').w; // (1; 0 leaves this one out)
     const X = column('plantX').toVar(), size = length(X).toVar();
     const x = X.div(size).toVar(), y = normalize(column('plantY')).toVar(), { out, into } = axes(x, y);
     const foot = modelWorldMatrix.mul(vec4(attribute('plantFoot', 'vec4').xyz, 1)).xyz;
@@ -378,7 +405,7 @@ function impostorMaterial(albedo, normalDepth, data, forest = false) {
     const l = length(vec2(d.z, d.x));
     const right = select(l.greaterThan(1e-4), vec3(d.z, 0, d.x.negate()).div(l.max(1e-4)), normalize(cameraWorldMatrix.element(0).xyz)).toVar();
     const corner = uv().mul(2).sub(1);
-    const P = C.add(right.mul(corner.x).add(cross(d, right).mul(corner.y)).mul(R.mul(1.02))).toVar();
+    const P = C.add(right.mul(corner.x).add(cross(d, right).mul(corner.y)).mul(R.mul(1.02)).mul(shown)).toVar();
 
     // where this corner's ray meets each picture's plane, and how far the picture shifts per unit of height
     const { a, b, c, wa, wb } = picturesToward(into(d), grid);
@@ -400,15 +427,11 @@ function impostorMaterial(albedo, normalDepth, data, forest = false) {
     // At its switch the impostor has the density of the level it replaces and reads a mip level finer, as mottled as real
     // leaves; both ease off over the next quarter of the distance. (Its shadow stays the plant's.)
     const sun = sunOf(builder), shadowMap = builder.material.isShadowPassMaterial === true;
-    const past = shadowMap ? float(1) : smoothstep(switchAt, switchAt.mul(1.25), length(cameraPosition.sub(C)));
+    const away = length(cameraPosition.sub(C)), past = shadowMap ? float(1) : smoothstep(switchAt, switchAt.mul(1.25), ladder ? away.mul(ladder.reach).div(size) : away);
     const toned = tone ? toneFrom(d, tone, builder) : float(1);
     // A forest reaches past the sun's shadow map: there the crown's own ball shades its far side instead (0 inside the map).
-    let beyond = float(0);
-    if (forest && sun?.castShadow && !sun.shadow.shadowNode) {
-      const q = lightShadowMatrix(sun).mul(vec4(C, 1)).xyz, edge = min(min(q.x, q.y), min(q.x.oneMinus(), q.y.oneMinus()));
-      beyond = max(smoothstep(0, 0.05, edge).oneMinus(), q.z.greaterThan(1).select(1, 0));
-    }
-    vOwn.assign(vec4(forest ? 1 : mix(gain, float(1), past), switchAt.greaterThan(0).select(past.oneMinus(), 0), toned, beyond));
+    const beyond = ladder?.shaded && sun && !sun.castShadow ? float(1) : forest || ladder ? pastShadowMap(sun, C) : float(0);
+    vOwn.assign(vec4(forest && !ladder ? 1 : mix(gain, float(1), past), switchAt.greaterThan(0).select(past.oneMinus(), 0), toned, beyond));
     const local = modelWorldMatrixInverse.mul(vec4(P, 1)).xyz.toVar();
     // for a pass that asks how pixels move (temporal antialiasing): the quad turns with the camera, the plant stands still
     if (builder.needsPreviousData?.()) positionPrevious.assign(local);
@@ -422,6 +445,7 @@ function impostorMaterial(albedo, normalDepth, data, forest = false) {
   const inset = exp2(lod).mul(0.5).div(frame);
   const spot = (cell, at) => cell.add(clamp(at, inset, inset.oneMinus())).div(grid); // in the atlas, from its lower left
   const read = (map, at) => texture(map, version > 1 ? vec2(at.x, at.y.oneMinus()) : at).level(lod);
+  const depths = (at) => (apart ? read(normalDepth, at).mul(vec4(1, 1, 1, -1)).add(vec4(0, 0, 0, 1)) : read(normalDepth, at)); // z the height, w the light through
 
   // One of the three pictures, in shares of [0, 1) that follow the atlas's order: a picture leaves and another enters with a
   // share of 0, and no pixel changes its pick.
@@ -444,10 +468,10 @@ function impostorMaterial(albedo, normalDepth, data, forest = false) {
   // from the side as long as it is no deeper behind the front than a limb is thick.
   const STEPS = 12, LIMB = 0.03;
   const follow = Fn(([cell, from, slope]) => {
-    const at = vec2(from.add(slope.mul(heightOf(read(normalDepth, spot(cell, from))).mul(0.5)))).toVar();
+    const at = vec2(from.add(slope.mul(heightOf(depths(spot(cell, from))).mul(0.5)))).toVar();
     Loop(STEPS, ({ i }) => {
       const h = float(0.5).sub(float(i).add(0.5).div(STEPS)).toVar(), q = spot(cell, from.add(slope.mul(h))).toVar();
-      const front = heightOf(read(normalDepth, q)).mul(0.5).toVar();
+      const front = heightOf(depths(q)).mul(0.5).toVar();
       If(read(albedo, q).w.greaterThan(0.25).and(h.lessThan(front.add(0.5 / STEPS))).and(h.greaterThan(front.sub(LIMB))), () => {
         at.assign(from.add(slope.mul(clamp(front, h.sub(0.5 / STEPS), h.add(0.5 / STEPS)))));
         Break();
@@ -459,15 +483,20 @@ function impostorMaterial(albedo, normalDepth, data, forest = false) {
   // what one picture shows at this pixel
   const look = (which, seen) => {
     const cell = floor(which.add(0.5)).toVar(), facing = decode(cell.div(last).mul(2).sub(1)).toVar(), side = rightOf(facing).toVar(), rise = cross(facing, side).toVar();
-    const at = (limbs ? follow(cell, seen.xy, seen.zw) : seen.xy.add(seen.zw.mul(heightOf(read(normalDepth, spot(cell, seen.xy))).mul(0.5)))).toVar();
-    const here = spot(cell, at).toVar(), color = read(albedo, here).toVar(), nd = read(normalDepth, here).toVar(), height = heightOf(nd).toVar();
+    const first = depths(spot(cell, seen.xy)).toVar(), still = (limbs ? follow(cell, seen.xy, seen.zw) : seen.xy.add(seen.zw.mul(heightOf(first).mul(0.5)))).toVar();
+    // (in the wind the plant stands somewhere else than in its picture: what is seen here stood so far to the side)
+    const stood = ladder?.wind ? out(side.mul(still.x.mul(2).sub(1)).add(rise.mul(still.y.mul(2).sub(1))).add(facing.mul(heightOf(first)))).toVar() : null;
+    const blown = stood ? ladder.wind(C.add(stood.mul(R)), smoothstep(0.004, 0.03, first.w), dot(stood, vY).add(center.y.div(radius))).toVar() : null;
+    const at = blown ? still.sub(vec2(dot(blown, out(side)), dot(blown, out(rise))).div(R.mul(2))).toVar() : still;
+    const here = spot(cell, at).toVar(), color = read(albedo, here).toVar(), nd = depths(here).toVar(), height = heightOf(nd).toVar();
     const own = side.mul(at.x.mul(2).sub(1)).add(rise.mul(at.y.mul(2).sub(1))).add(facing.mul(height)).toVar(); // the surface, in the plant's ball
-    const baked = decode(nd.xy.mul(2).sub(1));
+    const coded = apart ? vec2(...[0, 0.5].map((up) => texture(apart, vec2(here.x, here.y.mul(0.5).add(up).oneMinus())).level(max(lod.sub(1), 0)).x)) : nd.xy;
+    const baked = decode(coded.mul(2).sub(1));
     const normal = out(version > 1 ? baked : normalize(mix(facing.add(own).add(vec3(0, 0.3, 0)), baked, kept(nd)))).toVar();
     // each texel has a threshold of its own, and each clump of 4 x 4 (below)
     const texel = floor(here.mul(grid).mul(frame)), clump = floor(texel.div(4));
     return {
-      cell, at, color, nd, height, normal, surface: C.add(out(own).mul(R)).toVar(), up: vec2(out(side).y, out(rise).y),
+      cell, at, color, nd, height, normal, surface: (blown ? C.add(out(own).mul(R)).add(blown) : C.add(out(own).mul(R))).toVar(), up: vec2(out(side).y, out(rise).y),
       threshold: hash(texel.x.toUint().add(texel.y.toUint().mul(uint(4096)))).mul(0.875).add(0.0625).toVar(),
       clumpThreshold: hash(clump.x.toUint().add(clump.y.toUint().mul(uint(1024))).add(uint(0x9e3779b9))),
     };
@@ -512,7 +541,7 @@ function impostorMaterial(albedo, normalDepth, data, forest = false) {
     const step = upward.div(R.mul(2)).toVar(), from = at.toVar(), of = cell.toVar();
     If(impostorSnow.greaterThan(0), () => {
       const over = spot(of, from.add(step.mul(mix(float(0.05), mix(float(0.1), float(0.24), soft), impostorSnow)))).toVar();
-      const above = read(albedo, over).w.mul(smoothstep(-0.5, -0.2, heightOf(read(normalDepth, over)).sub(h).mul(wide)));
+      const above = read(albedo, over).w.mul(smoothstep(-0.5, -0.2, heightOf(depths(over)).sub(h).mul(wide)));
       const cap = smoothstep(0.25, 0.6, above).oneMinus().mul(limbs === 'bare' ? smoothstep(0.15, 0.6, up) : smoothstep(-0.3, 0.4, up).mul(0.6).add(0.4)); // (leaves catch it whichever way they turn)
       const dust = smoothstep(0.6, 1, up).mul(impostorSnow).mul(mix(float(0.4), float(0.12), soft));
       c.assign(mix(c, vec3(0.80, 0.83, 0.87), cap.add(dust).min(0.95).mul(impostorSnow.mul(8).min(1))));
@@ -521,7 +550,7 @@ function impostorMaterial(albedo, normalDepth, data, forest = false) {
   })();
 
   mat.colorNode = vec4(painted.mul(vOwn.z), alpha);
-  mat.sheen = vOwn.z;
+  if (!ladder?.light) mat.sheen = vOwn.z;
   mat.maskNode = alpha.greaterThan(mix(float(0.5), float(0), sampled)); // (over the pixel's samples; where it has one, all or nothing)
   mat.maskShadowNode = cover.greaterThan(limbs ? ofLimbs : mix(ofLimbs, threshold, leaf));
   mat.alphaToCoverage = true; keepsAlpha(mat);
@@ -529,7 +558,9 @@ function impostorMaterial(albedo, normalDepth, data, forest = false) {
   mat.metalnessNode = float(0);
   // a texel of a deeper level averages many leaves' normals: what the filter took from them the roughness gives back
   mat.roughnessNode = sqrt(mix(uniform(roughness ** 2), uniform(farRoughness ** 2), clamp(lod.div(3), 0, 1)));
-  shineThrough(mat, uniform(new Color(...transmission)).mul(nd.w).mul(vOwn.z), data.translucency, data.crownGlow ? { glow: data.crownGlow, leafy: smoothstep(0.004, 0.03, nd.w) } : null);
+  const through = uniform(new Color(...transmission)).mul(nd.w).mul(vOwn.z);
+  if (ladder?.light) { mat.thicknessColorNode = through; ladder.light(mat, leaf); }
+  else shineThrough(mat, through, data.translucency, data.crownGlow ? { glow: data.crownGlow, leafy: smoothstep(0.004, 0.03, nd.w) } : null);
 
   // The depth and the place in the shadow map are the surface's, not the quad's. In the shadow map it looks from one step of
   // the 8-bit heights nearer the sun, times the texels a pixel averages.
@@ -542,13 +573,7 @@ function impostorMaterial(albedo, normalDepth, data, forest = false) {
   mat.receivedShadowPositionNode = Fn((_, builder) => surface.add(toward(sunOf(builder)).mul(R.mul(exp2(lod)).div(127.5))))();
   if (shadowFloor != null) floorShadow(mat, shadowFloor);
 
-  if (forest) {
-    // past the shadow map: from the ball's side in the sun (0.8 of it arrives) to its far side, darker the denser the crown
-    // (a see-through crown's shadow floor holds for this shade as for a shadow it receives)
-    const dense = Math.min(1, Math.max(0, (opacity - 0.3) / 0.42)), least = uniform(shadowFloor ?? 0);
-    mat.sunShare = Fn((_, builder) => mix(float(1), mix(least, float(1), mix(uniform(0.25 - 0.17 * dense), float(0.8),
-      smoothstep(uniform(-0.6 + 0.25 * dense), 0.6, dot(surface.sub(C).div(R), toward(sunOf(builder)))))), vOwn.w))();
-  }
+  if (forest || ladder) mat.sunShare = Fn((_, builder) => mix(float(1), throughCrown(surface.sub(C).div(R), toward(sunOf(builder)), { opacity, shadowFloor }), vOwn.w))(); // (past the shadow map)
 
   SOURCE.set(mat, { albedo, normalDepth, data });
   return mat;

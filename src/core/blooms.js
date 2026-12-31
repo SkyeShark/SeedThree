@@ -66,6 +66,7 @@ export function makeBloomMaterial(assets, { instanced = false } = {}) {
     letThrough(mat, petal.mul(0.6)); mirrorSky(mat, shade);
   }
   if (assets.bloomCut && assets.bloomTexture) { mat.alphaTest = assets.bloomCut; mat.opacityNode = texture(assets.bloomTexture).a; }
+  Object.defineProperty(mat.userData, 'drawn', { value: { petals: !!(assets.bloomRoughness && assets.bloomTexture) } }); // (for a web page: web-glb.js)
   mat.metalnessNode = float(0);
   mat.positionNode = instanced ? instancedBarkWindPosition() : barkWindPosition();
   if (!instanced) mat.userData.groveTwin = () => makeBloomMaterial(assets, { instanced: true });
@@ -121,6 +122,7 @@ export function buildBlooms(plan, blooms, material, rung = 0, reuse = null, room
   g.setIndex(new BufferAttribute(index, 1)); g.userData.exportAttributes = ['position', 'normal', 'uv'];
   if (grey) { g.setAttribute('color', new BufferAttribute(grey, 4, true)); g.userData.exportAttributes.push('color'); }
   g.computeBoundingSphere(); g.computeBoundingBox();
+  Object.defineProperty(mesh.userData, 'pieces', { configurable: true, value: all.map((b) => ({ geometry: shape(b), matrix: b.matrix, wind: b.wind, climb: b.piece ? 0.12 : 0.35, rnd: b.rnd })) }); // (each kind once and where it stands, for a small file: web-glb.js)
   if (!reuse) mesh.name = 'blooms';
   mesh.visible = true; mesh.castShadow = true; mesh.receiveShadow = true; mesh.userData.snowSoft = true; mesh.userData.snowSeats = () => bloomSnowSeats(plan, blooms);
   return mesh;

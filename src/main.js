@@ -1655,36 +1655,36 @@ async function main() {
         fail(`GLB export failed: ${e.message}`);
       }
     },
-    // The engine pack bakes an impostor of its own on this renderer, so the viewer stands still meanwhile. Views of 256
-    // texels if the app's own impostor has them (Optimization / LODs), else of 128.
-    onExportPack: async () => {
-      if (!currentTree) return;
-      const species = SPECIES[state.speciesKey], name = `${species.name.replace(/\s+/g, '_')}_seed${state.controls.seed}`;
-      try {
-        await saveFile(`${name}.zip`, 'Engine pack', 'application/zip', async () => {
-          while (rebuilding || baking) await new Promise((r) => setTimeout(r, 40));
-          if (billboardDirty) await bakeBillboard();
-          baking = true;
-          renderer.setAnimationLoop(null);
-          setBakeProgress(0);
-          try {
-            const { exportEnginePack } = await import('./core/engine-pack.js');
-            return (await exportEnginePack({
-              renderer, group: currentTree, name,
-              frameSize: optState.impostorFrame === 256 ? 256 : 128, onProgress: setBakeProgress,
-            })).zip;
-          } finally {
-            baking = false;
-            setBakeProgress(null);
-            renderer.setAnimationLoop(drawFrame);
-          }
-        });
-      } catch (e) {
-        console.error('Engine pack failed:', e);
-        fail(`Engine pack failed: ${e.message}`);
-      }
-    },
+    onExportPack: () => savePack('Engine pack', '', async () => (await import('./core/engine-pack.js')).exportEnginePack),
+    onExportWeb: () => savePack('Web pack', '_web', async () => (await import('./core/web-pack.js')).exportWebPack),
   });
+
+  // Either pack bakes an impostor of its own on this renderer, so the viewer stands still meanwhile. Views of 256 texels if the
+  // app's own impostor has them (Optimization / LODs), else of 128.
+  async function savePack(what, end, getExport) {
+    if (!currentTree) return;
+    const name = `${SPECIES[state.speciesKey].name.replace(/\s+/g, '_')}_seed${state.controls.seed}`;
+    try {
+      await saveFile(`${name}${end}.zip`, what, 'application/zip', async () => {
+        while (rebuilding || baking) await new Promise((r) => setTimeout(r, 40));
+        if (billboardDirty) await bakeBillboard();
+        baking = true;
+        renderer.setAnimationLoop(null);
+        setBakeProgress(0);
+        try {
+          const exportPack = await getExport();
+          return (await exportPack({ renderer, group: currentTree, name, frameSize: optState.impostorFrame === 256 ? 256 : 128, onProgress: setBakeProgress })).zip;
+        } finally {
+          baking = false;
+          setBakeProgress(null);
+          renderer.setAnimationLoop(drawFrame);
+        }
+      });
+    } catch (e) {
+      console.error(`${what} failed:`, e);
+      fail(`${what} failed: ${e.message}`);
+    }
+  }
 
   // First build compiles pipelines from cold → same overlay treatment as a switch.
   await heavyRebuild('Growing SeedThree…', async () => {

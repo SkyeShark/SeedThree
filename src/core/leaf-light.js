@@ -123,9 +123,8 @@ const FROM_LEAVES = TYPICAL.map((r, i) => (GLOW * (r + WAX + TRANSMIT[i] * 0.45)
 const DEEP = 0.5; // of the sky's light, what still reaches the middle of a crown: past the ground, from leaf to leaf, under the lowest boughs
 const PALE = 0.45; // The sky is palest low down, and that is the part of it a trunk under a crown still sees: so much of its colour the sky's light has lost there.
 
-/** Wood among leaves: of the sky it sees what they leave open (inner-light.js, the second number of `aWind`; none there: all of it), and in the place of the rest it stands in their own light. */
-export function woodInLeaves(mat) {
-  const sky = Fn((_, builder) => (builder.geometry.getAttribute('aWind')?.itemSize === 2 ? attribute('aWind', 'vec2').y : float(1)))();
+/** Wood among leaves: of the sky it sees what they leave open (inner-light.js, the second number of `aWind`; none there: all of it), and in the place of the rest it stands in their own light. `sky`: where that number lies elsewhere (api/plant.js). */
+export function woodInLeaves(mat, sky = Fn((_, builder) => (builder.geometry.getAttribute('aWind')?.itemSize === 2 ? attribute('aWind', 'vec2').y : float(1)))()) {
   const shed = sky.mul(1 - DEEP).add(DEEP); mat.aoNode = mat.aoNode ? mat.aoNode.mul(shed) : shed;
   relight(mat, { direct: (input, b, own) => { own(); const sun = openSun(input); if (sun) input.reflectedLight.directDiffuse.addAssign(sun.mul(diffuseColor.rgb).mul(vec3(...FROM_LEAVES)).mul(sky.oneMinus())); },
     indirect: (b) => { const E = b.context.irradiance; E.assign(mix(E, vec3(luminance(E)), smoothstep(0, 0.4, sky.oneMinus()).mul(PALE))); } });
