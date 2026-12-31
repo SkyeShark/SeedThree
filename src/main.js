@@ -1779,7 +1779,11 @@ async function main() {
     }
     controls.update();
     rebinForest(); // per-instance forest LOD follows the camera (throttled)
-    island?.look?.(camera.position); // (and so do the island's bushes)
+    if (island) { // one looks neither through the sand nor from under the sea; and its bushes follow the camera too
+      const { x, y, z } = camera.position, lowest = Math.max(island.sampler.sea, island.sampler.heightAt(x, z)) + 0.2;
+      if (y < lowest) { camera.position.y = lowest; camera.lookAt(controls.target); }
+      island.look?.(camera.position);
+    }
     if (horizon && horizonActive) {
       horizon.forest.update(camera); // the bands' view position every frame; near / far rebins as it travels
       // the sky dome and the sun ride with the camera: the world is far bigger than the dome

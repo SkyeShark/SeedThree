@@ -49,8 +49,16 @@ function finger(rng) {
 export function buildStrand({ sampler, seed = 1, wood = {} }) {
   const rng = new Rng(`strand:${seed}`), { shoreAt, heightAt, seaward } = sampler, group = new Group(), m = new Matrix4(), q = new Quaternion(), pos = V(), scl = V(); group.name = 'strand';
   const mat = new MeshStandardNodeMaterial({ roughness: 0.86, metalness: 0, side: DoubleSide }); mat.colorNode = vec4(attribute('aPaint', 'vec4').rgb.mul(attribute('aTint', 'vec3')), 1); mat.mrtNode = cardOutputs(); // (too small for darkened corners, and the sand under them is white)
-  // a place `off` metres from the line, more or less; `weedy`: only where weed lies
-  const near = (off, spread, weedy) => { for (let t = 0; t < 9000; t++) { const x = rng.range(-130, 130), z = rng.range(-130, 130), d = shoreAt(x, z); if (d < 1.2 || d > 14 || (weedy && rng.next() > weedRunsAt(x, z))) continue; const want = strandLineAt(x, z) + off + spread * Math.sqrt(-2 * Math.log(1 - rng.next())) * Math.cos(6.2832 * rng.next()); if (Math.abs(d - want) < 0.12) return [x, z]; } return null; };
+  // a place `off` metres from the line, more or less: from anywhere on the beach straight toward the water, or away from it, until one is there; `weedy`: only where weed lies
+  const beach = []; for (let x = -130; x <= 130; x += 1.3) for (let z = -130; z <= 130; z += 1.3) { const d = shoreAt(x, z); if (d > 2 && d < 9) beach.push([x, z]); }
+  const near = (off, spread, weedy) => {
+    for (let t = 0; t < 400; t++) {
+      const at = beach[Math.floor(rng.next() * beach.length)], x0 = at[0] + rng.vary(0, 0.65), z0 = at[1] + rng.vary(0, 0.65); if (weedy && rng.next() > weedRunsAt(x0, z0)) continue;
+      const want = strandLineAt(x0, z0) + off + spread * Math.sqrt(-2 * Math.log(1 - rng.next())) * Math.cos(6.2832 * rng.next()), way = seaward(x0, z0), step = shoreAt(x0, z0) - want, x = x0 + Math.cos(way) * step, z = z0 + Math.sin(way) * step;
+      if (want > 1.2 && Math.abs(shoreAt(x, z) - want) < 0.4) return [x, z];
+    }
+    return null;
+  };
   const lay = (geometries, many, { off = 0, spread, size, weedy = false, beside = 0, along = 6.2832, shadow = false }) => {
     const lots = geometries.map(() => []); let at = null;
     for (let i = 0; i < many; i++) {
