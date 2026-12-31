@@ -7,7 +7,9 @@
 SeedThreeImpostor p;
 p.center = 0.0; p.radius = Size / 100.0; p.grid = Views.x; p.frameSize = Views.y; p.maxMip = Views.z; p.limbs = Limbs; p.snow = Snow; p.vDown = 1.0;
 float4 eye = float4(Eye, 1.0 - InShadowMap);
-float3 quad = plant.SeedThreeQuad(eye, Corner * 2.0 - 1.0), quadX = 0.0, quadY = 0.0;
+bool strip = Corner.x > 1.5; // (ImpostorQuad.hlsl)
+float2 corner = Corner * 2.0 - float2(strip ? 5.0 : 1.0, 1.0);
+float3 quad = plant.SeedThreeQuad(eye, corner), quadX = 0.0, quadY = 0.0;
 #if PIXELSHADER // (a ray of ray tracing has no neighbours to compare itself with)
 quadX = ddx(quad);
 quadY = ddy(quad);
@@ -27,6 +29,9 @@ float tone = plant.SeedThreeTone(dot(normalize(toCamera), ToSun), float4(ToneAt0
 
 // (a crown that lets light pass leaves out a share of the shadow map's pixels: no shadow is darker than that)
 Cover = InShadowMap > 0.5 && random < ShadowFloor ? 0.0 : s.opacity;
+// (in a shadow map the strip draws what is trunk, wood near the axis below the middle, and the grid all else)
+bool trunk = Limbs < 0.5 && s.leaf < 0.03 && s.position.y < -0.1 && length(s.position.xz) < 0.2 && abs(corner.x) < 0.125 && corner.y < 0.125;
+if (InShadowMap > 0.5 && trunk != strip) Cover = 0.0;
 Rough = plant.SeedThreeRoughness(Roughness.xy, s.lod);
 // (Leaves: how much of the light through a leaf goes into the subsurface colour, how much into the base colour; their specular. Wood has 0.5.)
 Shiny = saturate(lerp(0.5, Leaves.z, smoothstep(0.004, 0.03, s.leaf)) * tone);

@@ -195,12 +195,16 @@ def write_levels(path, gltf, data, plant, levels, sink, impostor):
 
     # The quad across the plant's sphere, cut into 16 x 16: while a shadow map is drawn it takes on the plant's shape (with 8 x 8 an arm of a
     # cactus fell between the vertices, and stood in the shade of its own plant). Its texture coordinates tell the shader which vertex it moves.
+    # The last four are a strip up its middle that is there in shadow maps alone, for the trunk (the shader knows it by u + 2).
     cuts, (x, y, z), r = 16, plant['center'], plant['radius']
     corners = [(column / cuts, row / cuts) for row in range(cuts + 1) for column in range(cuts + 1)]
-    spots = [n for u, v in corners for n in (x + (2 * u - 1) * r, y + (2 * v - 1) * r, z)]
-    faces = array('H')
+    strip = [(0.4375, 0), (0.5625, 0), (0.4375, 0.5625), (0.5625, 0.5625)]
+    spots = [n for u, v in corners + strip for n in (x + (2 * u - 1) * r, y + (2 * v - 1) * r, z)]
+    faces, last = array('H'), len(corners)
     for a in (row * (cuts + 1) + column for row in range(cuts) for column in range(cuts)):
         faces.extend([a, a + 1, a + cuts + 2, a, a + cuts + 2, a + cuts + 1])
+    faces.extend([last, last + 1, last + 3, last, last + 3, last + 2])
+    corners += [(u + 2, v) for u, v in strip]
     quad = {'attributes': {
         'POSITION': add(array('f', spots), 'VEC3', 3, 5126, min=[x - r, y - r, z], max=[x + r, y + r, z]),
         'NORMAL': add(array('f', [0, 0, 1] * len(corners)), 'VEC3', 3, 5126),

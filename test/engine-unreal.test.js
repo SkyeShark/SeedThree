@@ -146,8 +146,9 @@ test('the script makes of a pack what its files say: the levels, their numbers, 
 
     // the impostor: its quad across the plant's sphere, and its numbers
     const quad = mesh.levels.at(-1), center = swapped(plant.center.map((v, c) => 100 * (v + sink[c]))), r = 100 * plant.radius;
-    assert.deepEqual([quad.parts.length, quad.parts[0].vertices, quad.parts[0].corners], [1, 289, 1536]);
-    near(quad.parts[0].some[0].P, [center[0] - r, center[1], center[2] - r], 0.02, 'lower left of the quad'); near(quad.parts[0].some[2].P, [center[0] + r, center[1], center[2] + r], 0.02, 'upper right'); assert.deepEqual(quad.parts[0].some[2].UV, [1, 1]);
+    assert.deepEqual([quad.parts.length, quad.parts[0].vertices, quad.parts[0].corners], [1, 293, 1542]);
+    near(quad.parts[0].some[0].P, [center[0] - r, center[1], center[2] - r], 0.02, 'lower left of the quad'); near(quad.parts[0].some[1].P, [center[0] + r / 4, center[1], center[2]], 0.02, 'a corner in its middle'); assert.deepEqual(quad.parts[0].some[1].UV, [0.625, 0.5]);
+    near(quad.parts[0].some[2].P, [center[0] + r / 8, center[1], center[2] + r / 8], 0.02, 'the end of the strip for the trunk'); assert.deepEqual(quad.parts[0].some[2].UV, [2.5625, 0.5625]); // (u + 2 marks it)
     const impostor = assets[slots[quad.parts[0].slot]], n = impostor.parameters, { tone } = plant;
     assert.equal(impostor.parent, '/Game/SeedThree/M_SeedThree_Impostor');
     for (const [key, value] of Object.entries({

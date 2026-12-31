@@ -45,9 +45,6 @@ As a commandlet (`-run=pythonscript`) it does not work: that has no tools for st
 - At its switch the impostor was 0.8 to 1.2 times as bright as the level before it, on an oak, a hydrangea, a loblolly pine and a
   saguaro; the pine's was 1.4 times as bright with the sun behind it. `Tone0` and `Tone1` in its material instance turn it up or
   down.
-- The impostor's shadow comes from a grid of 16 x 16 cells that takes on the shape of the plant, and a trunk is narrower than a
-  cell. On some sides part of a broad trunk stays dark where the sun should reach it: seen from five sides, 0.46 of an oak's trunk
-  was sunlit instead of 0.64.
 - The impostor turns toward the camera by World Position Offset. It is on unless you change it: leave *Evaluate World Position
   Offset* on and *World Position Offset Disable Distance* at 0, on the plants and in a foliage type.
 - Virtual shadow maps draw anew in every frame whatever a material moves, and the impostor's turns it toward the one who looks.

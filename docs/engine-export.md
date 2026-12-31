@@ -232,15 +232,15 @@ renderer:
   the next, on a mayapple, a hydrangea, an oak, a loblolly pine and a saguaro.
 - The impostor stands on the mesh it stands for: on these but the mayapple, which is all thin stalks, they share 0.89 to 0.97 of
   their outline, from four sides, from above, and in copies that are turned, leaning or doubled. Its shadow on the ground is the
-  mesh's, by virtual shadow maps and by ordinary ones. It works in foliage instances.
+  mesh's, by virtual shadow maps and by ordinary ones, and the sun reaches as much of its trunk: from five sides 0.64 of an oak's,
+  on the mesh 0.65. It works in foliage instances.
 - At the switch the impostors of those four are 0.80 to 1.18 times as bright as the level before them, with the sun beside, behind
   the camera and behind the plant; only the pine's is 1.4 times as bright with the sun behind it.
 - Beside three.js, with the same view, sun and sky: at their switches the meshes of those four share 0.94 to 0.98 of their outline.
   The sunlit side is 0.85 to 1.15 times as bright on the oak, 0.89 to 1.26 times on the pine, 0.72 to 0.98 times on the saguaro.
 - What does not fit: without Lumen nothing keeps the sky from the inside of a crown, and the shade of oak and pine was 1.3 to 1.8
-  times as bright as in three.js, whose light has that built in. And part of a broad trunk stays dark on the impostor, for the cells
-  of the grid that throws its shadow are wider than a trunk: from five sides 0.46 of the oak's was sunlit, on the mesh 0.64. And the
-  golden rim that a cactus's spines have against the sun is nearly missing: Unreal's light through foliage is a broad, weaker lobe.
+  times as bright as in three.js, whose light has that built in. And the golden rim that a cactus's spines have against the sun is
+  nearly missing: Unreal's light through foliage is a broad, weaker lobe.
 
 **Not seen yet**: the same on a graphics card; with Lumen, which the software renderer does not survive; in 5.7 and 5.8, though every
 name that the script uses is on Epic's pages of the Python API for both; in VR, on phones, in hardware ray tracing.
@@ -261,13 +261,14 @@ What else it was checked against:
   2 to 9 percent.
 
 The script hands Unreal's importer a .glb of the geometry alone: the levels, already sunk into the ground, and for the impostor a
-quad of 16 x 16 cells, whose vertices the material moves. Then it puts the levels into one static mesh, and turns the distances into
-screen sizes. Of two materials, `M_SeedThree_Plant` and `M_SeedThree_Impostor`, every plant's are instances.
+quad of 16 x 16 cells and a strip for the trunk's shadow, whose vertices the material moves. Then it puts the levels into one static
+mesh, and turns the distances into screen sizes. Of two materials, `M_SeedThree_Plant` and `M_SeedThree_Impostor`, every plant's are
+instances.
 
 | file in `Shaders/` | |
 |---|---|
 | `PlantSurface.hlsl` | bark, leaves, twig cards, needles: the cuts, the dithers, the normals, and the light through a leaf shared out for Unreal |
-| `ImpostorQuad.hlsl` | the vertices of the impostor: toward the camera, or, for a shadow map, the shape of the plant as the light sees it |
+| `ImpostorQuad.hlsl` | the vertices of the impostor: toward the camera, or, for a shadow map, the shape of the plant as the light sees it, its trunk on a strip of its own |
 | `ImpostorSurface.hlsl` | what a pixel of it shows, and how deep it lies |
 | `seedthree_impostor.hlsl` | the shared core; the script makes its functions those of a struct, for a Custom node holds no others |
 
