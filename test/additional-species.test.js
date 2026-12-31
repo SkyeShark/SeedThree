@@ -181,7 +181,7 @@ test('american sycamore: a massive trunk that goes out low into two or three ste
     assert.ok(grown.group.userData.leafInstances >= 13500); // (whole branchlets)
     assert.ok(grown.group.userData.leafInstances <= 21000);
     assert.equal(grown.stats.summary.lod0Triangles - bare.stats.summary.lod0Triangles, grown.group.userData.leafInstances * 2);
-    assert.ok(bare.stats.summary.lod0Triangles < 58000); // (its joints among them: branch-mesh.js)
+    assert.ok(bare.stats.summary.lod0Triangles < 60000); // (its joints and bows among them: branch-mesh.js)
     assert.ok(grown.stats.summary.lod0Triangles >= 50000);
     assert.ok(grown.stats.summary.lod0Triangles <= 102000);
     const height = grown.stats.summary.heightMeters;
@@ -244,7 +244,7 @@ test('willow ends real wood at feeders and builds dense curved foliage directly'
   assert.equal(lod1Foliage.userData.trianglesPerVine, 7 * sheets * 2);
   const lod1Ratio = withLeaves.stats.perLod[1].triangles
     / withLeaves.stats.perLod[0].triangles;
-  assert.ok(lod1Ratio > 0.56 && lod1Ratio < 0.60, lod1Ratio);
+  assert.ok(lod1Ratio > 0.52 && lod1Ratio < 0.60, lod1Ratio); // (the bows of thick wood are the near level's alone)
 
   const lod1Segments = 7;
   const lod1VertsPerVine = (lod1Segments + 1) * 2 * sheets;

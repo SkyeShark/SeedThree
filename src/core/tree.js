@@ -1104,7 +1104,7 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
 
     const woodOf = (radialScale) => estimateBranchTriangles(meshStems, {
       tileWorldSize: species.tileWorldSize ?? 1.5, tileThin: species.tileThin, radialScale, ringStride: lv.ringStride,
-      terminalRingStride: lv.terminalRingStride, joints: jointsOf(stems, i), foot: Math.min(i, 2),
+      terminalRingStride: lv.terminalRingStride, joints: jointsOf(stems, i), foot: Math.min(i, 2), bows: i === 0 || nearest,
     });
 
     // Foliage FIRST — its triangle count feeds the branch budget solver.
@@ -1301,6 +1301,7 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
       terminalRingStride: lv.terminalRingStride,
       joints: jointsOf(stems, i),       // how limbs grow out of each other (branch-mesh.js)
       foot: Math.min(i, 2),             // how finely the trunk's foot is drawn
+      bows: i === 0 || nearest,         // no corners in thick wood where one stands before it
     };
     let solvedOpts = gopts;
     if (lv.budgetFrac && total0 > 0) {

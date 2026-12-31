@@ -6,7 +6,7 @@
 // and blue and lets 10, 13 and 1 % through; a holly's throws back 5 % of the green and lets 4 through. On top comes the wax, 4 % of everything
 // around, white, from wherever the leaf happens to mirror it: sun, sky or ground.
 
-import { Fn, acos, attribute, cameraViewMatrix, diffuseColor, dot, exp2, faceDirection, float, max, min, mix, normalView, normalViewGeometry, positionViewDirection, roughness, smoothstep, uniform, vec3, vec4 } from 'three/tsl';
+import { Fn, acos, attribute, cameraViewMatrix, diffuseColor, dot, exp2, faceDirection, float, luminance, max, min, mix, normalView, normalViewGeometry, positionViewDirection, roughness, smoothstep, uniform, vec3, vec4 } from 'three/tsl';
 
 /**
  * Light through leaves of every lean at once (twig cards, far pictures), seen against a lamp: pow(saturate(dot(V, -L)), power) * scale + ambient,
@@ -121,12 +121,14 @@ const openSun = ({ lightNode }) => (lightNode?.light?.isDirectionalLight ? light
 const FROM_LEAVES = TYPICAL.map((r, i) => (GLOW * (r + WAX + TRANSMIT[i] * 0.45)) / Math.PI);
 
 const DEEP = 0.5; // of the sky's light, what still reaches the middle of a crown: past the ground, from leaf to leaf, under the lowest boughs
+const PALE = 0.45; // The sky is palest low down, and that is the part of it a trunk under a crown still sees: so much of its colour the sky's light has lost there.
 
 /** Wood among leaves: of the sky it sees what they leave open (inner-light.js, the second number of `aWind`; none there: all of it), and in the place of the rest it stands in their own light. */
 export function woodInLeaves(mat) {
   const sky = Fn((_, builder) => (builder.geometry.getAttribute('aWind')?.itemSize === 2 ? attribute('aWind', 'vec2').y : float(1)))();
   const shed = sky.mul(1 - DEEP).add(DEEP); mat.aoNode = mat.aoNode ? mat.aoNode.mul(shed) : shed;
-  relight(mat, { direct: (input, b, own) => { own(); const sun = openSun(input); if (sun) input.reflectedLight.directDiffuse.addAssign(sun.mul(diffuseColor.rgb).mul(vec3(...FROM_LEAVES)).mul(sky.oneMinus())); } });
+  relight(mat, { direct: (input, b, own) => { own(); const sun = openSun(input); if (sun) input.reflectedLight.directDiffuse.addAssign(sun.mul(diffuseColor.rgb).mul(vec3(...FROM_LEAVES)).mul(sky.oneMinus())); },
+    indirect: (b) => { const E = b.context.irradiance; E.assign(mix(E, vec3(luminance(E)), smoothstep(0, 0.4, sky.oneMinus()).mul(PALE))); } });
   return mat;
 }
 

@@ -63,10 +63,19 @@ export const HEAD = {
 };
 const ROUND = [[0, 0], [0.58, 1], [1, 0.54]];
 
+/**
+ * The farther rungs of a head draw fewer of its flowers, larger, and mostly the outer ones: with them goes the shade the others stood in, and a hydrangea's heads grew lighter by a tenth when they
+ * changed. So each rung's shade is brought to the near one's on the average, by the area that wears it.
+ */
+function evenShade(lods) {
+  const a = new Vector3(), b = new Vector3(), c = new Vector3(), mean = ({ index: I, attributes: { position: P, aShade: A } }) => { let sum = 0, all = 0; for (let t = 0; t < I.count; t += 3) { const [i, j, k] = [I.getX(t), I.getX(t + 1), I.getX(t + 2)]; a.fromBufferAttribute(P, i); b.fromBufferAttribute(P, j).sub(a); c.fromBufferAttribute(P, k).sub(a); const area = b.cross(c).length(); all += area; sum += (area * (A.getX(i) + A.getX(j) + A.getX(k))) / 3; } return all ? sum / all : 1; };
+  const near = mean(lods[0]); for (const g of lods.slice(1)) { const by = near / mean(g), { array } = g.attributes.aShade; for (let i = 0; i < array.length; i++) array[i] = Math.min(1, array[i] * by); }
+}
+
 /** One head: { lods: [near, middle, far] (and, high up in a tree, a speck of colour), height, radius, foot, top }. `map`: its picture's { columns, gutter, parts: part -> [first column, how many kinds (colours), pictures of each kind side by side (1), columns that each is wide (1)] }. */
 export function growHead(k, seed, map) {
   if (map.pieces && k.form === 'spike') return growSpike({ ...HEAD, ...k }, seed, map); // (pieces that are cut out of photographs, each with its own outline)
-  const plan = planHead({ ...HEAD, ...k }, new Rng(seed)), lods = (k.loft ? [0, 1, 2, 3] : [0, 1, 2]).map((rung) => (map.pieces ? drawBells : drawHead)(plan, map, rung)), P = lods[0].attributes.position;
+  const plan = planHead({ ...HEAD, ...k }, new Rng(seed)), lods = (k.loft ? [0, 1, 2, 3] : [0, 1, 2]).map((rung) => (map.pieces ? drawBells : drawHead)(plan, map, rung)); evenShade(lods); const P = lods[0].attributes.position;
   let height = 0, radius = 0; for (let i = 0; i < P.count; i++) { height = Math.max(height, P.getY(i)); radius = Math.max(radius, Math.hypot(P.getX(i), P.getZ(i))); }
   return { lods, height, radius, foot: plan.k.thick, top: [plan.hub.x, plan.hub.z], hub: plan.hub, snow: false, count: plan.count, simple: () => drawHead({ ...plan, k: { ...plan.k, every: true } }, map, 1) };
 }

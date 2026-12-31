@@ -140,6 +140,26 @@ function ringArcs(points, kept, joint, stem, step) {
   return { all, more, feet: step ? all.filter((s) => s <= top).length : 0 };
 }
 
+// ---- corners rounded off ---------------------------------------------------------
+//
+// Wood is grown in sections, a trunk's a metre and more long, and where two of them met at an angle its outline had an edge like a stovepipe's. Where one stands before it (opts.bows) each corner of
+// thick wood is a bow: it leaves the one section a little before the corner and joins the next a little after it.
+const BOW = { least: 0.05, turn: 0.05, share: 0.42, reach: 3.5 }; // m of radius; rad; of a section at the most; and of the radius
+const ways = new WeakMap();
+/** A stem's own way, { points, radii, winds }, or with its corners rounded off. */
+function wayOf(stem, opts) {
+  if (!opts.bows || stem.points.length < 3) return stem;
+  if (ways.has(stem)) return ways.get(stem);
+  const { points: P, radii: r, winds: w } = stem, last = P.length - 1, way = { points: [P[0]], radii: [r[0]], winds: w && [w[0]] }, put = (p, radius, wind) => { way.points.push(p); way.radii.push(radius); way.winds?.push(wind); };
+  for (let i = 1; i < last; i++) {
+    const a = P[i].distanceTo(P[i - 1]), b = P[i + 1].distanceTo(P[i]), into = P[i].clone().sub(P[i - 1]), out = P[i + 1].clone().sub(P[i]), reach = Math.min(BOW.share * a, BOW.share * b, BOW.reach * r[i]), turn = a && b ? into.angleTo(out) : 0;
+    if (r[i] < BOW.least || turn < BOW.turn || reach < 0.02) { put(P[i], r[i], w?.[i]); continue; }
+    const p = -reach / a, q = reach / b, n = turn > 0.21 ? 3 : 2, bow = (t, x, y, z) => (1 - t) * (1 - t) * x + 2 * t * (1 - t) * y + t * t * z, from = (l) => l[i] + p * (l[i] - l[i - 1]), to = (l) => l[i] + q * (l[i + 1] - l[i]);
+    for (let k = 0; k <= n; k++) { const t = k / n, at = P[i].clone().addScaledVector(into, p * (1 - t) * (1 - t)).addScaledVector(out, q * t * t); put(at, bow(t, from(r), r[i], to(r)), w && bow(t, from(w), w[i], to(w))); }
+  }
+  put(P[last], r[last], w?.[last]); const result = way.points.length > P.length ? way : stem; ways.set(stem, result); return result;
+}
+
 /**
  * Exact index-triangle count for buildBranchGeometry without allocating vertex
  * buffers. LOD budget solving calls this many times across radialScale's
@@ -158,15 +178,15 @@ export function estimateBranchTriangles(stems, opts = {}) {
     const stride = (isTerminal && opts.terminalRingStride)
       ? Math.max(ringStride, Math.round(opts.terminalRingStride))
       : ringStride;
-    const sourceRings = stem.points.length;
+    const { points } = wayOf(stem, opts), sourceRings = points.length;
     const rings = stride > 1 && sourceRings > 2
       ? Math.ceil((sourceRings - 1) / stride) + 1
       : sourceRings;
     const joint = byId ? jointOf(stem, byId, opts.joints) : null, step = footStep(stem, opts.foot);
     if (step) {
-      const { all, feet } = ringArcs(stem.points, keptRings(stem.points, stride), joint, stem, step), m = feet > 1 ? step.sides : 1;
+      const { all, feet } = ringArcs(points, keptRings(points, stride), joint, stem, step), m = feet > 1 ? step.sides : 1;
       triangles += 2 * sides * (all.length - Math.max(1, feet) - (feet > 1 ? 1 : 0)) + 2 * sides * m * Math.max(0, feet - 1) + (feet > 1 ? sides * (m + 1) : 0);
-    } else triangles += 2 * (rings + addedRings(stem.points, keptRings(stem.points, stride), joint).length - 1) * sides;
+    } else triangles += 2 * (rings + addedRings(points, keptRings(points, stride), joint).length - 1) * sides;
 
     const tipRadius = stem.radii[stem.radii.length - 1];
     if (tipRadius > 0.012 && !stem.openTip) triangles += sides;
@@ -186,6 +206,7 @@ export function estimateBranchTriangles(stems, opts = {}) {
  *                                           radius, { rings } extra ones a joint: 4 (2 on stems under twice that
  *                                           radius), 2, or 0: only forks
  *                        { foot }         — how finely a trunk's foot is drawn (above): 0 near, 1, 2 far; none: not at all
+ *                        { bows }         — thick wood goes round its corners in bows (above): for a level one stands before
  */
 export function buildBranchGeometry(stems, opts = {}) {
   const tileWorldSize = opts.tileWorldSize ?? 1.5, trunkR = trunkRadius(stems);
@@ -222,7 +243,8 @@ export function buildBranchGeometry(stems, opts = {}) {
       : ringStride;
     // LOD ring decimation: keep every stride-th cross-section plus the tip,
     // so all LOD levels share identical stem endpoints (no silhouette pop).
-    let points = stem.points, radii = stem.radii, stemWinds = stem.winds ?? null;
+    const way = wayOf(stem, opts);
+    let points = way.points, radii = way.radii, stemWinds = way.winds ?? null;
     if (stride > 1 && points.length > 2) {
       const P = [], R = [], W = [];
       for (let i = 0; i < points.length - 1; i += stride) {
@@ -234,11 +256,11 @@ export function buildBranchGeometry(stems, opts = {}) {
       points = P; radii = R;
     }
     const joint = byId ? jointOf(stem, byId, opts.joints) : null, from = joint?.fork ? ends.get(stem.parentId) : null;
-    const step = footStep(stem, opts.foot), arcs = joint || step ? ringArcs(stem.points, keptRings(stem.points, stride), joint, stem, step) : null;
+    const step = footStep(stem, opts.foot), arcs = joint || step ? ringArcs(way.points, keptRings(way.points, stride), joint, stem, step) : null;
     const feet = arcs && arcs.feet > 1 ? arcs.feet : 0, footSeg = feet ? seg * step.sides : seg; // the foot's rings have more sides
     if (arcs) for (const s of arcs.more) {
       // one ring more, on the line between its neighbours
-      if (points === stem.points) { points = [...points]; radii = [...radii]; stemWinds = stemWinds && [...stemWinds]; }
+      if (points === way.points) { points = [...points]; radii = [...radii]; stemWinds = stemWinds && [...stemWinds]; }
       let i = 0, a = 0, step = points[1].distanceTo(points[0]);
       while (a + step < s && i < points.length - 2) { a += step; i++; step = points[i + 1].distanceTo(points[i]); }
       const t = Math.min(1, (s - a) / Math.max(1e-9, step));

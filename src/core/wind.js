@@ -25,7 +25,7 @@
 //               that away.
 
 import { Vector3 } from 'three/webgpu';
-import { uniform, time, sin, mix, normalize, positionLocal, positionWorld, positionGeometry, attribute, float, vec3, vec4, modelWorldMatrix, uv } from 'three/tsl';
+import { Fn, uniform, time, sin, mix, normalize, positionLocal, positionWorld, positionGeometry, attribute, float, vec3, vec4, modelWorldMatrix, uv } from 'three/tsl';
 
 export const windStrength = uniform(0.5); // 0..1 (GUI)
 /** 1 while the far impostor is baked (impostor.js): what the leaves of a dense head throw on each other as shadow, the
@@ -51,6 +51,10 @@ export function swayAt(phaseWorld, phaseScale = 1) {
     .add(sin(t.mul(2.63).add(phase.mul(1.9))).mul(0.28));
 }
 
+// The weight of the sway, the first number of aWind; the second, where there is one, is how much sky the wood sees (leaf-light.js woodInLeaves).
+// Both read it by the same type: three tells attribute nodes apart by their names alone, and whoever asks second gets what the first one asked for.
+const barkWeight = Fn((_, builder) => (builder.geometry.getAttribute('aWind')?.itemSize === 2 ? attribute('aWind', 'vec2').x : attribute('aWind', 'float')));
+
 // Branch cylinders on the HERO tree (plain Mesh — positionLocal IS tree space
 // and positionWorld is true world): amplitude from the baked aWind (0 at trunk
 // base → 1 at tips). The sway PHASE is taken from the stem CENTERLINE
@@ -58,7 +62,7 @@ export function swayAt(phaseWorld, phaseScale = 1) {
 // surface sways on a different phase than the centerline-anchored foliage
 // (aAnchorPos) and the skirts clip through it. Both now share the centerline.
 export function barkWindPosition() {
-  const amp = windStrength.mul(0.35).mul(attribute('aWind', 'float'));
+  const amp = windStrength.mul(0.35).mul(barkWeight());
   const centerWorld = modelWorldMatrix.mul(vec4(attribute('aStemCenter', 'vec3'), 1)).xyz;
   return positionLocal.add(windDir.mul(swayAt(centerWorld).mul(amp)));
 }
@@ -68,7 +72,7 @@ export function barkWindPosition() {
 // at the top). A whole slot shares one phase — the distant copy sways
 // coherently, which is exactly what keeps its cards welded to its branches.
 export function instancedBarkWindPosition() {
-  const amp = windStrength.mul(0.35).mul(attribute('aWind', 'float'));
+  const amp = windStrength.mul(0.35).mul(barkWeight());
   const anchorWorld = modelWorldMatrix.mul(vec4(attribute('aAnchorPos', 'vec3'), 1)).xyz;
   return positionLocal.add(attribute('aWindVec', 'vec3').mul(swayAt(anchorWorld).mul(amp)));
 }
