@@ -6,7 +6,7 @@ import { fruitFromModel, makeAtlasFruitGeometry, makeAtlasFruitGeometryLow } fro
 import { fruitUrl } from './core/fruit-assets.js';
 import { buildTree, makeBarkMaterial, makeThatchBarkMaterial, forestBarkMaterial, barkLayersFor, MESHQ_DEFAULT } from './core/tree.js';
 import { CloseShadowNode } from './core/close-shadow.js';
-import { lodDistances, setLodDistances, PHONE_NEAR } from './core/lod-distances.js';
+import { lodDistances, openingDistance, setLodDistances, PHONE_NEAR } from './core/lod-distances.js';
 import { makeFoliageMaterial } from './core/leaf-cards.js';
 import { bakeFrondCards } from './core/frond-builder.js';
 import { makeRosetteMaterial } from './core/agave-leaves.js';
@@ -1167,6 +1167,10 @@ async function main() {
     if (!lod2) return;
     const rng = new Rng(`forest:${state.controls.seed}`);
     const N = envState.forestCount;
+    // Its companions stand as far off as suits its size: from where the far picture nearly takes over, a tree's from 38 m, a fern's from a dozen steps.
+    const sp = SPECIES[state.speciesKey], size = new THREE.Box3().setFromObject(tree).getSize(new THREE.Vector3()), inner = Math.min(38, 0.75 * lodDistances(sp, openingDistance(size)).billboardDist), outer = 2.5 * inner;
+    // As deep in the ground as the plant itself, and half as much again; one that stands on many stems also as far as the slope falls away under it.
+    const h = currentSampler.heightAt, broad = sp.category === 'shrub' ? 0.25 * Math.max(size.x, size.z) : 0, slope = (x, z) => Math.hypot(h(x + 1, z) - h(x - 1, z), h(x, z + 1) - h(x, z - 1)) / 2;
     const centerLocal = currentCards?.centerUniform?.value ?? new THREE.Vector3(0, 6, 0);
     const slots = [];
     {
@@ -1181,14 +1185,14 @@ async function main() {
         let x = 0, z = 0, r = 0;
         for (let tries = 0; tries < 8; tries++) {
           const a = rng.range(0, Math.PI * 2);
-          r = i < N * 0.6 ? rng.range(38, 95) : 95 + 105 * Math.sqrt(rng.next());
+          r = i < N * 0.6 ? rng.range(inner, outer) : outer + (105 / 38) * inner * Math.sqrt(rng.next());
           x = Math.cos(a) * r; z = Math.sin(a) * r;
-          if (r < 95 || (currentSampler.meadowAt?.(x, z) ?? 0) > 0.35) break;
+          if (r < outer || (currentSampler.meadowAt?.(x, z) ?? 0) > 0.35) break;
         }
         const s = rng.range(0.5, 1.1);
         const rot = rng.range(0, Math.PI * 2);
         q.setFromAxisAngle(Y, rot);
-        pos.set(x, currentSampler.heightAt(x, z) - 0.3 * s, z);
+        pos.set(x, h(x, z) - (1.5 * (sp.plantSink ?? 0.2) + broad * slope(x, z)) * s, z);
         scl.setScalar(s);
         const mtx = new THREE.Matrix4().compose(pos, q, scl);
         slots.push({ mtx, pos: pos.clone(), s, rot, origin: centerLocal.clone().applyMatrix4(mtx) });

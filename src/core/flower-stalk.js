@@ -135,7 +135,12 @@ export class Shape {
   /** How far across its column the picture has run at the j-th of so many sides round a body: over and back again. `evenly`: with an odd number of sides every one of them gets a piece of it (else the middle one has none). */
   round(j, sides) { if (!this.evenly) return 1 - Math.abs(2 * (j / sides) - 1); const half = Math.ceil(sides / 2); return j <= half ? j / half : (sides - j) / (sides - half); }
   put(p, n, u, v, shade) { this.pos.push(p.x, p.y, p.z); const l = n.length() || 1; this.nrm.push(n.x / l, n.y / l, n.z / l); this.uv.push(u, 0.006 + 0.988 * clamp(v)); this.shade.push(shade); return this.n++; }
-  tri(a, b, c) { this.idx.push(a, c, b); }
+  /** Three corners in any order: the triangle faces the way its corners' normals point. (Laid the other way round it counts as seen from behind, and is lit as if the sun stood on its other side.) */
+  tri(a, b, c) {
+    const { pos: P, nrm: N } = this, at = (i, k) => P[i * 3 + k], u = [0, 1, 2].map((k) => at(c, k) - at(a, k)), v = [0, 1, 2].map((k) => at(b, k) - at(a, k)), n = [0, 1, 2].map((k) => N[a * 3 + k] + N[b * 3 + k] + N[c * 3 + k]);
+    const out = (u[1] * v[2] - u[2] * v[1]) * n[0] + (u[2] * v[0] - u[0] * v[2]) * n[1] + (u[0] * v[1] - u[1] * v[0]) * n[2];
+    if (out < 0) this.idx.push(a, b, c); else this.idx.push(a, c, b);
+  }
   done() {
     const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(this.pos), 3)); g.setAttribute('normal', new BufferAttribute(new Float32Array(this.nrm), 3)); g.setAttribute('uv', new BufferAttribute(new Float32Array(this.uv), 2)); g.setAttribute('aShade', new BufferAttribute(new Float32Array(this.shade), 1));
     g.setIndex(this.n > 65535 ? new BufferAttribute(new Uint32Array(this.idx), 1) : new BufferAttribute(new Uint16Array(this.idx), 1)); return g;
