@@ -204,7 +204,7 @@ def log_warning(arg):
 def get_editor_subsystem(subsystem):
     if 'EditorSubsystem' not in line_of(subsystem.__name__):
         raise Refused(f'{subsystem.__name__} is no subsystem of the editor')
-    return subsystem()
+    return None if 'commandlet' in VARIANTS and subsystem.__name__ == 'StaticMeshEditorSubsystem' else subsystem()
 
 
 class ScopedSlowTask:
@@ -302,7 +302,8 @@ def picture_of(data, ending, path):
 
 # ---- the glTF importer ----
 
-# other ways in which a version or a project might import: turned, folders; and blind, an editor without a renderer (-nullrhi)
+# other ways in which a version or a project might import: turned, folders; blind, an editor without a renderer (-nullrhi); and commandlet, where
+# Unreal has no subsystem for static meshes
 VARIANTS = set((os.environ.get('UNREAL_VARIANTS') or '').split())
 AXES = ((0, 1, 0), (0, 0, 1), (1, 0, 0)) if 'turned' in VARIANTS else ((1, 0, 0), (0, 0, 1), (0, 1, 0))  # where x, y and z of the file point
 

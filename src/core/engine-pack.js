@@ -6,9 +6,10 @@
 //   <name>_impostor_albedo.png         the impostor's two atlases once more, for engines that take
 //   <name>_impostor_normal_depth.png   them as textures of their own (export-glb.js atlasPNGs)
 //   <name>_impostor.json               its layout and every number a shader needs (packJSON)
-//   three/  unreal/                    what each engine needs beside them: the repository's engines/ folder,
+//   three/  unreal/  godot/            what each engine needs beside them: the repository's engines/ folder,
 //                                      for three.js the loader (api/impostor-loader.js), and what several
 //                                      engines' shaders include (engines/shared/) in each of their folders
+//   <name>.glb.import                  how Godot is to import the .glb: it looks for that beside the file
 //
 // The pack bakes an impostor of its own from LOD0. Engines build their mipmaps by halving, so its
 // atlas is a power of two wide: 16 x 16 views of 128 texels (2048), or of 256 (4096). The tree's own
@@ -81,7 +82,7 @@ export async function packFiles({ group, far, name }) {
     [`${name}_impostor_normal_depth.png`]: normalDepth,
     [`${name}_impostor.json`]: strToU8(JSON.stringify(packJSON(h, group, name), null, 1)),
   };
-  for (const [path, text] of await engineFiles()) files[path] = strToU8(text.replaceAll('<name>', name));
+  for (const [path, text] of await engineFiles()) files[path.replace('<name>', name)] = strToU8(text.replaceAll('<name>', name));
   return files;
 }
 
@@ -113,12 +114,13 @@ const NOT_PACKED = ['unity/'];
 
 /**
  * The repository's engines/ folder as [path in the pack, text]: in an app Vite built it travels along, anywhere else it is
- * read from where this file lies. `<name>` in a text stands for the pack's name. `all`: with the engines that are not in the pack.
+ * read from where this file lies. `<name>` in a text or a path stands for the pack's name. `all`: with the engines that are not in the pack.
  */
 export async function engineFiles({ all = false } = {}) {
   const inPack = (path) => {
     if (path.endsWith('/api/impostor-loader.js')) return ['three/impostor-loader.js'];
     const file = path.slice(path.lastIndexOf('/engines/') + 9);
+    if (file === 'godot/plant.glb.import') return ['<name>.glb.import'];
     return file.startsWith('shared/') ? SHARED_IN.map((folder) => folder + file.slice(6)) : [file];
   };
   const found = import.meta.env

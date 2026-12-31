@@ -18,6 +18,8 @@ White_Oak_seed1/
   White_Oak_seed1_impostor.json               its layout and numbers
   three/   README.md  index.html  impostor-loader.js
   unreal/  README.md  make_plant.py  Shaders/
+  godot/   README.md  plant_import.gd  plant.gd  forest.gd  shaders/
+  White_Oak_seed1.glb.import                  tells Godot how to import the .glb
 ```
 
 ## The .glb
@@ -216,20 +218,26 @@ it in a Unity editor, so it is not in the pack.
 Custom nodes. It makes the pack's files into one static mesh with every level of the .glb, the last of them the impostor, and into
 its materials and textures. It needs Unreal Engine 5.7, the first that lets a script connect the depth an impostor writes.
 
-**It has not been opened in the Unreal editor yet.** What it was checked against:
+Seen in Unreal 5.9.0, in a new project as the editor sets one up (with Substrate), without a window and with Windows' software
+renderer:
 
-- Every class, function, argument, property and value that the script uses is on Epic's pages of the Python API for 5.7, 5.8 and 5.9.
-  How a node's pins are called is not on them, but in the source of 5.9: like its properties, as the script has it.
-- The script runs from end to end against a stand-in for the editor that knows those names and types and no others, and records what
-  is made. The meshes, the numbers of every material and the distances of the levels are what the pack says
-  ([`test/engine-unreal.test.js`](../test/engine-unreal.test.js)).
+- The script makes a plant in a few seconds, and run again it brings it up to date, both without an error. The mesh has the levels
+  and screen sizes, and the materials have the numbers and pictures, that the pack says.
+- Both materials compile, and the levels and the impostor are drawn with their light and their shadow.
+
+**Not seen yet**: the same on a graphics card; in 5.7 and 5.8, though every name that the script uses is on Epic's pages of the
+Python API for both; in VR, on phones, in hardware ray tracing.
+
+What else it was checked against:
+
+- The script runs from end to end against a stand-in for the editor that knows the names and types of 5.7 and no others, and records
+  what is made ([`test/engine-unreal.test.js`](../test/engine-unreal.test.js)).
 - Both materials, their graphs written as HLSL the way Unreal does it, compile without a warning with Microsoft's `dxc` and `fxc`:
   vertices and pixels, picture and shadow map, and what a ray hits.
-- Compiled like that, with the meshes, numbers and pictures that the script had set, they were drawn by Windows' software rasterizer
-  under a sun with its shadow map and a sky, by the formulas of Unreal's light: that of two-sided foliage is the one in the shaders of
-  5.9, with Substrate and without. The impostor stands where the level before it stands, turned the same way, also in copies that are
-  turned, leaning, stretched or mirrored; and leaves are 0.86 to 1.06 times as bright as SeedThree's own light
-  ([`src/core/leaf-light.js`](../src/core/leaf-light.js)) makes them on the same surface.
+- Compiled like that, they were drawn outside of Unreal under a sun with its shadow map and a sky, by the formulas of Unreal's light:
+  that of two-sided foliage is the one in the shaders of 5.9, with Substrate and without. The impostor stands where the level before
+  it stands, turned the same way, also in copies that are turned, leaning, stretched or mirrored; and leaves are 0.86 to 1.06 times as
+  bright as SeedThree's own light ([`src/core/leaf-light.js`](../src/core/leaf-light.js)) makes them on the same surface.
 - What does not fit there: the impostors of two saguaros and two Joshua trees came out 1.2 to 1.3 times as bright as the level before
   them. Their normals lean upward in the picture, in every engine: it holds none that point below the horizon, and those that a texel
   averages tilt up, so a high sun lights them too much. The leaves of a crown lean upward anyway: on five trees and bushes that made
@@ -249,6 +257,55 @@ screen sizes. Of two materials, `M_SeedThree_Plant` and `M_SeedThree_Impostor`, 
 Unreal's glTF importer swaps y and z. The impostor's numbers stay in the file's frame, and its material knows where the file's axes
 point; the script compares each import with the file, and takes another way of turning it if that is what fits. What a crown's leaves
 throw on each other (`crownGlow`) is left to Unreal's own light: Lumen bounces it.
+
+## Godot
+
+[`engines/godot/`](../engines/godot/README.md) makes a pack that is unpacked into a project of Godot 4.8 a scene of that project. Nobody has
+to run anything: beside the .glb lies `<name>.glb.import`, where Godot looks for how to import a file, and that names `plant_import.gd`
+as the script for it. The script reads the JSON and the .glb, gives every level its materials, puts a quad with the impostor's into the
+place of the crossed cards, and shows each level at its distance.
+
+Seen in Godot 4.8 itself, in its editor and in all three renderers, with devices that need no graphics card: Forward+ and Mobile over
+Direct3D 12 and Vulkan, Compatibility over OpenGL ES. **Not seen yet**: the same on a graphics card, and so how fast it is; other
+versions of Godot; phones and VR. Beside the same views by three.js, from the same packs under the same light:
+
+- An oak, a pine, a hydrangea, a fern and a mayapple cover what they cover there, every level to 1 percent and the impostor to 3; a saguaro
+  5 percent more. So do an oak's impostor from four sides, from above, against the sun, and a copy that is turned, leaning and doubled.
+  Its shadow on the ground lies where the shadow of the leaves lies.
+- An oak's leaves are 1.03 to 1.06 times as bright as the app draws them, a mayapple's 1.03 and a fern's 1.13 up close. (The three.js
+  loader is a fifth darker: it leaves out the sky's light that comes through a leaf.)
+- At its switch the oak's impostor is 0.92 to 1.03 times as bright as the level before it, 0.90 to 1.07 from all sides, and the saguaro's
+  0.90 to 1.08, much as in three.js.
+- Mobile draws what Forward+ draws. So does Compatibility without shadows; it adds the light of a lamp with shadows in sRGB, like all of
+  Godot's in that renderer, and near leaves shade themselves more there (by up to a fifth, with a light's usual *Normal Bias*).
+- What does not fit: the pine's impostor is 1.6 times as bright as its twig cards against the sun (in three.js 1.5), and those of low plants
+  with flat leaves up to 1.5 times as bright as theirs under a sun beside them (1.2 to 1.5 in three.js, 1.1 to 1.2 in the app itself). Past
+  the sun's shadow map, where the crown is shaded as a ball in both levels, the oak's is 0.83 to 0.86 times as bright.
+
+[`test/engine-godot.test.js`](../test/engine-godot.test.js) holds the scripts and shaders against the pack. Where `GODOT` names the
+engine's program, it lets that import two plants, without a window, and reads back what has become of them.
+
+| file | |
+|---|---|
+| `plant_import.gd` | the import script. It writes the pictures it needs out of the .glb into `godot/textures`, as textures of the project |
+| `plant.gd` | on the node that holds the levels: a larger copy keeps them farther |
+| `forest.gd` | many plants as MultiMeshes: the impostors in cells, the nearer levels handed out as the camera moves |
+| `shaders/seedthree_impostor.gdshaderinc` | the shared core in Godot's language, function by function under the same names; the test holds the one text against the other |
+| `shaders/plant_light.gdshaderinc` | what all levels share: how one hands over to the next, and their light |
+| `shaders/plant.gdshaderinc` | bark, leaves, twig cards, needles; `plant.gdshader` draws them from one side, `plant_two_sided.gdshader` from both |
+| `shaders/impostor.gdshader` | the impostor's quad, its surface with its depth, its shadow |
+
+- The levels hand over pixel by pixel, over a tenth of the distance, by a pattern in their shaders. Godot's own fade of a visibility range
+  works in one of its three renderers, and there it draws a whole crown as one transparent thing. The ranges are in metres and know nothing
+  of a plant's size: `plant.gd` sets them for each copy, the shaders read the size from its matrix.
+- The light is a `light()`, for every lamp: the rules of [`src/core/leaf-light.js`](../src/core/leaf-light.js) with the file's numbers. `ALBEDO` is
+  what a leaf makes of the sky's light, from both of its sides, and so not the picture's colour alone. The tone goes by the angle to each
+  lamp; for the sky's light, which has none, by its mean. Where the sun's shadows end, a crown is shaded as a ball, by its `opacity`,
+  and of few, clear limbs each its own far side.
+- The Compatibility renderer differs in two things, and the shaders ask for it (`CURRENT_RENDERER`). It hands a shader the colours of a picture
+  undecoded, in sRGB, and takes `ALBEDO` like that. And it looks shadows up between the places of the vertices, not at the surface that a
+  pixel finds: there the impostor's quad stands before the plant for them, and the plant shades itself, near and far, as where shadows end.
+- Godot averages mipmaps in sRGB. That darkens the atlas of a tree by less than 1 percent, by 3 where thin leaves lie against pale stalks.
 
 ## Adding to an engine's folder
 

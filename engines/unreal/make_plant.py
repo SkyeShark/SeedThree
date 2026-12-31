@@ -45,6 +45,9 @@ def make_plant(pack):
     """Makes the assets of the plant in this folder, and returns its static mesh."""
     if not hasattr(unreal.MaterialProperty, 'MP_MATERIAL_ATTRIBUTES'):
         raise RuntimeError('This needs Unreal Engine 5.7 or newer: older ones let no script connect the depth of the impostor')
+    if MESHES is None:
+        raise RuntimeError('This needs the whole editor: a commandlet (-run=pythonscript) has no tools for static meshes. '
+                           'Without a window: UnrealEditor-Cmd <project> -ExecutePythonScript="<this file>" -unattended -RenderOffscreen')
     found = [file for file in os.listdir(pack) if file.endswith('_impostor.json')]
     if len(found) != 1:
         raise RuntimeError(f'{pack} is not the folder of one SeedThree plant: that holds one file whose name ends in _impostor.json')

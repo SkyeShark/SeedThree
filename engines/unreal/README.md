@@ -6,9 +6,10 @@ camera, lit by your level; and its materials and textures.
 
 It needs Unreal Engine 5.7 or newer, with Substrate or without.
 
-**It has not been opened in the Unreal editor yet.** The calls of the script were checked against Epic's pages of the Python API
-for 5.7, 5.8 and 5.9, and it was run from end to end against a stand-in for the editor. The shaders were compiled outside of
-Unreal, with Microsoft's `dxc` and `fxc`, and drawn by a software rasterizer.
+It was run in Unreal 5.9.0, in a new project as the editor sets one up, without a window and with Windows' software renderer: the
+script makes the plant and brings it up to date, both materials compile, and the levels and the impostor are drawn with their light
+and their shadow. **Nobody has used it on a graphics card yet, nor in 5.7 and 5.8**; for these the calls of the script were checked
+against Epic's pages of the Python API.
 
 ## Make the plant
 
@@ -22,6 +23,9 @@ Unreal, with Microsoft's `dxc` and `fxc`, and drawn by a software rasterizer.
 The first plant takes longest, because the shaders of two materials have to compile, `M_SeedThree_Plant` and
 `M_SeedThree_Impostor`; those of all plants are instances of them. Do the same again when you have saved the plant anew:
 everything is updated in its place.
+
+Without a window: `UnrealEditor-Cmd <project> -ExecutePythonScript="<path>/unreal/make_plant.py" -unattended -RenderOffscreen`.
+As a commandlet (`-run=pythonscript`) it does not work: that has no tools for static meshes.
 
 ## Good to know
 

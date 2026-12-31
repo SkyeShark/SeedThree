@@ -403,7 +403,8 @@ function buildExportTree(lodRoot, far, plainOf) {
         disposables.push(geo);
       }
       // leaves in one merged mesh whose normals are their own sheets' (the willow's curtains): the crown's, as below
-      if (plainOf && mesh.material.userData?.drawn?.tint && !mesh.geometry.userData?.exportAttributes) {
+      // (a palm's fronds are lit as sheets, in the app as well; its geometry says so by one number a corner)
+      if (plainOf && mesh.material.userData?.drawn?.tint && (!mesh.geometry.userData?.exportAttributes || mesh.geometry.getAttribute('aThickness')?.itemSize === 4)) {
         geo.computeBoundingBox();
         bendNormals(geo, 0.85, geo.boundingBox.getCenter(new Vector3()).setY(geo.boundingBox.min.y - 0.5));
       }

@@ -265,11 +265,11 @@ test('the pack: the .glb, the two atlases, the numbers, and a folder for each en
   const engines = new URL('../engines/', import.meta.url);
   for (const engine of readdirSync(engines).filter((e) => !['shared', 'unity'].includes(e))) assert.ok(files[`${engine}/README.md`], `engines/${engine}/README.md`);
   assert.ok(!Object.keys(files).some((path) => path.startsWith('unity/'))); // (nobody has opened those files in its editor)
-  for (const [path, data] of Object.entries(files)) if (/\.(md|html|js|json|cs|shader|hlsl|usf|ush|py|txt)$/.test(path)) assert.ok(!strFromU8(data).includes('<name>'), path);
+  for (const [path, data] of Object.entries(files)) if (/\.(md|html|js|json|cs|shader|hlsl|usf|ush|py|txt|gd|gdshader|gdshaderinc|import)$/.test(path)) assert.ok(!strFromU8(data).includes('<name>'), path);
   assert.ok(strFromU8(files['three/index.html']).includes('../Test_Oak.glb'));
   // the loader is the repository's own, unchanged
   assert.equal(strFromU8(files['three/impostor-loader.js']), readFileSync(new URL('../src/api/impostor-loader.js', import.meta.url), 'utf8'));
-  const home = (path) => path.replace('three/impostor-loader.js', '../src/api/impostor-loader.js').replace(/^\w+\/Shaders\/seedthree/, 'shared/seedthree');
+  const home = (path) => path.replace('three/impostor-loader.js', '../src/api/impostor-loader.js').replace(/^\w+\/Shaders\/seedthree/, 'shared/seedthree').replace('<name>.glb.import', 'godot/plant.glb.import');
   assert.ok((await engineFiles()).every(([path]) => !path.includes('\\') && existsSync(new URL(home(path), engines))));
   // what several engines' shaders include is written once, and lies where each of them looks for it
   for (const engine of ['unreal']) assert.equal(strFromU8(files[`${engine}/Shaders/seedthree_impostor.hlsl`]), readFileSync(new URL('shared/seedthree_impostor.hlsl', engines), 'utf8'));

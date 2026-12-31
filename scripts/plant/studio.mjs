@@ -41,7 +41,7 @@ const loadModel = async (path) => {
 };
 
 // ---- the app's light over a plain meadow or desert floor ----
-const { species, seed } = o, S = API.SPECIES[species], desert = S.biome === 'desert', scene = new THREE.Scene(), sun = new THREE.DirectionalLight(0xffffff, 3), sky = desert ? new THREE.HemisphereLight(0xbecfe2, 0x8a7355, 1.2) : new THREE.HemisphereLight(0xaac0e8, 0x486432, 1.2);
+const { species, seed } = o, S = API.SPECIES[species], desert = S.biome === 'desert', scene = new THREE.Scene(), sun = new THREE.DirectionalLight(0xffffff, 3), sky = desert ? new THREE.HemisphereLight(0xbecfe2, 0x8a7355, 1.2) : new THREE.HemisphereLight(0xaac0e8, 0x5a7346, 1.8);
 scene.background = new THREE.Color(desert ? 0xb9cbdc : 0xa9bccb); scene.add(sun, sun.target, sky); sun.target.position.set(0, 7, 0); sun.castShadow = true; sun.shadow.mapSize.setScalar(o.phone ? 2048 : 4096); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.04;
 Object.assign(sun.shadow.camera, { left: -74, right: 74, top: 76, bottom: -30, near: 1, far: 340 }); const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 900), looked = new THREE.Vector3();
 sun.shadow.shadowNode = new CloseShadowNode(sun, (at) => { at.copy(looked); return camera.position.distanceTo(looked); });

@@ -346,7 +346,8 @@ async function main() {
   scene.add(sunLight);
   scene.add(sunLight.target);
   const MEADOW_SKY = 0xaac0e8; // a clear sky's light: twice as much blue as red (daylight of some 12000 K; measured skies lie between 10000 and 15000)
-  const MEADOW_GROUND = 0x486432; // what sun and sky on open grass throw back up, a third of it lying in some shade
+  const MEADOW_GROUND = 0x5a7346; // what sun and sky on open grass throw back up: more red than its blades have, for old ones and soil are among them
+  const MEADOW_FILL = 1.5; // on a summer's day over a meadow the sky gives two fifths of what the sun gives on level ground, and bark in the shade is a tenth as light as beside it in the sun
   const skyLight = new THREE.HemisphereLight(MEADOW_SKY, MEADOW_GROUND, 1.2);
   scene.add(skyLight);
   // In the open, plants stand in the light of the scene's own sky and of the ground around them (buildEnvironment's
@@ -359,7 +360,7 @@ async function main() {
   const luminance = (c) => c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722;
   const lightFromScene = () => {
     skyLight.color.set(MEADOW_SKY); skyLight.groundColor.set(MEADOW_GROUND);
-    if (!openLight) return;
+    if (!openLight) { skyLight.color.multiplyScalar(MEADOW_FILL); skyLight.groundColor.multiplyScalar(MEADOW_FILL); return; }
     skyLight.color.copy(openLight.sky).multiplyScalar(luminance(skyLight.color) / luminance(openLight.sky));
     const sun = sunLight.intensity * Math.sin(sunState.el * Math.PI / 180) * 0.8 / skyLight.intensity;
     skyLight.groundColor.copy(sunLight.color).multiplyScalar(sun).add(skyLight.color).multiply(openLight.ground);
@@ -1049,7 +1050,8 @@ async function main() {
     const halfH = _frameSize.y / 2;
     const halfW = Math.max(_frameSize.x, _frameSize.z) / 2;
     let dist = Math.max(halfH / Math.tan(vFov / 2), halfW / Math.tan(hFov / 2)) * 1.08;
-    dist = Math.min(Math.max(dist, controls.minDistance + 1), controls.maxDistance - 1);
+    controls.minDistance = Math.min(2, Math.max(0.12, dist * 0.2)); // (one kneels down to a mushroom and stands back from an oak)
+    dist = Math.min(Math.max(dist, 0.5), controls.maxDistance - 1);
     _frameDir.copy(camera.position).sub(controls.target);
     if (_frameDir.lengthSq() < 1e-6) _frameDir.set(16, 4.5, 20);
     // Keep the viewer's HEADING (azimuth) but force a comfortable downward-looking
@@ -1065,7 +1067,7 @@ async function main() {
     // hidden multipliers while the sliders showed stale values, and the next
     // same-species rebuild silently jumped back to those stale absolutes.
     tree.getWorldPosition(_frameOrigin);
-    const baseDist = camera.position.distanceTo(_frameOrigin);
+    const baseDist = dist < 3 ? openingDistance(_frameSize, { fov: camera.fov, aspect: camera.aspect }) : camera.position.distanceTo(_frameOrigin); // (a small plant keeps its levels as far out as if one stood three metres off)
     tree.userData.lodBaseDist = baseDist;
     // A first load/species switch establishes species-scaled defaults in both
     // desktop and mobile modes. Subsequent same-species edits still preserve the

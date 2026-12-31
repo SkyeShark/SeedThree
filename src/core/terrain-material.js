@@ -259,8 +259,12 @@ export function buildTerrainMaterial(opts) {
   // Desert gravel samples at the MARCHED uv (parallaxed like the rock); temperate
   // grass stays at the flat uv. Marched samples need explicit gradients.
   const gUv = opts.groundParallax ? pUV : uv();
+  // The picture shows ninety centimetres of lawn and is laid on four metres wide, so that one does not see it repeat across the meadow. Where one kneels in the grass it is read once more at
+  // its true size, lighter and darker by patches as the large one is there.
+  const kneeling = opts.groundParallax ? null : positionView.z.negate().smoothstep(3, 13).oneMinus().toVar(), LIFE = 4.5;
+  const close = grassAlbedo && kneeling && texture(grassAlbedo, gUv.mul(LIFE)).rgb.mul(texture(grassAlbedo, gUv).bias(5).rgb.div(texture(grassAlbedo, vec2(0.5)).level(10).rgb).clamp(0.6, 1.6));
   const grassCol = grassAlbedo
-    ? (opts.groundParallax ? texture(grassAlbedo, gUv).grad(gX, gY) : texture(grassAlbedo, gUv))
+    ? (opts.groundParallax ? texture(grassAlbedo, gUv).grad(gX, gY) : vec4(mix(texture(grassAlbedo, gUv).rgb, close, kneeling), 1))
     : vec4(0.2, 0.35, 0.15, 1);
   const baseCol = mix(grassCol, vec4(rockCol.rgb.mul(macro), 1), w);
   // POM self-shadow darkens the relief where the sun is occluded (down to ~30%).
@@ -268,7 +272,7 @@ export function buildTerrainMaterial(opts) {
   mat.colorNode = vec4(baseCol.rgb.mul(litNode.mul(0.7).add(0.3)), baseCol.a);
 
   if (grassNormal) {
-    const gN = opts.groundParallax ? texture(grassNormal, gUv).grad(gX, gY) : texture(grassNormal, gUv);
+    const gN = opts.groundParallax ? texture(grassNormal, gUv).grad(gX, gY) : mix(texture(grassNormal, gUv), texture(grassNormal, gUv.mul(LIFE)), kneeling);
     mat.normalNode = normalMap(mix(gN, vec4(rockNrm.rgb, 1), w));
   } else {
     mat.normalNode = normalMap(vec4(rockNrm.rgb, 1));

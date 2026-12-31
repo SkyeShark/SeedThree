@@ -1,0 +1,14 @@
+[remap]
+
+importer="scene"
+type="PackedScene"
+
+[params]
+
+nodes/use_name_suffixes=false
+nodes/use_node_type_suffixes=false
+meshes/generate_lods=false
+meshes/create_shadow_meshes=false
+animation/import=false
+import_script/path="godot/plant_import.gd"
+gltf/embedded_image_handling=0

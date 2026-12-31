@@ -198,6 +198,9 @@ test('run again it makes the same once more in its place; and it goes with an im
   assert.equal(turned.assets[`/Game/SeedThree/${name}/${name}`].levels.length, saguaro.assets[`/Game/SeedThree/${name}/${name}`].levels.length); assert.ok(oak);
   // an editor without a renderer compiles nothing and says so; all the rest is made
   const blind = made({ name, files }, { variants: 'blind' }); assert.deepEqual(blind.assets, saguaro.assets); assert.deepEqual(blind.log.map(([kind]) => kind), ['warning', 'warning', 'log']);
+  // a commandlet has no tools for static meshes: the script says how to start it instead
+  const { status, stderr } = run(python, [beside('run.py'), join(scratch, name, 'unreal/make_plant.py'), join(scratch, name), join(scratch, 'nothing.json')], { env: { ...process.env, UNREAL_VARIANTS: 'commandlet', PYTHONDONTWRITEBYTECODE: '1' } });
+  assert.notEqual(status, 0); assert.match(stderr, /-ExecutePythonScript/); assert.ok(!existsSync(join(scratch, 'nothing.json')));
 });
 
 // ---- the materials as shaders ----
