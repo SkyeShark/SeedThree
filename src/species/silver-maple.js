@@ -22,7 +22,7 @@ export const silverMaple = {
   tileWorldSize: 1.25,  // the tile covers 1.25 m of a measured bark in this species' colour (bark_from_scan.py, recipes/silver_maple_bark.json)
   controls: shootControls,
   foliage: {
-    transmit: [0.199, 0.287, 0.052], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
+    transmit: [0.175, 0.266, 0.052], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.4, clusterSizeVar: 0.3, clusterQuads: 2,
     // Every card is a branchlet, one plane each, in opposite pairs, half turned to the sky. No tint: the picture has the leaf's own colour.
     pictures: SHOOTS, leafUV: SHOOTS[0].uv, widthRatio: SHOOTS[0].widthRatio,

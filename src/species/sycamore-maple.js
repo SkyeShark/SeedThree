@@ -30,7 +30,7 @@ export const sycamoreMaple = {
   // Hand-built key racemes (scripts/bake_tree_fruit.py sycamore_maple): five pairs, flushed pink-red in summer.
   fruit: { mesh: 'sycamore_maple_samaras.glb', perBranch: 1, scale: 1.15, chance: 0.5, startFrac: 0.6, maxCount: 120, scaleVar: 0.15, tiltVar: 15 },
   foliage: {
-    transmit: [0.216, 0.284, 0.022], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
+    transmit: [0.169, 0.246, 0.022], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.3, clusterSizeVar: 0.3, clusterQuads: 2,
     // Every card is a side shoot with its leaves at life size, one plane each, half turned to the sky. No tint: the picture
     // has the leaf's own colour.

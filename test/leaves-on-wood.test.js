@@ -26,3 +26,15 @@ function farthest(object) {
 test('no leaf hangs in the air: every card of the near level starts on a twig that is there', () => {
   for (const [key] of LEAFY) { const far = farthest(generate({ species: key, seed: 3 }).group.levels[0].object); assert.ok(far < 0.03, `${key}: a leaf ${far === Infinity ? 'far' : `${(far * 100).toFixed(0)} cm`} from any wood`); }
 });
+
+test('no leaf card runs through a bough', async () => {
+  const { buildTree } = await import('../src/core/tree.js'), { applySpeciesControls } = await import('../src/ui/controls.js'), { SPECIES, placeholderAssets } = await import('../src/api/seedthree.js'), { Matrix4, Vector3 } = await import('three/webgpu');
+  for (const key of ['whiteOak', 'englishOak', 'walnut', 'boxElder', 'olive']) {
+    const { group, stems } = buildTree(applySpeciesControls(SPECIES[key], {}), 5, placeholderAssets(key)), thick = [];
+    for (const s of stems) for (let i = 1; i < s.points.length; i++) if (Math.max(s.radii[i - 1], s.radii[i]) >= 0.05) thick.push([s.points[i - 1], new Vector3().subVectors(s.points[i], s.points[i - 1]), s.radii[i - 1], s.radii[i]]);
+    const m = new Matrix4(), p = new Vector3(), d = new Vector3(); let cards = 0, through = 0;
+    const inside = () => thick.some(([a, ab, r0, r1]) => { const t = Math.min(1, Math.max(0, d.subVectors(p, a).dot(ab) / ab.lengthSq())); return d.addScaledVector(ab, -t).length() < r0 + (r1 - r0) * t; });
+    group.levels[0].object.traverse((o) => { if (!o.isInstancedMesh || o.name === 'fruit') return; for (let i = 0; i < o.count; i += 7) { o.getMatrixAt(i, m); let n = 0; for (const v of [0.35, 0.6, 0.85]) for (const u of [-0.2, 0, 0.2]) if (inside(p.set(u, v, 0).applyMatrix4(m))) n++; cards++; if (n > 1) through++; } });
+    assert.ok(cards > 300 && through / cards < 0.004, `${key}: ${through} of ${cards}`);
+  }
+});

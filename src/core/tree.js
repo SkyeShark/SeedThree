@@ -7,7 +7,7 @@ import { Group, LOD, Mesh, MeshStandardNodeMaterial, Vector3 } from 'three/webgp
 import { Rng } from './rng.js';
 import { generateSkeleton } from './weber-penn.js';
 import { buildBranchGeometry, estimateBranchTriangles } from './branch-mesh.js';
-import { buildFoliage, keepSpraySubset, growLeaves, keepStemLeaves, buildAccentCards, splitPictures } from './leaf-cards.js';
+import { buildFoliage, thickWood, keepSpraySubset, growLeaves, keepStemLeaves, buildAccentCards, splitPictures } from './leaf-cards.js';
 import { buildCardFoliage, stableStemSubset, crossedTwigCards } from './branch-cards.js';
 import { planYuccaLeaves, buildYuccaLeaves, skirtCover, shootTaper, snowSeats } from './yucca-leaves.js';
 import { planBlooms } from './yucca-blooms.js';
@@ -1185,6 +1185,7 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
   // the quads or the later rung's instance wind attrs overwrite the earlier's.
   const placedCardGeometries = new Set();
   let fruitPlan = null; // fruit that seeks the outside: planned on LOD0, drawn on LOD1 (fruit.js)
+  const boughs = thickWood(stems); // (no leaf grows through one)
   let skyInside = null; // how much sky its leaves leave open, place by place (inner-light.js)
   let fruitPlaces = null; // fruit on older wood (fruit.wood): its places, one list for every rung
   const thinGuideRoots = (roots, prune) => {
@@ -1338,7 +1339,7 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
         const rngTag = cfg.mode === 'willowCurtains' && i < 2
           ? 'willow-direct' : lv.leafKeep != null ? 'foliage0' : `foliage${i}`;
         const frng = new Rng(`${species.name}:${seed}:${rngTag}`);
-        foliage = buildFoliage(levelTerminals, i && cfg.blade ? { ...cfg, bladeFlat: true } : cfg, frng, fMat, fCenter);
+        foliage = buildFoliage(levelTerminals, { ...cfg, wood: boughs, ...(i && cfg.blade ? { bladeFlat: true } : {}) }, frng, fMat, fCenter);
         if (foliage) leafInstances = foliage.userData.vineCount ?? foliage.count ?? 0;
       }
     }

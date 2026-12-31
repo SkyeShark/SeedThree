@@ -26,7 +26,7 @@ export const walnut = {
   // Hand-built husks (scripts/bake_tree_fruit.py walnut): two at a shoot tip.
   fruit: { mesh: 'walnut_husks.glb', perBranch: 1, scale: 1.15, chance: 0.45, startFrac: 0.75, maxCount: 150, scaleVar: 0.15, tiltVar: 12 },
   foliage: {
-    transmit: [0.166, 0.219, 0.038], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
+    transmit: [0.144, 0.206, 0.031], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     mode: 'leaves', clustersPerBranch: 3, clusterSize: 1.5, clusterSizeVar: 0.3, clusterQuads: 2,
     // Every card is a side shoot with its leaves at life size, one plane each, half turned to the sky. No tint: the picture
     // has the leaf's own colour.

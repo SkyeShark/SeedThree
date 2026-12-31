@@ -396,6 +396,47 @@ export function makeFoliageMaterial(assets, cfg) {
   return { material: mat, centerUniform, tintNode, tintAmount };
 }
 
+// ---- leaves and thick wood ----
+// A card is a flat picture of a leafy branchlet half a metre long and more; one that ran through a bough cut it, to the eye, into logs. thickWood is where the
+// boughs are, on a grid; turnFromWood turns a card that meets one about its own twig until it is clear of it, or, where every side is taken, ends it before the bough.
+const WOOD_CELL = 0.5, woodKey = (x, y, z) => ((x + 512) * 1024 + (y + 512)) * 1024 + (z + 512);
+
+/** Where the wood of `stems` is thicker than `from` (its radius, m), for buildFoliage's `wood`. */
+export function thickWood(stems, from = 0.025) {
+  const runs = [], cells = new Map();
+  for (const s of stems) for (let i = 1; i < s.points.length; i++) {
+    const a = s.points[i - 1], b = s.points[i], ra = s.radii[i - 1], rb = s.radii[i], r = Math.max(ra, rb); if (r < from) continue;
+    const id = runs.push({ s, a, ab: new Vector3().subVectors(b, a), ra, rb }) - 1, lo = (p, q) => Math.floor((Math.min(p, q) - r) / WOOD_CELL), hi = (p, q) => Math.floor((Math.max(p, q) + r) / WOOD_CELL);
+    for (let x = lo(a.x, b.x); x <= hi(a.x, b.x); x++) for (let y = lo(a.y, b.y); y <= hi(a.y, b.y); y++) for (let z = lo(a.z, b.z); z <= hi(a.z, b.z); z++) { const k = woodKey(x, y, z), list = cells.get(k); if (list) list.push(id); else cells.set(k, [id]); }
+  }
+  return runs.length ? { runs, cells } : null;
+}
+
+const _wp = new Vector3(), _wd = new Vector3(), _wx = new Vector3(), _wy = new Vector3(), _wq = new Quaternion(), _wb = new Quaternion(), TURNS = [55, -55, 110, -110, 180].map((d) => (d * Math.PI) / 180);
+/** How far along a card (0..1 of its length) it is free of thick wood other than its own twig's: 1, all of it. */
+function freeOfWood({ runs, cells }, pos, q, wide, long, own) {
+  _wx.set(wide, 0, 0).applyQuaternion(q); _wy.set(0, long, 0).applyQuaternion(q);
+  for (let k = 1; k <= 7; k++) {
+    const v = k / 7.4;
+    for (let j = -1; j <= 1; j++) {
+      _wp.copy(pos).addScaledVector(_wy, v).addScaledVector(_wx, j * 0.27);
+      for (const id of cells.get(woodKey(Math.floor(_wp.x / WOOD_CELL), Math.floor(_wp.y / WOOD_CELL), Math.floor(_wp.z / WOOD_CELL))) ?? []) {
+        const r = runs[id]; if (r.s === own) continue;
+        const t = Math.min(1, Math.max(0, _wd.subVectors(_wp, r.a).dot(r.ab) / Math.max(1e-9, r.ab.lengthSq())));
+        if (_wd.addScaledVector(r.ab, -t).length() < r.ra + (r.rb - r.ra) * t) return (k - 1) / 7.4;
+      }
+    }
+  }
+  return 1;
+}
+/** Turns `q` (a card on `stem` at `pos`, the twig running along `along`) clear of thick wood. Returns the share of its length it may keep. */
+function turnFromWood(wood, pos, q, wide, long, along, own) {
+  let free = freeOfWood(wood, pos, q, wide, long, own); if (free === 1) return 1;
+  _wb.copy(q);
+  for (const a of TURNS) { const f = freeOfWood(wood, pos, _wq.setFromAxisAngle(along, a).multiply(_wb), wide, long, own); if (f > free) { free = f; q.copy(_wq); if (f === 1) return 1; } }
+  return free;
+}
+
 export function buildFoliage(terminalStems, cfg, rng, material, centerUniform) {
   let c = { ...DEFAULTS, ...cfg };
   const hangingSprays = c.mode === 'hangingSprays';
@@ -468,6 +509,7 @@ export function buildFoliage(terminalStems, cfg, rng, material, centerUniform) {
   const n = new Vector3();
   const guide = new Vector3();
   const droopAxis = new Vector3();
+  const along = new Vector3();
 
   const leafWhorlSize = c.whorlSize === 'all' ? Math.max(1, c.leavesPerBranch) : Math.max(1, Math.round(c.whorlSize ?? 1));
   const leafWhorlNodes = Math.ceil(c.leavesPerBranch / leafWhorlSize);
@@ -628,6 +670,7 @@ export function buildFoliage(terminalStems, cfg, rng, material, centerUniform) {
         if (rng.next() < 0.5) q.multiply(qb.setFromAxisAngle(Y, Math.PI)); // from its other side a card shows its picture mirrored
       }
       if (c.blade && c.quads === 1 && n.set(0, 0, 1).applyQuaternion(q).y < 0) q.multiply(qb.setFromAxisAngle(Y, Math.PI)); // a bent blade (and its flat copies farther off) lies on its back
+      if (c.wood && s > 0.12) { const free = turnFromWood(c.wood, pos, q, s * wide, s, along.set(0, 1, 0).applyQuaternion(qFrame), stem); if (free < 0.3) continue; s *= free; } // (one with no room at all is not there)
       scl.set(s * wide, s, c.quads > 1 && (pictures || c.slim) ? s * wide : s); // (every plane of a crossed card in its picture's own shape)
       if (chord) { q.multiply(qb.setFromAxisAngle(X, -chord)); scl.set(s * wide * Math.cos(((c.blade.fold ?? 14) * Math.PI) / 180), (s * Math.sin(chord)) / chord, s); }
       // wind heading into this leaf's local frame (inverse rotation, inverse
