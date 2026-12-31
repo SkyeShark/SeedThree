@@ -26,6 +26,9 @@ const DEFAULTS = {
   stubs: 1,           // how many stumps of limbs stand on the trunk (x)
   roots: 1,           // how far its roots run out over the ground (x)
   sink: 0.12,         // how deep the tree stands in the ground (the species' plantSink)
+  limbs: null,        // how many limbs still stand, living and dead; the others have fallen (null: all)
+  base: 0,            // below this share of the height none is left
+  last: 0.5,          // the last four that live stand below this share of the height
 };
 
 /** Weathers a skeleton; returns the stems that are left (the same objects, most of them reshaped) and the stubs, splinters and roots that have joined them. */
@@ -36,81 +39,87 @@ export function weather(stems, cfg, rng) {
   const old = clamp((1 - c.strip) * 1.15), more = []; let id = stems.reduce((m, s) => Math.max(m, s.id), 0);
   const add = (on, level, points, radii, wind, wood, extra = {}) => { const s = { level, points, radii, orients: points.map(() => new Quaternion()), winds: points.map((_, i) => wind[Math.min(i, wind.length - 1)]), length: lineOf(points).long, radialSegments: 5, lobes: 0, lobeDepth: 0, maxLevel: trunk.maxLevel, openTip: true, role: null, id: ++id, parentId: on.id, bare: 1, wood, ...extra }; more.push(s); return s; };
 
+  const stream = (name) => rng.own(name); // (every part draws from its own: while the tree ages, limbs die and stubs come, and none of the others changes for it)
+
   // ---- the trunk: its line, its broken top, its cords ----
-  const first = trunk.points.map((p) => p.clone()), firstLong = lineOf(first).long; wind(trunk, c.crooked * 0.35, 0.6, rng);
-  const keep = c.deadTop < 1 ? 1 - (1 - c.deadTop) * rng.range(0.34, 0.62) : 1, fine = finer(trunk, (s) => (s < 0.7 ? 0.07 : 0.105)); Object.assign(trunk, cutOff(fine, keep));
+  const first = trunk.points.map((p) => p.clone()), firstLong = lineOf(first).long; wind(trunk, c.crooked * 0.35, 0.6, stream('line'));
+  const keep = c.deadTop < 1 ? 1 - (1 - c.deadTop) * stream('top').range(0.34, 0.62) : 1, fine = finer(trunk, (s) => (s < 0.7 ? 0.07 : 0.105)); Object.assign(trunk, cutOff(fine, keep));
   const below = 0.22; trunk.points.unshift(trunk.points[0].clone().addScaledVector(UP, -below)); for (const k of ['radii', 'winds', 'orients']) trunk[k].unshift(trunk[k][0]); // (no slope of the ground lays its foot bare)
-  const stands = lineOf(trunk.points).long, top0 = trunk.radii.at(-1); if (keep < 1) finish(trunk, rng, true, clamp(top0 * rng.range(4, 7), 0.4, 1.5));
-  const line = lineOf(trunk.points, true), hand = rng.next() < 0.5 ? -1 : 1, girth = trunk.radii.map((r, i) => r * (1 + 0.05 * Math.sin(line.arc[i] * 2.3 + hand) + 0.03 * Math.sin(line.arc[i] * 5.1))); trunk.radii = girth;
+  const stands = lineOf(trunk.points).long, top0 = trunk.radii.at(-1); if (keep < 1) finish(trunk, stream('break'), true, clamp(top0 * stream('how far it tore').range(4, 7), 0.4, 1.5));
+  const line = lineOf(trunk.points, true), hand = stream('hand').next() < 0.5 ? -1 : 1, girth = trunk.radii.map((r, i) => r * (1 + 0.05 * Math.sin(line.arc[i] * 2.3 + hand) + 0.03 * Math.sin(line.arc[i] * 5.1))); trunk.radii = girth;
   const radius = (s) => mixAt(trunk.radii, lineAt(line, s)), windAt = (s) => mixAt(trunk.winds, lineAt(line, s)), flat = trunk.foot ? { ...trunk.foot, sink: c.sink } : null;
-  const w = trunk.wood = { upright: true, cords: cordsOf(rng, rng.int(7, 9), { fine: radius(line.long * 0.3) / 0.075, clefts: 0.45 }), depth: Math.min(1.2, c.flutes * 4.6), fine: Math.min(0.3, c.flutes * 1.9), turn: TAU * c.twist * hand, sway: [rng.range(0.08, 0.2), rng.range(0, TAU), rng.range(0.8, 1.5)], curl: 0.035 * smooth(0, 0.5, old), curls: [rng.range(5.5, 8), rng.range(0, TAU), rng.range(0, TAU)], knots: [], bark: null, tones: [-0.16, 0.12], v: rng.range(0, 3), below, end: trunk.end ?? null }; delete trunk.end;
-  { const n = rng.int(4, 7), from = rng.range(0, TAU); w.flares = Array.from({ length: n }, (_, i) => { const at = from + ((i + rng.vary(0, 0.34)) / n) * TAU; return { at, wide: rng.range(0.15, 0.32), much: rng.next() < 0.25 ? rng.range(0.2, 0.45) : rng.range(0.6, 1.3), high: rng.range(0.55, 1.25) }; }); }
-  w.scars = w.cords.flatMap((k) => k.parts.filter(() => rng.next() < 0.45 * old).map((part) => { const long = rng.range(0.25, 1.3), from = rng.range(0.5, Math.max(0.6, line.long - long)); return { part, from, to: from + long, deep: rng.range(0.1, 0.3) }; }));
+  const g = stream('grain'), w = trunk.wood = { upright: true, cords: cordsOf(stream('cords'), g.int(7, 9), { fine: radius(line.long * 0.3) / 0.075, clefts: 0.45, apart: true }), depth: Math.min(1.2, c.flutes * 4.6), fine: Math.min(0.3, c.flutes * 1.9), turn: TAU * c.twist * hand, sway: [g.range(0.08, 0.2), g.range(0, TAU), g.range(0.8, 1.5)], curl: 0.035 * smooth(0, 0.5, old), curls: [g.range(5.5, 8), g.range(0, TAU), g.range(0, TAU)], knots: [], bark: null, tones: [-0.16, 0.12], v: g.range(0, 3), below, end: trunk.end ?? null }; delete trunk.end;
+  { const f = stream('flares'), n = f.int(4, 7), from = f.range(0, TAU); w.flares = Array.from({ length: n }, (_, i) => { const at = from + ((i + f.vary(0, 0.34)) / n) * TAU; return { at, wide: f.range(0.15, 0.32), much: f.next() < 0.25 ? f.range(0.2, 0.45) : f.range(0.6, 1.3), high: f.range(0.55, 1.25) }; }); }
+  w.scars = w.cords.flatMap((k, i) => k.parts.map((part, j) => { const own = stream(`scar ${i} ${j}`); if (own.next() >= 0.45 * old) return null; const long = own.range(0.25, 1.3), from = own.range(0.5, Math.max(0.6, line.long - long)); return { part, from, to: from + long, deep: own.range(0.1, 0.3) }; }).filter(Boolean));
   const crests = w.cords.flatMap((k) => k.parts.map((p) => k.at + (k.half * (p.a + p.b)) / 2)), crestBy = (phi) => crests.reduce((a, b) => (Math.abs(around(b - phi)) < Math.abs(around(a - phi)) ? b : a));
   const surface = (phi, s, sunk) => { const q = lineAt(line, s), th = phi + turnAt(w, s), out = q.n.clone().multiplyScalar(Math.cos(th)).addScaledVector(q.b, Math.sin(th)), [i, x] = cordAt(w, phi); return { at: q.p.clone().addScaledVector(out, reachOf(w, i, x, s, radius(s), flat)[0] - sunk), out, up: q.t }; };
 
-  // ---- which limbs live: those that stand nearest to the strip ----
-  const limbs = (kids.get(trunk.id) ?? []).map((limb) => {
-    const f = nearest(first, limb.points[0]), s = below + (f.arc / firstLong) * ((stands - below) / keep); if (s > stands - 0.12) { drop(limb); return null; }
-    const q = lineAt(line, s), d = limb.points[Math.min(3, limb.points.length - 1)].clone().sub(limb.points[0]), phi = Math.atan2(d.dot(q.b), d.dot(q.n)) - turnAt(w, s); return { limb, s, phi, q };
-  }).filter(Boolean), top = below + c.deadTop * firstLong, low = limbs.filter((l) => l.s < top);
-  const near = (at) => low.reduce((n, l) => n + l.limb.length * Math.exp(-((around(l.phi - at) / 0.8) ** 2)), 0), tries = Array.from({ length: 5 }, () => crests[rng.int(0, crests.length - 1)]), at = tries.reduce((a, b) => (near(b) > near(a) ? b : a));
-  const many = Math.max(Math.min(4, low.length), Math.round(low.length * clamp(c.strip * 1.7 + 0.06))), living = new Set([...low].sort((a, b) => Math.abs(around(a.phi - at)) - Math.abs(around(b.phi - at))).slice(0, many)), half = Math.PI * c.strip;
-  if (c.strip > 0.01) w.bark = { strips: [{ at, half: Math.min(3.6, half * 1.35), top: Math.min(top, stands), foot: -1 }], feet: [], lift: 0.012 + 0.03 * radius(line.long * 0.2), torn: [smooth(0.75, 0.2, c.strip), rng.range(0, TAU)] };
+  // ---- which limbs live: those that stand nearest to the strip; the others die one after another, the farthest first, and fall sooner or later ----
+  // (`side`: where a limb stands to the grain. It is a fact of the tree and the same at every age, so the strip stays where it is and nobody rises from the dead.)
+  const whole = lineOf(first, true), grown = (kids.get(trunk.id) ?? []).map((limb) => {
+    const share = nearest(first, limb.points[0]).arc / firstLong, s = below + share * ((stands - below) / keep), to = limb.points[Math.min(3, limb.points.length - 1)].clone().sub(limb.points[0]), angle = (q) => Math.atan2(to.dot(q.b), to.dot(q.n));
+    return { limb, share, s, side: angle(lineAt(whole, share * firstLong)) - w.turn * share * firstLong, angle };
+  }), top = below + c.deadTop * firstLong;
+  const places = stream('strip'), here = places.range(0, TAU), at = w.cords.map((k) => k.at).reduce((a, b) => (Math.abs(around(b - here)) < Math.abs(around(a - here)) ? b : a)); // (on the crest of one of its cords)
+  const inTurn = [...grown].sort((a, b) => Math.abs(around(a.side - at)) - Math.abs(around(b.side - at))), stand = Math.min(grown.length, c.limbs ?? grown.length), many = Math.round(stand * clamp(c.strip * 1.7 + 0.06)), half = Math.PI * c.strip;
+  const there = (l) => l.s <= stands - 0.12, living = new Set([...inTurn.slice(0, many), ...inTurn.filter((l) => l.share < c.last).slice(0, 4)].filter((l) => l.s < top && there(l))); // (the last four are chosen from the first)
+  const falls = (l) => inTurn.indexOf(l) / grown.length + stream(l.limb.key ?? `limb ${l.limb.id}`).own('falls').vary(0, 0.35) + (l.share < c.base ? 2 : 0), fallen = new Set(grown.filter((l) => !living.has(l)).map((l) => [falls(l), l]).sort((a, b) => b[0] - a[0]).slice(0, grown.length - stand).map((x) => x[1]));
+  const limbs = grown.filter((l) => { if (there(l) && !fallen.has(l)) return true; drop(l.limb); return false; }); for (const l of limbs) { l.q = lineAt(line, l.s); l.phi = l.angle(l.q) - turnAt(w, l.s); }
+  if (c.strip > 0.01) w.bark = { strips: [{ at, half: Math.min(3.6, half * 1.35), top: Math.min(top, stands), foot: -1 }], feet: [], lift: 0.012 + 0.03 * radius(line.long * 0.2), torn: [smooth(0.75, 0.2, c.strip), places.range(0, TAU)] };
 
   // ---- limbs: they leave the trunk along its grain ----
   for (const l of limbs) {
-    const { limb, s, q } = l, lives = living.has(l), room = lives ? Math.max(half, 0.3) + 0.25 : Math.PI, wish = lives ? at + clamp(around(l.phi - at), -room, room) : l.phi, phi = lives ? wish : crestBy(wish), turn = around(phi - l.phi) * (lives ? 0.45 : 0.6);
+    const { limb, s, q } = l, mine = stream(limb.key ?? `limb ${limb.id}`), lives = living.has(l), room = lives ? Math.max(half, 0.3) + 0.25 : Math.PI, wish = lives ? at + clamp(around(l.phi - at), -room, room) : l.phi, phi = lives ? wish : crestBy(wish), turn = around(phi - l.phi) * (lives ? 0.45 : 0.6);
     const spin = new Quaternion().setFromAxisAngle(q.t, -turn), from = lineAt(lineOf(first), nearest(first, limb.points[0]).arc).p;
     carry(limb, (x) => { for (const p of x.points) p.sub(from).applyQuaternion(spin).add(q.p); x.orients = x.orients.map((o) => spin.clone().multiply(o)); });
     const R = radius(s), r = Math.min(limb.radii[0] * (lives ? 1 : 1.12), R * 0.4), path = leave(limb, r, phi, s, { surface, line, radius, windAt }); if (!path) { drop(limb); continue; }
     const before = limb.points.map((p) => p.clone()), long = limb.length; Object.assign(limb, path); if (r > 0.02) w.knots.push({ phi, s: s + r * 0.3, r: r * 1.05 });
     if (lives) {
-      limb.wood = limbWood(rng, r, hand, 0.32); limb.wood.bark = { strips: [{ at: rng.range(0, TAU), half: lerp(4.4, 2.2, clamp(old * 1.1)), top: 99, foot: -9 }], feet: [], lift: 0.08 * r }; w.bark?.feet.push({ phi, s, r: Math.max(0.04, r * lerp(0.6, 1.15, clamp(c.strip / 0.3))) });
+      limb.wood = limbWood(mine.own('wood'), r, hand, 0.32); limb.wood.bark = { strips: [{ at: mine.own('bark').range(0, TAU), half: lerp(4.4, 2.2, clamp(old * 1.1)), top: 99, foot: -9 }], feet: [], lift: 0.08 * r }; w.bark?.feet.push({ phi, s, r: Math.max(0.04, r * lerp(0.6, 1.15, clamp(c.strip / 0.3))) });
       unbend(limb); for (const twig of kids.get(limb.id) ?? []) { seat(twig, limb, kids); const k = Math.min(1, (0.009 + 0.0075 * twig.length) / twig.radii[0]); twig.radii = twig.radii.map((x) => Math.max(0.002, x * k)); for (const key of ['points', 'radii', 'winds', 'orients']) twig[key] = twig[key].filter((_, i, a) => i % 2 === 0 || i === a.length - 1); } // (a living shoot is thin and lies in its needles: every other ring will do)
       layColumns(limb, { sides: 7, flanks: r > 0.05 ? 1 : 0 }); continue;
     }
     // dead: snapped off short, or worn thin, or with its twigs still on it
-    limb.bare = 1; const kind = rng.next(), snapped = kind < 0.42, share = rng.range(...c.spikes) * (snapped ? rng.range(0.32, 0.6) : 1), start = path.free, total = limb.length;
+    limb.bare = 1; const kind = mine.next(), snapped = kind < 0.42, share = mine.range(...c.spikes) * (snapped ? mine.range(0.32, 0.6) : 1), start = path.free, total = limb.length;
     const twigs = (kids.get(limb.id) ?? []).map((t) => ({ t, f: nearest(before, t.points[0]).arc / long }));
-    const left = snapped ? rng.range(0.78, 0.95) : rng.range(0.3, 0.5), torn = snapped || rng.next() < 0.45, ends = clamp(2 * r * left * (torn ? rng.range(2.1, 4.2) : rng.range(2, 3.6)), 0.05, 1.3); // (it breaks along its grain: over two to five times its thickness)
-    limb.wood = limbWood(rng, r, hand, 0.5); crooked(limb, start, start + Math.max(3 * r, (total - start) * share - 0.7 * ends), c.crooked, rng, left); finish(limb, rng, torn, ends); unbend(limb); layColumns(limb, { sides: r > 0.02 ? 6 : 5, flanks: r > 0.07 ? 2 : r > 0.045 ? 1 : 0 });
-    if (torn && r * left > 0.022) slivers(limb, ends * rng.range(1, 1.5), rng.int(2, r * left > 0.06 ? 6 : 4));
+    const left = snapped ? mine.range(0.78, 0.95) : mine.range(0.3, 0.5), torn = snapped || mine.next() < 0.45, ends = clamp(2 * r * left * (torn ? mine.range(2.1, 4.2) : mine.range(2, 3.6)), 0.05, 1.3); // (it breaks along its grain: over two to five times its thickness)
+    limb.wood = limbWood(mine.own('wood'), r, hand, 0.5); crooked(limb, start, start + Math.max(3 * r, (total - start) * share - 0.7 * ends), c.crooked, mine.own('line'), left); finish(limb, mine.own('end'), torn, ends); unbend(limb); layColumns(limb, { sides: r > 0.02 ? 6 : 5, flanks: r > 0.07 ? 2 : r > 0.045 ? 1 : 0 });
+    if (torn && r * left > 0.022) slivers(limb, ends * mine.range(1, 1.5), mine.int(2, r * left > 0.06 ? 6 : 4), mine.own('slivers'));
     const own = lineOf(limb.points), sound = own.long - ends * 0.8, stand = snapped ? c.snags * 0.6 : c.snags * (kind > 0.75 ? 1.5 : 1);
     for (const { t, f } of twigs) {
-      const s1 = start + (total - start) * f; if (rng.next() > stand || s1 > sound) { drop(t); if (s1 < sound && rng.next() < 0.5) stub(limb, own, s1, rng.range(0.25, 0.5) * mixAt(limb.radii, lineAt(own, s1)), 0.03, 0.12); continue; }
+      const s1 = start + (total - start) * f, its = stream(t.key ?? `twig ${t.id}`); if (its.next() > stand || s1 > sound) { drop(t); if (s1 < sound && its.next() < 0.5) stub(limb, own, s1, its.range(0.25, 0.5) * mixAt(limb.radii, lineAt(own, s1)), 0.03, 0.12, 4, its); continue; }
       const q1 = lineAt(own, s1), move = q1.p.clone().sub(t.points[0]); carry(t, (x) => { for (const p of x.points) p.add(move); }); for (const k1 of kids.get(t.id) ?? []) drop(k1);
-      const r1 = Math.min(t.radii[0] * 1.25, mixAt(limb.radii, q1) * 0.6), n = t.radii.length - 1; t.radii = t.radii.map((_, i) => r1 * (1 - 0.72 * (i / n))); t.bare = 1; t.wood = thinWood(rng, r1 > 0.012 ? 5 : 4); crooked(t, 0, lineOf(t.points).long * rng.range(0.3, 0.95), c.crooked * 1.25, rng, 0.35); finish(t, rng, r1 > 0.01, t.radii.at(-1) * rng.range(5, 9)); unbend(t); layColumns(t, { sides: r1 > 0.012 ? 5 : 4 });
-      if (kind > 0.6) { const tl = lineOf(t.points); for (let k1 = rng.int(1, 3); k1 > 0; k1--) { const s2 = tl.long * rng.range(0.25, 0.9); stub(t, tl, s2, mixAt(t.radii, lineAt(tl, s2)) * 0.6, 0.05, 0.2, 3); } }
+      const r1 = Math.min(t.radii[0] * 1.25, mixAt(limb.radii, q1) * 0.6), n = t.radii.length - 1; t.radii = t.radii.map((_, i) => r1 * (1 - 0.72 * (i / n))); t.bare = 1; t.wood = thinWood(its.own('wood'), r1 > 0.012 ? 5 : 4); crooked(t, 0, lineOf(t.points).long * its.range(0.3, 0.95), c.crooked * 1.25, its.own('line'), 0.35); finish(t, its.own('end'), r1 > 0.01, t.radii.at(-1) * its.range(5, 9)); unbend(t); layColumns(t, { sides: r1 > 0.012 ? 5 : 4 });
+      if (kind > 0.6) { const tl = lineOf(t.points); for (let k1 = its.int(1, 3); k1 > 0; k1--) { const s2 = tl.long * its.range(0.25, 0.9); stub(t, tl, s2, mixAt(t.radii, lineAt(tl, s2)) * 0.6, 0.05, 0.2, 3, its); } }
     }
   }
-  layColumns(trunk, { flanks: 2 }); if (keep < 1) slivers(trunk, (line.long - stands) * rng.range(0.8, 1.2), rng.int(5, 8));
+  layColumns(trunk, { flanks: 2 }); if (keep < 1) { const b = stream('splinters'); slivers(trunk, (line.long - stands) * b.range(0.8, 1.2), b.int(5, 8), b); }
 
   // ---- what stands round the break, stubs on the trunk, roots ----
-  if (keep < 1) for (let n = rng.int(2, 3), turn = rng.range(0, TAU), i = 0; i < n; i++) {
-    const phi = crestBy(turn + (i * TAU) / n + rng.vary(0, 0.5)), r = top0 * rng.range(0.32, 0.5), s = stands - rng.range(0.5, 0.9), a = surface(phi, s, r * 1.3), b = surface(phi, stands - 0.1, r * 0.75), long = rng.range(0.45, 1.5) * (1 + top0 * 2), lean = rng.range(0.12, 0.4), P = [a.at, b.at], R = [r * 0.2, r * 1.02], dir = b.up.clone().addScaledVector(b.out, lean).normalize();
+  if (keep < 1) for (let all = stream('spires'), n = all.int(2, 3), turn = all.range(0, TAU), i = 0; i < n; i++) {
+    const own = stream(`spire ${i}`), phi = crestBy(turn + (i * TAU) / n + own.vary(0, 0.5)), r = top0 * own.range(0.32, 0.5), s = stands - own.range(0.5, 0.9), a = surface(phi, s, r * 1.3), b = surface(phi, stands - 0.1, r * 0.75), long = own.range(0.45, 1.5) * (1 + top0 * 2), lean = own.range(0.12, 0.4), P = [a.at, b.at], R = [r * 0.2, r * 1.02], dir = b.up.clone().addScaledVector(b.out, lean).normalize();
     for (let k = 1; k <= 6; k++) { P.push(b.at.clone().addScaledVector(dir, (long * k) / 6).addScaledVector(b.out, 0.12 * long * (k / 6) ** 2)); R.push(r * lerp(1, 0.4, k / 6)); }
-    const spire = add(trunk, 1, P, R, [windAt(stands)], limbWood(rng, r, hand, 0.5)); crooked(spire, a.at.distanceTo(b.at), 99, c.crooked * 0.9, rng, 0.45); finish(spire, rng, rng.next() < 0.6, spire.radii.at(-1) * rng.range(4, 10)); unbend(spire); layColumns(spire, { sides: 6, flanks: 1 });
+    const spire = add(trunk, 1, P, R, [windAt(stands)], limbWood(own.own('wood'), r, hand, 0.5)); crooked(spire, a.at.distanceTo(b.at), 99, c.crooked * 0.9, own.own('line'), 0.45); finish(spire, own.own('end'), own.next() < 0.6, spire.radii.at(-1) * own.range(4, 10)); unbend(spire); layColumns(spire, { sides: 6, flanks: 1 });
   }
-  for (let n = Math.round(rng.range(6, 11) * old * c.stubs * clamp(line.long / 7, 0.5, 1.4)); n > 0; n--) {
-    const s = below + Math.max(0.9, (stands - below) * rng.range(0.12, 0.95)), phi = crestBy(rng.range(0, TAU)); if (barkOn(w, phi, s, radius(s)) > 0.3 || w.knots.some((q) => Math.hypot(around(q.phi - phi) * radius(s), q.s - s) < 0.2 + 2.5 * q.r)) continue; // (never two together)
-    const r = Math.min(radius(s) * 0.2, rng.range(0.018, 0.05)), long = r * rng.range(1.5, 6), q = surface(phi, s, r * 1.6), dir = q.out.clone().addScaledVector(q.up, rng.range(0.1, 1.1)).normalize(), side = new Vector3().crossVectors(dir, q.up).normalize().multiplyScalar(rng.vary(0, 0.3)), p = q.at.clone().addScaledVector(q.out, r * 1.7).addScaledVector(q.up, r * 0.5);
-    const t = add(trunk, trunk.maxLevel, [q.at.clone().addScaledVector(q.out, -r), q.at, p, p.clone().addScaledVector(dir, long * 0.5).addScaledVector(side, long * 0.3)], [r, r * 2, r * 1.35, r], [windAt(s)], thinWood(rng, 7)); finish(t, rng, false, r * rng.range(3, 7)); unbend(t); layColumns(t, { sides: 7 }); w.knots.push({ phi, s, r: r * 1.15 });
+  for (let i = 0, n = Math.round(stream('stubs').range(6, 11) * old * c.stubs * clamp(line.long / 7, 0.5, 1.4)); i < n; i++) {
+    const own = stream(`stub ${i}`), s = below + Math.max(0.9, (stands - below) * own.range(0.12, 0.95)), phi = crestBy(own.range(0, TAU)); if (barkOn(w, phi, s, radius(s)) > 0.3 || w.knots.some((q) => Math.hypot(around(q.phi - phi) * radius(s), q.s - s) < 0.2 + 2.5 * q.r)) continue; // (never two together)
+    const r = Math.min(radius(s) * 0.2, own.range(0.018, 0.05)), long = r * own.range(1.5, 6), q = surface(phi, s, r * 1.6), dir = q.out.clone().addScaledVector(q.up, own.range(0.1, 1.1)).normalize(), side = new Vector3().crossVectors(dir, q.up).normalize().multiplyScalar(own.vary(0, 0.3)), p = q.at.clone().addScaledVector(q.out, r * 1.7).addScaledVector(q.up, r * 0.5);
+    const t = add(trunk, trunk.maxLevel, [q.at.clone().addScaledVector(q.out, -r), q.at, p, p.clone().addScaledVector(dir, long * 0.5).addScaledVector(side, long * 0.3)], [r, r * 2, r * 1.35, r], [windAt(s)], thinWood(own.own('wood'), 7)); finish(t, own.own('end'), false, r * own.range(3, 7)); unbend(t); layColumns(t, { sides: 7 }); w.knots.push({ phi, s, r: r * 1.15 });
   }
-  if (c.roots > 0) roots(trunk, { w, c, rng, line, radius, surface, add, hand, old });
+  if (c.roots > 0) roots(trunk, { w, c, rng: stream('roots'), apart: true, line, radius, surface, add, hand, old });
   const all = [...stems.filter((s) => !gone.has(s)), ...more], by = new Map(all.map((s) => [s.id, s])); for (const s of all) { const on = by.get(s.parentId); if (on?.wood) rooted(s, on, on === trunk ? flat : null); }
   return all;
 
   // what stands beside the longest splinter where a thick limb has torn off: thinner ones, each as long as it pleases, along the grain
-  function slivers(on, long, many) {
+  function slivers(on, long, many, its) {
     const line1 = lineOf(on.points, on.wood.upright), e = on.wood.end, q = lineAt(line1, e.from), r = mixAt(on.radii, q), base = e.phi + turnAt(on.wood, e.from);
     for (let i = 0; i < many; i++) {
-      const a = base + (rng.next() < 0.5 ? -1 : 1) * rng.range(0.35, 2.4), out = q.n.clone().multiplyScalar(Math.cos(a)).addScaledVector(q.b, Math.sin(a)), thin = r * rng.range(0.13, 0.3), run = long * rng.range(0.35, 1.05), sway = new Vector3(rng.vary(0, 1), rng.vary(0, 1), rng.vary(0, 1)).multiplyScalar(run * 0.07), at = (k, sunk) => lineAt(line1, e.from + run * k).p.addScaledVector(out, r * (0.92 - sunk)); if (thin < 0.004) continue;
+      const rng = its.own(i), a = base + (rng.next() < 0.5 ? -1 : 1) * rng.range(0.35, 2.4), out = q.n.clone().multiplyScalar(Math.cos(a)).addScaledVector(q.b, Math.sin(a)), thin = r * rng.range(0.13, 0.3), run = long * rng.range(0.35, 1.05), sway = new Vector3(rng.vary(0, 1), rng.vary(0, 1), rng.vary(0, 1)).multiplyScalar(run * 0.07), at = (k, sunk) => lineAt(line1, e.from + run * k).p.addScaledVector(out, r * (0.92 - sunk)); if (thin < 0.004) continue;
       const P = [at(-0.45, 0.5), at(-0.05, 0.12), at(0.3, 0.05).addScaledVector(sway, 0.3), q.p.clone().addScaledVector(q.t, run * 0.7).addScaledVector(out, r * (0.95 + 0.12 * rng.next())).addScaledVector(sway, 0.7), q.p.clone().addScaledVector(q.t, run).addScaledVector(out, r * (1 + 0.25 * rng.next())).add(sway)];
       const t = add(on, trunk.maxLevel, P, [thin * 0.6, thin * 1.5, thin * 1.25, thin * 0.8, thin * 0.2], [mixAt(on.winds, q)], thinWood(rng, 4)); t.wood.tones = [0.1, 0.35]; t.wood.turn = 0; layColumns(t, { sides: 4 });
     }
   }
-  function stub(on, along, s, r, least, most, sides = 4) {
+  function stub(on, along, s, r, least, most, sides, rng) {
     const q = lineAt(along, s), a = rng.range(0, TAU), dir = q.n.clone().multiplyScalar(Math.cos(a)).addScaledVector(q.b, Math.sin(a)).addScaledVector(q.t, rng.range(0.1, 1.1)).normalize(), long = rng.range(least, most) * (1 + r * 12), bend = new Vector3(rng.vary(0, 1), rng.vary(0, 1), rng.vary(0, 1)).multiplyScalar(long * 0.22), P = [q.p, q.p.clone().addScaledVector(dir, long * 0.55 + r).add(bend), q.p.clone().addScaledVector(dir, long + r)];
     const t = add(on, trunk.maxLevel, P, [r * 1.15, r * 0.9, r * 0.6], [mixAt(on.winds, q)], thinWood(rng, sides)); finish(t, rng, false, r * 3); layColumns(t, { sides }); return t;
   }
@@ -179,12 +188,12 @@ function leave(limb, r, phi, s, { surface, line, radius, windAt }) {
 /** Makes of a stem's line, from `from` metres to `to`, short stiff pieces at angles to one another, and wears it down unevenly to `left` of its girth at the end. */
 function crooked(stem, from, to, much, rng, left) {
   const line = lineOf(stem.points), end = Math.min(to, line.long), r0 = mixAt(stem.radii, lineAt(line, from)), points = [], radii = [], winds = [], stops = [from]; for (let i = 0; i < line.arc.length && line.arc[i] < from - 1e-4; i++) { points.push(stem.points[i]); radii.push(stem.radii[i]); winds.push(stem.winds[i]); }
-  let s = from; while (s < end - 1e-3) { s += Math.max(0.05, rng.range(0.55, 1.7) * clamp(r0 * 5.5, 0.09, 0.34)); stops.push(Math.min(s, end)); } if (stops.length > 2 && stops.at(-1) - stops.at(-2) < 0.05) stops.splice(-2, 1);
-  const way = stops.map((x, i) => { const q = lineAt(line, x), size = i && x < line.long ? much * 0.34 * (x - stops[i - 1]) * smooth(0, 0.35, x - from + 0.12) : 0, a = rng.range(0, TAU); return { x, p: q.p.addScaledVector(q.n, size * Math.cos(a)).addScaledVector(q.b, size * Math.sin(a)), q }; });
+  const steps = rng.own('steps'), turns = rng.own('turns'), bows = rng.own('bows'); let s = from; while (s < end - 1e-3) { s += Math.max(0.05, steps.range(0.55, 1.7) * clamp(r0 * 5.5, 0.09, 0.34)); stops.push(Math.min(s, end)); } if (stops.length > 2 && stops.at(-1) - stops.at(-2) < 0.05) stops.splice(-2, 1);
+  const way = stops.map((x, i) => { const q = lineAt(line, x), size = i && x < line.long ? much * 0.34 * (x - stops[i - 1]) * smooth(0, 0.35, x - from + 0.12) : 0, a = turns.range(0, TAU); return { x, p: q.p.addScaledVector(q.n, size * Math.cos(a)).addScaledVector(q.b, size * Math.sin(a)), q }; });
   const uneven = rng.range(0, TAU), girth = (x) => { const t = clamp((x - from) / Math.max(1e-6, end - from)); return r0 * lerp(1, left, t ** 0.85) * (1 + 0.1 * Math.sin(x * 9 + uneven) * smooth(0, 0.2, t)); }, put = (p, x) => { points.push(p); radii.push(Math.max(0.0025, girth(x))); winds.push(mixAt(stem.winds, lineAt(line, Math.min(x, line.long)))); };
   put(way[0].p, way[0].x);
   for (let i = 1; i < way.length; i++) {
-    const a = way[i - 1], b = way[i], c = way[i + 1], long = b.x - a.x; if (long > 0.26) put(a.p.clone().lerp(b.p, 0.5).addScaledVector(b.q.n, rng.vary(0, 0.05 * much * long)).addScaledVector(b.q.b, rng.vary(0, 0.05 * much * long)), a.x + long / 2);
+    const a = way[i - 1], b = way[i], c = way[i + 1], long = b.x - a.x; if (long > 0.26) put(a.p.clone().lerp(b.p, 0.5).addScaledVector(b.q.n, bows.vary(0, 0.05 * much * long)).addScaledVector(b.q.b, bows.vary(0, 0.05 * much * long)), a.x + long / 2);
     if (!c) { put(b.p, b.x); continue; } const back = Math.min(0.24 * long, 0.08), on = Math.min(0.24 * (c.x - b.x), 0.08); const p = b.p.clone().lerp(a.p, back / long), q = b.p.clone().lerp(c.p, on / Math.max(1e-6, c.x - b.x)); put(p, b.x - back); if (r0 > 0.05) put(p.clone().add(q).addScaledVector(b.p, 2).multiplyScalar(0.25), b.x); put(q, b.x + on);
   }
   Object.assign(stem, { points, radii, winds, orients: points.map((_, i) => stem.orients[Math.min(i, stem.orients.length - 1)]), length: lineOf(points).long });
@@ -214,20 +223,21 @@ function unbend(stem, most = 1.45) {
 const colourOf = (rng) => { const k = rng.next(); return k < 0.5 ? rng.range(0.42, 0.62) : k < 0.78 ? rng.range(0.68, 0.95) : rng.range(0.1, 0.32); };
 /** A limb of cords: how thick it is says how many. */
 export function limbWood(rng, r, hand, depth) {
-  if (r < 0.028) return thinWood(rng, 6); const cords = cordsOf(rng, r > 0.07 ? rng.int(3, 5) : 3, { uneven: 0.6, clefts: 0.35, fine: 0.4 }), tone = colourOf(rng); for (const k of cords) k.tone = clamp(tone + rng.vary(0, 0.2));
+  if (r < 0.028) return thinWood(rng, 6); const many = rng.int(3, 5), cords = cordsOf(rng.own('cords'), r > 0.07 ? many : 3, { uneven: 0.6, clefts: 0.35, fine: 0.4, apart: true }), tone = colourOf(rng); for (const [i, k] of cords.entries()) k.tone = clamp(tone + rng.own(i).vary(0, 0.2));
   return { upright: false, cords, depth: depth * rng.range(0.7, 1.1), fine: 0.12, turn: hand * rng.range(0.4, 1.7), sway: [rng.range(0.1, 0.4), rng.range(0, TAU), rng.range(1.5, 3)], curl: 0.05, curls: [rng.range(7, 12), rng.range(0, TAU), rng.range(0, TAU)], knots: [], bark: null, end: null, tones: [rng.vary(0, 0.12), rng.vary(0.05, 0.15)], v: rng.range(0, 3) };
 }
 export const thinWood = (rng, sides) => { const tone = colourOf(rng) - 0.5; return { upright: false, cords: [], uneven: Array.from({ length: sides }, () => rng.range(0.78, 1.18)), depth: 0, fine: 0, turn: rng.vary(0, 1.5), sway: [0, 0, 1], knots: [], bark: null, end: null, tones: [tone, tone + 0.08], v: rng.range(0, 3) }; };
 
 /** Roots that ice and rain have laid bare: from the cords of the foot out over the ground, half sunk in it, and down. */
-export function roots(trunk, { w, c, rng, line, radius, surface, add, hand, old }) {
-  const R = radius(w.below + 0.4), all = [...w.flares].sort((a, b) => b.much - a.much), many = Math.round(rng.range(2.6, 5.4) * clamp(old * 1.3));
-  for (const k of all.slice(0, many)) {
+export function roots(trunk, { w, c, rng: all0, apart = false, line, radius, surface, add, hand, old }) {
+  const R = radius(w.below + 0.4), all = [...w.flares].sort((a, b) => b.much - a.much), many = Math.round(all0.range(2.6, 5.4) * clamp(old * 1.3));
+  for (const [nth, k] of all.slice(0, many).entries()) {
+    const rng = apart ? all0.own(nth) : all0; // (`apart`: a stream for each, so that one more changes none of the others)
     const r = clamp(R * rng.range(0.14, 0.27) * k.much, 0.03, 0.2), high = rng.range(0.6, 1.2) * Math.min(1, R * 1.4), long = c.roots * R * (rng.next() < 0.4 ? rng.range(2.6, 4.6) : rng.range(0.9, 2)) * k.much, wave = [rng.range(0, TAU), TAU / rng.range(0.7, 1.5)], P = [], T = [];
     for (const [t, sunk, thick] of [[1, 1.45, 0.25], [0.8, 1.25, 0.7], [0.62, 1.06, 0.95], [0.45, 0.86, 1.06], [0.29, 0.62, 1.1], [0.14, 0.36, 1.12], [0.04, 0.12, 1.1]]) { P.push(surface(k.at, w.below + c.sink + high * t, r * sunk).at); T.push(r * thick); } // (down its cord to the ground, and out)
     const n = clamp(Math.round(long / 0.13), 5, 14), b = surface(k.at, w.below + c.sink + high * 0.04, 0); let dir = Math.atan2(b.out.z, b.out.x), veer = rng.vary(0, 0.5) * hand, p = P.at(-1).clone();
     for (let i = 1; i <= n; i++) { const t = i / n; if (rng.next() < 0.4) veer = rng.vary(0, 1.2); dir += (veer * long) / n; const x = r * lerp(1.05, 0.28, t ** 0.8) * rng.range(0.88, 1.12), ground = c.sink + x * (0.3 + 0.75 * Math.sin(t * long * wave[1] + wave[0]) * smooth(0, 0.25, t)) - smooth(0.25, 1, t) * (x * 1.7 + 0.035); p = new Vector3(p.x + (Math.cos(dir) * long) / n, lerp(p.y, ground, 0.5), p.z + (Math.sin(dir) * long) / n); P.push(p); T.push(x); }
-    const wood = c.wood?.(r) ?? limbWood(rng, Math.max(r, 0.03), hand, 0.42), bark = barkOn(w, k.at, w.below + 0.3, R); wood.tones = [rng.range(-0.3, -0.05), -0.05]; if (bark > 0.4 && c.strip > 0.4) wood.bark = { strips: [{ at: 0, half: 2.2, top: 99, foot: -9 }], feet: [], lift: 0.05 * r };
+    const wood = c.wood?.(r) ?? limbWood(rng.own('wood'), Math.max(r, 0.03), hand, 0.42), bark = barkOn(w, k.at, w.below + 0.3, R); wood.tones = [rng.range(-0.3, -0.05), -0.05]; if (bark > 0.4 && c.strip > 0.4) wood.bark = { strips: [{ at: 0, half: 2.2, top: 99, foot: -9 }], feet: [], lift: 0.05 * r };
     const root = add(trunk, 1, P, T, [0.02, 0], wood, { root: true }); unbend(root, 1.6); layColumns(root, { sides: wood.uneven?.length ?? 7, flanks: r > 0.06 ? 2 : 1 });
   }
 }

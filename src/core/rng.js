@@ -27,7 +27,13 @@ export class Rng {
   /** @param {string|number} seed */
   constructor(seed) {
     const seedStr = typeof seed === 'number' ? `n:${seed}` : String(seed);
+    this.key = seedStr;
     this._state = xmur3(seedStr)() >>> 0;
+  }
+
+  /** A stream of a part's own, by the part's name: always the same, however much has been drawn from this one. So one limb more or less shifts no other. */
+  own(name) {
+    return new Rng(`${this.key}/${name}`);
   }
 
   /** Uniform float in [0, 1). splitmix32. */

@@ -62,15 +62,15 @@ export const mixAt = (list, { i, f }) => list[i] * (1 - f) + list[i + 1] * f;
 
 // ---- the cross-section ---------------------------------------------------------------
 
-/** A ring of cords: `n` of them, no two alike. */
-export function cordsOf(rng, n, { uneven = 0.45, clefts = 0.35, fine = 1 } = {}) {
-  const wide = Array.from({ length: n }, () => rng.range(1 - uneven, 1 + uneven)), sum = wide.reduce((a, b) => a + b, 0); let a = rng.range(0, TAU);
-  return wide.map((w) => {
-    const half = (Math.PI * w) / sum, at = a + half, m = Math.max(1, Math.round(fine * half * rng.range(0.8, 1.25))), cuts = [-1]; a += 2 * half;
-    for (let k = 1; k < m; k++) cuts.push(-1 + (2 * (k + rng.range(-0.22, 0.22))) / m); cuts.push(1);
+/** A ring of cords: `n` of them, no two alike. `apart`: each draws from a stream of its own, so that one of them parting once more changes none of the others. */
+export function cordsOf(rng0, n, { uneven = 0.45, clefts = 0.35, fine = 1, apart = false } = {}) {
+  const wide = Array.from({ length: n }, () => rng0.range(1 - uneven, 1 + uneven)), sum = wide.reduce((a, b) => a + b, 0); let a = rng0.range(0, TAU);
+  return wide.map((w, i) => {
+    const rng = apart ? rng0.own(i) : rng0, cut = apart ? rng.own('parts') : rng, half = (Math.PI * w) / sum, at = a + half, m = Math.max(1, Math.round(fine * half * rng.range(0.8, 1.25))), cuts = [-1]; a += 2 * half;
+    for (let k = 1; k < m; k++) cuts.push(-1 + (2 * (k + cut.range(-0.22, 0.22))) / m); cuts.push(1);
     return {
       at, half, high: rng.range(0.7, 1), edge: rng.next() < 0.35 ? rng.range(1.15, 1.45) : rng.next() < 0.6 ? rng.range(1.8, 2.4) : rng.range(3, 4.5), cleft: rng.next() < clefts ? rng.range(0.45, 1) : 0,
-      tone: rng.next(), slow: [rng.range(0, TAU), rng.range(0.7, 1.5)], parts: cuts.slice(1).map((b, k) => ({ a: cuts[k], b, high: rng.range(0.55, 1) })),
+      tone: rng.next(), slow: [rng.range(0, TAU), rng.range(0.7, 1.5)], parts: cuts.slice(1).map((b, k) => ({ a: cuts[k], b, high: cut.range(0.55, 1) })),
     };
   });
 }

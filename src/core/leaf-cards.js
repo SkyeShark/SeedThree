@@ -449,7 +449,7 @@ function turnFromWood(wood, pos, q, wide, long, along, own) {
   return free;
 }
 
-export function buildFoliage(terminalStems, cfg, rng, material, centerUniform) {
+export function buildFoliage(terminalStems, cfg, stream, material, centerUniform) {
   let c = { ...DEFAULTS, ...cfg };
   const hangingSprays = c.mode === 'hangingSprays';
   const willowCurtains = c.mode === 'willowCurtains';
@@ -486,7 +486,7 @@ export function buildFoliage(terminalStems, cfg, rng, material, centerUniform) {
   // the black-underside bug.
   if (centerUniform) centerUniform.value.set(center.x, Math.min(minY - 0.5, center.y - 1), center.z);
   if (willowCurtains) {
-    return buildWillowCurtains(terminalStems, c, rng, material);
+    return buildWillowCurtains(terminalStems, c, stream, material);
   }
 
   const pictures = c.pictures?.length && !hangingSprays ? c.pictures : null;
@@ -533,6 +533,7 @@ export function buildFoliage(terminalStems, cfg, rng, material, centerUniform) {
   let stemIdx = -1, ownLot = 0;
   for (const stem of terminalStems) {
     stemIdx++;
+    const rng = stem.key ? stream.own(stem.key) : stream; // (a plant whose shoots come and go with a dial, weber-penn.js `steady`: those that stay keep their leaves)
     const nLeaves = perStem ? perStem[stemIdx] : c.leavesPerBranch;
     const nWhorlNodes = perStem ? Math.ceil(nLeaves / leafWhorlSize) : leafWhorlNodes;
     const pts = stem.points, oris = stem.orients;
@@ -702,9 +703,10 @@ export function buildFoliage(terminalStems, cfg, rng, material, centerUniform) {
       mesh.setMatrixAt(idx++, m);
     }
   }
-  addThicknessAttribute(geo, count, rng);
+  addThicknessAttribute(geo, count, stream);
   // with each leaf's thickness the way its blade faces (makeFoliageMaterial)
   const thick = geo.attributes.aThickness.array, own = new Float32Array(count * 4), at = mesh.instanceMatrix.array;
+  if (terminalStems[0].key) for (let i = 0, last = -1, its; i < idx; i++) { if (stemOf[i] !== last) its = stream.own(terminalStems[last = stemOf[i]].key).own('thick'); thick[i] = 0.4 + its.next() * 0.6; }
   for (let i = 0; i < count; i++) {
     const x = at[i * 16 + 8], y = at[i * 16 + 9], z = at[i * 16 + 10], size = Math.hypot(x, y, z) || 1;
     own.set([thick[i], x / size, y / size, z / size], i * 4);

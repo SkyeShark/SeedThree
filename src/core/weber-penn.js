@@ -143,6 +143,7 @@ const DEFAULTS = {
   branchSpacing: null,
   branchMin: null,
   branchMax: null,
+  steady: false,               // a dial ages one and the same plant (every stem draws from a stream of its own), instead of growing another at every step
   lengthAbsolute: null,
   lengthAbsoluteV: null,
   lengthMin: null,
@@ -364,8 +365,8 @@ function levelled(o) {
 
 // A trunk's foot (branch-mesh.js footWidth): some roots about it, no two alike. Drawn from a source of its own, so that the
 // tree above it stays the one its seed always grew.
-function footOf(p, radius, length) {
-  const own = p.foot ?? {}, rng = new Rng(`foot:${length.toFixed(5)}`), n = Math.max(3, Math.round(own.roots ?? rng.range(4.6, 7.4))), turn = rng.range(0, Math.PI * 2);
+function footOf(p, radius, length, rng) {
+  const own = p.foot ?? {}, n = Math.max(3, Math.round(own.roots ?? rng.range(4.6, 7.4))), turn = rng.range(0, Math.PI * 2);
   return {
     sink: 0, // (tree.js: how deep the plant stands in the ground)
     height: own.height ?? Math.min(1.6, Math.max(0.1, radius * (1.7 + 0.8 * Math.min(1, p.flare)))),
@@ -549,7 +550,7 @@ function buildStem({
     resolvedLength = arcLength;
   }
   // The trunk's foot: a slight swell over its lowest part, and at the ground the roots (drawn by branch-mesh.js).
-  const foot = level === 0 && !skipBaseFlare && p.foot !== false && (p.flare > 0 || p.foot) ? footOf(p, radius, length) : null;
+  const foot = level === 0 && !skipBaseFlare && p.foot !== false && (p.flare > 0 || p.foot) ? footOf(p, radius, length, p.steady ? rng.own('foot') : new Rng(`foot:${length.toFixed(5)}`)) : null;
   if (level === 0 && !skipBaseFlare && p.flare > 0) {
     for (let i = 0; i < points.length; i++) {
       const z = i / (points.length - 1);
@@ -599,6 +600,7 @@ function buildStem({
   // card baker to collapse a limb into one billboard on reduced/mobile LODs.
   stem.id = stems.length;
   stem.parentId = parentId ?? -1;
+  if (p.steady) stem.key = rng.key; // (the name of its stream: what is made of it later draws from streams beside that one)
   stems.push(stem);
 
   // Record a foliage attachment tip for terminal stems.
@@ -647,14 +649,17 @@ function buildStem({
   const share = crownAxis ? crownAxis.length / length : 1; // (length[1] is a share of the whole tree)
   let jitterNode = -1, nodeJitter = 0;
   let maxChildFrac = -Infinity;
+  // `steady`: a dial ages one and the same plant. Every child draws from a stream of its own, and a shoot keeps its distance from its limb's foot: new ones come at the tip.
+  const every = p.steady && level > 0 && p.branchSpacing?.[childLevel] > 0 ? p.branchSpacing[childLevel] / (length * (highest - lowest)) : 0;
   for (let c = 0; c < nChildren; c++) {
+    const draw = p.steady ? rng.own(c) : rng;
     const whorlSlot = c % whorlSize;
     const nodeIndex = Math.floor(c / whorlSize);
     if (nodeIndex !== jitterNode) {
       jitterNode = nodeIndex;
-      nodeJitter = rng.vary(0, p.branchJitter?.[childLevel] ?? 0);
+      nodeJitter = draw.vary(0, p.branchJitter?.[childLevel] ?? 0);
     }
-    const nodeT = ((whorlSize > 1 ? nodeIndex : c) + 0.5) / (whorlSize > 1 ? whorlNodes : nChildren);
+    const nodeT = every ? Math.min(1, (c + 0.5) * every) : ((whorlSize > 1 ? nodeIndex : c) + 0.5) / (whorlSize > 1 ? whorlNodes : nChildren);
     let spawnT = Math.pow(nodeT, distPower);
     let frac = Math.max(lowest, Math.min(highest, lowest + (highest - lowest) * spawnT + nodeJitter));
     if (way) spawnT = Math.max(0, Math.min(1, (way.from + span * frac - offsetStart) / (offsetEnd - offsetStart)));
@@ -673,7 +678,7 @@ function buildStem({
 
     const down = p.downAngle[childLevel]
       + (p.downAngleProgress?.[childLevel] ?? 0) * spawnT
-      + rng.vary(0, p.downAngleV[childLevel]);
+      + draw.vary(0, p.downAngleV[childLevel]);
     const cOrient = cor.clone();
     if (tipC > 0.5) {
       // L-system F→F[+F][-F]: a junction that DIDN'T fork (nChildren===1)
@@ -682,21 +687,21 @@ function buildStem({
       // by EQUAL opposing angles in a shared, randomly-oriented plane (the
       // [+F][-F]), so the split is a clear V, never parallel.
       if (nChildren === 1) {
-        cOrient.multiply(qAround(Y, rng.range(0, 360)));
-        cOrient.multiply(qAround(X, rng.vary(0, 7)));
+        cOrient.multiply(qAround(Y, draw.range(0, 360)));
+        cOrient.multiply(qAround(X, draw.vary(0, 7)));
       } else {
-        cOrient.multiply(qAround(Y, forkPlaneAz + (360 / nChildren) * c + rng.vary(0, 12)));
+        cOrient.multiply(qAround(Y, forkPlaneAz + (360 / nChildren) * c + draw.vary(0, 12)));
         cOrient.multiply(qAround(X, down));
       }
     } else if (whorlSize > 1) {
       // One shared node/azimuth per whorl; siblings divide the full circle evenly.
       // Successive nodes advance by rotate (90° gives dogwood's decussate pairs).
-      if (whorlSlot === 0) azimuth += p.rotate[childLevel] + rng.vary(0, p.rotateV[childLevel]);
-      const around = azimuth + (360 / whorlSize) * whorlSlot + rng.vary(0, p.rotateV[childLevel] * 0.15);
+      if (whorlSlot === 0) azimuth += p.rotate[childLevel] + draw.vary(0, p.rotateV[childLevel]);
+      const around = azimuth + (360 / whorlSize) * whorlSlot + draw.vary(0, p.rotateV[childLevel] * 0.15);
       cOrient.multiply(qAround(Y, around));
       cOrient.multiply(qAround(X, down));
     } else {
-      azimuth += p.rotate[childLevel] + rng.vary(0, p.rotateV[childLevel]);
+      azimuth += p.rotate[childLevel] + draw.vary(0, p.rotateV[childLevel]);
       cOrient.multiply(qAround(Y, azimuth));
       cOrient.multiply(qAround(X, down));
     }
@@ -710,9 +715,9 @@ function buildStem({
     const absoluteLength = p.lengthAbsolute?.[childLevel];
     let rawLength;
     if (Number.isFinite(absoluteLength)) {
-      rawLength = (absoluteLength + rng.vary(0, p.lengthAbsoluteV?.[childLevel] ?? 0)) * placementScale;
+      rawLength = (absoluteLength + draw.vary(0, p.lengthAbsoluteV?.[childLevel] ?? 0)) * placementScale;
     } else {
-      const lenFactor = p.length[childLevel] + rng.vary(0, p.lengthV[childLevel]);
+      const lenFactor = p.length[childLevel] + draw.vary(0, p.lengthV[childLevel]);
       rawLength = (way ? way.long : length) * lenFactor * shapeFrac * placementScale;
     }
     const childLen = Math.max(
@@ -724,7 +729,7 @@ function buildStem({
     if (tipC > 0.5) {
       // A single continuation keeps the parent radius (same arm); a real fork
       // steps down by forkRadiusKeep.
-      childRadius = (nChildren === 1 ? radius * 0.97 : forkRadius) * (0.94 + 0.12 * rng.next());
+      childRadius = (nChildren === 1 ? radius * 0.97 : forkRadius) * (0.94 + 0.12 * draw.next());
     } else {
       const pipeRadius = way ? way.thick * Math.pow(childLen / way.long, p.ratioPower) : radius * Math.pow(childLen / length, p.ratioPower);
       childRadius = Math.min(pipeRadius, pradiusHere * 0.9);
@@ -741,7 +746,7 @@ function buildStem({
       flareBase: tipC > 0.5 ? pradiusHere : undefined,
       crown: outline && { ...outline, wide: childLen * share, thickest: pradiusHere * 0.9, ...(crownAxis ? { most: share * 0.9 } : null) }, // (a limb that heads for the middle doesn't cross the whole crown)
       clear: above,
-      p, rng, stems, tips,
+      p, rng: draw, stems, tips,
       parentId: stem.id, // topology link — lets consumers gather whole subtrees
     });
   }

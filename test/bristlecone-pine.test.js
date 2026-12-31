@@ -8,7 +8,7 @@ import { generate } from '../src/api/seedthree.js';
 import { buildBranchGeometry, estimateBranchTriangles } from '../src/core/branch-mesh.js';
 import { woodTint } from '../src/core/bare-wood.js';
 import { curlOf, deadLayers, weather, bareAt } from '../src/core/deadwood.js';
-import { barkOn, lineAt, lineOf, mixAt, oldWoodTriangles, reachOf, turnAt } from '../src/core/old-wood.js';
+import { around, barkOn, lineAt, lineOf, mixAt, oldWoodTriangles, reachOf, turnAt } from '../src/core/old-wood.js';
 import { generateSkeleton } from '../src/core/weber-penn.js';
 import { Rng } from '../src/core/rng.js';
 import { SPECIES } from '../src/species/index.js';
@@ -139,4 +139,22 @@ test('an exported tree brings its bare wood as a mesh of its own, no triangle lo
   const layers = bark.userData.exportLayers(); assert.equal(layers.length, 2); assert.ok(/bare_wood/.test(layers[1].name)); assert.equal(layers.reduce((n, m) => n + m.geometry.index.count, 0), bark.geometry.index.count); assert.equal(deadLayers.length, 4);
   const c = layers[1].geometry.attributes.color; assert.ok(c && c.array.every((x) => x >= 0 && x <= 1)); const [skin, silver, gold, deep] = [woodTint(0, 0), woodTint(0.5, 0), woodTint(1, 0.4), woodTint(1, 1)], sum = (x) => x[0] + x[1] + x[2];
   assert.ok(sum(skin) < sum(silver) && gold[0] / gold[2] > silver[0] / silver[2] && sum(deep) < sum(gold) * 0.5);
+});
+
+test('the Age dial ages one tree: its strip of bark stays where it is, limbs die and fall for good, and what is left hardly moves from step to step', () => {
+  const tree = (age, seed) => { const s = S.resolve({ ...S, age, wear: { ...S.wear } }), stems = weather(generateSkeleton(s.params, new Rng(`${S.name}:${seed}`)).stems, s.params.weather, new Rng(`${S.name}:${seed}:weather`)), trunk = stems.find((x) => x.level === 0); return { trunk, limbs: new Map(stems.filter((x) => x.level === 1 && x.key).map((x) => [x.key, x])) }; };
+  const middle = (limb) => { const l = lineOf(limb.points); return lineAt(l, l.long / 2).p; };
+  for (const seed of [1, 2, 3, 7]) {
+    const dead = new Set(), moved = []; let was = null, risen = 0;
+    for (let age = 0.3; age <= 1.0001; age += 0.02) {
+      const now = tree(age, seed); assert.ok(now.limbs.size > 15, `seed ${seed}, age ${age.toFixed(2)}: ${now.limbs.size} limbs`);
+      if (was) {
+        assert.ok(Math.abs(around(now.trunk.wood.bark.strips[0].at - was.trunk.wood.bark.strips[0].at)) < 0.05, `seed ${seed}: at age ${age.toFixed(2)} the bark has changed sides`);
+        const both = [...now.limbs].filter(([k]) => was.limbs.has(k)); moved.push(...both.map(([k, l]) => middle(l).distanceTo(middle(was.limbs.get(k))))); assert.ok(both.length >= was.limbs.size - 6, `seed ${seed}: ${was.limbs.size - both.length} limbs fell at once`);
+      }
+      for (const [k, l] of now.limbs) if (l.bare === 1) dead.add(k); else if (dead.has(k)) risen++;
+      was = now;
+    }
+    moved.sort((a, b) => a - b); assert.ok(moved[Math.floor(moved.length * 0.95)] < 0.45, `seed ${seed}: a step moves limbs by ${moved[Math.floor(moved.length * 0.95)].toFixed(2)} m`); assert.ok(risen <= 3, `seed ${seed}: ${risen} limbs rose from the dead`);
+  }
 });

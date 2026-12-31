@@ -38,17 +38,20 @@ const lerp = (a, b, t) => a + (b - a) * t, AGE = 0.75;
 const curves = (age) => {
   const old = Math.max(0, age - 0.2) / 0.8;
   return {
-    old, scale: lerp(5.5, 9.4, Math.min(1, age * 1.5)) - 2.2 * Math.max(0, age - 0.7), ratio: lerp(0.024, 0.098, age ** 1.15), limbs: lerp(46, 26, age), base: lerp(0.03, 0.17, age),
+    old, scale: lerp(5.5, 9.4, Math.min(1, age * 1.5)) - 2.2 * Math.max(0, age - 0.7), ratio: lerp(0.024, 0.098, age ** 1.15), limbs: lerp(44, 24, old), base: lerp(0.03, 0.17, age),
     length: [1, lerp(0.36, 0.46, age), lerp(0.36, 0.42, age), 0.42], bend: [lerp(8, 95, old), lerp(30, 170, old), lerp(40, 140, old), 50], arc: lerp(0, 34, old), foot: [lerp(0.3, 1.3, age), lerp(0.4, 1, age)],
   };
 };
 export function atAge(s) {
   const a = curves(s.age), d = curves(AGE), p = { ...s.params }, k = (key) => a[key] / d[key], w = s.wear, old = a.old;
-  p.scale *= k('scale'); p.ratio *= k('ratio'); p.baseSize *= k('base'); p.ratioPower = lerp(1.35, 1.1, s.age);
-  p.branches = p.branches.map((n, i) => (i === 1 ? Math.round(n * k('limbs')) : n)); p.length = p.length.map((v, i) => (v * a.length[i]) / d.length[i]); p.curveV = p.curveV.map((v, i) => (v * a.bend[i]) / d.bend[i]);
+  p.scale *= k('scale'); p.ratio *= k('ratio'); p.ratioPower = lerp(1.35, 1.1, s.age);
+  // (its limbs are those of its youth, from near the ground up: with age they die and fall, the lowest first)
+  const base = p.baseSize * k('base'), limbs = Math.round((p.branches[1] * curves(0).limbs) / d.limbs), stand = Math.round(p.branches[1] * k('limbs')); p.baseSize *= curves(0).base / d.base;
+  p.branches = p.branches.map((n, i) => (i === 1 ? limbs : n)); p.length = p.length.map((v, i) => (v * a.length[i]) / d.length[i]); p.curveV = p.curveV.map((v, i) => (v * a.bend[i]) / d.bend[i]);
   p.curve = [a.arc, ...p.curve.slice(1)]; p.curveBack = [-1.35 * a.arc, ...p.curveBack.slice(1)]; p.taper = [lerp(1, 0.82, old), 1, 1, 1]; p.foot = { height: a.foot[0], spread: a.foot[1], ribs: 0.85, roots: 7 };
   p.crown = [0, 1, 2, 3, 4, 5].map((i) => lerp([0.85, 1, 0.84, 0.6, 0.34, 0.1][i], p.crown[i], Math.min(1, old * 1.4)));
-  p.weather = { ...p.weather, strip: Math.min(1.05, Math.max(0.045, lerp(1.05, -0.03, old ** 0.5)) * w.bark), twist: lerp(0.04, 0.15, s.age) * w.twist, deadTop: lerp(1.3, 0.5, old ** 0.9) * w.top, flutes: lerp(0, 0.17, old) * w.flutes, crooked: lerp(0.15, 0.9, old) * w.crooked, sink: s.plantSink };
+  p.weather = { ...p.weather, strip: Math.min(1.05, Math.max(0.045, lerp(1.05, -0.03, old ** 0.5)) * w.bark), limbs: stand, base, last: 0.5 * w.top, twist: 0.95 / p.scale * w.twist, // (the spiral of the grain, in turns from the foot to the top, is laid down for life)
+    deadTop: lerp(1.3, 0.5, old ** 0.9) * w.top, flutes: lerp(0, 0.17, old) * w.flutes, crooked: lerp(0.15, 0.9, old) * w.crooked, sink: s.plantSink };
   return { ...s, params: p, resolve: null };
 }
 const wear = (key, name, max = 2) => ({ key: `wear_${key}`, name, min: 0, max, step: 0.05, get: (s) => s.wear[key], set: (s, v) => { s.wear = { ...s.wear, [key]: v }; } });
@@ -94,5 +97,6 @@ export const bristleconePine = {
     branches:  [0,    30,    14,    0],    radialSegments: [14, 7, 4, 3],
     branchStart: [null, null, 0.2, 0.15], branchSpacing: [0, 0, 0.28, 0.2], branchMin: [0, 0, 2, 2],
     weather: { spikes: [0.45, 0.95], snags: 0.55 }, // (the rest is the age's: atAge)
+    steady: true, // (the Age dial ages one tree)
   },
 };
