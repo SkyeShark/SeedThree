@@ -26,6 +26,12 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      # The build turns the pictures into lossless WebP (scripts/build/webp-pictures.mjs) and keeps each by its content.
+      - uses: actions/cache@v4
+        with:
+          path: node_modules/.cache/webp-pictures
+          key: webp-pictures-${{ hashFiles('assets/**/*.png') }}
+          restore-keys: webp-pictures-
       # Project Pages sites are served under /<repo>/, so build with that base.
       - run: npx vite build --base=/SeedThree/
       - uses: actions/configure-pages@v5
