@@ -3,7 +3,7 @@
 // levels differ only in cylinder resolution and foliage mode. The far billboard
 // level (crossplane impostor) is baked separately and attached in main.js.
 
-import { Group, LOD, Mesh, MeshStandardNodeMaterial, Vector3 } from 'three/webgpu';
+import { BufferAttribute, Group, LOD, Mesh, MeshStandardNodeMaterial, Vector3 } from 'three/webgpu';
 import { Rng } from './rng.js';
 import { generateSkeleton } from './weber-penn.js';
 import { buildBranchGeometry, estimateBranchTriangles } from './branch-mesh.js';
@@ -19,7 +19,7 @@ import { planLitter, buildLitter } from './litter.js';
 import { weather, deadLayers } from './deadwood.js';
 import { bareWood, barkOnWood } from './bare-wood.js';
 import { planAgaveLeaves, buildAgaveLeaves, agaveSnowSeats, sizeOffsets } from './agave-leaves.js';
-import { planFern, buildFern } from './fern.js';
+import { planFern, buildFern, forGroves } from './fern.js';
 import { planHerb, buildHerb } from './herb-leaves.js';
 import { buildBlooms } from './blooms.js';
 import { planGuests } from './guests.js';
@@ -581,7 +581,15 @@ function buildFrondTree(species, seed, assets, lodOpts) {
     } else if (crown?.leaves && assets.leafMat) {
       // One merged, atlas-mapped leaves mesh (leaves slot). Named so the GLB
       // export writes `<Species>_LODn_leaves` next to `_branches`.
-      const leaves = new Mesh(crown.leaves, assets.leafMat);
+      // The grove's copies of the far rung wear the material's twin and are bent by the wind of their whole plant, each
+      // point as far as here (aWind; a fan palm's dead skirt beside it, for a device takes eight buffers and no more).
+      // Without the two the grove left the crown out and stood there as bare trunks.
+      const leaves = new Mesh(crown.leaves, forGroves(assets.leafMat)), bend = lv.name === 'LOD2' && crown.leaves.getAttribute('aWindVec');
+      if (bend) {
+        const skirt = ind.foliage.fan ? crown.leaves.getAttribute('aSkirt') : null, size = skirt ? 2 : 1, own = new Float32Array(bend.count * size);
+        for (let k = 0; k < bend.count; k++) { own[k * size] = Math.hypot(bend.getX(k), bend.getY(k), bend.getZ(k)); if (skirt) own[k * 2 + 1] = skirt.getX(k); }
+        crown.leaves.setAttribute('aWind', new BufferAttribute(own, size)); if (skirt) crown.leaves.deleteAttribute('aSkirt');
+      }
       leaves.name = `${speciesSlug}_${lv.name}_leaves`;
       leaves.castShadow = true; leaves.receiveShadow = true;
       level.add(leaves);

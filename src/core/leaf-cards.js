@@ -268,7 +268,9 @@ export function makeFoliageMaterial(assets, cfg) {
     // height instead, which is also the normal the frond builder writes for engines.
     const axis = vec3(centerUniform.x, positionWorld.y, centerUniform.z);
     const outward = normalize(positionWorld.sub(axis).add(vec3(1e-4, 0, 0))).add(vec3(0, 0.45, 0));
-    domeWorld = mix(domeWorld, outward, attribute('aSkirt', 'float'));
+    // (the far rung, whose copies fill a grove, keeps it beside each point's sway: eight buffers are all a device takes, tree.js)
+    const skirt = Fn((_, builder) => (builder.geometry.getAttribute('aSkirt') ? attribute('aSkirt', 'float') : attribute('aWind', 'vec2').y));
+    domeWorld = mix(domeWorld, outward, skirt());
   }
   // Foliage shades PURELY by canopy-dome position + per-pixel leaf relief.
   // Any geometric-card-normal share lets crossed neighbors disagree (one card
