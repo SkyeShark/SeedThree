@@ -1,0 +1,164 @@
+{
+  "name": "black_cherry",
+  "species": "Prunus serotina",
+  "photos": [
+    {
+      "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/273227285/original.jpeg",
+      "file": "273227285.jpeg",
+      "page": "https://www.inaturalist.org/observations/158290857",
+      "license": "CC0",
+      "note": "a forest cherry from three steps, in the even light of a wood in April: grey-brown scales three to six centimetres wide and up to twice as tall, one over the other, their side edges and lower ends curled off the trunk. The trunk is taken as 45 cm through, by the width of its scales",
+      "trunk": [
+        738,
+        1182,
+        762,
+        1226
+      ],
+      "rows": [
+        150,
+        1000
+      ],
+      "radius_m": 0.225,
+      "band": 0.74,
+      "clean": [
+        [
+          0.02,
+          0.01,
+          0.35,
+          0.83
+        ]
+      ]
+    },
+    {
+      "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/130524420/original.jpeg",
+      "file": "130524420.jpeg",
+      "page": "https://www.inaturalist.org/observations/79684795",
+      "license": "CC0",
+      "note": "an old one from two steps, under green leaves in May: the same scales, a little larger; a sheet of sun on its left side, a patch of flare, two broad plates and the softer upper half left out. Taken as 60 cm through",
+      "trunk": [
+        402,
+        1308,
+        372,
+        1311
+      ],
+      "rows": [
+        60,
+        1500
+      ],
+      "radius_m": 0.3,
+      "band": 0.74,
+      "clean": [
+        [
+          0.0,
+          0.6,
+          0.5,
+          0.93
+        ]
+      ]
+    },
+    {
+      "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/122838094/original.jpeg",
+      "file": "122838094.jpeg",
+      "page": "https://www.inaturalist.org/observations/75110546",
+      "license": "CC0",
+      "note": "a younger one from a step away, under an overcast sky in April, brown-grey and sharp to the grain: broad scales whose lower ends stand off; the paler pieces of smooth young bark higher up are left out. Taken as 33 cm through",
+      "trunk": [
+        250,
+        1145,
+        385,
+        1155
+      ],
+      "rows": [
+        900,
+        1980
+      ],
+      "radius_m": 0.165,
+      "band": 0.74,
+      "clean": [
+        [
+          0.0,
+          0.0,
+          0.28,
+          0.43
+        ]
+      ]
+    }
+  ],
+  "cut": {
+    "metres": 1.05,
+    "piece": [
+      0.21,
+      0.25
+    ],
+    "lap": 0.08,
+    "seed": 4,
+    "join": 0.12
+  },
+  "light": {
+    "sigma": 0.12,
+    "strength": 0.9
+  },
+  "forms": {
+    "flakes": {
+      "size": [
+        34,
+        58
+      ],
+      "gaps": [
+        4,
+        24
+      ],
+      "curl_mm": 6,
+      "low_mm": 5,
+      "tuck_mm": 3,
+      "step_mm": 2,
+      "tilt_deg": 5,
+      "depth_mm": 6,
+      "chip_mm": 0.6
+    },
+    "skin": {
+      "scan": {
+        "library": "Poly Haven",
+        "id": "bark_platanus",
+        "resolution": "2k",
+        "metres": [
+          1.5,
+          1.5
+        ],
+        "license": "CC0",
+        "page": "https://polyhaven.com/a/bark_platanus"
+      },
+      "at": [
+        0.35,
+        0.3
+      ],
+      "form": 0.014,
+      "strength": 0.7
+    },
+    "steepest": 1.5
+  },
+  "size": 1024,
+  "colour": {
+    "white_balance": [
+      113,
+      106,
+      99
+    ],
+    "lum": 0.112,
+    "even": {
+      "metres": 0.06,
+      "tone": 0.45,
+      "tint": 0.97
+    },
+    "vivid": 0.7,
+    "calm": {
+      "above": 2.0,
+      "keep": 0.5
+    },
+    "shade": 0.35
+  },
+  "gloss": {
+    "mean": 0.86,
+    "rough": 0.95
+  }
+}

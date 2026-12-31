@@ -19,7 +19,7 @@ test('stable stem subsets are exact, ordered, and nested', () => {
 });
 
 test('new broadleaf mobile ladders expose calibrated nested card and tube keeps', () => {
-  const ordinary = ['americanSycamore', 'northernRedOak', 'paperBirch', 'quakingAspen', 'floweringDogwood', 'easternRedbud', 'pawpaw', 'sassafras', 'blackWalnut', 'boxElder', 'americanPersimmon', 'americanHolly', 'princessTree'];
+  const ordinary = ['americanSycamore', 'northernRedOak', 'paperBirch', 'quakingAspen', 'floweringDogwood', 'easternRedbud', 'pawpaw', 'sassafras', 'blackWalnut', 'boxElder', 'blackCherry', 'americanPersimmon', 'americanHolly', 'princessTree'];
   for (const species of ordinary) {
     const { group } = generate({ species, seed: 1, lod: { mobileTarget: true } });
     const data = Object.fromEntries(group.levels.map(({ object }) => [

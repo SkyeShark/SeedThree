@@ -19,7 +19,15 @@ The recipe, the maps and what is printed are those of compose_shoots.py; a piece
       "sag": [25, 75],               how far the leaves' middle lines turn toward the ground (degrees), at the tip and from the middle down
       "young": 0.6,                  a leaf's size at the tip, as a share of a full one
       "lean": [-9, 0],               how far the shoot leans: to the right in the picture, and back from the viewer (degrees)
-      "beside": { ... } }            a second shoot from the same foot; what it says goes before the piece's own words
+      "beside": { ... } }            a second shoot from the same foot; what it says goes before the piece's own words (or a list of them)
+
+A cherry's shoots rise aslant and arch over, their leaves one by one all round them, each blade folded up along its midrib and bent like a sickle until
+its tip hangs plumb. For such a one a piece says as well
+
+      "set": "alternate",            one leaf at each of the "pairs" places, a third of the way round from the one before
+      "arch": 40,                    how far the twig bends over to its right on its way (degrees; below 0 to its left)
+      "from": 0.3,                   (one that stands "beside") it springs from the first one's twig, so far along it, not from the same foot
+      "hangs": true,                 the shoot itself hangs: in the picture it is upside down, its leaves drawn toward its tip (a card that is turned to the ground)
 
 and the recipe "hang": { "fold": 42 }, how far the halves fall from the middle line (degrees).
 
@@ -34,6 +42,21 @@ The keys are those of the finished fruit (scripts/bake_tree_fruit.py), so that w
 the same: "keys": { "of": the file in assets/fruits, "long": a key's length (m), "boxes": where its pictures lie in the fruit's (u0, v0, u1, v1, v
 down, for the first skin), "outline": a key's margin in shares of its box, "skins": { "june": { "at": how far along the picture this skin lies,
 "through": how much light a wing and a nutlet let pass, "twig": its own "twig" }, ... }, "tone": as the recipe's, for these pieces }.
+
+And behind them there may be other things for the same atlas, in a list of their own, "others" (the "pieces" are what the tree wears, foliage.pictures):
+
+    { ..., "wears": [ ... ] }        a shoot in other leaves than the recipe's, as they are photographed (its autumn dress; written as in "leaves")
+    { ..., "leaves": 14, ... }       a shoot seen from above, as compose_shoots.py grows it (with the recipe's "bend"): one that hangs, its leaves along it
+    { "slot": [...], "seed": 5, "twig": 0.2, "lean": [20, 0], "arch": 40,                          a bare twig hung with strings of berries,
+      "strings": [[1, "june_a", 30], ...], "of": "black_cherry", "skin": 0 }                       the very ones of scripts/make_berry_strings.py: where on the twig
+                                     (a share of its length), which shape, turned which way; in which of their skins
+    { ..., "bears": { "spikes": [[2, 1, 40, 30, 0.12, 34], ...],                                   a leafy shoot in flower. A spike: on which of its twigs (0 the first,
+                                     1, 2 ... those "beside"), where on it (a share of its length), whither (degrees, 0 to the
+      "flowers": { "of": "..._leaves", "front": [uv, ...], "side": [...], "bud": [...],            right, 90 to the viewer), how steeply up it sets out, its length (m),
+                   "wide": 0.0095, "stalk": 0.005, "open": 0.85, "sag": 60 } } }                   how many flowers; those come from pictures of single ones (small_leaves.py)
+    { "slot": [...], "bark": "black_cherry", "metres": 1.05, "outline": [[x, y], ...],             a single scale of the bark, cut out of the species' own tile (its pixels) and
+      "gain": 0.8 }                  stood on its upper end: held there, it curls off the trunk (foliage.accents with "wood"); its brightness: a scale by itself is paler
+                                     than the tile, whose gaps are dark
 """
 import io
 import json
@@ -56,7 +79,7 @@ def turned(v, axis, angle):
     return v * c + np.cross(axis, v) * s + axis * (axis @ v) * (1 - c)
 
 
-def hanging(leaf, length, foot, toward, sag, fold, twist, wave, rng, rows=22, cols=14):
+def hanging(leaf, length, foot, toward, sag, fold, twist, wave, rng, rows=22, cols=14, UP=UP):
     """one leaf in space: points, map places and normals of a grid, and its middle line as far as the last leaflet. It sets out from `foot` in
     the direction `toward` with its upper side to the sky, its middle line sags by `sag`, its halves fall by `fold` (radians); `twist` turns
     it about itself on the way"""
@@ -88,44 +111,56 @@ def leaning(aside, back):
     return np.stack([x, np.cross(z, x), z])
 
 
-def upright(piece, hang, wood, leaves, rng, turn, count):
-    """one shoot from the picture's foot, turned by `turn`: its twig, stalks and leaves; its leaves are numbered from `count` on"""
-    pairs, long, bare, parts = piece.get('pairs', 6), piece.get('twig', 0.5), piece.get('bare', 0.2), []
+def upright(piece, hang, wood, leaves, rng, turn, count, root=0.0):
+    """one shoot from the picture's foot (or `root`), turned by `turn`: its twig, stalks and leaves; its leaves are numbered from `count` on. And its twig's line"""
+    pairs, long, bare, parts, sky = piece.get('pairs', 6), piece.get('twig', 0.5), piece.get('bare', 0.2), [], -UP if piece.get('hangs') else UP
     nodes = bare + (1 - bare) * (np.arange(pairs) + rng.uniform(-0.16, 0.16, pairs) * (np.arange(pairs) > 0)) / max(1, pairs - 1)
     nodes = np.clip(nodes, 0, 1)
     ts = np.linspace(0, 1, 40)
     bow = rng.uniform(-0.05, 0.05) * long * ts ** 2
     kink = 0.005 * long * np.interp(ts, np.r_[0, nodes], np.r_[0, np.where(np.arange(pairs) % 2, 1, -1) * rng.uniform(0.3, 1, pairs)])
-    line = np.stack([bow + kink, ts * long, 0.04 * long * np.sin(ts * np.pi) * rng.uniform(-1, 1) + np.zeros(40)], -1) @ turn
-    parts.append((WOOD, *tube(line, wood['width'] / 2, wood['width'] * 0.3)))
+    line, arch = np.stack([bow + kink, ts * long, 0.04 * long * np.sin(ts * np.pi) * rng.uniform(-1, 1) + np.zeros(40)], -1), np.radians(piece.get('arch', 0))
+    if arch:                                                                # (laid along a line that turns evenly)
+        way = np.stack([np.sin(arch * ts), np.cos(arch * ts)], -1) * long / 39
+        run = np.concatenate([np.zeros((1, 2)), np.cumsum((way[1:] + way[:-1]) / 2, 0)])
+        line = np.stack([run[:, 0] + line[:, 0] * np.cos(arch * ts), run[:, 1] - line[:, 0] * np.sin(arch * ts), line[:, 2]], -1)
+    line = line @ turn + root
+    parts.append((WOOD, *tube(line, wood['width'] / 2 * piece.get('thick', 1), wood['width'] * 0.3)))
     (stand0, stand1), (sag0, sag1), first = piece.get('stand', [40, 88]), piece.get('sag', [25, 75]), rng.uniform(0, 180)
     last = [(1.0, None)] if piece.get('tip') else []
     for i, at in [*enumerate(nodes), *last]:
         low = smooth((1 - at) * 2.2) if at is not None else 0             # 0 at the tip, 1 from the middle down
         if at is None:                                                      # the single leaf a shoot ends in
             at, ways, low = 1.0, [rng.uniform(0, 360)], 0.0
+        elif piece.get('set') == 'alternate':
+            ways = [first + 137.5 * i + rng.normal(0, 13)]
         else:
             ways = [first + 90 * i + 180 * k + rng.normal(0, 13) for k in (0, 1)]
         for way in ways:
             off, a = np.radians(stand0 + (stand1 - stand0) * low + rng.normal(0, 7)), np.radians(way)
-            toward = np.array([np.sin(off) * np.sin(a), np.cos(off), np.sin(off) * np.cos(a)]) @ turn
+            toward = np.array([np.sin(off) * np.sin(a), np.cos(off), np.sin(off) * np.cos(a)])
+            if arch:
+                c, q = np.cos(arch * at), np.sin(arch * at)
+                toward = np.array([toward[0] * c + toward[1] * q, toward[1] * c - toward[0] * q, toward[2]])
+            toward = toward @ turn
             grown = piece.get('young', 0.6) + (1 - piece.get('young', 0.6)) * smooth((1 - at) * 3.2 + (0.12 if len(ways) > 1 else 0))
             size = piece['leaf'] * grown * (1 + np.clip(rng.normal(0, piece.get('leaf_var', 0.1)), -0.22, 0.22))
             foot = np.array([np.interp(at, ts, line[:, k]) for k in range(3)])
             stalk = piece.get('stalk', 0.06) * grown * rng.uniform(0.8, 1.25)
             s = np.linspace(0, 1, 9)[:, None]
-            run = foot + toward * stalk * s + UP * 0.12 * stalk * s * (1 - s)
+            run = foot + toward * stalk * s + sky * 0.12 * stalk * s * (1 - s)
             sag = np.radians((sag0 + (sag1 - sag0) * low) * rng.uniform(0.8, 1.2))
             leaf = leaves[int(rng.integers(len(leaves)))]
             own, twist, fold = int(rng.integers(1 << 30)), np.radians(rng.normal(0, hang['twist'])), np.radians(hang['fold'] * rng.uniform(0.75, 1.25) * (0.55 + 0.45 * low))
             for _ in range(14):                                            # (hung a little less until it clears the card's lower edge)
-                blade, middle = hanging(leaf, size, run[-1], toward, sag, fold, twist, hang['wave'], np.random.default_rng(own))
+                blade, middle = hanging(leaf, size, run[-1], toward, sag, fold, twist, hang['wave'], np.random.default_rng(own), UP=sky)
                 if blade[0][..., 1].min() > 0.002:
                     break
                 sag, fold = sag * 0.86, fold * 0.9
-            parts += [(WOOD + 1, *tube(np.concatenate([run, middle[1:]]), 0.0012, 0.0005, 4)), (count, *blade, leaf)]    # (the stalk, and on to the last leaflet)
+            on = middle[1:2] if piece.get('set') == 'alternate' else middle[1:]                        # (the stalk, and of a feathered leaf on to the last leaflet)
+            parts += [(WOOD + 1, *tube(np.concatenate([run, on]), 0.0012, 0.0005 if len(on) > 1 else 0.0011, 4)), (count, *blade, leaf)]
             count += 1
-    return parts, count
+    return parts, count, line
 
 
 def grow(piece, recipe, leaves):
@@ -133,10 +168,15 @@ def grow(piece, recipe, leaves):
     rng = np.random.default_rng(piece.get('seed', 1))
     hang = {'fold': 42, 'twist': 16, 'wave': 0.014, **recipe.get('hang', {})}
     wood = {'rgb': [0.1, 0.085, 0.06], 'stalk_rgb': [0.16, 0.19, 0.07], 'width': 0.0045, **recipe.get('twig', {})}
-    parts, count = [], 0
-    for one in [piece, *([{**piece, **piece['beside']}] if piece.get('beside') else [])]:
-        more, count = upright(one, hang, wood, leaves, rng, leaning(*one.get('lean', [0, 0])), count)
+    parts, count, lines = [], 0, []
+    beside = piece.get('beside') or []
+    for one in [piece, *({**piece, **b} for b in (beside if isinstance(beside, list) else [beside]))]:
+        root = [np.interp(one['from'], np.linspace(0, 1, len(lines[0])), lines[0][:, k]) for k in range(3)] if 'from' in one and lines else 0.0
+        more, count, line = upright(one, hang, wood, leaves, rng, leaning(*one.get('lean', [0, 0])), count, root)
+        lines.append(line)
         parts += more
+    if 'bears' in piece:
+        parts += flowering(lines, piece['bears'], rng, count)
     return parts, wood
 
 
@@ -217,19 +257,149 @@ def laden(piece, recipe):
     return parts, wood
 
 
+class Skin(shoots.Leaf):
+    """a berry's skin (or its stalk's) as a picture to dress a round body in"""
+
+    def __init__(self, maps):
+        self.rgb, self.normal, self.rough = (maps[k].astype(np.float32) for k in ('rgb', 'normal', 'rough'))
+        self.h, self.w = self.rough.shape
+        self.alpha, self.through = np.ones((self.h, self.w), np.float32), np.full((self.h, self.w), 0.04, np.float32)
+        self.mid, self.foot = 0.0, 0.0
+
+
+def bare(piece, wood, rng):
+    """a leafless twig: its line, leaning and arching as a shoot does"""
+    ts, long, arch = np.linspace(0, 1, 40), piece['twig'], np.radians(piece.get('arch', 0))
+    way = np.stack([np.sin(arch * ts), np.cos(arch * ts), 0.06 * np.sin(ts * 5 + rng.uniform(0, 6))], -1) * long / 39
+    line = np.concatenate([np.zeros((1, 3)), np.cumsum((way[1:] + way[:-1]) / 2, 0)])
+    line[:, 0] += 0.008 * long * np.sin(ts * 11 + rng.uniform(0, 6)) * np.minimum(ts * 6, 1)
+    return line @ leaning(*piece.get('lean', [0, 0]))
+
+
+def strung(piece, recipe):
+    """a twig hung with strings of berries: the meshes' own, with rounder bodies"""
+    import sys
+    sys.path.insert(0, os.path.join(shoots.ROOT, 'scripts'))
+    import make_berry_strings as berries
+    rng, b, ts = np.random.default_rng(piece.get('seed', 1)), berries.STRINGS[piece['of']], np.linspace(0, 1, 40)
+    own, which = berries.skins(b), piece.get('skin', 0)
+    wood = {'rgb': [0.1, 0.085, 0.06], 'width': 0.0045, **recipe.get('twig', {}), 'stalk_rgb': [float(v) for v in shoots.to_linear(np.float64(b['skins'][which]['stalk']) / 255)]}
+    line, skin, count = bare(piece, wood, rng), [Skin(m) for m in own], 0
+    parts = [(WOOD, *tube(line, wood['width'] / 2, wood['width'] * 0.3))]
+    t, a = np.meshgrid(np.linspace(0, 1, 13), np.linspace(0, 2 * np.pi, 17), indexing='ij')
+    for at, name, turn in piece['strings']:
+        s = b['shapes'][name]
+        axis, all_ = berries.places(s)
+        c, q = np.cos(np.radians(turn)), np.sin(np.radians(turn))
+        R, top = np.array([[c, 0, q], [0, 1, 0], [-q, 0, c]]), np.array([np.interp(at, ts, line[:, k]) for k in range(3)])
+        parts.append((WOOD + 1, *tube(axis @ R.T + top, b['axis']['top'] / 2, b['axis']['end'] / 2, 5)))
+        for i, one in enumerate(all_):
+            foot, way = one['at'] @ R.T + top, one['way'] @ R.T
+            end, down = foot + way * one['stalk'], unit(way * 0.75 - UP * 0.35)
+            parts.append((WOOD + 1, *tube(np.linspace(foot, end + way * 0.0004, 4), b['stem'] / 2 * 1.15, b['stem'] / 2, 5)))
+            x, z, _ = berries.frame(down)
+            r, d = berries.one.profile([v * one['share'] for v in s['size']], t)
+            out = x * np.cos(a)[..., None] + z * np.sin(a)[..., None]
+            wears = skin[max(0, which - 1) if one['late'] else which]
+            P = end + out * r[..., None] + down * d[..., None]
+            uv = np.stack([a / (2 * np.pi) * (wears.w - 1), t * (1 - berries.one.BODY) * wears.h], -1)
+            parts.append((count, P, uv, unit(out * np.sin(np.pi * t)[..., None] - down * np.cos(np.pi * t)[..., None]), wears))
+            count += 1
+    return parts, wood
+
+
+def flowering(lines, piece, rng, count):
+    """spikes of small flowers on these twigs, each flower a picture of a single one, turned the way it looks; numbered from `count` on"""
+    F, ts, parts = piece['flowers'], np.linspace(0, 1, 40), []
+    pick = {k: [shoots.Leaf({'of': F['of'], 'uv': uv}) for uv in F[k]] for k in ('front', 'side', 'bud')}
+    for twig, at, whither, up, long, many in piece['spikes']:
+        line = lines[twig]
+        a, e = np.radians(whither), np.radians(up) - np.radians(F.get('sag', 60)) * ts ** 1.4
+        way = np.stack([np.cos(a) * np.cos(e), np.sin(e), np.sin(a) * np.cos(e)], -1)
+        axis = np.concatenate([np.zeros((1, 3)), np.cumsum((way[1:] + way[:-1]) / 2, 0)]) * long / 39 + [np.interp(at, ts, line[:, k]) for k in range(3)]
+        parts.append((WOOD + 1, *tube(axis, 0.0008, 0.0004, 5)))
+        side = unit(np.cross(way, [0.3, 0.2, 1.0]))
+        other, first = np.cross(way, side), rng.uniform(0, 360)
+        for i in range(many):
+            u = 0.16 + 0.84 * (i + 0.5 + rng.uniform(-0.3, 0.3)) / many
+            k, g = int(u * 39), np.radians(first + 137.5 * i + rng.normal(0, 14))
+            out, tip = side[k] * np.cos(g) + other[k] * np.sin(g), smooth(np.array((u - 0.8) / 0.2))
+            look = unit(out * (1 - 0.6 * tip) + way[k] * (0.35 + 0.6 * tip))
+            shut = u > F.get('open', 0.85) + rng.normal(0, 0.04)
+            foot, stalk = axis[k], F['stalk'] * rng.uniform(0.8, 1.2) * (0.6 if shut else 1)
+            end = foot + look * stalk
+            parts.append((WOOD + 1, *tube(np.linspace(foot, end, 4), 0.00035, 0.0003, 4)))
+            flat, size = look[2] < 0.35, F['wide'] * rng.uniform(0.88, 1.1)
+            kind = pick['bud' if shut else 'side' if flat else 'front']
+            leaf = kind[int(rng.integers(len(kind)))]
+            if shut or flat:                                                    # held at its foot, drawn along the way it looks
+                size *= 0.45 if shut else 0.84
+                along = unit(look * [1, 1, 0.25] + [0, 1e-4, 0])
+                across = unit(np.cross(along, [0, 0, 1.0])) * (1 if rng.random() < 0.5 else -1)
+                n, corner = np.array([0, 0, 1.0]), end - along * size * 0.06
+                P = lambda x, y: corner + across * x * size * leaf.w / leaf.h + along * y * size
+            else:                                                                 # seen into, turned any way round
+                n = unit(look + [0, 0, 0.7])
+                x0 = unit(np.cross([0, 1.0, 0], n))
+                y0, r = np.cross(n, x0), rng.uniform(0, 2 * np.pi)
+                across, along = x0 * np.cos(r) + y0 * np.sin(r), y0 * np.cos(r) - x0 * np.sin(r)
+                P = lambda x, y: end + across * x * size * leaf.w / leaf.h + along * (y - 0.5) * size
+            grid = np.array([[P(x, y) for x in (-0.5, 0.0, 0.5)] for y in (0.0, 0.5, 1.0)])
+            uv = np.array([[(x * leaf.w, (1 - y) * leaf.h) for x in (0.0, 0.5, 1.0)] for y in (0.0, 0.5, 1.0)])
+            parts.append((count, grid, uv, np.broadcast_to(n, grid.shape).copy(), leaf))
+            count += 1
+    return parts
+
+
+def chip(piece, recipe):
+    """a scale of the bark: its maps, upside down, its width and its length (m)"""
+    path = os.path.join(shoots.ROOT, 'assets', 'bark', piece['bark'])
+    colour, normal, rough = (np.asarray(Image.open(f'{path}_{k}.png').convert('RGB'), np.float32) / 255 for k in ('albedo', 'normal', 'roughness'))
+    P, (_, _, w, h), edge = np.float32(piece['outline']), piece['slot'], recipe.get('margin', 10)
+    lo, hi = P.min(0) - 0.5, P.max(0) + 0.5
+    k = min((w - 2 * edge) / (hi[0] - lo[0]), (h - 2 * edge) / (hi[1] - lo[1]))
+    pw, ph = (int(round(v * k)) for v in hi - lo)
+    X, Y = np.meshgrid(hi[0] - (np.arange(pw) + 0.5) / k, hi[1] - (np.arange(ph) + 0.5) / k)
+    take = lambda m: np.clip(cv2.remap(m, X.astype(np.float32) - 0.5, Y.astype(np.float32) - 0.5, cv2.INTER_CUBIC, borderMode=cv2.BORDER_WRAP), 0, 1)
+    mask = np.zeros((ph * 4, pw * 4), np.uint8)
+    cv2.fillPoly(mask, [np.round((hi - P) * k * 4).astype(np.int32)], 255)
+    alpha = cv2.resize(cv2.GaussianBlur(mask, (0, 0), 3), (pw, ph), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+    n = (take(normal) * 2 - 1) * np.float32([-1, -1, 1])
+    metre = piece['metres'] / colour.shape[0]
+    return {'rgb': (shoots.to_linear(take(colour)) * piece.get('gain', 1)).astype(np.float32), 'alpha': alpha, 'normal': unit(n), 'rough': take(rough)[..., 0], 'through': np.full((ph, pw), 0.02, np.float32)}, float(hi[0] - lo[0]) * metre, float(hi[1] - lo[1]) * metre
+
+
+FROM_ABOVE, WORN = shoots.grow, {}
+
+
+def grown(piece, recipe, leaves):
+    """whatever a piece is"""
+    if 'seeds' in piece:
+        return laden(piece, recipe)
+    if 'strings' in piece:
+        return strung(piece, recipe)
+    return (FROM_ABOVE if 'leaves' in piece else grow)(piece, recipe, leaves)
+
+
 def shoot(piece, recipe, leaves, leafy=shoots.shoot):
     """a piece's maps; those of a laden twig in tones of their own"""
+    if 'bark' in piece:
+        return chip(piece, recipe)
+    if 'wears' in piece:
+        leaves = [WORN.setdefault(json.dumps(w), shoots.Leaf(w)) for w in piece['wears']]
+    if 'tone' in piece:
+        recipe = {**recipe, 'tone': {**recipe.get('tone', {}), **piece['tone']}}
     return leafy(piece, {**recipe, 'tone': {**recipe.get('tone', {}), **recipe['keys'].get('tone', {})}} if 'seeds' in piece else recipe, leaves)
 
 
 def both(file):
-    """a recipe as compose_shoots.py reads it: the laden twigs behind the shoots"""
+    """a recipe as compose_shoots.py reads it: the laden twigs and the other things behind the shoots"""
     recipe = json.load(file)
-    return {**recipe, 'pieces': recipe['pieces'] + recipe.get('laden', [])}
+    return {**recipe, 'pieces': recipe['pieces'] + recipe.get('laden', []) + recipe.get('others', [])}
 
 
 if __name__ == '__main__':
-    shoots.grow = lambda piece, recipe, leaves: laden(piece, recipe) if 'seeds' in piece else grow(piece, recipe, leaves)
+    shoots.grow = grown
     shoots.shoot = shoot
     shoots.json = SimpleNamespace(load=both, dumps=json.dumps)
     shoots.main()

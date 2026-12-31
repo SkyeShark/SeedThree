@@ -13,7 +13,7 @@ const grown = (s, seed = 4, more = {}) => generateSkeleton({ ...s.params, ...mor
 
 // how far each limb's end stands from the trunk's line, as a share of what the outline allows at that height
 function reached({ stems, params: p }) {
-  const [trunk] = stems, top = trunk.points.at(-1), at = p.baseSize * (trunk.points.length - 1), k = Math.floor(at), foot = trunk.points[k].clone().lerp(trunk.points[k + 1], at - k), high = top.y - foot.y, wide = p.length[1] * trunk.length;
+  const [trunk] = stems, top = trunk.points.at(-1), foot = trunk.points[0].clone().lerp(top, p.baseSize), high = top.y - foot.y, wide = p.length[1] * trunk.length;
   return stems.filter((s) => s.level === 1).map((s) => {
     const end = s.points.at(-1), u = (end.y - foot.y) / high, t = Math.max(0, Math.min(1, u)) * (p.crown.length - 1), j = Math.min(p.crown.length - 2, Math.floor(t)), allowed = (p.crown[j] + (p.crown[j + 1] - p.crown[j]) * (t - j)) * wide;
     return { u, out: Math.hypot(end.x - foot.x - (top.x - foot.x) * u, end.z - foot.z - (top.z - foot.z) * u) / allowed };

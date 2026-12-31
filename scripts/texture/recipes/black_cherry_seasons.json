@@ -1,0 +1,111 @@
+{
+ "name": "parts/black_cherry",
+ "species": "Prunus serotina",
+ "size": [
+  2048,
+  1024
+ ],
+ "note": "the three photographed leaves (black_cherry_single_*.json) in their October colours: yellow, orange, a dull red, and one still half green. The colours are read off CC0 photographs of the tree: inaturalist.org/photos/341380477 (orange), 575280614 (yellow), 97133366 (a whole crown in late September)",
+ "columns": [
+  {
+   "of": "black_cherry_single_a",
+   "mean": [
+    0.5,
+    0.3,
+    0.035
+   ],
+   "second": [
+    0.42,
+    0.17,
+    0.02
+   ],
+   "patches": 0.3,
+   "margin": 0.6,
+   "veins": [
+    0.46,
+    0.34,
+    0.08
+   ],
+   "light": [
+    1.0,
+    0.72,
+    0.12
+   ]
+  },
+  {
+   "of": "black_cherry_single_b",
+   "mean": [
+    0.46,
+    0.155,
+    0.018
+   ],
+   "second": [
+    0.36,
+    0.07,
+    0.012
+   ],
+   "patches": 0.4,
+   "margin": 0.4,
+   "veins": [
+    0.46,
+    0.25,
+    0.06
+   ],
+   "light": [
+    1.0,
+    0.5,
+    0.06
+   ]
+  },
+  {
+   "of": "black_cherry_single_a",
+   "mean": [
+    0.3,
+    0.055,
+    0.014
+   ],
+   "second": [
+    0.42,
+    0.15,
+    0.02
+   ],
+   "patches": 0.35,
+   "margin": 0.2,
+   "veins": [
+    0.4,
+    0.18,
+    0.05
+   ],
+   "light": [
+    1.0,
+    0.3,
+    0.06
+   ]
+  },
+  {
+   "of": "black_cherry_single_b",
+   "mean": [
+    0.21,
+    0.215,
+    0.03
+   ],
+   "second": [
+    0.45,
+    0.27,
+    0.03
+   ],
+   "patches": 0.45,
+   "margin": 0.8,
+   "veins": [
+    0.24,
+    0.26,
+    0.06
+   ],
+   "light": [
+    0.86,
+    0.95,
+    0.12
+   ]
+  }
+ ]
+}

@@ -1,0 +1,365 @@
+{
+ "name": "parts/black_cherry_single_a",
+ "tint": "ffffff",
+ "grade": {
+  "lum": 0.1,
+  "hue": 96,
+  "hue_pull": 0.2,
+  "sat": 1.0
+ },
+ "light": {
+  "sigma": 0.1,
+  "strength": 0.85,
+  "chroma": 0.5
+ },
+ "card": {
+  "size": 1024,
+  "top": 0.012,
+  "side": 0.02,
+  "blade_bottom": 0.93,
+  "petiole_end": 0.99
+ },
+ "species": "Prunus serotina",
+ "source": {
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/701192241/original.jpg",
+  "file": "black_cherry_leaves_inat701192241.jpg",
+  "page": "https://www.inaturalist.org/observations/383126962",
+  "license": "CC0",
+  "note": "a twig's end held in a hand in July, its leaves lying flat on it, upper side up, in even light: the left of the two at the end, 10 cm long with a short stalk, slender, drawn out to a point, its margin set with fine teeth. Told from the skin by its green; where the next leaf lies beneath it the margin is traced. One brown spot and a few pale ones are painted over with the leaf's own texture"
+ },
+ "green": {
+  "h": [
+   70,
+   200
+  ],
+  "s_min": 0.16,
+  "v_min": 0.08,
+  "close": 5
+ },
+ "hull": [
+  [
+   930,
+   731
+  ],
+  [
+   948,
+   762
+  ],
+  [
+   952,
+   800
+  ],
+  [
+   955,
+   845
+  ],
+  [
+   953,
+   900
+  ],
+  [
+   950,
+   946
+  ],
+  [
+   941,
+   984
+  ],
+  [
+   931,
+   1024
+  ],
+  [
+   912,
+   1061
+  ],
+  [
+   896,
+   1101
+  ],
+  [
+   896,
+   1140
+  ],
+  [
+   880,
+   1190
+  ],
+  [
+   850,
+   1230
+  ],
+  [
+   820,
+   1275
+  ],
+  [
+   795,
+   1310
+  ],
+  [
+   765,
+   1355
+  ],
+  [
+   735,
+   1392
+  ],
+  [
+   712,
+   1420
+  ],
+  [
+   680,
+   1455
+  ],
+  [
+   645,
+   1492
+  ],
+  [
+   600,
+   1530
+  ],
+  [
+   555,
+   1558
+  ],
+  [
+   505,
+   1580
+  ],
+  [
+   455,
+   1605
+  ],
+  [
+   410,
+   1632
+  ],
+  [
+   355,
+   1655
+  ],
+  [
+   300,
+   1683
+  ],
+  [
+   250,
+   1712
+  ],
+  [
+   205,
+   1742
+  ],
+  [
+   150,
+   1768
+  ],
+  [
+   98,
+   1772
+  ],
+  [
+   98,
+   1742
+  ],
+  [
+   140,
+   1712
+  ],
+  [
+   190,
+   1665
+  ],
+  [
+   215,
+   1600
+  ],
+  [
+   232,
+   1560
+  ],
+  [
+   246,
+   1510
+  ],
+  [
+   260,
+   1455
+  ],
+  [
+   282,
+   1400
+  ],
+  [
+   300,
+   1350
+  ],
+  [
+   325,
+   1290
+  ],
+  [
+   350,
+   1225
+  ],
+  [
+   380,
+   1170
+  ],
+  [
+   410,
+   1120
+  ],
+  [
+   440,
+   1065
+  ],
+  [
+   470,
+   1015
+  ],
+  [
+   500,
+   975
+  ],
+  [
+   540,
+   935
+  ],
+  [
+   585,
+   890
+  ],
+  [
+   640,
+   840
+  ],
+  [
+   700,
+   790
+  ],
+  [
+   760,
+   765
+  ],
+  [
+   830,
+   748
+  ],
+  [
+   890,
+   738
+  ]
+ ],
+ "inner": 32,
+ "fg": [
+  [
+   850,
+   850
+  ],
+  [
+   750,
+   950
+  ],
+  [
+   650,
+   1100
+  ],
+  [
+   550,
+   1250
+  ],
+  [
+   450,
+   1400
+  ],
+  [
+   350,
+   1550
+  ],
+  [
+   250,
+   1660
+  ],
+  [
+   800,
+   1100
+  ],
+  [
+   600,
+   1000
+  ],
+  [
+   700,
+   1250
+  ]
+ ],
+ "other": [
+  [
+   1000,
+   900
+  ],
+  [
+   1000,
+   1050
+  ],
+  [
+   960,
+   1200
+  ],
+  [
+   985,
+   800
+  ]
+ ],
+ "base": [
+  937,
+  741
+ ],
+ "tip": [
+  112,
+  1756
+ ],
+ "petiole": {
+  "sample": [
+   [
+    955,
+    722
+   ],
+   [
+    985,
+    690
+   ]
+  ],
+  "width": [
+   0.014,
+   0.012
+  ],
+  "curve": 0.01,
+  "gain": 0.8
+ },
+ "clone": [
+  [
+   572,
+   1092,
+   17,
+   40,
+   8
+  ],
+  [
+   356,
+   1440,
+   13,
+   30,
+   6
+  ]
+ ],
+ "clean": {
+  "specks": 1.35,
+  "max_area": 300
+ },
+ "rim": 3
+}

@@ -1,0 +1,111 @@
+{
+  "asset": "black_cherry_strings",
+  "source": "scripts/make_berry_strings.py: lathe bodies on their stalks along an axis, their maps drawn from the functions that shape them",
+  "forms": {
+    "june_a": {
+      "triangles": 606,
+      "dimensionsMeters": [
+        0.0232,
+        0.12326,
+        0.01878
+      ]
+    },
+    "june_b": {
+      "triangles": 426,
+      "dimensionsMeters": [
+        0.01923,
+        0.09859,
+        0.0245
+      ]
+    },
+    "ripe_a": {
+      "triangles": 516,
+      "dimensionsMeters": [
+        0.02341,
+        0.13412,
+        0.03022
+      ]
+    },
+    "ripe_b": {
+      "triangles": 336,
+      "dimensionsMeters": [
+        0.02763,
+        0.10745,
+        0.02765
+      ]
+    },
+    "june_a_light": {
+      "triangles": 246,
+      "dimensionsMeters": [
+        0.02172,
+        0.12327,
+        0.01766
+      ]
+    },
+    "june_b_light": {
+      "triangles": 174,
+      "dimensionsMeters": [
+        0.01794,
+        0.09857,
+        0.02366
+      ]
+    },
+    "ripe_a_light": {
+      "triangles": 210,
+      "dimensionsMeters": [
+        0.0213,
+        0.13413,
+        0.02777
+      ]
+    },
+    "ripe_b_light": {
+      "triangles": 138,
+      "dimensionsMeters": [
+        0.026,
+        0.10748,
+        0.02692
+      ]
+    },
+    "june_a_far": {
+      "triangles": 156,
+      "dimensionsMeters": [
+        0.02277,
+        0.12327,
+        0.01866
+      ]
+    },
+    "june_b_far": {
+      "triangles": 108,
+      "dimensionsMeters": [
+        0.0181,
+        0.09853,
+        0.02393
+      ]
+    },
+    "ripe_a_far": {
+      "triangles": 132,
+      "dimensionsMeters": [
+        0.02167,
+        0.13408,
+        0.0284
+      ]
+    },
+    "ripe_b_far": {
+      "triangles": 84,
+      "dimensionsMeters": [
+        0.02705,
+        0.10745,
+        0.0267
+      ]
+    }
+  },
+  "maps": [
+    "base_color",
+    "normal",
+    "roughness"
+  ],
+  "mapSize": [
+    768,
+    256
+  ]
+}

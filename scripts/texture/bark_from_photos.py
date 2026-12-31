@@ -25,9 +25,13 @@ The recipe:
           cracks: { wide, share, deep }: thin dark lines
           scars: { wide, share, stand, rough }: large, dark, rough patches; stand: their edge; rough: the lumps on them
           plates: { ... }: a bark of plates between fissures: bark_relief.py's own block (depth_mm, plate_mm, ...)
+          flakes: { size, gaps, curl_mm, low_mm, tuck_mm, step_mm, tilt_deg, depth_mm, chip_mm }: a bark of scales that lie over one another
+                  and curl off the trunk, as a black cherry's: each about `size` ([across, up], mm), held along its middle, its side edges
+                  lifted by about curl_mm, its lower end by low_mm, its upper end tucked tuck_mm under the next (see `flakes`)
           ledges: { high, stand }: old leaf stubs one above the other, so high; their edges stand out so many mm (see `ledges`)
           layers: { of, step, smooth }: a bark that sheds thin plates: so many layers, told apart by colour, each so many mm thick
           skin: { scan: { library, id, resolution, metres }, strength, form }: the measured grain that lies under all of them
+          steepest: walls steeper than about this rise to one bend off below it (1.6; none if left out)
   colour  as in bark_from_scan.py (white_balance, lum, even, calm, vivid, contrast, shade)
   gloss   mean: the smooth bark's roughness; rough: that of pores, scars and cracks
 """
@@ -94,6 +98,8 @@ def forms(col, F, scale):
     px = scale / 1000; tone = np.log(np.maximum(col @ LUM, 1e-4)); tone = tone - soft(tone, 40 * px); z = np.zeros_like(tone); cork = np.zeros_like(tone); print_ = []
     if 'plates' in F:
         z, deep, _ = plate_relief(np.ascontiguousarray(col), F['plates'], 1 / px); cork = np.maximum(cork, deep)
+    if 'flakes' in F:
+        z, deep = flakes(tone, F['flakes'], px); cork = np.maximum(cork, deep)
     if 'ledges' in F:
         L = F['ledges']; z = z + ledges(tone, L['high'] * px, px) * L['stand']; cork = cork + 0.6
     if 'layers' in F:
@@ -125,6 +131,42 @@ def layers(col, n, r, px):
     order = np.argsort(-mid[:, 0]); rank = np.empty(n, np.float32); rank[order] = np.arange(n); which = ((t[:, :, None] - mid[None, None]) ** 2).sum(3).argmin(2); z = rank[which].astype(np.float32)
     for _ in range(2): z = cv2.medianBlur(z, 5)
     return soft(z, 0.55)
+
+
+def flakes(tone, F, px):
+    """A bark of thick scales, each growing out from under the next higher one and curling off the trunk at its edges. The photograph
+    says where they are: under every lifted edge lies a dark gap, and the scales are the paler pieces between the gaps (a watershed). What
+    it does not say is how high they stand: that is built, from how such a scale sits. It is held along its middle; its two side edges rise,
+    each by a height of its own, steeper the farther out; its lower end stands off, its upper end lies under its neighbour's. Where two scales
+    show no gap between them they have not parted, and the bark runs on without a step. Heights in millimetres; also how deep each texel lies in a gap."""
+    h, w = tone.shape; fine = soft(tone, 0.6 * px); lo, hi = np.percentile(fine, F.get('gaps', [4, 24])); gap = 1 - smooth(lo, hi, fine)
+    _, lab, st, _ = cv2.connectedComponentsWithStats((gap > 0.45).astype(np.uint8), connectivity=8)      # (a dark dot is a pore, no gap)
+    dot = (st[:, cv2.CC_STAT_AREA] < 25 * px * px)[lab] & (lab > 0); gap = np.clip(gap * (1 - soft(dot.astype(np.float32), 0.8 * px)), 0, 1)
+    wide, high = F.get('size', [34, 58]); pale = soft(fine - 1.6 * gap, wide * 0.13 * px, high * 0.15 * px)
+    reach = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(wide * 0.62 * px) | 1, int(high * 0.62 * px) | 1))
+    _, marks = cv2.connectedComponents(cv2.dilate((pale >= cv2.dilate(pale, reach) - 1e-6).astype(np.uint8), np.ones((3, 3), np.uint8)))
+    a, b = np.percentile(fine, [1, 97]); view = np.clip((soft(tone, 0.9 * px) - 0.9 * gap - a) / (b - a), 0, 1)
+    marks = np.maximum(cv2.watershed(np.repeat((255 - view * 255).astype(np.uint8)[:, :, None], 3, 2), marks.astype(np.int32)), 0)
+    marks = np.where(marks < 1, cv2.dilate(marks.astype(np.float32), np.ones((3, 3), np.uint8)).astype(np.int32), marks)
+    for _ in range(2): marks = cv2.medianBlur(marks.astype(np.uint16), 5).astype(np.int32)
+    n = int(marks.max()) + 1; flat = marks.ravel(); area = np.maximum(np.bincount(flat, minlength=n), 1); shade = np.bincount(flat, soft(tone, 2 * px).ravel(), minlength=n) / area
+    shade = np.clip(shade / max(1e-6, float(shade[area > 1].std())), -1.5, 1.5); own = np.random.default_rng(F.get('seed', 5)).uniform(0, 1, (6, n)).astype(np.float32)
+    order = np.argsort(flat, kind='stable'); start = np.searchsorted(flat[order], np.arange(n + 1)); z = np.zeros((h, w), np.float32)
+    for k in range(n):
+        here = order[start[k]:start[k + 1]]
+        if here.size < 30:
+            continue
+        y, x = here // w, here % w; y0 = y.min(); H = int(y.max() - y0) + 1; rows = np.arange(H); left, right = np.full(H, np.inf), np.full(H, -np.inf)
+        np.minimum.at(left, y - y0, x); np.maximum.at(right, y - y0, x); ok = np.isfinite(left); sides = np.stack([np.interp(rows, rows[ok], q[ok]) for q in (left, right)], 1).astype(np.float32)
+        left, right = cv2.GaussianBlur(sides, (1, 0), sigmaX=0.1, sigmaY=max(0.8, H * 0.09), borderType=cv2.BORDER_REFLECT).T if H > 2 else sides.T
+        half = np.maximum((right - left) / 2, 2); u = np.clip((x - ((left + right) / 2)[y - y0]) / half[y - y0], -1.15, 1.15); v = (y - y0) / max(1, H - 1); W = float(np.median(half)) / px
+        big = smooth(0.18 * wide, 0.6 * wide, W)                                                  # (a scrap lies flat)
+        z[y, x] = F.get('step_mm', 2) * (0.7 * (own[0, k] * 2 - 1) + 0.3 * shade[k]) + np.tan(np.radians(F.get('tilt_deg', 5))) * (own[1, k] * 2 - 1) * u * W \
+            + big * (F.get('curl_mm', 6) * (0.25 + np.where(u < 0, own[2, k], own[3, k])) * np.abs(u) ** 2.2 + F.get('low_mm', 5) * (0.3 + own[4, k]) * smooth(0.45, 1.05, v) ** 1.6) \
+            - F.get('tuck_mm', 3) * (0.5 + 0.7 * own[5, k]) * (1 - smooth(0.0, 0.34, v))
+    parted = smooth(0.02, 0.16, soft(gap, 3.5 * px)); z = z * parted + soft(z, 4.5 * px) * (1 - parted); z = soft(z, 0.8 * px)
+    z = z * (1 - gap) + np.minimum(z - 1, soft(z, 14 * px) - F.get('depth_mm', 7)) * gap
+    return (soft(z, 0.5 * px) + F.get('chip_mm', 0.6) * np.clip(soft(tone, 0.5 * px) - soft(tone, 2.6 * px), -0.7, 0.5) * (1 - gap)).astype(np.float32), gap.astype(np.float32)
 
 
 def ledges(tone, high, px):
@@ -174,6 +216,8 @@ def make(r, photos, scans, seen=None):
         s = K['scan']; own = {'scan': s, 'cut': {'metres': C['metres'], 'join': C.get('join', 0.12), **({'at': K['at']} if 'at' in K else {})}}
         g = scan.scaled(scan.fetch(s, scans), *(int(round(k * scale)) for k in s['metres'])); g['slope'] = g['slope'] - blur(g['slope'], K.get('form', 0.05) * scale / 5.3); g, _ = scan.cut(g, own, size, scale)
         m['slope'] = m['slope'] + g['slope'] * K.get('strength', 1.0) * (1 - 0.6 * m['rough'])[:, :, None]
+    if 'steepest' in r['forms']:
+        top = r['forms']['steepest']; s = np.hypot(m['slope'][:, :, 0], m['slope'][:, :, 1]); m['slope'] = m['slope'] * (top * np.tanh(s / top) / np.maximum(s, 1e-6))[:, :, None]
     m = {k: np.ascontiguousarray(v) for k, v in m.items()}; z = scan.summed(m['slope'], mm); m['shelter'] = scan.shelter_of(z, mm); near = z - blur(z, 0.08 * scale)
     order = np.empty(near.size, np.float32); order[np.argsort(near, axis=None)] = np.linspace(0, 1, near.size, dtype=np.float32)
     col = scan.grade(m, order.reshape(near.shape), r['colour'], scale); n = np.dstack([m['slope'], np.ones((size, size), np.float32)]); n /= np.linalg.norm(n, axis=2, keepdims=True)

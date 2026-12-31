@@ -22,7 +22,8 @@ The gloss. The blade's roughness is the kind's ("rough": 0.38 the wax of a holly
 their distance to it.
 
 The written map holds the light through as a share of its brightest (1 %) in each colour; that brightest, over 0.7 (the mean of the
-thickness each leaf draws, aThickness), is printed as the species' `transmit`.
+thickness each leaf draws, aThickness), is printed as the species' `transmit`. (White petals that fill less than that hundredth of a leafy
+picture would be cut to the leaves' yellow light: "brightest": 99.8 lets only 0.2 % lie above it.)
 """
 import json, os, sys
 import numpy as np
@@ -106,7 +107,7 @@ def main():
         if 'rough' in q and not dry: gloss(name, source, q['rough'], colour, old).save(f'{LEAVES}/{name}_roughness.png', optimize=True)
         if only: continue
         own, through, f, inside = optics(rgba, old, q['plates'], q.get('reflects'), q.get('sheen', True), table)
-        peak = np.maximum(np.percentile(through[inside], 99, axis=0), 0.002); transmit = [round(float(v), 3) for v in peak / DRAWN]
+        peak = np.maximum(np.percentile(through[inside], q.get('brightest', 99), axis=0), 0.002); transmit = [round(float(v), 3) for v in peak / DRAWN]
         n3 = lambda v: ' '.join(f'{x:.3f}' for x in v); told.append((name, transmit))
         print(f"{name:27s} plates {q['plates']:<4} was {n3(f['was'])} | own colour {n3(f['reflects'])} | through {n3(f['through'])} | transmit {transmit}")
         if dry: continue

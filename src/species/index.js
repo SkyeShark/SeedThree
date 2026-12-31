@@ -29,6 +29,7 @@ import { loblolly } from './loblolly.js';
 import { douglasFir } from './douglas-fir.js';
 import { apple } from './apple.js';
 import { cherry } from './cherry.js';
+import { blackCherry } from './black-cherry.js';
 import { commonJuniper } from './common-juniper.js';
 import { bilberry } from './bilberry.js';
 import { raspberry } from './raspberry.js';
@@ -58,6 +59,10 @@ import { wildHydrangea } from './wild-hydrangea.js';
 import { multifloraRose } from './multiflora-rose.js';
 import { wineberry } from './wineberry.js';
 import { christmasFern } from './christmas-fern.js';
+import { newYorkFern } from './new-york-fern.js';
+import { sensitiveFern } from './sensitive-fern.js';
+import { hayScentedFern } from './hay-scented-fern.js';
+import { maidenhairFern } from './maidenhair-fern.js';
 import { mayapple } from './mayapple.js';
 import { mountainLaurel } from './mountain-laurel.js';
 import { americanHolly } from './american-holly.js';
@@ -96,6 +101,7 @@ export const SPECIES = {
   douglasFir,
   apple,
   cherry,
+  blackCherry,
   commonJuniper,
   bilberry,
   raspberry,
@@ -105,6 +111,10 @@ export const SPECIES = {
   wildHydrangea,
   mountainLaurel,
   christmasFern,
+  newYorkFern,
+  sensitiveFern,
+  hayScentedFern,
+  maidenhairFern,
   mayapple,
   virginiaCreeper,
   poisonIvy,

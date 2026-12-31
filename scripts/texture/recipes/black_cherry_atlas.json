@@ -1,0 +1,27 @@
+{
+ "name": "black_cherry_atlas",
+ "species": "Prunus serotina",
+ "note": "every command from the photographs to the finished pictures, in this order, from the repository's root. Three single leaves are cut from two photographs (black_cherry_single_*.json: two slender ones off one twig, one broad) and given their maps; black_cherry_seasons.json puts three of them into their October colours, black_cherry_flowers.json traces seven flowers and buds of one spike. make_berry_strings.py grows the strings of berries as meshes, and black_cherry_shoots.json composes the atlas the tree wears: four leafy branchlets seen from the side, their leaves hanging; a shoot that hangs; the branchlet of October; two twigs in flower; three hung with berries, green, red and black, the very strings of the meshes; and four single scales, cut out of the bark tile, which therefore comes first. leaf_optics.py runs once, on the composed picture. hanging_shoots.py prints each piece's rectangle, width / length and real length for the preset, leaf_optics.py the light through the leaves",
+ "commands": [
+  "python scripts/texture/bark_from_photos.py scripts/texture/recipes/black_cherry_bark.json",
+  "python scripts/texture/leaf_card_from_photo.py scripts/texture/recipes/black_cherry_single_a.json",
+  "node scripts/texture/derive-pbr.mjs assets/leaves/parts/black_cherry_single_a_albedo.png --strength 2.0",
+  "node scripts/texture/derive-translucency.mjs assets/leaves/parts/black_cherry_single_a_albedo.png",
+  "node scripts/texture/derive-leaf-roughness.mjs assets/leaves/parts/black_cherry_single_a_albedo.png assets/leaves/parts/black_cherry_single_a_translucency.png --gloss 0.45",
+  "python scripts/texture/leaf_card_from_photo.py scripts/texture/recipes/black_cherry_single_b.json",
+  "node scripts/texture/derive-pbr.mjs assets/leaves/parts/black_cherry_single_b_albedo.png --strength 2.0",
+  "node scripts/texture/derive-translucency.mjs assets/leaves/parts/black_cherry_single_b_albedo.png",
+  "node scripts/texture/derive-leaf-roughness.mjs assets/leaves/parts/black_cherry_single_b_albedo.png assets/leaves/parts/black_cherry_single_b_translucency.png --gloss 0.45",
+  "python scripts/texture/leaf_card_from_photo.py scripts/texture/recipes/black_cherry_single_c.json",
+  "node scripts/texture/derive-pbr.mjs assets/leaves/parts/black_cherry_single_c_albedo.png --strength 2.0",
+  "node scripts/texture/derive-translucency.mjs assets/leaves/parts/black_cherry_single_c_albedo.png",
+  "node scripts/texture/derive-leaf-roughness.mjs assets/leaves/parts/black_cherry_single_c_albedo.png assets/leaves/parts/black_cherry_single_c_translucency.png --gloss 0.45",
+  "python scripts/texture/leaf_seasons.py scripts/texture/recipes/black_cherry_seasons.json",
+  "python scripts/texture/small_leaves.py scripts/texture/recipes/black_cherry_flowers.json",
+  "python scripts/make_berry_strings.py black_cherry",
+  "python scripts/texture/hanging_shoots.py scripts/texture/recipes/black_cherry_shoots.json",
+  "python scripts/texture/leaf_optics.py scripts/texture/recipes/leaf_optics.json black_cherry_shoots",
+  "python scripts/texture/lighter_png.py assets/leaves/black_cherry_shoots_albedo.png",
+  "python scripts/texture/lighter_png.py --normals assets/leaves/black_cherry_shoots_normal.png assets/leaves/black_cherry_shoots_roughness.png assets/bark/black_cherry_normal.png assets/bark/black_cherry_roughness.png"
+ ]
+}

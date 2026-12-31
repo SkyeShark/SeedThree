@@ -459,6 +459,57 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
 - **Signature:** a bristling fan on a short, leaning trunk; drooping ash-like leaves on a maple; tassels of keys. Shoots with the
   laden twigs, leaves (one atlas) and bark: `box_elder_*`; seeds: `scripts/bake_tree_fruit.py box_elder`.
 
+### 56. Black Cherry — *Prunus serotina*
+- **Form:** 15–22 m, the wild cherry of woods, wood edges and old fields. **A trunk that is seldom straight**: it leans, bends away and back; clean for
+  the lower third at a wood's edge, 40–60 cm through. The crown **a ragged, open oval**, half to two thirds as wide as the tree is high, in loose masses
+  whose lower and outer ends hang; seen alone, 15–25 % of it is sky, in small pieces.
+- **Branching:** few limbs, unequal and winding, the lowest nearly level, each further one steeper; above two thirds the trunk is lost among them. Alternate.
+  Built with fifteen limbs on the outline of photographs, boughs and twigs that give way to their weight, and a trunk that turns by a few degrees every forty
+  centimetres, each time in another plane (`twist`), so that it winds from whichever side it is seen.
+- **Bark:** its face. Grey-brown to nearly black, **broken into small thick scales, 3–6 cm wide and up to twice as tall, that lie over one another and curl off the
+  trunk at their sides and lower ends** ("burnt flakes"). The tile has them everywhere (`bark_from_photos.py`, form `flakes`); some hundreds of single scales,
+  cut out of the tile, stand off the thick wood as pieces of their own (`foliage.accents` with `wood`), so that **against the light the trunk's edge is ragged**; they are
+  dark, since such pieces take the light as leaves do, from above, and would shine on a shaded trunk.
+  Limbs and young stems smooth, dark red-brown, with pale level pores.
+- **Foliage:** leaves 8–12 cm, a third to four tenths as wide, drawn out to a point, finely toothed, leathery, **shining dark green**, on short reddish stalks. Shoots rise
+  aslant and arch over, a leaf every two to three centimetres; **each leaf is folded up along its midrib and bent over like a sickle until its tip hangs plumb**. The card
+  is a branchlet seen from the side, at life size, grown from three photographed leaves (`hanging_shoots.py`), and always stands upright on the tree, folded along its middle line (`blade`);
+  the half that is seen nearly on its edge fades out (`edge`). Shoots that hang close off the outer twigs. Yellow to orange-red in October, whole twigs first.
+- **Flowers and fruit:** in May white spikes of 10–14 cm at the ends of leafy shoots, forty to fifty flowers of 9 mm on each, that spread and nod: a branchlet of its own, more than half of all; then **hanging strings
+  of berries**, green and 6 mm in June, dark red in July, black on coral-red stalks in late August (the *Season* control, June's by default; *Flowers and berries*
+  says how many). The nearest strings are meshes hung from the pictured shoots (`scripts/make_berry_strings.py`); the rest of the crop is pictured from the same strings.
+- **Signature:** burnt flakes on a winding trunk; hanging sickles. Shoots, flowers, berries, October leaves and scales (one atlas) and bark: `black_cherry_*`; every
+  command in `recipes/black_cherry_atlas.json`.
+
+### 57. New York Fern — *Amauropelta noveboracensis* (long *Thelypteris*)
+- **Form:** open woods, wherever a gap lets light in: **loose patches of a metre to many, thirty to sixty fronds on a square metre**, two to four rising together from a root that creeps just under the litter;
+  knee-high at most, all leaning the same way, to the light.
+- **Fronds:** 30–60 cm, thin, soft, **light yellow-green, tapering to both ends**: the longest leaflets (6–9 cm) at the middle, the lowest shrunk to **little ears** a hand's breadth down the stalk. Once
+  feathered, twenty to twenty-four pairs, each leaflet cut into round lobes; the lowest look back, the upper ones forward. Stalk wire-thin, green, brown at its foot.
+- **Spring:** small green fiddleheads in April. **Autumn:** fades from September, pale yellow, then straw, and sinks down. Nothing through the winter.
+- **Signature:** a frond pointed at both ends. Leaflets (one atlas): `new_york_fern_leaflets`; the patch: `src/core/fern-patch.js`.
+
+### 58. Sensitive Fern — *Onoclea sensibilis*
+- **Form:** wet woods, meadows and ditches: **single fronds a hand apart, 30–80 cm**, each on a bare stalk half its length, the blade nodding over to the light.
+- **Fronds:** broad triangles, light green, dull, thin though coarse: **six to twelve pairs of wavy-margined leaflets, nearly opposite; the lower ones free and narrowed to both ends, the upper ones joined** by a wing along
+  the midrib, so that the top is one piece. A net of fine veins.
+- **Fertile stalks:** apart from the leaves, 25–40 cm, stiff, **dark brown, like strings of beads**; new ones from late summer, upright through the winter and into the next June.
+- **Spring:** pale fiddleheads in April. **Autumn:** yellow, brown from the margin, and black-brown at the first frost, which gave it its name.
+- **Signature:** a fern that hardly looks like one, beside brown strings of beads. Leaflets, joined top and beads: `sensitive_fern_leaflets`.
+
+### 59. Hay-scented Fern — *Dennstaedtia punctilobula*
+- **Form:** old pastures, clearings and open woods: **closed carpets, knee-high to hip-high, of single fronds** from long thin roots that fork year after year.
+- **Fronds:** 40–90 cm, **lacy: twice cut and lobed again, pale yellow-green, widest near their foot and drawn out to a long, arching point**; some twenty pairs of leaflets of 6–14 cm; softly hairy, dull; crushed they smell of hay.
+- **Spring:** hairy fiddleheads in late April. **Autumn:** among the first to turn, pale yellow, browning from every lobe inward, then tan.
+- **Signature:** a clearing full of lace. Leaflets: `hay_scented_fern_leaflets`.
+
+### 60. Maidenhair Fern — *Adiantum pedatum*
+- **Form:** rich, shady slopes: clumps of a few to some dozens of fans, 30–50 cm high, that lie over one another like roof tiles, all turned to the light.
+- **Fronds:** a **black, shining, wire-thin stalk that forks at its top into two arms; they curve back almost to a ring, and from their outer side run five to eight fingers each**, held out level, the
+  longest (20–30 cm) in front. On every finger two rows of small leaflets of 1.5–2 cm, thin, blue-green, dull, **straight on the margin toward its foot, scalloped on the other**.
+- **Spring:** wine-dark wires in late April, each with a bunch of coils. **Autumn:** clear yellow in October, soon withered.
+- **Signature:** half-rings of green fingers on black wires. Leaflets and fingers: `maidenhair_fern_leaflets`; the fan: `src/core/fern-fan.js`.
+
 ### 14. Prickly Pear — *Opuntia* (bonus)
 - **Form:** Low spreading shrubby **clump of flattened oval paddle pads (cladodes) chained edge-to-edge**, essentially no woody trunk. Genus 3–20 ft tall × 3–15 ft wide. *O. engelmannii* dense clumps to 3.5 m; *O. humifusa* ground mat ~6–12 in.
 - **Growth:** **Chain-of-pads:** new pads bud from areoles along the **upper edge of older pads at varying angles** → branching chain (each pad a node). Params: from an old pad's top/edge areoles spawn 1–4 child pads, each rotated ±30–60° in/out of plane to fill volume; terminal *engelmannii* pads orient E–W to sun; pads pile/lean, mounding; oldest basal pads semi-woody. Pad sizes 10–40 cm × to 23 cm × ~2 cm.
