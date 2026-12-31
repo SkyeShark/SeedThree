@@ -237,7 +237,7 @@ export function generateSkeleton(userParams, rng) {
           (p.curveRes?.[0] ?? 10) * (1 - forkHeight) * compensation,
         )),
         curveScale: 1 - forkHeight,
-        skipBaseFlare: true,
+        skipBaseFlare: true, footing: base.foot ? { ...base.foot, start: base.points.reduce((n, q, i) => n + (i ? q.distanceTo(base.points[i - 1]) : 0), 0), girth: base.radii[0] } : null,
         flareBase: forkRadius * (p.trunkForkFlareScale ?? 1),
         windBase: forkWind,
         crownAxis: axis,
@@ -311,15 +311,17 @@ function partedTrunk({ origin, orient, length, radius, childCountOverride, p, rn
   const limbs = []; let azimuth = rng.range(0, 360), left = 1;
   for (let i = 0; i < n; i++) { azimuth += i > side ? 360 / into + rng.vary(0, p.rotateV[1] * 0.6) : p.rotate[1] + rng.vary(0, p.rotateV[1]); limbs.push({ share: share[i], lean: lean(i), azimuth, height: i < side ? heights[i] : ends }); }
 
-  // The trunk up to where it ends: a section to each limb, swelling toward it, and one past its shoulder, turning a little away from it.
-  const line = [{ at: 0, r: radius }], thick = (at) => radius * left ** PIPES * (1 - 0.1 * Math.min(1, at / starts)), first = limbs[0].height;
+  // The trunk up to where it ends: a section to each limb, swelling toward it, and one past its shoulder, turning a little away from it. Where the next limb is near it does not grow slim between the two.
+  const swell = (share, off, reach) => { const x = Math.min(1, (Math.abs(off) * length) / reach); return Math.sqrt(share) * (1 - x * x * (3 - 2 * x)); }, line = [{ at: 0, r: radius }], thick = (at) => radius * left ** PIPES * (1 - 0.1 * Math.min(1, at / starts)), first = limbs[0].height;
   for (let k = 1; k < 4; k++) line.push({ at: (first * k) / 4, r: thick((first * k) / 4) });
   for (let i = 0; i < side; i++) {
     const { height: at, share: s, lean: out, azimuth: a } = limbs[i], next = limbs[i + 1].height, shoulder = at + Math.min((next - at) * 0.6, (2.2 * radius * s ** PIPES) / length);
     limbs[i].ring = line.push({ at, r: thick(at) * (1 + 0.3 * Math.sqrt(s)) }) - 1; const turn = qAround(Y, a).multiply(qAround(X, (-0.32 * out * s) / left)).multiply(qAround(Y, -a)); left -= s;
-    line.push({ at: shoulder, r: thick(shoulder), turn });
+    line.push({ at: shoulder, r: thick(shoulder) * (1 + 0.3 * Math.max(swell(s, shoulder - at, 2.2 * radius * s ** PIPES), swell(limbs[i + 1].share, next - shoulder, 2.4 * thick(shoulder)))), turn });
   }
-  line.push({ at: ends, r: thick(ends) * 1.08 }); for (const c of line) c.at /= ends;
+  line.push({ at: ends, r: thick(ends) * 1.08 });
+  for (let k = 4; k < line.length; k++) line[k].r = Math.max(line[k].r, line[k - 1].r - 0.4 * (line[k].at - line[k - 1].at) * length); // (and never in a step, where two limbs leave it side by side)
+  for (const c of line) c.at /= ends;
   const bole = buildStem({ level: 0, origin, orient, length: length * ends, radius, line, curveScale: ends, sway: ends, suppressChildren: true, openTip: true, role: 'partedTrunk', p, rng, stems, tips });
 
   const up = Y.clone().applyQuaternion(orient), reach = p.shape === 8 ? p.crown : Array.from({ length: 7 }, (_, i) => shapeRatio(p.shape, 1 - i / 6));
@@ -413,6 +415,7 @@ function buildStem({
   clear = null, // metres from the ground where it stops sinking, and its own shoots a little lower
   sway = 1,    // how much of its level's give in the wind it has
   bow = 1,     // how much of its level's curve and curveBack
+  footing = null, // a leader's: the foot of the bole it goes on from, { ...foot, start: how long that bole is, girth: how thick at the ground }, whose swell runs on up it
 }) {
   // (one straight piece only where the species asks for it: twigs hidden in their leaves, by the thousand)
   const curveRes = line ? line.length - 1 : Math.max(p.curveRes[level] === 1 ? 1 : 2, curveResOverride ?? (p.bendEvery?.[level] > 0 ? Math.round(length / p.bendEvery[level]) : p.curveRes[level] | 0));
@@ -550,7 +553,7 @@ function buildStem({
     resolvedLength = arcLength;
   }
   // The trunk's foot: a slight swell over its lowest part, and at the ground the roots (drawn by branch-mesh.js).
-  const foot = level === 0 && !skipBaseFlare && p.foot !== false && (p.flare > 0 || p.foot) ? footOf(p, radius, length, p.steady ? rng.own('foot') : new Rng(`foot:${length.toFixed(5)}`)) : null;
+  const foot = level === 0 && !skipBaseFlare && p.foot !== false && (p.flare > 0 || p.foot) ? footOf(p, radius, length, p.steady ? rng.own('foot') : new Rng(`foot:${length.toFixed(5)}`)) : footing; // (the leaders of a trunk that parts low stand on its foot)
   if (level === 0 && !skipBaseFlare && p.flare > 0) {
     for (let i = 0; i < points.length; i++) {
       const z = i / (points.length - 1);

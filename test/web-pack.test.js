@@ -171,7 +171,7 @@ test('the .glb: one scene of the finest level, the others beside it, a phone\'s 
 
 test('numbers in few bits: every vertex of the wood within half a millimetre, its normal within a degree, the wind on it', async () => {
   const { files, full, sink } = await pack(), { json, view } = readGLB(files['Test_Plant.glb']), lists = new Map(), wood = full[0].object.children.find((o) => o.isMesh && !o.isInstancedMesh);
-  const node = json.nodes[json.nodes[json.scenes[0].nodes[0]].children.find((k) => !json.nodes[k].extensions)], { attributes } = json.meshes[node.mesh].primitives[0], { position, normal, uv, aWind } = wood.geometry.attributes;
+  const node = json.nodes[json.nodes[json.scenes[0].nodes[0]].children.find((k) => !json.nodes[k].extensions)], { attributes } = json.meshes[node.mesh].primitives[0], { position, normal, uv, aWind, aJoin } = wood.geometry.attributes;
   const read = (id, i, c) => { const { bufferView: v, componentType } = json.accessors[id], at = i * json.bufferViews[v].byteStride; if (!lists.has(v)) lists.set(v, view(v)); const bin = lists.get(v); return { 5122: () => bin.readInt16LE(at + c * 2) / 32767, 5120: () => bin.readInt8(at + c) / 127, 5121: () => bin.readUInt8(at + c) / 255, 5126: () => bin.readFloatLE(at + c * 4) }[componentType](); };
   // (the file has the vertices in the order in which the triangles first ask for them)
   const order = [...new Set(wood.geometry.index.array)]; assert.equal(json.accessors[attributes.POSITION].count, order.length);
@@ -182,6 +182,8 @@ test('numbers in few bits: every vertex of the wood within half a millimetre, it
     assert.ok(Math.abs(read(attributes.TEXCOORD_0, i, 0) - uv.getX(v)) < 2e-4 && Math.abs(read(attributes.TEXCOORD_0, i, 1) - uv.getY(v)) < 2e-4);
     assert.ok(Math.abs(read(attributes._SWAY, i, 0) * 2 - aWind.getX(v)) < 0.005 && Math.abs(read(attributes._SWAY, i, 1) - (aWind.itemSize > 1 ? aWind.getY(v) : 1)) < 0.005);
   }
+  let theirs = 0; for (let i = 0; i < order.length; i++) if (aJoin.getZ(order[i]) > 0) { theirs++; for (const c of [0, 1, 2]) assert.ok(Math.abs(read(attributes._JOIN, i, c) - aJoin.getComponent(order[i], c)) < 2e-4, `where a limb wears its bough's bark: ${i}`); }
+  assert.ok(theirs > 50, `${theirs} corners in the bough's bark`);
 });
 
 test('loadPlant: the ladder asked for and no other, every leaf where the app has it, levels by distance, lens and size', async () => {

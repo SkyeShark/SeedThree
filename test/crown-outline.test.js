@@ -48,9 +48,9 @@ test("at its foot a limb wears the bough's own bark, at the place where it leave
   for (const key of ['tulipPoplar', 'redMaple', 'sycamoreMaple', 'loblolly']) {
     const s = SPECIES[key], { stems } = grown(s), tile = s.tileWorldSize ?? 1, geo = buildBranchGeometry(stems, { tileWorldSize: tile, joints: { least: 0.045, rings: 3 } }), join = geo.attributes.aJoin; assert.ok(join, `${key}: no bark on its limbs`);
     const { position: P, uv: T } = geo.attributes, trunk = []; let worn = 0, own = 0, off = 0, seen = 0;
-    for (let i = 0; i < P.count; i++) { const w = join.getZ(i); assert.ok(w >= 0 && w <= 1); if (w > 0.98) worn++; else if (w === 0) own++; if (w === 0 && Math.abs(P.getX(i)) < 1e9 && trunk.length < 4000) trunk.push([P.getY(i), T.getY(i)]); }
+    for (let i = 0; i < P.count; i++) { const w = join.getZ(i); assert.ok(w >= 0 && w < 2.3); if (w > 0.98) worn++; else if (w === 0) own++; if (w === 0 && Math.abs(P.getX(i)) < 1e9 && trunk.length < 4000) trunk.push([P.getY(i), T.getY(i)]); }
     assert.ok(worn > 20 && own > worn, `${key}: ${worn} worn, ${own} their own`);
-    // the trunk is the first stem: along it v runs with the height, and so must the bough's bark on a limb's foot
+    // (1 at the seam, more on the ring that still lies within the bough.) The trunk is the first stem: along it v runs with the height, and so must the bough's bark on a limb's foot
     const n = stems[0].points.length, rings = trunk.slice(0, n * 12).sort((a, b) => a[0] - b[0]);
     for (let i = 0; i < P.count; i++) if (join.getZ(i) > 0.98) { const y = P.getY(i), k = rings.findIndex((r) => r[0] > y); if (k < 1) continue; const [a, b] = [rings[k - 1], rings[k]], v = a[1] + ((b[1] - a[1]) * (y - a[0])) / Math.max(1e-6, b[0] - a[0]); seen++; if (Math.abs(join.getY(i) - v) * tile > 0.6) off++; }
     assert.ok(seen > 10 && off < seen * 0.5, `${key}: ${off} of ${seen} far from the trunk's own bark`);

@@ -10,9 +10,11 @@
 import { BufferGeometry, BufferAttribute, Vector3 } from 'three/webgpu';
 import { drawOldWood, oldWoodTriangles } from './old-wood.js';
 import { plateTriangles, standPlates } from './bark-plates.js';
+import { cornersWith, forkGirth, forkLine, jointOf, ringsWith, roundSkin, seamOf, Skin } from './wood-joints.js';
 
 const WORLD_UP = new Vector3(0, 1, 0);
 const WORLD_X = new Vector3(1, 0, 0);
+const smooth = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t;
 
 // Unit tangent of a polyline at index i (central difference in the interior).
 function tangentAt(points, i, out) {
@@ -24,75 +26,13 @@ function tangentAt(points, i, out) {
   return out.normalize();
 }
 
-// ---- joints ----------------------------------------------------------------------
-//
-// A stem is a tube of its own that starts on the axis of the one it grew from. Left at that, a limb leaves its bough like a
-// pipe pushed into another, and where a bole ends in several stems their tilted first rings show as a scalloped edge.
-// With opts.joints
-//   - a stem that goes on from another's END starts on that very ring, turned as it is, its bark running on, and bends into
-//     its own direction over its first girth;
-//   - a stem that leaves another's SIDE wears a collar where it comes out: wider, most along the bough and beneath, and lit as
-//     the bough beside it is, so that the two grow into each other. And it wears the bough's bark there: aJoin holds, for each vertex near
-//     the joint, the place in the bark tile that the bough's own surface has at that spot, and how much of it shows (the bark material lets
-//     the one give way to the other along the plates of the bark, tree.js).
+// With opts.joints stems grow out of each other (wood-joints.js): where one goes on from another's end it starts on that one's last ring, where it leaves another's side its first rings follow the
+// line in which the two meet. And there it wears the bough's bark: aJoin holds, for each vertex near the joint, the place in the bark tile where the bough's bark goes on over it, and how much of it
+// shows (the bark material lets the one give way to the other along the plates of the bark, bark-layers.js).
 
-const smooth = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
-const JOIN = 1.25; // the bough's bark runs out on a limb over so many of the limb's radii
-
-// How a stem hangs on its parent, or null where it is too slight to show ({ least } metres of radius).
-function jointOf(stem, byId, { least = 0.045, rings = 4 }) {
-  const parent = byId.get(stem.parentId);
-  if (!parent || stem.points.length < 2) return null;
-  const at = stem.points[0], P = parent.points, last = P.length - 1, r = stem.radii[0];
-  if (at.distanceToSquared(P[last]) < 1e-8) { const R = parent.radii[last]; return r < least * 0.5 ? null : { fork: true, R, marks: rings ? [0.35 * R, 0.85 * R, 1.6 * R] : [] }; }
-  if (r < least || !rings) return null;
-  let best = Infinity, R = 0; const axis = new Vector3(), foot = new Vector3(), a = new Vector3(), d = new Vector3(), q = new Vector3();
-  for (let i = 0; i < last; i++) {
-    a.subVectors(P[i + 1], P[i]); const t = Math.max(0, Math.min(1, q.subVectors(at, P[i]).dot(a) / Math.max(1e-12, a.lengthSq())));
-    q.copy(P[i]).addScaledVector(a, t); const far = q.distanceToSquared(at);
-    if (far < best) { best = far; foot.copy(q); axis.copy(a); R = parent.radii[i] * (1 - t) + parent.radii[i + 1] * t; }
-  }
-  if (best > R * R) return null;                           // (not on it at all: a generator's own idea)
-  axis.normalize(); d.subVectors(stem.points[1], at).normalize();
-  const sin = Math.max(0.45, Math.sqrt(Math.max(0, 1 - d.dot(axis) ** 2))), cot = Math.max(-1.5, Math.min(1.5, d.dot(axis) / sin)), out = R / sin; // where it comes out, along itself: sooner beneath, later above
-  if (out + r * Math.abs(cot) > stem.length * 0.5) return null;
-  const more = Math.max(0, Math.min(0.5, (R * 0.97) / r - 1));                  // never stouter than what carries it
-  const up = axis.clone().addScaledVector(d, -axis.dot(d)); if (up.lengthSq() > 1e-6) up.normalize();
-  const c = Math.abs(cot), marks = rings > 2 && r >= 2 * least ? [-0.7 * c, 0.3, 0.9 + 0.6 * c, 2 + 0.8 * c] : [0, 1.1 + 0.6 * c];
-  return { fork: false, R, r, axis, foot, up, cot, out, more, toward: d, marks: marks.map((k) => out + k * r) };
-}
-
-// The bough's own bark where a limb leaves it: writes (u, v, how much of it shows) for a place on the limb, `past` girths of the limb out of the bough.
-function boughBark(bark, joint) {
-  if (!bark) return null;
-  const { points, fN, fB, uScale, tileV, v } = bark, d = new Vector3(), q = new Vector3(); let at = 0, arc = 0, best = Infinity, run = 0;
-  for (let i = 0; i < points.length - 1; i++) {
-    d.subVectors(points[i + 1], points[i]); const long = d.length(), t = Math.max(0, Math.min(1, q.subVectors(joint.foot, points[i]).dot(d) / Math.max(1e-12, long * long)));
-    const far = q.copy(points[i]).addScaledVector(d, t).distanceToSquared(joint.foot); if (far < best) { best = far; at = i; arc = run + t * long; } run += long;
-  }
-  const N = fN[at], B = fB[at], turn = (p) => { d.subVectors(p, joint.foot); d.addScaledVector(joint.axis, -d.dot(joint.axis)); return Math.atan2(d.dot(B), d.dot(N)); };
-  const height = (p) => q.subVectors(p, joint.foot).dot(joint.axis), seat = new Vector3().copy(joint.foot).addScaledVector(joint.toward, joint.out), middle = turn(seat), level = height(seat), e = new Vector3();
-  return (p, past, out) => {
-    // As if the bough's own skin ran on out along the limb: at the seam the place it leaves, and from there as much further from the limb's middle as
-    // the place lies out along the limb. So nothing jumps at the seam, and the bark keeps its scale.
-    const on = Math.max(0, past) * joint.r; e.copy(p).addScaledVector(joint.toward, -on);
-    const a = turn(e) - middle, side = Math.atan2(Math.sin(a), Math.cos(a)), rise = height(e) - level; // (either way from the limb's middle, not back to the bark's own seam)
-    const k = 1 + on / Math.max(joint.r * 0.5, Math.hypot(side * joint.R, rise));
-    const high = (arc + level + rise * k) / tileV + v; out.push(((middle + side * k) / (2 * Math.PI)) * uScale, high, 1 - smooth(past / JOIN));
-  };
-}
-
-// The arc lengths of a stem's kept rings, and those a joint adds between them (none where there is a ring already).
-function keptRings(points, stride) {
-  const kept = [], n = points.length;
-  if (stride > 1 && n > 2) for (let i = 0; i < n - 1; i += stride) kept.push(i); else for (let i = 0; i < n - 1; i++) kept.push(i);
-  kept.push(n - 1); return kept;
-}
-function addedRings(points, kept, joint) {
-  if (!joint?.marks.length) return [];
-  const arcs = [0]; for (let k = 1; k < kept.length; k++) arcs.push(arcs[k - 1] + points[kept[k]].distanceTo(points[kept[k - 1]]));
-  const near = 0.12 * (joint.r ?? joint.R);
-  return joint.marks.filter((s) => s > near && s < arcs[arcs.length - 1] - near && !arcs.some((a) => Math.abs(a - s) < near));
+/** Two rings with unlike many corners sewn together, a + b triangles: once round from the seam, the next one always from the ring that lies behind. */
+function sew(indices, low, a, high, b) {
+  for (let j = 0, k = 0; j < a || k < b;) if (k === b || (j < a && (j + 0.5) / a <= (k + 0.5) / b)) indices.push(low + j, high + k, low + ++j); else indices.push(low + j, high + k, high + ++k);
 }
 
 // ---- the foot of a trunk ---------------------------------------------------------
@@ -108,7 +48,7 @@ const FOOT = [
   { rings: [0.1, 0.28, 0.58, 1], sides: 2 },
   { rings: [0.22, 0.55, 1], sides: 1, even: true },
 ];
-const footStep = (stem, rung) => { if (!stem.foot || stem.level !== 0 || rung == null) return null; const f = FOOT[Math.min(rung, FOOT.length - 1)]; return f.sides > 3 && stem.radii[0] < 0.25 ? { ...f, sides: 3 } : f; }; // (a thin trunk needs no more)
+const footStep = (stem, rung) => { if (!stem.foot || stem.level !== 0 || rung == null) return null; const f = FOOT[Math.min(rung, FOOT.length - 1)]; return f.sides > 3 && (stem.foot.girth ?? stem.radii[0]) < 0.25 ? { ...f, sides: 3 } : f; }; // (a thin trunk needs no more)
 
 // A trunk is what one stands before, so its sides follow its girth, at every rung, whatever the budget leaves the limbs.
 const trunkRadius = (stems) => stems.reduce((r, s) => (s.level === 0 ? Math.max(r, s.radii[0]) : r), 0);
@@ -130,16 +70,25 @@ export function footWidth(foot, s, theta, even = false) {
   return 1 + foot.spread * ((1 - foot.ribs) * fall(1) + foot.ribs * 1.7 * rib);
 }
 
-// The arc lengths of all a stem's rings: those kept of its own, a joint's and a foot's, in order; and how many of them
-// belong to the foot.
-function ringArcs(points, kept, joint, stem, step) {
-  const arcs = [0]; for (let k = 1; k < kept.length; k++) arcs.push(arcs[k - 1] + points[kept[k]].distanceTo(points[kept[k - 1]]));
-  const more = addedRings(points, kept, joint), end = arcs[arcs.length - 1];
-  const sink = stem.foot?.sink ?? 0;
-  if (step) for (const k of step.rings) { const s = sink + k * stem.foot.height; if (s < end * 0.9 && ![...arcs, ...more].some((a) => a > 0 && Math.abs(a - s) < 0.03 * stem.foot.height)) more.push(s); }
-  const all = more.length ? [...arcs, ...more].sort((a, b) => a - b) : arcs, top = step ? (sink + stem.foot.height) * 1.0001 : -1;
-  return { all, more, feet: step ? all.filter((s) => s <= top).length : 0 };
+// ---- how a level draws a stem ------------------------------------------------------
+
+/** The sections a level keeps of a stem's way: every stride-th, and the last. */
+function sectionsOf(way, stride) {
+  const { points, radii, winds = null } = way, n = points.length; if (!(stride > 1 && n > 2)) return { points, radii, winds };
+  const at = []; for (let i = 0; i < n - 1; i += stride) at.push(i); at.push(n - 1); return { points: at.map((i) => points[i]), radii: at.map((i) => radii[i]), winds: winds && at.map((i) => winds[i]) };
 }
+/** Where its rings are, metres along: those sections', a joint's (the first `slanted` of them cut to the line of the joint) and a foot's among them; how many `corners` each has; how many belong to the foot. */
+function layOf(stem, points, seg, joint, from, step) {
+  const kept = [0]; for (let i = 1; i < points.length; i++) kept.push(kept[i - 1] + points[i].distanceTo(points[i - 1]));
+  let { arcs, slanted } = joint ? ringsWith(joint, kept) : { arcs: kept, slanted: 0 }, feet = 0;
+  if (step) {
+    const sink = stem.foot.sink ?? 0, high = stem.foot.height, more = []; for (const k of step.rings) { const s = sink + k * high; if (s > 0 && s < kept.at(-1) * 0.9 && ![...arcs, ...more].some((a) => a > 0 && Math.abs(a - s) < 0.03 * high)) more.push(s); }
+    if (more.length) arcs = [...arcs, ...more].sort((a, b) => a - b); feet = arcs.filter((s) => s <= (sink + high) * 1.0001).length; if (feet < 2) feet = 0;
+  }
+  const corners = joint ? cornersWith(joint, arcs, seg, from) : arcs.map(() => seg); for (let i = 0; i < feet; i++) corners[i] = seg * step.sides; return { kept, arcs, slanted, corners, feet };
+}
+/** A place s metres along a line whose sections begin at `arcs`: [its section, the share of it]. */
+const placeOn = (arcs, s) => { let i = 0; while (i < arcs.length - 2 && arcs[i + 1] < s) i++; return [i, Math.max(0, Math.min(1, (s - arcs[i]) / Math.max(1e-9, arcs[i + 1] - arcs[i])))]; };
 
 // ---- corners rounded off ---------------------------------------------------------
 //
@@ -161,16 +110,14 @@ function wayOf(stem, opts) {
   put(P[last], r[last], w?.[last]); const result = way.points.length > P.length ? way : stem; ways.set(stem, result); return result;
 }
 
-/** A stem's skin as it has just been drawn, for what sits on it: skin.at(s, turn) the place `s` metres up it and `turn` round it, { p, n: straight out, centre, wind }; skin.turn(s, to) the angle at which it faces `to`. */
-function skinOf(positions, first, { points, fN, fB, ringAt, sidesAt, winds, wind }) {
-  const arc = [0]; for (let i = 1; i < points.length; i++) arc.push(arc[i - 1] + points[i].distanceTo(points[i - 1]));
-  const ring = (s) => { let i = 1; while (i < arc.length - 1 && arc[i] < s) i++; return i - 1; }, way = new Vector3();
-  const on = (i, turn) => { const f = (((turn / (2 * Math.PI)) % 1) + 1) % 1 * sidesAt(i), j = Math.min(sidesAt(i) - 1, Math.floor(f)), k = (first + ringAt[i] + j) * 3; return new Vector3().fromArray(positions, k).lerp(way.fromArray(positions, k + 3), f - j); };
+/** A stem's skin as it has just been drawn (wood-joints.js), for what sits on it: at(s, turn) the place `s` metres up it and `turn` round it, { p, n: straight out, centre, wind }; turn(s, to) the angle at which it faces `to`. */
+function seatOn(skin, winds, wind) {
+  const N = new Vector3(), B = new Vector3();
   return {
-    turn: (s, to) => { const i = ring(s); return Math.atan2(to.dot(fB[i]), to.dot(fN[i])); },
+    turn: (s, to) => { skin.frame(...placeOn(skin.arcs, s), N, B); return Math.atan2(to.dot(B), to.dot(N)); },
     at: (s, turn) => {
-      const i = ring(s), t = Math.max(0, Math.min(1, (s - arc[i]) / Math.max(1e-9, arc[i + 1] - arc[i]))), p = on(i, turn).lerp(on(i + 1, turn), t), centre = points[i].clone().lerp(points[i + 1], t), n = p.clone().sub(centre);
-      way.subVectors(points[i + 1], points[i]).normalize(); return { p, n: n.addScaledVector(way, -n.dot(way)).normalize(), centre, wind: winds ? winds[i] + (winds[i + 1] - winds[i]) * t : wind };
+      const [i, t] = placeOn(skin.arcs, s), centre = skin.points[i].clone().lerp(skin.points[i + 1], t); skin.frame(i, t, N, B); const n = N.clone().multiplyScalar(Math.cos(turn)).addScaledVector(B, Math.sin(turn)).normalize();
+      return { p: centre.clone().addScaledVector(n, skin.radius(s, turn, i)), n, centre, wind: winds ? lerp(winds[i], winds[i + 1], t) : wind };
     },
   };
 }
@@ -184,7 +131,7 @@ export function estimateBranchTriangles(stems, opts = {}) {
   const trunkR = trunkRadius(stems);
   const ringStride = Math.max(1, Math.round(opts.ringStride ?? 1));
   let triangles = 0;
-  const byId = opts.joints ? new Map(stems.map((s) => [s.id, s])) : null;
+  const byId = opts.joints ? new Map(stems.map((s) => [s.id, s])) : null, ends = new Map();
 
   for (const stem of stems) {
     if (stem.wood) { triangles += oldWoodTriangles(stem, opts); continue; } // (old, twisted wood: old-wood.js)
@@ -193,15 +140,12 @@ export function estimateBranchTriangles(stems, opts = {}) {
     const stride = (isTerminal && opts.terminalRingStride)
       ? Math.max(ringStride, Math.round(opts.terminalRingStride))
       : ringStride;
-    const { points } = wayOf(stem, opts), sourceRings = points.length;
-    const rings = stride > 1 && sourceRings > 2
-      ? Math.ceil((sourceRings - 1) / stride) + 1
-      : sourceRings;
-    const joint = byId ? jointOf(stem, byId, opts.joints) : null, step = footStep(stem, opts.foot);
-    if (step) {
-      const { all, feet } = ringArcs(points, keptRings(points, stride), joint, stem, step), m = feet > 1 ? step.sides : 1;
-      triangles += 2 * sides * (all.length - Math.max(1, feet) - (feet > 1 ? 1 : 0)) + 2 * sides * m * Math.max(0, feet - 1) + (feet > 1 ? sides * (m + 1) : 0);
-    } else triangles += 2 * (rings + addedRings(points, keptRings(points, stride), joint).length - 1) * sides;
+    const { points } = sectionsOf(wayOf(stem, opts), stride), step = footStep(stem, opts.foot);
+    let joint = byId ? jointOf(stem, byId, opts.joints, footWidth) : null, end = sides; const from = joint?.fork ? ends.get(stem.parentId) : null; if (joint?.fork && !from) joint = null;
+    if (step || joint) {
+      const { corners } = layOf(stem, points, sides, joint, from, step); for (let i = 1; i < corners.length; i++) triangles += corners[i - 1] + corners[i]; end = corners.at(-1);
+    } else triangles += 2 * (points.length - 1) * sides;
+    if (byId) ends.set(stem.id, { sides: end });
 
     const tipRadius = stem.radii[stem.radii.length - 1];
     if (tipRadius > 0.012 && !stem.openTip) triangles += sides;
@@ -224,6 +168,7 @@ export function estimateBranchTriangles(stems, opts = {}) {
  *                        { foot }         — how finely a trunk's foot is drawn (above): 0 near, 1, 2 far; none: not at all
  *                        { bows }         — thick wood goes round its corners in bows (above): for a level one stands before
  *                        { plates }       — bark that stands off it in loose plates: { plan, rung, byHand } (bark-plates.js)
+ *                        { drawn }        — a Map to be told, stem by stem, which vertices are its own and how it hangs on the wood it grew from
  */
 export function buildBranchGeometry(stems, opts = {}) {
   const tileWorldSize = opts.tileWorldSize ?? 1.5, trunkR = trunkRadius(stems);
@@ -260,48 +205,34 @@ export function buildBranchGeometry(stems, opts = {}) {
       : ringStride;
     // LOD ring decimation: keep every stride-th cross-section plus the tip,
     // so all LOD levels share identical stem endpoints (no silhouette pop).
-    const way = wayOf(stem, opts);
-    let points = way.points, radii = way.radii, stemWinds = way.winds ?? null;
-    if (stride > 1 && points.length > 2) {
-      const P = [], R = [], W = [];
-      for (let i = 0; i < points.length - 1; i += stride) {
-        P.push(points[i]); R.push(radii[i]);
-        if (stemWinds) W.push(stemWinds[i]);
+    const own0 = sectionsOf(wayOf(stem, opts), stride), step = footStep(stem, opts.foot); let { points, radii, winds: stemWinds } = own0;
+    let joint = byId ? jointOf(stem, byId, opts.joints, footWidth) : null; const from = joint?.fork ? ends.get(stem.parentId) : null; if (joint?.fork && !from) joint = null; // (what it went on from is not drawn here)
+    const lay = joint || step ? layOf(stem, points, seg, joint, from, step) : null, feet = lay?.feet ?? 0, ways = []; // (ways: a fork's rings, which way they face)
+    const at = (list, s) => { const [i, t] = placeOn(lay.kept, s); return lerp(list[i], list[i + 1], t); }, line = (s, place) => { const [i, t] = placeOn(lay.kept, s); return t === 1 ? place.copy(own0.points[i + 1]) : place.copy(own0.points[i]).lerp(own0.points[i + 1], t); };
+    if (lay) {
+      points = lay.arcs.map((s) => line(s, new Vector3())); radii = lay.arcs.map((s) => at(own0.radii, s)); stemWinds = own0.winds && lay.arcs.map((s) => at(own0.winds, s));
+      if (from) { // it leaves in the other's direction, as thick as that one
+        const [i, t] = placeOn(lay.kept, joint.long), end = line(joint.long, new Vector3()), endWay = new Vector3().subVectors(own0.points[i + 1], own0.points[i]).normalize();
+        lay.arcs.forEach((s, k) => { if (s >= joint.long) return; ways[k] = new Vector3(); forkLine(s, joint, own0.points[0], from.tan, end, endWay, points[k], ways[k]); radii[k] = s ? radii[k] + forkGirth(s, joint).more : joint.R; });
       }
-      P.push(points[points.length - 1]); R.push(radii[radii.length - 1]);
-      if (stemWinds) { W.push(stemWinds[stemWinds.length - 1]); stemWinds = W; }
-      points = P; radii = R;
-    }
-    const joint = byId ? jointOf(stem, byId, opts.joints) : null, from = joint?.fork ? ends.get(stem.parentId) : null;
-    const step = footStep(stem, opts.foot), arcs = joint || step ? ringArcs(way.points, keptRings(way.points, stride), joint, stem, step) : null;
-    const feet = arcs && arcs.feet > 1 ? arcs.feet : 0, footSeg = feet ? seg * step.sides : seg; // the foot's rings have more sides
-    if (arcs) for (const s of arcs.more) {
-      // one ring more, on the line between its neighbours
-      if (points === way.points) { points = [...points]; radii = [...radii]; stemWinds = stemWinds && [...stemWinds]; }
-      let i = 0, a = 0, step = points[1].distanceTo(points[0]);
-      while (a + step < s && i < points.length - 2) { a += step; i++; step = points[i + 1].distanceTo(points[i]); }
-      const t = Math.min(1, (s - a) / Math.max(1e-9, step));
-      points.splice(i + 1, 0, points[i].clone().lerp(points[i + 1], t)); radii.splice(i + 1, 0, radii[i] * (1 - t) + radii[i + 1] * t); stemWinds?.splice(i + 1, 0, stemWinds[i] * (1 - t) + stemWinds[i + 1] * t);
     }
     const rings = points.length;
-    const sidesAt = (i) => (i < feet ? footSeg : seg), ringAt = [0]; // where each ring's vertices start; one more than its
+    const sidesAt = (i) => (lay ? lay.corners[i] : seg), ringAt = [0]; // where each ring's vertices start; one more than its
     for (let i = 0; i < rings; i++) ringAt.push(ringAt[i] + sidesAt(i) + 1); // sides: the seam's is there twice (last == first around)
 
     // Rotation-minimizing frame (parallel transport) along the stem: a per-ring
     // (normal, binormal) that does NOT inherit the generator's phyllotaxy/split
     // twist, so bark furrows stay aligned instead of swirling diagonally at forks.
     const fN = [], fB = [];
-    // (a stem that goes on from another's end turns from that one's direction into its own)
-    const own = new Vector3(), tangent = (i, along) => { tangentAt(points, i, tan); if (from) tan.lerpVectors(from.tan, own.copy(tan), smooth(along / (1.7 * joint.R))).normalize(); };
-    tangent(0, 0);
+    const own = new Vector3(), tangent = (i) => (ways[i] ? tan.copy(ways[i]) : tangentAt(points, i, tan));
+    tangent(0);
     if (from) nrm.copy(from.N).addScaledVector(tan, -from.N.dot(tan)); else nrm.crossVectors(tan, WORLD_UP);
     if (nrm.lengthSq() < 1e-6) nrm.crossVectors(tan, WORLD_X);
     nrm.normalize();
     bin.crossVectors(nrm, tan).normalize(); // B = N×T so (N,B) winding matches outward faces
     fN.push(nrm.clone()); fB.push(bin.clone());
-    let along = 0;
     for (let i = 1; i < rings; i++) {
-      tangent(i, along += points[i].distanceTo(points[i - 1]));
+      tangent(i);
       nrm.copy(fN[i - 1]).addScaledVector(tan, -fN[i - 1].dot(tan)); // project onto new ring plane
       if (nrm.lengthSq() < 1e-8) {
         nrm.crossVectors(tan, WORLD_UP);
@@ -316,8 +247,8 @@ export function buildBranchGeometry(stems, opts = {}) {
     // flare) → furrows run straight up the whole stem and tile seamlessly around,
     // instead of converging into a radial fan where the trunk tapers. Baked into
     // UVs, so it exports cleanly to glTF/other engines.
-    const refIdx = Math.min(rings - 1, Math.max(0, Math.floor(rings * 0.25)));
-    const circumference = 2 * Math.PI * radii[refIdx], tile = tileWorldSize * (1 - (1 - (opts.tileThin ?? 1)) * (1 - smooth((radii[refIdx] - 0.05) / 0.1)));
+    const girth = joint ? at(own0.radii, joint.fork ? joint.long : joint.end) : radii[Math.min(rings - 1, Math.max(0, Math.floor(rings * 0.25)))]; // (past the joint)
+    const circumference = 2 * Math.PI * girth, tile = tileWorldSize * (1 - (1 - (opts.tileThin ?? 1)) * (1 - smooth((girth - 0.05) / 0.1)));
     // EVEN texel density across every branch size, without stretch:
     //  - thick stems: integer wrap (perfectly seamless around, ~tile-sized texels)
     //  - thin stems (< 3/4 tile around): FRACTIONAL wrap — the twig samples a
@@ -336,17 +267,24 @@ export function buildBranchGeometry(stems, opts = {}) {
     const baseTan = new Vector3();
     tangentAt(points, 0, baseTan);
     const levelBase = stem.level === 0 && Math.abs(points[0].y) < 0.02 && baseTan.y > 0.5 && baseTan.y < 0.9999;
-    let vAlong = 0;
+    // Where each ring is along the stem, and where its bark is there. A stem that goes on from another's end starts at the scale the bark has there and comes to that of its own girth over the length of the fork.
+    const arcs = lay ? lay.arcs : [0], V = [from?.v ?? 0]; if (!lay) for (let i = 1; i < rings; i++) arcs.push(arcs[i - 1] + points[i].distanceTo(points[i - 1]));
+    for (let i = 0; i < rings; i++) V[i] = !from ? arcs[i] / tileV : !i ? V[0] : V[i - 1] + points[i].distanceTo(points[i - 1]) / (arcs[i] > joint.long * 1.001 ? tileV : lerp(from.tileV, Math.max(0.02, (Math.PI * (radii[i] + radii[i - 1])) / uScale), smooth((arcs[i] + arcs[i - 1]) / 2 / joint.long)));
+    const way = (turn, s, to) => { const [i, t] = placeOn(arcs, s), a = turn * 2 * Math.PI, x = Math.cos(a), y = Math.sin(a), f = (k) => (1 - t) * fN[i][k] * x + t * fN[i + 1][k] * x + (1 - t) * fB[i][k] * y + t * fB[i + 1][k] * y; return to.set(f('x'), f('y'), f('z')).normalize(); };
+    const seam = joint && !joint.fork ? seamOf({ joint, skin: laid.get(stem.parentId) ?? roundSkin(byId.get(stem.parentId)), corners: lay.corners, line, way, girth: (s) => at(own0.radii, s) }) : null, drawn = []; // (drawn: how far each corner lies out, for what hangs on it)
     let lastWind = 0.05;
-    if (joins && stem.level < stem.maxLevel) laid.set(stem.id, { points, fN, fB, uScale, tileV, v: from?.v ?? 0 });
-    const bough = joins && joint && !joint.fork ? boughBark(laid.get(stem.parentId), joint) : null;
     for (let i = 0; i < rings; i++) {
-      if (i > 0) vAlong += points[i].distanceTo(points[i - 1]);
-      const v = vAlong / tileV + (from?.v ?? 0);
+      const vAlong = arcs[i], v = V[i], r = radii[i];
       const axN = fN[i], axB = fB[i];
-      // (its first ring is the one it goes on from; with fewer sides than that one it stands round it, not in it, or a gap would show between their corners)
-      const r = from && i === 0 ? joint.R * (from.sides > seg ? 1 / Math.cos(Math.PI / seg) : 1) : radii[i];
-      const collared = joint && !joint.fork && vAlong < joint.out + 5 * joint.r;
+      if (seam?.[i]) { // a ring of the joint: each corner as far out as its side of the limb wants it
+        drawn.push({ arcs: seam[i].map((c) => c.s), radii: seam[i].map((c) => c.far) }); lastWind = stemWinds ? stemWinds[i] : 0.5;
+        for (let j = 0, n = seam[i].length; j <= n; j++) {
+          const c = seam[i][j % n]; positions.push(c.p.x, c.p.y, c.p.z); normals.push(c.n.x, c.n.y, c.n.z); uvs.push((j / n) * uScale, c.s / tileV); joins.push(c.u, c.v, c.z);
+          bared?.push(0, 0.5, 0); winds.push(c.wind ?? (own0.winds ? at(own0.winds, c.s) : lastWind)); centers.push(c.centre.x, c.centre.y, c.centre.z);
+        }
+        continue;
+      }
+      const out = []; drawn.push({ arcs: null, radii: out });
 
       // Wind weight: the skeleton's fork-continuous field (children inherit
       // the parent's weight where they attach); legacy formula as fallback.
@@ -359,7 +297,7 @@ export function buildBranchGeometry(stems, opts = {}) {
 
       const sides = sidesAt(i), footed = i < feet && vAlong < (stem.foot.sink ?? 0) + stem.foot.height * 1.4;
       // (the foot's further corners leave the trunk's flat sides gradually, or its upper edge would stand out from them)
-      const round01 = footed && sides > seg ? smooth(1.6 * (1 - (vAlong - (stem.foot.sink ?? 0)) / stem.foot.height)) : 1;
+      const round01 = footed && sides > seg ? smooth(1.6 * (1 - (vAlong - (stem.foot.sink ?? 0)) / stem.foot.height)) : 1, fall = ways[i] ? forkGirth(vAlong, joint).fall : 0;
       for (let j = 0; j <= sides; j++) {
         const theta = (j / sides) * Math.PI * 2;
         const cos = Math.cos(theta), sin = Math.sin(theta);
@@ -368,11 +306,6 @@ export function buildBranchGeometry(stems, opts = {}) {
         let rr = r * lobeMod;
 
         radial.copy(axN).multiplyScalar(cos).addScaledVector(axB, sin);
-        let past = 0;
-        if (collared) { // how far this side of it has come out, in its own girths; widest there, and above and beneath
-          const q = radial.dot(joint.up); past = (vAlong - joint.out) / joint.r - q * joint.cot;
-          rr *= 1 + joint.more * (0.62 + 0.38 * q * q) * Math.exp(-Math.abs(past) / 0.6);
-        }
         if (footed) rr *= footWidth(stem.foot, vAlong, theta, step.even);
         if (round01 < 1) { const side = (2 * Math.PI) / seg, flat = Math.cos(side / 2) / Math.cos((theta % side) - side / 2); rr *= flat + (1 - flat) * round01; }
         pos.copy(points[i]).addScaledVector(radial, rr);
@@ -382,10 +315,8 @@ export function buildBranchGeometry(stems, opts = {}) {
           own.copy(axN).multiplyScalar(-sin).addScaledVector(axB, cos); tangentAt(points, i, tan);
           radial.addScaledVector(own, -round).addScaledVector(tan, -up).normalize();
         }
-        if (collared) { // lit as the bough beside it
-          own.subVectors(pos, joint.foot); own.addScaledVector(joint.axis, -own.dot(joint.axis));
-          if (own.lengthSq() > 1e-12) radial.lerp(own.normalize(), 0.9 * Math.exp(-Math.max(0, past) / 0.8)).normalize();
-        }
+        if (fall) radial.addScaledVector(ways[i], -fall).normalize(); // (a fork's slope into the limb)
+        if (j < sides) out.push(rr);
         if (levelBase && i === 0) pos.addScaledVector(baseTan, -(pos.y - points[0].y) / baseTan.y);
 
         positions.push(pos.x, pos.y, pos.z);
@@ -394,13 +325,15 @@ export function buildBranchGeometry(stems, opts = {}) {
         bared?.push(0, 0.5, 0);
         winds.push(wind);
         centers.push(points[i].x, points[i].y, points[i].z);
-        if (joins) { if (bough && collared) bough(pos, past, joins); else joins.push(0, 0, 0); }
+        joins?.push(0, 0, 0);
       }
     }
+    const skin = (joins && stem.level < stem.maxLevel) || opts.plates?.plan.has(stem.id) ? new Skin({ points, arcs, N: fN, B: fB, rings: drawn, bark: { uScale, v: V }, winds: stemWinds }) : null; if (skin) laid.set(stem.id, skin);
 
     // Stitch quads between consecutive rings.
     for (let i = 0; i < rings - 1; i++) {
       const low = vertBase + ringAt[i], high = vertBase + ringAt[i + 1], fine = sidesAt(i) / sidesAt(i + 1);
+      if (fine !== 1 && i !== feet - 1) { sew(indices, low, sidesAt(i), high, sidesAt(i + 1)); continue; } // where a limb has left the fork
       if (fine > 1) { // the foot's last ring under the trunk's first: a fan to each of the trunk's sides
         for (let j = 0; j < seg; j++) {
           for (let k = 0; k < fine; k++) indices.push(low + j * fine + k, high + j + (k * 2 >= fine ? 1 : 0), low + j * fine + k + 1);
@@ -417,7 +350,7 @@ export function buildBranchGeometry(stems, opts = {}) {
       }
     }
 
-    if (byId) ends.set(stem.id, { sides: seg, tan: tangentAt(points, rings - 1, new Vector3()), N: fN[rings - 1], v: vAlong / tileV + (from?.v ?? 0), uScale });
+    if (byId) ends.set(stem.id, { sides: sidesAt(rings - 1), tan: tangentAt(points, rings - 1, new Vector3()), N: fN[rings - 1], v: V[rings - 1], uScale, tileV });
 
     // Tip cap: seal the terminal ring when it ends at a real radius (editable
     // taper < 1, or a level that doesn't close to a point). Default trees taper
@@ -461,8 +394,9 @@ export function buildBranchGeometry(stems, opts = {}) {
       extraVerts = (seg + 1) + 1;
     }
 
+    opts.drawn?.set(stem.id, { first: vertBase, ringAt, slanted: lay?.slanted ?? 0, joint, skin, arcs, radii });
     vertBase += ringAt[rings] + extraVerts;
-    if (opts.plates?.plan.has(stem.id)) vertBase += standPlates(stem, opts.plates, skinOf(positions, vertBase - ringAt[rings] - extraVerts, { points, fN, fB, ringAt, sidesAt, winds: stemWinds, wind: lastWind }), { positions, normals, uvs, winds, centers, indices, joins, bared }, vertBase);
+    if (opts.plates?.plan.has(stem.id)) vertBase += standPlates(stem, opts.plates, seatOn(skin, stemWinds, lastWind), { positions, normals, uvs, winds, centers, indices, joins, bared }, vertBase);
   }
 
   const geo = new BufferGeometry();

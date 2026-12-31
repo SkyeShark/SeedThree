@@ -58,11 +58,9 @@ test('joints without gaps: every part begins on the wood it grew from, on its ve
     const forks = stems.filter((x) => x.role === 'partedLimb' && by.get(x.parentId).points.at(-1).distanceTo(x.points[0]) < 1e-9 && by.get(x.parentId).openTip); assert.ok(forks.length > 8, `${key}: ${forks.length} parts at forks`);
     const corners = (list) => { const geo = buildBranchGeometry(list, { joints: { least: 0.045, rings: 4 }, foot: 0 }), p = geo.attributes.position; return Array.from({ length: p.count }, (_, i) => [p.getX(i), p.getY(i), p.getZ(i)]); };
     for (const part of [...forks.filter((x) => x.parentId === stems[0].id), ...forks.slice(0, 12)]) { // (the trunk's own end first: there the parts have fewer sides than it)
-      const parent = by.get(part.parentId), end = parent.points.at(-1), R = parent.radii.at(-1), mine = corners([parent, part]), alone = corners([parent]).length, ring = mine.slice(alone, alone + 6), out = ring.map(([x, y, z]) => Math.hypot(x - end.x, y - end.y, z - end.z) / R);
-      assert.ok(Math.min(...out) > 0.99 && Math.max(...out) < 1.12, `${key}: its first ring at ${Math.min(...out).toFixed(2)} to ${Math.max(...out).toFixed(2)} of the wood it goes on from`);
-      // and round it, side for side: with fewer sides its edges would cut inside the wood below, and one could look into the tree from above
-      const sides = corners([parent]).filter(([x, y, z]) => Math.abs(Math.hypot(x - end.x, y - end.y, z - end.z) - R) < 1e-4).length - 1, edges = ring.slice(1).map((c, k) => Math.hypot(...[0, 1, 2].map((a) => (c[a] + ring[k][a]) / 2 - end.getComponent(a))) / R);
-      assert.ok(Math.min(...edges) > Math.cos(Math.PI / sides) - 0.004, `${key}: a gap of ${((Math.cos(Math.PI / sides) - Math.min(...edges)) * R * 1000).toFixed(0)} mm round its first ring`);
+      // corner on corner: with sides of its own its edges would cut across the wood below, and one could look into the tree (as built, on every level: fork-seams.test.js)
+      const parent = by.get(part.parentId), alone = corners([parent]), far = (a, b) => Math.hypot(...[0, 1, 2].map((k) => a[k] - b[k])), from = alone.findLastIndex((c, i) => i < alone.length - 1 && far(c, alone.at(-1)) < 1e-6), last = alone.slice(from), first = corners([parent, part]).slice(alone.length, alone.length + last.length);
+      assert.ok(last.length > 3, `${key}: no last ring`); const off = Math.max(...last.map((c, i) => far(c, first[i]))); assert.ok(off < 1e-4, `${key}: its first ring lies ${(off * 1000).toFixed(1)} mm off the last one of the wood it goes on from`);
     }
   }
 });
