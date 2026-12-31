@@ -25,7 +25,7 @@ const script = ours['make_plant.py'], beside = (path) => fileURLToPath(new URL(`
 const run = (command, args, options) => spawnSync(command, args, { encoding: 'utf8', windowsHide: true, ...options });
 
 const python = [process.env.PYTHON, 'python3', 'python'].filter(Boolean).find((command) => /^Python 3\.(9|\d\d)/.test(run(command, ['--version']).stdout ?? ''));
-const kits = 'C:/Program Files (x86)/Windows Kits/10/bin', sdks = existsSync(kits) ? readdirSync(kits).filter((v) => v.startsWith('10.')).sort().reverse() : [];
+const kits = `${process.env['ProgramFiles(x86)'] ?? ''}/Windows Kits/10/bin`, sdks = existsSync(kits) ? readdirSync(kits).filter((v) => v.startsWith('10.')).sort().reverse() : [];
 const compiler = (name) => [process.env[name.toUpperCase()], ...sdks.map((v) => `${kits}/${v}/x64/${name}.exe`)].filter(Boolean).find(existsSync) ?? (run(name, ['--version']).status === 0 ? name : null);
 const dxc = compiler('dxc'), fxc = compiler('fxc'), withoutPython = python ? false : 'no Python 3.9 or newer here', withoutDxc = withoutPython || (dxc ? false : 'no dxc here');
 
