@@ -47,7 +47,7 @@ export const chanterelle = {
     growth: 0.7, mixedAges: 0.6, headSize: 1, sizeVary: 0.35,
   },
   params: {
-    bed: { on: 'ground', amount: 11, stand: 'scattered', spread: 0.35, room: 0.07, tuft: [2, 4], twigs: 5 },
+    bed: { on: 'ground', amount: 12, stand: 'tufts', spread: 0.34, room: 0.06, tuft: [1, 4], pack: 0.95, twigs: 5 },
     radialSegs: 5, windWeightScale: 0, tileWorldSize: 0.12,
   },
 };

@@ -7,7 +7,7 @@
 //
 // Worked out in millimetres from its foot, in the round, from one seed; the skins are cut from photographs of every age (scripts/texture/mushroom_skins.py).
 
-import { Vector3 } from 'three/webgpu';
+import { Triangle, Vector3 } from 'three/webgpu';
 import { Shape } from './flower-stalk.js';
 import { Rng } from './rng.js';
 import { curved, lerp, clamp, smooth, corner } from './mushrooms.js';
@@ -31,9 +31,11 @@ export const TOOTH = {
 const hash = (...n) => { let h = 2166136261; for (const v of n) { h = Math.imul(h ^ (v | 0), 16777619); h ^= h >>> 13; } h = Math.imul(h ^ (h >>> 15), 2246822507); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
 const numbered = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h = (Math.imul(h, 33) ^ s.charCodeAt(i)) | 0; return h; }, there = (t) => Math.abs((((t % 2) + 2) % 2) - 1);
 
-/** Places about `every` apart in the plane, in no order: one in each cell of it, always the same for the same seed. */
-const spot = (seed, i, j, every) => ({ i, j, x: (i + (j & 1 ? 0.5 : 0) + 0.72 * (hash(seed, i, j, 1) - 0.5)) * every, y: (j * 0.866 + 0.62 * (hash(seed, i, j, 2) - 0.5)) * every });
-function spotsNear(seed, x, y, every) { const j0 = Math.round(y / every / 0.866), out = []; for (let j = j0 - 1; j <= j0 + 1; j++) { const i0 = Math.round(x / every - (j & 1 ? 0.5 : 0)); for (let i = i0 - 1; i <= i0 + 1; i++) out.push(spot(seed, i, j, every)); } return out; }
+/** Places about `every` apart in the plane, in no order: one in each cell of it, always the same for the same seed, worked out once. more: what else there is to know of it. near: the nine round a point */
+function scatter(seed, every, more) {
+  const cells = new Map(), at = (i, j) => { const k = i * 4096 + j; let q = cells.get(k); if (!q) cells.set(k, (q = { x: (i + (j & 1 ? 0.5 : 0) + 0.72 * (hash(seed, i, j, 1) - 0.5)) * every, y: (j * 0.866 + 0.62 * (hash(seed, i, j, 2) - 0.5)) * every, ...more(i, j) })); return q; };
+  return { at, near: (x, y) => { const j0 = Math.round(y / every / 0.866), out = []; for (let j = j0 - 1; j <= j0 + 1; j++) { const i0 = Math.round(x / every - (j & 1 ? 0.5 : 0)); for (let i = i0 - 1; i <= i0 + 1; i++) out.push(at(i, j)); } return out; } };
+}
 
 /** One body, worked out. k: its age, size, seed. A point of it lies so far out from its middle (`e`: 0 .. 1 the top to its widest place, 1 .. 2 on down to the ground) and so far round (radians). */
 export function planTooth(k, body) {
@@ -41,9 +43,10 @@ export function planTooth(k, body) {
   const R0 = half * z * lerp(0.9, 1.1, own[0]), H = tall * z * lerp(0.82, 1.18, own[1]), rise = mid * z, thick = lip * Math.sqrt(z), broad = foot * z * lerp(0.88, 1.12, own[2]), fine = z ** 0.3, old = smooth(0.35, 0.9, age);
   // its outline: one round body, or several that have run together, each with its own middle; where something stood in its way there is a cleft
   const many = own[3] < b.lobes * 0.3 ? 2 : own[3] < b.lobes ? 1 : 0, a0 = own[4] * TAU, buds = Array.from({ length: many }, (_, i) => { const a = a0 + i * lerp(1.7, 2.7, own[5]), l = R0 * lerp(0.62, 0.95, own[6 + i]); return { x: Math.cos(a) * l, y: Math.sin(a) * l, r: R0 * lerp(0.5, 0.82, own[8 + i]), up: lerp(-0.12, 0.16, own[10 + i]) }; }), all = [{ x: 0, y: 0, r: R0 * (many ? 0.86 : 1), up: 0 }, ...buds], soft = R0 * 0.07, share = all.reduce((s, q) => s + q.r * q.r, 0), mx = all.reduce((s, q) => s + (q.x * q.r * q.r) / share, 0), my = all.reduce((s, q) => s + (q.y * q.r * q.r) / share, 0); for (const q of all) { q.x -= mx; q.y -= my; } // (measured from the middle of them all)
-  const cleft = own[12] < 0.55 ? { a: own[13] * TAU, deep: lerp(0.12, 0.4, own[14]) * smooth(0.15, 0.5, age), wide: lerp(0.06, 0.16, own[15]) } : null, off = (a, c) => Math.atan2(Math.sin(a - c), Math.cos(a - c)), sine = (a, w) => w.reduce((s, [m, f, i]) => s + m * Math.sin(f * a + own[i] * TAU), 0);
-  const swing = (a) => sine(a, [[0.55, 2, 16], [0.5, 3, 17], [0.35, 5, 18]]) + old * sine(a, [[0.4, 8, 19], [0.3, 13, 20]]), waves = (a) => sine(a, [[0.6, 2, 23], [0.5, 3, 24], [0.4, 5, 25], [0.25, 9, 26]]);
-  const reach = (a) => { const c = Math.cos(a), s = Math.sin(a); let sum = 0; for (const q of all) { const d = c * q.x + s * q.y, w = q.r * q.r - q.x * q.x - q.y * q.y + d * d; if (w > 0) sum += Math.exp((d + Math.sqrt(w)) / soft); } return soft * Math.log(sum) * (1 + b.uneven * swing(a)) * (cleft ? 1 - cleft.deep * Math.exp(-((off(a, cleft.a) / cleft.wide) ** 2)) : 1); };
+  const cleft = own[12] < 0.55 ? { a: own[13] * TAU, deep: lerp(0.12, 0.4, own[14]) * smooth(0.15, 0.5, age), wide: lerp(0.06, 0.16, own[15]) } : null, off = (a, c) => Math.atan2(Math.sin(a - c), Math.cos(a - c)), wave = (a, f, i) => Math.sin(f * a + own[i] * TAU);
+  const swing = (a) => 0.55 * wave(a, 2, 16) + 0.5 * wave(a, 3, 17) + 0.35 * wave(a, 5, 18) + old * (0.4 * wave(a, 8, 19) + 0.3 * wave(a, 13, 20)), kept = (f) => { let at = NaN, was = 0; return (a) => (a === at ? was : ((at = a), (was = f(a)))); }; // (asked for the same way round several times running)
+  const waves = kept((a) => 0.6 * wave(a, 2, 23) + 0.5 * wave(a, 3, 24) + 0.4 * wave(a, 5, 25) + 0.25 * wave(a, 9, 26));
+  const reach = kept((a) => { const c = Math.cos(a), s = Math.sin(a); let sum = 0; for (const q of all) { const d = c * q.x + s * q.y, w = q.r * q.r - q.x * q.x - q.y * q.y + d * d; if (w > 0) sum += Math.exp((d + Math.sqrt(w)) / soft); } return soft * Math.log(sum) * (1 + b.uneven * swing(a)) * (cleft ? 1 - cleft.deep * Math.exp(-((off(a, cleft.a) / cleft.wide) ** 2)) : 1); });
   const askew = own[21] * TAU, slope = Math.tan(b.tilt * RAD) * own[22] * smooth(0.1, 0.5, age), flat = lerp(2.2, 7, smooth(0.1, 0.75, age)), flare = lerp(1.2, 2, own[27]) + 0.9 * old;
   const inward = (u) => (1 - u ** 1.45) ** flare, node = (i) => (i <= 20 ? 1 - (1 - i / 20) ** 2 : 1 + ((i - 20) / 20) ** 1.5); // (how far below the margin it has gone in to the foot; where along it the line below is measured: close together at the margin)
   const aside = new Vector3(Math.cos(own[36] * TAU), 0, Math.sin(own[36] * TAU)).multiplyScalar(R0 * 0.34 * own[37]); // (its foot seldom stands under its middle)
@@ -52,14 +55,15 @@ export function planTooth(k, body) {
   const plain = (e, a) => { const R = reach(a), c = Math.cos(a), s = Math.sin(a); if (e <= 1) return new Vector3(c * R * e, above(e, a, R), s * R * e); const w = inward(e - 1), l = broad * (1 + 0.16 * swing(a + 1)) * (1 - w) + R * w; return new Vector3(c * l + aside.x * (1 - w), lerp(-b.sunk, above(1, a, R), 2 - e), s * l + aside.z * (1 - w)); };
   // how far a place lies from the middle, along the skin of a round one: so the plane in which the pits are fixed is laid over it
   const line = Array.from({ length: 41 }, (_, i) => { const e = node(i); return e <= 1 ? [R0 * e, H + thick * Math.sqrt(Math.max(0, 1 - e ** flat)) + rise * (1 - e * e)] : [lerp(broad, R0, inward(e - 1)), lerp(-b.sunk, H, 2 - e)]; }), run = [0]; for (let i = 1; i < 41; i++) run.push(run[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]) / fine);
-  const along = (e) => { const t = e <= 1 ? 20 * (1 - Math.sqrt(1 - Math.max(0, e))) : 20 + 20 * Math.min(1, e - 1) ** (2 / 3), i = Math.min(39, Math.floor(t)); return lerp(run[i], run[i + 1], t - i); }, hole = (q) => ({ wide: b.pits * lerp(0.26, 0.46, hash(key, q.i, q.j, 3)), deep: hash(key, q.i, q.j, 4) < 0.22 ? 0 : lerp(0.5, 1.2, hash(key, q.i, q.j, 5)) });
+  const along = (e) => { const t = e <= 1 ? 20 * (1 - Math.sqrt(1 - Math.max(0, e))) : 20 + 20 * Math.min(1, e - 1) ** (2 / 3), i = Math.min(39, Math.floor(t)); return lerp(run[i], run[i + 1], t - i); };
+  const pits = scatter(key, b.pits, (i, j) => ({ wide: b.pits * lerp(0.26, 0.46, hash(key, i, j, 3)), deep: hash(key, i, j, 4) < 0.22 ? 0 : lerp(0.5, 1.2, hash(key, i, j, 5)) })), knobs = scatter(key + 7, b.knobs, (i, j) => ({ wide: b.knobs * lerp(0.6, 0.95, hash(key, i, j, 8)), high: lerp(0.35, 1.15, hash(key, i, j, 9)) }));
   /** how far the skin lies above the plain body there, and how deep in a pit (0 .. 1). coarse: the rung */
   const relief = (e, a, coarse) => {
-    const on = smooth(1.3, 1.02, e); if (!on) return [0, 0]; const d = along(e) * (reach(a) / R0), x = Math.cos(a) * d, y = Math.sin(a) * d; let pits = 0, lumps = 0; // (they end where the spines begin)
-    for (const q of spotsNear(key, x, y, b.pits)) { const h = hole(q), l = Math.hypot(x - q.x, y - q.y) / (h.wide * 1.35); if (h.deep && l < 1) pits = Math.max(pits, h.deep * (1 - l * l) ** 1.5); }
-    if (coarse < 2) for (const q of spotsNear(key + 7, x, y, b.knobs)) { const l = Math.hypot(x - q.x, y - q.y) / (b.knobs * lerp(0.6, 0.95, hash(key, q.i, q.j, 8))); if (l < 1) lumps += (1 - l * l) ** 2 * lerp(0.35, 1.15, hash(key, q.i, q.j, 9)); }
+    const on = smooth(1.3, 1.02, e); if (!on) return [0, 0]; const d = along(e) * (reach(a) / R0), x = Math.cos(a) * d, y = Math.sin(a) * d; let deep = 0, lumps = 0; // (they end where the spines begin)
+    for (const q of pits.near(x, y)) { const l = Math.hypot(x - q.x, y - q.y) / (q.wide * 1.35); if (q.deep && l < 1) deep = Math.max(deep, q.deep * (1 - l * l) ** 1.5); }
+    if (coarse < 2) for (const q of knobs.near(x, y)) { const l = Math.hypot(x - q.x, y - q.y) / q.wide; if (l < 1) lumps += (1 - l * l) ** 2 * q.high; }
     const broadly = 0.6 * Math.sin(x * 0.17 + own[28] * TAU) * Math.sin(y * 0.16 + own[29] * TAU) + 0.3 * Math.sin(x * 0.27 + y * 0.21 + own[30] * TAU);
-    return [on * fine * (coarse ? 0.7 : 1) * (knob * (0.8 * lumps * (1 - 0.8 * Math.min(1, pits)) + broadly) - pit * pits), on * Math.min(1, pits) * clamp(pit / 2)];
+    return [on * fine * (coarse ? 0.7 : 1) * (knob * (0.8 * lumps * (1 - 0.8 * Math.min(1, deep)) + broadly) - pit * deep), on * Math.min(1, deep) * clamp(pit / 2)];
   };
   const out = (e, a) => { if (e < 0.02) return new Vector3(-slope * Math.cos(askew), 1, -slope * Math.sin(askew)).normalize(); const h = 0.012, at = (p, q) => plain(clamp(p, 0, 2), q), n = new Vector3().crossVectors(at(e, a + h).sub(at(e, a - h)), at(e + h, a).sub(at(e - h, a))); return n.lengthSq() > 1e-12 ? n.normalize() : n.copy(UP); };
   /** a point of the skin with its pits and knobs, the way out there, and how deep it lies in a pit */
@@ -67,7 +71,7 @@ export function planTooth(k, body) {
   /** how far out a place lies that is so many millimetres from the middle; and where a place of that plane lies */
   const outAt = (l) => { let lo = 0, hi = 2; for (let i = 0; i < 18; i++) { const e = (lo + hi) / 2; if (along(e) < l) lo = e; else hi = e; } return lo; }, place = (x, y) => { const a = Math.atan2(y, x); return [outAt((Math.hypot(x, y) * R0) / reach(a)), a]; };
   const round = Array.from({ length: 24 }, (_, i) => reach((i / 24) * TAU));
-  return { k, b, own, key, age, old, fine, skin, along, outAt, hole, place, cleft, R: R0, broad, juice, spine: spine * fine, wide: Math.max(...round), high: H, end: new Vector3(0, H, 0), depth: H };
+  return { k, b, own, key, age, old, fine, skin, along, outAt, pits, place, cleft, R: R0, broad, juice, spine: spine * fine, wide: Math.max(...round), high: H, end: new Vector3(0, H, 0), depth: H };
 }
 
 /** How wide it is for its neighbours, as mushrooms.js asks it of every form: { wide, high, end, depth, broad } (mm). */
@@ -91,8 +95,8 @@ export function drawTooth(k, body, map, rung) {
   // on over the margin, down to the spines and the foot; the picture of them goes round there and back again
   const under = Q.under[old > 0.72 && Q.under.old ? 'old' : 'all'][0], from = last, len = (m.along(2) - from) * m.fine, scale = Math.max(len, under.mm[1] * lerp(0.62, 0.8, own[33])), U = [[0.07, 0.2, 0.38, 0.6, 0.85], [0.35, 0.8], [0.8]][rung].map((u) => lerp(rim, 2, u)), turns = Math.max(2, 2 * Math.round((Math.PI * lerp(m.R, m.broad, 0.45)) / under.mm[0])), round = turns * Math.max(1, Math.round((rung ? sides : sides / 2) / turns));
   const lower = [rim, ...U, 2].map((e, i) => { const many = i ? round : sides; return Array.from({ length: many + 1 }, (_, j) => { const a = (j / many) * TAU, s = m.skin(e, a, rung); return { p: s.p, n: s.n, uv: [under, there((j / many) * turns), 0.93 - 0.92 * clamp(((m.along(e) - from) * m.fine) / scale)], shade: lerp(0.8, 0.38, smooth(rim, 1.85, e)) }; }); });
-  const above = weave(rings), below = weave(lower, false); for (let j = 0; j <= sides; j++) below.sum[0][j].add(above.sum[n][j % sides]); for (let j = 0; j < sides; j++) above.sum[n][j].copy(below.sum[0][j]); lay(S, above); lay(S, below); // (one skin in two pictures)
-  if (rung < 2) spines(S, m, Q, rung); juice(S, m, Q, rung); if (rung < 2) grownIn(S, m, Q, rung); return { S, m };
+  const above = weave(rings), below = weave(lower, false); for (let j = 0; j <= sides; j++) below.sum[0][j].add(above.sum[n][j % sides]); for (let j = 0; j < sides; j++) above.sum[n][j].copy(below.sum[0][j]); lay(S, above); lay(S, below); const flesh = S.idx.length; // (one skin in two pictures)
+  if (rung < 2) spines(S, m, Q, rung); const drops = juice(S, m, Q, rung); if (!rung) gleam(S, flesh, drops); if (rung < 2) grownIn(S, m, Q, rung); return { S, m };
 }
 
 /** Those of its spines that stand out as bodies; the others lie between them in the picture. */
@@ -107,17 +111,36 @@ function spines(S, m, Q, rung) {
 
 /** The juice that stands in its pits. */
 function juice(S, m, Q, rung) {
-  const { b, key, fine } = m, d = b.drops, wet = m.juice * (d?.share ?? 0) * (b.dials?.drops ?? 1); if (wet <= 0 || !Q.drop) return; const all = [], edge = 1.18, far = Math.ceil((m.along(edge) * m.wide) / m.R / b.pits) + 1, size = b.dials?.dropSize ?? 1;
+  const { b, key, fine } = m, d = b.drops, wet = m.juice * (d?.share ?? 0) * (b.dials?.drops ?? 1); if (wet <= 0 || !Q.drop) return []; const all = [], edge = 1.18, far = Math.ceil((m.along(edge) * m.wide) / m.R / b.pits) + 1, size = b.dials?.dropSize ?? 1;
   const set = (x, y, rad, lift, id, big) => { const [e, a] = m.place(x, y); if (e > edge) return; const s = m.skin(e, a, rung); all.push({ p: s.p.addScaledVector(s.n, rad * lift), r: rad, n: s.n, lift, id }); };
   for (let j = -far; j <= far; j++) for (let i = -far; i <= far; i++) {
-    const q = spot(key, i, j, b.pits), u = (n) => hash(key, i, j, n), h = m.hole(q), [e] = m.place(q.x, q.y); if (e > edge) continue; const many = wet * lerp(0.6, 1.2, smooth(0.3, 1, e));
-    if (u(11) < many * (h.deep ? 1 : 0.35)) { const big = u(12) ** 1.7; set(q.x, q.y, lerp(d.size[0], d.size[1], big) * size * lerp(0.62, 1, smooth(6, 20, m.R)) * lerp(0.55, 1, smooth(0, 0.5, m.juice)) * fine, lerp(0.62, 0.28, big), u(13), big); }
+    const q = m.pits.at(i, j), u = (n) => hash(key, i, j, n), [e] = m.place(q.x, q.y); if (e > edge) continue; const many = wet * lerp(0.6, 1.2, smooth(0.3, 1, e));
+    if (u(11) < many * (q.deep ? 1 : 0.35)) { const big = u(12) ** 1.7; set(q.x, q.y, lerp(d.size[0], d.size[1], big) * size * lerp(0.62, 1, smooth(6, 20, m.R)) * lerp(0.55, 1, smooth(0, 0.5, m.juice)) * fine, lerp(0.62, 0.28, big), u(13), big); }
     for (let t = 0; t < 2; t++) if (u(20 + t) < 0.22 * wet) { const g = u(22 + t) * TAU, w = b.pits * lerp(0.42, 0.75, u(24 + t)); set(q.x + Math.cos(g) * w, q.y + Math.sin(g) * w, lerp(0.35, 1.05, u(26 + t) ** 1.6) * fine * Math.sqrt(size), 0.6, u(28 + t), 0); } // (small ones beside it)
   }
   // where two touch they are one; what lies within a larger one is gone
   all.sort((x, y) => y.r - x.r); const done = [];
   for (const o of all) { const at = done.find((q) => q.some((w) => w.p.distanceTo(o.p) < (w.r + o.r) * 0.93)); if (!at) done.push([o]); else if (at.length < 2 && o.r > at[0].r * 0.4 && at[0].p.distanceTo(o.p) > at[0].r * 0.8) at.push(o); }
-  for (const o of done) if (o[0].r >= [0, 0.8, 1.5][rung]) drop(S, o, Q.drop, rung);
+  for (const o of done) if (o[0].r >= [0, 0.8, 1.5][rung]) drop(S, o, Q.drop, rung); return done.flat();
+}
+
+/** Each triangle of the flesh near a drop learns where that drop stands, in radii of it: so the light that has gone through it falls red on the flesh, pixel by pixel (leaf-light.js underDrops). until: where the flesh ends among the triangles */
+function gleam(S, until, drops) {
+  const balls = drops.filter((o) => o.r > 0.85), at = (i, v) => v.set(S.pos[i * 3], S.pos[i * 3 + 1], S.pos[i * 3 + 2]).multiplyScalar(1000), tri = new Triangle(), near = new Vector3(), mid = new Vector3(), of = [];
+  for (let t = 0; t < until; t += 3) { // (which: between two the one whose red shows more; beyond the wet ring of both the larger one, its light falls farther)
+    at(S.idx[t], tri.a); at(S.idx[t + 1], tri.b); at(S.idx[t + 2], tri.c); mid.copy(tri.a).add(tri.b).add(tri.c).divideScalar(3); const size = Math.max(mid.distanceTo(tri.a), mid.distanceTo(tri.b), mid.distanceTo(tri.c)); let which = -1, best = Infinity;
+    for (let i = 0; i < balls.length; i++) { const o = balls[i]; if (mid.distanceToSquared(o.p) > (2.6 * o.r + size) ** 2) continue; const d = tri.closestPointToPoint(o.p, near).distanceTo(o.p) / o.r, score = d < 1.7 ? o.r * (d - 1.7) : d / o.r; if (d < 2.6 && score < best) { best = score; which = i; } } of.push(which);
+  }
+  // where the triangles of two drops meet, both take the distance to the nearer one: the red of the one runs on into the other's, without an edge
+  const place = (i) => `${Math.round(S.pos[i * 3] * 1e6)},${Math.round(S.pos[i * 3 + 1] * 1e6)},${Math.round(S.pos[i * 3 + 2] * 1e6)}`, least = new Map(), each = (then) => of.forEach((which, t) => { if (which >= 0) for (let e = t * 3; e < t * 3 + 3; e++) then(which, e, S.idx[e]); });
+  each((which, e, i) => { const k = place(i), d = at(i, near).distanceTo(balls[which].p) / balls[which].r; if (!(least.get(k) <= d)) least.set(k, d); });
+  const away = [], twins = new Map(); // (its own corners, for the next triangle may lie by another drop)
+  each((which, e, i) => {
+    const name = i * 1024 + which; let twin = twins.get(name);
+    if (twin === undefined) { const { p, r } = balls[which]; twins.set(name, (twin = S.n++)); for (const [all, n] of [[S.pos, 3], [S.nrm, 3], [S.uv, 2], [S.shade, 1]]) for (let q = 0; q < n; q++) all.push(all[i * n + q]); at(i, near).sub(p).divideScalar(r); away[twin] = near.multiplyScalar(Math.min(1, least.get(place(i)) / Math.max(near.length(), 1e-6))).toArray(); }
+    S.idx[e] = twin;
+  });
+  S.more.aDrop = [3, () => { const all = new Float32Array(S.n * 3); away.forEach((v, i) => all.set(v, i * 3)); return all; }]; // (what is drawn after it lies by none)
 }
 
 /** A drop: a round body in its pit, or two run together. Black where it is thick, ruby where it is thin; on a slope it sags and draws a tail behind it. */
@@ -125,9 +148,10 @@ function drop(S, balls, set, rung) {
   const { n, r: R, id, lift } = balls[0], big = R > 1.35, q = (big ? set.large : set.small)[0], dark = big ? lerp(0.47, 0.66, smooth(1.3, 3.4, R)) : 0.95, bright = big ? 0.375 : 0.57, c = balls.reduce((m, o) => m.addScaledVector(o.p, 1 / balls.length), new Vector3()), low = 1 / (1 + R * 0.06);
   const axis = n.clone().multiplyScalar(0.8).addScaledVector(UP, 0.35).normalize(), x = new Vector3().crossVectors(axis, Math.abs(axis.x) < 0.8 ? new Vector3(1, 0, 0) : new Vector3(0, 0, 1)).normalize(), y = new Vector3().crossVectors(x, axis), hill = UP.clone().addScaledVector(n, -UP.dot(n)), steep = hill.length(); if (steep > 1e-3) hill.divideScalar(steep);
   const far = (d) => { let s = 0; for (const o of balls) { const v = o.p.clone().sub(c), g = d.dot(v), w = o.r * o.r - v.lengthSq() + g * g; if (w > 0) s = Math.max(s, g + Math.sqrt(w)); } const up = d.dot(n), tail = Math.max(0, d.dot(hill)); return s * lerp(1, low, up * up) * (1 + 0.55 * smooth(0.35, 0.95, steep) * tail ** 3 - 0.12 * steep * tail); };
-  // rows from its top to where it meets the flesh, and a little on into it
-  const meets = Math.acos(-clamp(lift, 0, 0.8)), rows = rung === 2 ? [0, 0.95] : rung ? [0, 0.55, 1.05] : R > 1.9 ? [0, 0.24, 0.47, 0.69, 0.88, 1.12] : big ? [0, 0.32, 0.62, 0.86, 1.12] : R > 0.6 ? [0, 0.42, 0.78, 1.1] : [0, 0.62, 1.05], sides = rung === 2 ? 4 : rung ? 5 : R > 1.9 ? 13 : big ? 11 : R > 0.6 ? 9 : 6;
-  lay(S, weave(rows.map((t, i) => Array.from({ length: t ? sides : 1 }, (_, j) => { const f = t * meets, g = ((j + (i % 2) * 0.5) / sides) * TAU, w = axis.clone().multiplyScalar(Math.cos(f)).addScaledVector(x, Math.sin(f) * Math.cos(g)).addScaledVector(y, Math.sin(f) * Math.sin(g)); return { p: c.clone().addScaledVector(w, far(w)), n: w, uv: [q, 0.1 + 0.8 * there((2 * j) / sides + id), lerp(dark, bright, smooth(0.3, 1.02, t))], shade: 1 }; }))));
+  // rows from its top to where it meets the flesh, and a little on into it: few points round its top, the most where it is widest, for there one sees its outline; two run together have theirs closer at the two ends
+  const meets = Math.acos(-clamp(lift, 0, 0.8)), [rows, round] = rung === 2 ? [[0, 0.95], [1, 4]] : rung ? [[0, 0.55, 1.05], [1, 5, 5]] : R > 1.9 ? [[0, 0.24, 0.47, 0.69, 0.87, 1.12], [1, 6, 11, 16, 18, 11]] : big ? [[0, 0.32, 0.62, 0.87, 1.12], [1, 6, 11, 14, 10]] : R > 0.6 ? [[0, 0.42, 0.8, 1.1], [1, 6, 11, 9]] : [[0, 0.62, 1.05], [1, 6, 6]];
+  const two = balls.length > 1; if (two) { x.subVectors(balls[1].p, balls[0].p).addScaledVector(axis, -x.dot(axis)).normalize(); y.crossVectors(x, axis); } const thin = two ? Math.sqrt(far(y) / far(x)) : 1;
+  lay(S, weave(rows.map((t, i) => { const many = i && two && !rung ? Math.round(round[i] * 1.25) : round[i]; return Array.from({ length: many }, (_, j) => { const f = t * meets, u = (j / many) * TAU, g = two ? Math.atan2(thin * Math.sin(u), Math.cos(u)) : u, w = axis.clone().multiplyScalar(Math.cos(f)).addScaledVector(x, Math.sin(f) * Math.cos(g)).addScaledVector(y, Math.sin(f) * Math.sin(g)); return { p: c.clone().addScaledVector(w, far(w)), n: w, uv: [q, 0.1 + 0.8 * there((2 * j) / many + id), lerp(dark, bright, smooth(0.3, 1.02, t))], shade: 1 }; }); })));
 }
 
 /** A needle, thin and flat, bowed a little, from a to b. */

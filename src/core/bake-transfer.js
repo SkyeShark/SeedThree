@@ -19,6 +19,7 @@ import {
   BufferGeometry, BufferAttribute, InstancedBufferAttribute, InstancedMesh, Mesh,
   Group, Texture, Vector3, Matrix4, SRGBColorSpace, LinearFilter, RepeatWrapping, ClampToEdgeWrapping,
 } from 'three/webgpu';
+import { rectsIn } from './coverage-mips.js';
 
 function matKindOf(geo, name = '') {
   const a = geo.attributes;
@@ -94,6 +95,7 @@ export async function serializeSource(sourceGroup, assets, center) {
     center: center ? [center.x, center.y, center.z] : [0, 0, 0],
     foliageCfg: assets?.foliageCfg ?? null,
     bloomCut: assets?.bloomCut ?? 0, // (flowers cut out by their picture's alpha)
+    bloomRects: rectsIn(assets?.blooms?.grown?.pieces), guestRects: rectsIn(assets?.guest?.blooms?.grown?.pieces), // (where on their sheets the pictures lie: coverage-mips.js levelsApart)
     barkLayers: assets?.barkLayers ?? null, // the bark's layers (tree.js barkLayersFor), so the impostor carries them
   };
   return { payload, transfers };

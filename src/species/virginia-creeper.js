@@ -41,7 +41,7 @@ export const virginiaCreeper = {
   advancedControls: climberAdvancedControls(),
   fruit: BERRIES,
   foliage: {
-    pictures: LEAVES[0], picturePer: 'twig', leafUV: LEAVES[0][0].uv, widthRatio: LEAVES[0][0].widthRatio,
+    pictures: LEAVES[0], picturePer: 'twig', apart: true, leafUV: LEAVES[0][0].uv, widthRatio: LEAVES[0][0].widthRatio,
     clustersPerBranch: 5, clusterSize: 0.1, clusterSizeVar: 0.16, clusterQuads: 1,
     blade: { fold: 10, curl: 26, rows: 1, far: [1, 1] },
     alphaTest: 0.42, tint: 0xffffff, transmit: [0.83, 0.203, 0.071], // (the light through a leaf has the leaf's own colour in the picture)

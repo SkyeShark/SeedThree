@@ -14,7 +14,7 @@
 import { WebGPURenderer, Vector3, LinearMipmapLinearFilter } from 'three/webgpu';
 import { reconstructSource, bitmapsToTextures } from './bake-transfer.js';
 import { bakeImpostorAtlas } from './impostor.js';
-import { applyCoverageMipSet, applyCoverageMips } from './coverage-mips.js';
+import { applyCoverageMipSet, applyCoverageMips, leafRects } from './coverage-mips.js';
 
 // The impostor renders LOD0 at about the size the viewer sees it at the switch
 // (a 128-texel view of a 20 m sphere), so its leaf maps are minified ~8x and
@@ -22,11 +22,12 @@ import { applyCoverageMipSet, applyCoverageMips } from './coverage-mips.js';
 // 1's coverage-preserving chain at the leaf material's own cutoff (else the alpha
 // test aliases into a sparse, dotted crown with the bark showing through), every
 // other map the GPU's box chain.
-function prepareBakeTextures(assets, cfg, bloomCut) {
-  if (bloomCut && assets.bloomTexture) applyCoverageMipSet(assets.bloomTexture, [assets.bloomNormal, assets.bloomRoughness], { cutoff: bloomCut });
+function prepareBakeTextures(assets, cfg, { bloomCut, bloomRects, guestRects }) {
+  bloomSheetMips(assets.bloomTexture, [assets.bloomNormal, assets.bloomRoughness], bloomCut, bloomRects);
+  bloomSheetMips(assets.guestTexture, [assets.guestNormal, assets.guestRoughness], 0, guestRects);
   const cutoff = cfg?.alphaTest ?? 0.4;
   if (assets.leafTexture) {
-    applyCoverageMipSet(assets.leafTexture, [assets.leafNormal, assets.leafRoughness, assets.leafTranslucency], { cutoff, ...(cfg?.fine && { preserveCoverage: false }) });
+    applyCoverageMipSet(assets.leafTexture, [assets.leafNormal, assets.leafRoughness, assets.leafTranslucency], { cutoff, rects: leafRects(cfg), ...(cfg?.fine && { preserveCoverage: false }) });
   }
   for (const k of ['leafDryTexture', 'leafDryestTexture']) if (assets[k]) applyCoverageMips(assets[k], { cutoff });
   for (const t of Object.values(assets)) {
@@ -39,7 +40,7 @@ import { makeBarkMaterial, makeThatchBarkMaterial } from './tree.js';
 import { makeFoliageMaterial } from './leaf-cards.js';
 import { makeYuccaMaterial } from './yucca-leaves.js';
 import { makeAgaveMaterial } from './agave-leaves.js';
-import { makeBloomMaterial } from './blooms.js';
+import { bloomSheetMips, makeBloomMaterial } from './blooms.js';
 import { makeCactusSkinMaterial, makeAreoleMaterial } from './cactus-material.js';
 import { makeFruitMaterial } from './fruit.js';
 
@@ -61,7 +62,7 @@ self.onmessage = async (e) => {
       assets.barkLayers = msg.barkLayers ?? null;
       const center = new Vector3(msg.center[0], msg.center[1], msg.center[2]);
       const cfg = msg.foliageCfg || {};
-      prepareBakeTextures(assets, cfg, msg.bloomCut);
+      prepareBakeTextures(assets, cfg, msg);
 
       // Rebuild the ACTUAL materials from the transferred textures so the impostor
       // is WYSIWYG with what the viewer draws.

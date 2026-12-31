@@ -28,7 +28,7 @@ test('flower heads are written with every level, their inner shade as vertex col
 });
 
 test('flowers with an outline of their own are cut at the same place in the grove and in a file', async () => {
-  const picture = (srgb, rgb) => { const n = 64, t = new DataTexture(new Uint8Array(n * n * 4).map((_, i) => (i % 4 < 3 ? rgb[i % 4] : (Math.floor(i / 4) % n) % 16 < 8 ? 255 : 0)), n, n); if (srgb) t.colorSpace = SRGBColorSpace; return t; };
+  const picture = (srgb, rgb) => { const n = 1024, t = new DataTexture(new Uint8Array(n * n * 4).map((_, i) => (i % 4 < 3 ? rgb[i % 4] : (Math.floor(i / 4) % n) % 256 < 128 ? 255 : 0)), n, n); if (srgb) t.colorSpace = SRGBColorSpace; return t; };
   const grown = (key) => grownBlooms(SPECIES[key].bloomStalks, { albedo: picture(true, [140, 120, 200]), normal: picture(false, [128, 128, 255]), orm: picture(false, [255, 200, 90]) }), assets = { ...placeholderAssets('lavender'), ...grown('lavender') }, { cut } = SPECIES.lavender.bloomStalks;
   assert.ok(cut > 0.3 && cut < 0.6); for (const m of [assets.bloomMat, assets.bloomMat.userData.groveTwin(), forestBarkMaterial(assets.bloomMat)]) { assert.equal(m.alphaTest, cut); assert.ok(m.opacityNode, 'its alpha is the picture\'s'); }
   assert.ok(assets.bloomTexture.mipmaps.length > 2, 'its share of the picture is kept into the distance'); const lilac = grown('lilac'); assert.equal(lilac.bloomMat.alphaTest, 0); assert.equal(lilac.bloomMat.opacityNode, null); assert.equal(lilac.bloomTexture.mipmaps.length, 0);

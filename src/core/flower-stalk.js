@@ -129,7 +129,8 @@ export function planStalk(k, rng) {
 // ---- the shapes --------------------------------------------------------------------------------------------------
 
 export class Shape {
-  constructor(map) { this.map = map; this.pos = []; this.nrm = []; this.uv = []; this.shade = []; this.idx = []; this.n = 0; }
+  /** more: numbers of its own for every corner, name -> [how many each, all of them in a row, or a function that gives them at the end]. */
+  constructor(map) { this.map = map; this.more = {}; this.pos = []; this.nrm = []; this.uv = []; this.shade = []; this.idx = []; this.n = 0; }
   /** u of a place across a part's column (0..1): `pick` chooses among columns of its kind (parts: [first column, how many kinds, how many of each kind side by side, how many columns wide each is]). */
   u(part, pick, across) { const [first, kinds, each = 1, wide = 1] = this.map.parts[part], many = kinds * each, col = first + wide * Math.min(many - 1, Math.floor(pick * many)), g = this.map.gutter; return (col + g + (wide - 2 * g) * across) / this.map.columns; }
   /** How far across its column the picture has run at the j-th of so many sides round a body: over and back again. `evenly`: with an odd number of sides every one of them gets a piece of it (else the middle one has none). */
@@ -137,12 +138,12 @@ export class Shape {
   put(p, n, u, v, shade) { this.pos.push(p.x, p.y, p.z); const l = n.length() || 1; this.nrm.push(n.x / l, n.y / l, n.z / l); this.uv.push(u, 0.006 + 0.988 * clamp(v)); this.shade.push(shade); return this.n++; }
   /** Three corners in any order: the triangle faces the way its corners' normals point. (Laid the other way round it counts as seen from behind, and is lit as if the sun stood on its other side.) */
   tri(a, b, c) {
-    const { pos: P, nrm: N } = this, at = (i, k) => P[i * 3 + k], u = [0, 1, 2].map((k) => at(c, k) - at(a, k)), v = [0, 1, 2].map((k) => at(b, k) - at(a, k)), n = [0, 1, 2].map((k) => N[a * 3 + k] + N[b * 3 + k] + N[c * 3 + k]);
-    const out = (u[1] * v[2] - u[2] * v[1]) * n[0] + (u[2] * v[0] - u[0] * v[2]) * n[1] + (u[0] * v[1] - u[1] * v[0]) * n[2];
+    const { pos: P, nrm: N } = this, i = a * 3, j = b * 3, k = c * 3, ux = P[k] - P[i], uy = P[k + 1] - P[i + 1], uz = P[k + 2] - P[i + 2], vx = P[j] - P[i], vy = P[j + 1] - P[i + 1], vz = P[j + 2] - P[i + 2];
+    const out = (uy * vz - uz * vy) * (N[i] + N[j] + N[k]) + (uz * vx - ux * vz) * (N[i + 1] + N[j + 1] + N[k + 1]) + (ux * vy - uy * vx) * (N[i + 2] + N[j + 2] + N[k + 2]);
     if (out < 0) this.idx.push(a, b, c); else this.idx.push(a, c, b);
   }
   done() {
-    const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(this.pos), 3)); g.setAttribute('normal', new BufferAttribute(new Float32Array(this.nrm), 3)); g.setAttribute('uv', new BufferAttribute(new Float32Array(this.uv), 2)); g.setAttribute('aShade', new BufferAttribute(new Float32Array(this.shade), 1));
+    const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(this.pos), 3)); g.setAttribute('normal', new BufferAttribute(new Float32Array(this.nrm), 3)); g.setAttribute('uv', new BufferAttribute(new Float32Array(this.uv), 2)); g.setAttribute('aShade', new BufferAttribute(new Float32Array(this.shade), 1)); for (const [name, [size, all]] of Object.entries(this.more)) g.setAttribute(name, new BufferAttribute(new Float32Array(typeof all === 'function' ? all() : all), size));
     g.setIndex(this.n > 65535 ? new BufferAttribute(new Uint32Array(this.idx), 1) : new BufferAttribute(new Uint16Array(this.idx), 1)); return g;
   }
 }

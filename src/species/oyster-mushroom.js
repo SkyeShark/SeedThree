@@ -42,8 +42,9 @@ export const oysterMushroom = {
       form: 'mushroom', kind: 'shelf',
       // [age, how far it stands out (mm), how wide on either side against that, how thick at the wood and at the margin (mm), how far the margin hangs]
       growth: [[0, 11, 0.85, 14, 11, 0.05], [0.22, 32, 0.92, 24, 18, 0.24], [0.5, 70, 1.02, 32, 16, 0.24], [0.78, 106, 1.1, 34, 10, 0.16], [1, 130, 1.16, 32, 4, -0.06]],
-      inset: 0.1, round: 128, dome: 0.2, hump: 0.42, lobes: 0.08, wavy: 0.04, scallop: 0.03, rise: 6, tilt: 12,
-      gills: { n: 46, high: 7, edge: 0.82, floor: 0.3 }, ages: { from: 0.93, skin: 'old' },
+      inset: 0.1, round: 128, dome: 0.2, hump: 0.42, lobes: 0.1, wavy: 0.05, scallop: 0.03, tilt: 13,
+      rise: [[0, -28], [0.35, -40], [0.65, -26], [0.88, -4], [1, 10]], // (they hang over one another like tiles, and look up in the end)
+      gills: { n: 44, high: 7, edge: 0.82, floor: 0.3, least: 36 }, ages: { from: 0.93, skin: 'old' },
     },
   },
   foliage: {
@@ -51,7 +52,7 @@ export const oysterMushroom = {
     growth: 0.72, mixedAges: 0.45, headSize: 1, sizeVary: 0.3, colour: 0, colourMix: 0,
   },
   params: {
-    bed: { on: 'trunk', amount: 30, room: 0.2, pack: 0.6, tuft: [8, 13], tufts: 0.95, thick: 0.17, long: 1.5, high: 0.45, tall: 1.5, from: 0.24, to: 0.8, stubs: 2, bark: 0.9, ribs: 0.35, sides: [35, 100], face: 0.32, twigs: 0 },
+    bed: { on: 'trunk', amount: 34, room: 0.2, pack: 0.5, tuft: [9, 15], tufts: 0.95, thick: 0.17, long: 1.5, high: 0.45, tall: 1.5, from: 0.24, to: 0.8, stubs: 2, bark: 0.9, ribs: 0.35, sides: [35, 100], face: 0.32, twigs: 0 },
     radialSegs: 5, windWeightScale: 0, tileWorldSize: 0.6,
   },
 };

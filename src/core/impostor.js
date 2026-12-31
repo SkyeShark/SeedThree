@@ -319,6 +319,7 @@ function cutoutMaterial(src, outputNode, m = new MeshBasicNodeMaterial()) {
   if (src.color) m.color.copy(src.color);
   if (src.opacityNode) m.opacityNode = src.opacityNode;
   if (src.maskNode) m.maskNode = src.maskNode;
+  if (src.contextNode) m.contextNode = src.contextNode; // (inside.js: read where the surface is)
   m.opacity = src.opacity ?? 1;
   if (outputNode) m.outputNode = outputNode;
   return m;

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Box3, Vector3 } from 'three/webgpu';
+import { Box3, Vector3, Ray } from 'three/webgpu';
 
 import { generate, SPECIES } from '../src/api/seedthree.js';
 import { BODY, growMushroom, planCap } from '../src/core/mushrooms.js';
@@ -106,13 +106,39 @@ test('the bleeding tooth bleeds while it is young, as much as its dial says, and
   assert.ok(drops(0.4, 1) > 1000); assert.ok(drops(0.4, 1.5) > drops(0.4, 1) && drops(0.4, 1) > drops(0.4, 0.4)); assert.ok(drops(0.8, 1) < drops(0.4, 1) * 0.5); assert.equal(drops(1, 1), 0);
 });
 
+test('round its drops the flesh knows where they stand, each triangle one of them, so that the light through them falls red on it; an old one and other plants carry nothing of it', () => {
+  const g = bodyOf('bleedingTooth', { seed: 'a', age: 0.4 }).lods[0], { position: P, aDrop: D } = g.attributes, I = g.index, at = (A, i) => new Vector3().fromBufferAttribute(A, i); let near = 0, whole = 0; assert.equal(D.count, P.count);
+  for (let t = 0; t < I.count; t += 3) {
+    const c = [0, 1, 2].map((e) => I.getX(t + e)), away = c.map((i) => at(D, i)); if (away.every((v) => !v.length())) continue; near++; assert.ok(away.every((v) => v.length() > 0.2 && v.length() < 12));
+    const wide = [[0, 1], [1, 2], [2, 0]].map(([i, j]) => (1000 * at(P, c[i]).distanceTo(at(P, c[j]))) / away[i].distanceTo(away[j])); if (wide.every((r) => r > 0.8 && r < 9 && Math.abs(r / wide[0] - 1) < 0.02)) whole++; // (one drop, one radius; but where the triangles of two meet, their red runs together)
+  }
+  assert.ok(near > 300 && near < I.count / 3 / 2 && whole > near * 0.4, `${near} triangles, ${whole} of them whole`); assert.ok(bodyOf('bleedingTooth', { seed: 'a', age: 1 }).lods[0].attributes.aDrop.array.every((v) => !v));
+  const each = (key) => part(level(grow(key, 1, {}), 0), 'blooms').geometry.attributes.aBloom.itemSize; assert.equal(each('bleedingTooth'), 4); assert.equal(each('flyAgaric'), 1);
+});
+
 test("a lion's mane hangs: its spines reach below its flesh, the farther the older it is and the longer the dial says, and stay in front of the bark", () => {
   const n = new Vector3(1, 0, 0), reach = (age, dials = {}) => [1, 2, 3, 4, 5].reduce((s, seed) => { const P = bodyOf('lionsMane', { seed, age, n }, { dials }).lods[0].attributes.position; let low = 0, back = 0; for (let i = 0; i < P.count; i++) { low = Math.min(low, P.getY(i)); back = Math.min(back, P.getX(i)); } assert.ok(back > -0.07, `${back} m into the wood`); return s - low / 5; }, 0);
   assert.ok(reach(1) > reach(0.6) * 1.2 && reach(0.6) > reach(0.25) * 1.6, `${reach(0.25)}, ${reach(0.6)}, ${reach(1)}`); assert.ok(reach(0.8, { spineLength: 1.8 }) > reach(0.8, { spineLength: 0.4 }) * 1.15);
 });
 
+test("a morel's pits neither fold over nor break through into one another, and the head is closed", () => {
+  const pits = Object.values(SPECIES.morel.bloomStalks.pieces.pit).flat().map((q) => q.uv), ray = new Ray(), hit = new Vector3(), d = new Vector3();
+  for (const [seed, age] of [['a', 0.18], ['b', 0.28], ['c', 0.6], ['d', 1]]) {
+    const g = bodyOf('morel', { seed, age }).lods[0], P = g.attributes.position, U = g.attributes.uv, names = new Map(), T = [], edges = new Map(), grid = new Map();
+    const vertex = (i) => { const p = new Vector3().fromBufferAttribute(P, i).multiplyScalar(1000), k = p.toArray().map((v) => Math.round(v * 1e3)).join(); if (!names.has(k)) names.set(k, names.size); return { p, k: names.get(k) }; };
+    for (let i = 0; i < g.index.count; i += 3) { const [a, b, c] = [0, 1, 2].map((e) => g.index.getX(i + e)); if (!pits.some(([x, y, z, w]) => U.getX(a) >= x - 1e-6 && U.getX(a) <= z + 1e-6 && U.getY(a) >= y - 1e-6 && U.getY(a) <= w + 1e-6)) continue; const v = [a, b, c].map(vertex), n = new Vector3().crossVectors(d.subVectors(v[1].p, v[0].p), hit.subVectors(v[2].p, v[0].p)); T.push({ v, n: n.clone().normalize(), area: n.length() / 2 }); }
+    T.forEach((t, i) => { for (let e = 0; e < 3; e++) { const k = [t.v[e].k, t.v[(e + 1) % 3].k].sort((x, y) => x - y).join(); if (!edges.has(k)) edges.set(k, []); edges.get(k).push(t); } const lo = t.v[0].p.clone().min(t.v[1].p).min(t.v[2].p).divideScalar(1.5).floor(), hi = t.v[0].p.clone().max(t.v[1].p).max(t.v[2].p).divideScalar(1.5).floor(); for (let x = lo.x; x <= hi.x; x++) for (let y = lo.y; y <= hi.y; y++) for (let z = lo.z; z <= hi.z; z++) { const k = `${x},${y},${z}`; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(i); } });
+    const folded = [...edges.values()].filter(([a, b]) => b && a.area > 1e-3 && b.area > 1e-3 && a.n.dot(b.n) < -0.5).length, open = [...edges.values()].filter((l) => l.length === 1).length;
+    assert.ok(folded < edges.size * 0.003, `${seed}, growth ${age}: ${folded} of ${edges.size} edges folded`); assert.ok(open <= 16, `${seed}, growth ${age}: ${open} open edges`); // (the collar's inner rim, in the stalk)
+    const through = (A, B) => A.v.some(({ p }, e) => { const l = d.subVectors(A.v[(e + 1) % 3].p, p).length(); if (l < 1e-6) return false; ray.origin.copy(p); ray.direction.copy(d).divideScalar(l); const s = ray.intersectTriangle(B.v[0].p, B.v[1].p, B.v[2].p, false, hit) ? hit.distanceTo(p) : 0; return s > 1e-3 && s < l - 1e-3; }), bad = new Set();
+    for (const list of grid.values()) for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) { const A = T[list[i]], B = T[list[j]]; if (!A.v.some((a) => B.v.some((b) => a.k === b.k)) && (through(A, B) || through(B, A))) bad.add(list[i]).add(list[j]); }
+    assert.ok(bad.size < T.length * 0.001, `${seed}, growth ${age}: ${bad.size} of ${T.length} triangles go through another`);
+  }
+});
+
 test("a morel's pits are there from the beginning and only grow: the same net at every age, and the dial for their depth deepens them", () => {
   for (const seed of ['a', 'b', 'c']) { const at = [0.1, 0.5, 1].map((age) => planMorel({ seed, age, size: 1, n: UP }, SPECIES.morel.bloomStalks.head)); assert.equal(new Set(at.map((m) => m.corners.map((f) => f.c.join()).join(' '))).size, 1); assert.ok(at[0].half < at[1].half && at[1].half < at[2].half && at[0].deep < at[1].deep); }
+  const b = SPECIES.morel.bloomStalks.head, k = { seed: 'a', age: 0.6, size: 1, n: UP }, aim = new Vector3(7, 0, -4); assert.ok(planMorel({ ...k, aim }, b).end.sub(planMorel(k, b).end).distanceTo(aim) < 0.01, 'its head goes where it is told, so that neighbours can make room for one another');
   const inside = (dials) => { const g = bodyOf('morel', { seed: 'a', age: 0.7 }, { dials }).lods[0], P = g.attributes.position, box = new Box3().setFromBufferAttribute(P), y = box.min.y * 0.35 + box.max.y * 0.65; let sum = 0, n = 0, far = 0; for (let i = 0; i < P.count; i++) if (Math.abs(P.getY(i) - y) < 0.012) { const r = Math.hypot(P.getX(i), P.getZ(i)); far = Math.max(far, r); sum += r; n++; } return sum / n / far; };
   assert.ok(inside({ pitDepth: 1.4 }) < inside({ pitDepth: 0.5 }) - 0.03);
 });
@@ -152,4 +178,16 @@ test('on a cow pat they stand in the pat, or in the ground beside it', () => {
 
 test('bruises: none, or all of them', () => {
   const blue = SPECIES.cubensis.bloomStalks.pieces.stalk.blue, count = (bruised) => { const g = part(level(grow('cubensis', 4, { bruised, mixedAges: 0.2 }), 0), 'blooms').geometry; return blue.reduce((n, q) => n + wearing(g, q).length, 0); }; assert.equal(count(0), 0); assert.ok(count(1) > 200);
+});
+
+test('enoki: tufts of broad caps in the light, bundles of long thin white ones in the dark, from the same dials', () => {
+  const s = SPECIES.enoki.bloomStalks, dark = { ...BODY, ...s.head, ...s.forms.dark }, light = { ...BODY, ...s.head };
+  for (const age of [0.3, 0.6, 1]) for (const seed of ['a', 'b', 'c']) { const k = { seed, age, size: 1, n: UP, colour: 0 }, l = planCap(k, light), d = planCap(k, dark); assert.ok(d.high > 6 * d.wide, `${d.high} mm on caps ${2 * d.wide} mm wide`); assert.ok(l.high < 4.5 * l.wide, `${l.high} mm on caps ${2 * l.wide} mm wide`); assert.ok(d.thin < l.thin); }
+  const blooms = (controls) => part(level(grow('enoki', 3, controls), 0), 'blooms').geometry, white = s.pieces.cap.white, wild = s.pieces.cap.wild, worn = (g, set) => set.reduce((n, q) => n + wearing(g, q).length, 0), a = blooms({}), b = blooms({ headForm: 1 });
+  assert.ok(worn(a, wild) > 1000 && worn(a, white) === 0); assert.ok(worn(b, white) > 1000 && worn(b, wild) === 0); assert.ok(triangles(level(grow('enoki', 3, { headForm: 1 }), 0)) < 45000);
+});
+
+test('a puffball loses its cones as it ripens, from the top down, then its pore opens, and at the end it has sunk in', () => {
+  const count = (age, cones) => [1, 2, 3].reduce((s, seed) => s + bodyOf('puffball', { seed, age }, { dials: { cones } }).lods[0].index.count / 3, 0), cones = (age) => count(age, 1) - count(age, 0), tall = (age) => bodyOf('puffball', { seed: 1, age }).height;
+  assert.ok(cones(0.6) > 1500 && cones(0.75) < cones(0.6) * 0.85 && cones(0.9) < cones(0.6) * 0.7 && cones(1) === 0, `${cones(0.6)}, ${cones(0.75)}, ${cones(0.9)}, ${cones(1)}`); assert.ok(count(0.9, 0) > count(0.6, 0), 'its pore'); assert.ok(tall(1) < tall(0.75) && tall(0.75) > tall(0.3));
 });

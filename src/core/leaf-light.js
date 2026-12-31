@@ -6,7 +6,7 @@
 // and blue and lets 10, 13 and 1 % through; a holly's throws back 5 % of the green and lets 4 through. On top comes the wax, 4 % of everything
 // around, white, from wherever the leaf happens to mirror it: sun, sky or ground.
 
-import { Fn, acos, attribute, cameraViewMatrix, diffuseColor, dot, exp2, faceDirection, float, luminance, max, min, mix, normalView, normalViewGeometry, positionViewDirection, roughness, smoothstep, uniform, vec3, vec4 } from 'three/tsl';
+import { acos, attribute, cameraViewMatrix, cameraWorldMatrix, diffuseColor, dot, exp2, faceDirection, float, Fn, length, luminance, max, min, mix, modelWorldMatrix, mx_noise_float, normalView, normalViewGeometry, positionViewDirection, roughness, smoothstep, step, uniform, vec3, vec4 } from 'three/tsl';
 
 /**
  * Light through leaves of every lean at once (twig cards, far pictures), seen against a lamp: pow(saturate(dot(V, -L)), power) * scale + ambient,
@@ -129,6 +129,38 @@ const lowDown = (light, open) => mix(light, vec3(luminance(light)).mul(vec3(1.05
  */
 export function throughFlesh(mat, much) {
   relight(mat, { direct: (input, b, own) => { own(); const sun = openSun(input); if (sun) input.reflectedLight.directDiffuse.addAssign(sun.mul(dot(normalViewGeometry.mul(faceDirection), input.lightDirection).negate().clamp(0, 1)).mul(diffuseColor.rgb).mul(vec3(1.25, 0.95, 0.6)).mul(much / Math.PI)); } });
+}
+
+/**
+ * Flesh on which drops of clear juice stand (tooth-fungi.js). What reaches it through a drop arrives in the juice's hue: the sun on the side that the drop lies before it, gathered there as by a lens, and of the sky as much
+ * as the drop covers, close by it on every side. (Read off photographs: right at a drop the flesh is as bright in red as beside it, but has only a tenth of its green and blue; half a radius on it has them back.)
+ * away: from the middle of the drop to the point, in radii of the drop, as the object lies (0: no drop is near); hue: what passes it
+ */
+export function underDrops(mat, away, hue) {
+  const far = length(away), near = smoothstep(1.9, 2.6, far).oneMinus().mul(step(0.05, far)), out = () => cameraViewMatrix.mul(modelWorldMatrix.mul(vec4(away, 0))).xyz.normalize();
+  relight(mat, {
+    direct: (input, b, own) => {
+      const back = dot(out(), input.lightDirection).negate().mul(far), miss = far.mul(far).sub(back.mul(back)), hit = smoothstep(0.55, 1.05, miss).oneMinus().mul(smoothstep(0, 0.25, back)).mul(near), lens = miss.oneMinus().clamp(0, 1).mul(0.9).add(0.75);
+      own({ ...input, lightColor: input.lightColor.mul(mix(vec3(1), hue.mul(lens), hit)) });
+    },
+    indirect: (b) => { const covered = dot(out(), normalViewGeometry).negate().add(0.4).div(1.4).clamp(0, 1).div(far.mul(far).max(0.8)).mul(1.35).clamp(0, 0.95).mul(near); b.context.irradiance.mulAssign(mix(vec3(1), hue, covered)); },
+  });
+}
+
+/** ...and round its foot the flesh is soaked: a film of the juice lies on it, the most of it on the lower side. How much, 0..1 */
+export const soaked = (away) => { const far = length(away); return smoothstep(1.08, 1.6, far).oneMinus().mul(step(0.05, far)).mul(smoothstep(-0.35, 0.6, away.y.div(far.max(0.05))).oneMinus().mul(0.85).add(0.15)); };
+
+/**
+ * A drop of juice is a mirror besides, and in a wood it shows the gaps between the crowns: white patches on the dark, the first thing one sees of it. Where a scene brings no picture of its surroundings these stand in for
+ * them: a tenth of the sky, ten times as bright as the whole. clear: how much of a place is juice, 0..1
+ */
+export function mirrorGaps(mat, clear) {
+  relight(mat, { indirect: (b) => {
+    const from = around(mat, b); if (!from) return;
+    const nv = dot(normalView, positionViewDirection).clamp(0, 1), ray = cameraWorldMatrix.mul(vec4(normalView.mul(nv.mul(2)).sub(positionViewDirection), 0)).xyz.normalize().toVar(), at = ray.xz.div(ray.y.max(0).add(0.35)).toVar();
+    const gap = smoothstep(0.24, 0.42, mx_noise_float(vec3(at.mul(1.6), 0.5)).add(mx_noise_float(vec3(at.mul(4.1), 3.1)).mul(0.5))).mul(smoothstep(0.03, 0.3, ray.y));
+    b.context.reflectedLight.indirectSpecular.addAssign(mix(from.sky, vec3(luminance(from.sky)), 0.5).mul(gap).mul(10).mul(mirrored(float(0.05), nv)).mul(clear));
+  } });
 }
 
 /** the sun's light before any shadow (a lamp beside the tree lights no crown through) */

@@ -720,6 +720,17 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
 - **Colour:** **orange to salmon above with a yellow margin, sulphur yellow beneath**, where it has fine pores in place of gills.
 - **Signature:** a flame on a trunk, seen from across a wood. Its form: `src/core/shelf-fungi.js`; skins: `chicken_of_the_woods_*`.
 
+### 85. Enoki, Velvet Shank — *Flammulina velutipes*
+- **Form:** in the cold months, even under snow, in crowded tufts on stumps, logs and wounds of beech, elm, willow and poplar. **Sticky caps of 2–6 cm one over the other like tiles**, on tough thin stalks.
+- **Colour:** honey yellow to rust in the middle, cream gills, broad and not very close; **the stalk dark brown and velvety from the foot up**.
+- **In the dark:** another mushroom to look at (*It grows*): **a bundle of long thin white stalks, each with a white button on it.**
+- **Signature:** the velvet stalks under shining caps. Its form: `src/core/mushrooms.js` (`forms`); skins: `enoki_*`.
+
+### 86. Common Puffball — *Lycoperdon perlatum*
+- **Form:** summer to late autumn in woods, on paths and in grass, singly or in tufts and troops, out of the ground. **A white pear on its thin end, 3–6 cm high, stuck with soft cones among fine grains.**
+- **As it ages:** the cones rub off from the top down and leave a net of smooth spots; white, cream, ochre; **then thin as paper with a brown hump that opens to a ragged pore**, and sunken in the end.
+- **Signature:** the studded white pear. Its form: `src/core/puff-fungi.js`; skins: `puffball_*`.
+
 ### 14. Prickly Pear — *Opuntia* (bonus)
 - **Form:** Low spreading shrubby **clump of flattened oval paddle pads (cladodes) chained edge-to-edge**, essentially no woody trunk. Genus 3–20 ft tall × 3–15 ft wide. *O. engelmannii* dense clumps to 3.5 m; *O. humifusa* ground mat ~6–12 in.
 - **Growth:** **Chain-of-pads:** new pads bud from areoles along the **upper edge of older pads at varying angles** → branching chain (each pad a node). Params: from an old pad's top/edge areoles spawn 1–4 child pads, each rotated ±30–60° in/out of plane to fill volume; terminal *engelmannii* pads orient E–W to sun; pads pile/lean, mounding; oldest basal pads semi-woody. Pad sizes 10–40 cm × to 23 cm × ~2 cm.

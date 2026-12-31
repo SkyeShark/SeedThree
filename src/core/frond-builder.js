@@ -34,7 +34,7 @@ import { uniform } from 'three/tsl';
 import { Rng } from './rng.js';
 import { WIND_DIR } from './wind.js';
 import { bakeGroupToTextures } from './impostor.js';
-import { makeCardMaterial } from './branch-cards.js';
+import { makeCardMaterial, makeCardTone } from './branch-cards.js';
 
 const UP = new Vector3(0, 1, 0);
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
@@ -832,6 +832,7 @@ export async function bakeFrondCards(renderer, species, assets, opts = {}) {
   const cfg = { ...FROND_DEFAULTS, ...species.foliage };
   const size = Math.max(256, opts.size ?? 512);
   const centerUniform = uniform(new Vector3());
+  const tone = makeCardTone(), cover = uniform(species.lod2CoverGain ?? 1);
   const variants = [];
   const specs = [{ dead: false, key: 'A' }, { dead: false, key: 'B' }];
   if ((cfg.deadCount ?? 0) > 0) specs.push({ dead: true, key: 'D' });
@@ -867,10 +868,10 @@ export async function bakeFrondCards(renderer, species, assets, opts = {}) {
     if (!baked) continue;
     // The ribbons receive the crown's shadow with a floor (buildFrondCardFoliage), and glow with the leaflets' own
     // muted backlight (foliage.transmit), not the broadleaf default that lit them lighter and greener than the fronds.
-    // A species' lod2CoverGain keeps the soft edges of the baked leaflets, as on branch cards (makeCardMaterial).
+    // One tone and one coverage gain for all of them, matched to the meshed fronds once the palm stands, as on the twig
+    // cards (impostor.js calibrateCardTone, calibrateCardCoverage); a species' lod2CoverGain is where the gain starts.
     const material = makeCardMaterial(baked, centerUniform, {
-      noFlutter: false, selfShadowFloor: FROND_CARD_SHADOW_FLOOR, ...(cfg.transmit ? { transmit: cfg.transmit } : {}),
-      ...(species.lod2CoverGain ? { coverGain: species.lod2CoverGain } : {}),
+      noFlutter: false, selfShadowFloor: FROND_CARD_SHADOW_FLOOR, tone, cover, ...(cfg.transmit ? { transmit: cfg.transmit } : {}),
     });
     // A dead frond's ribbon arches as its rachis does (an even bend, up to its hang).
     for (const droopDeg of vs.dead ? DEAD_CARD_DROOP_CLASSES : CARD_DROOP_CLASSES) {

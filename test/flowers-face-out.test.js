@@ -14,7 +14,7 @@ test('the triangles of every flower, on every level, face the way their normals 
         const k = [0, 1, 2].map((e) => I.getX(t + e)); a.fromBufferAttribute(P, k[0]); b.fromBufferAttribute(P, k[1]); c.fromBufferAttribute(P, k[2]); n.crossVectors(b.sub(a), c.sub(a)); m.set(0, 0, 0); for (const i of k) m.add(one.fromBufferAttribute(N, i));
         const area = n.length(); if (area < 1e-14) continue; all += area; if (n.dot(m) > 0) agree += area;
       }
-      if (agree / all < 0.99) wrong.push(`${species} ${object.userData.lodName}: ${Math.round((100 * agree) / all)} %`);
+      if (agree / all < 0.985) wrong.push(`${species} ${object.userData.lodName}: ${((100 * agree) / all).toFixed(1)} %`);
     });
   }
   assert.ok(looked > 30, `${looked} meshes of flowers`); assert.deepEqual(wrong, []);

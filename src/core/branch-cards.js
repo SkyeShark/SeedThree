@@ -36,6 +36,7 @@ import { bakeGroupToTextures } from './impostor.js';
 import { groveTint, FarLitSSSMaterial, farSunShare, farSunParams, toneCurveNode } from './impostor-material.js';
 import { foliageWindPosition, WIND_DIR, sunDirectionUniform } from './wind.js';
 import { shineThrough, TRANSMIT } from './leaf-light.js';
+import { readInside } from './inside.js';
 
 const MAX_CARD_INSTANCES = 4096; // aThickness allocation on the shared geometry
 // The cut a card is drawn with, and the lower one it casts shadow through. A card pictures its twig's leaves on one
@@ -366,6 +367,7 @@ export function makeCardMaterial(t, centerUniform, opts = {}) {
     map: t.albedo, normalMap: t.normal, roughnessMap: t.rough,
     alphaTest: CARD_SHADOW_CUT, side: DoubleSide, roughness: 1.0, metalness: 0.0,
   });
+  readInside(mat);
   mat.userData.drawnAlphaTest = CARD_DRAWN_CUT; // export-glb.js writes this as the cards' alphaCutoff
   // Canopy-sphere field evaluated from WORLD position via cameraViewMatrix —
   // NOT transformNormalToView, which applies each instance's rotation and makes

@@ -29,7 +29,7 @@ export const chickenOfTheWoods = {
   impostorSupersample: 2,
   lodDistanceMultipliers: { lod1: 1.5, lod2: 3, billboard: 6 },
   controls: mushroomControls({
-    from: FROM, size: [0.4, 1.8], most: 40,
+    from: FROM, size: [0.4, 1.8], most: 60,
     extra: [
       { key: 'colour', name: 'Colour', dropdown: { Orange: 0, Salmon: 1 }, get: (s) => s.foliage.colour ?? 0, set: (s, v) => { s.foliage.colour = Number(v); } },
       grown('colourMix', 'Share of the other colour', 0, 1, 0.05, 0),
@@ -42,7 +42,7 @@ export const chickenOfTheWoods = {
       form: 'mushroom', kind: 'shelf',
       // [age, how far it stands out (mm), how wide on either side against that, how thick at the wood and at the margin (mm), how far the margin hangs]
       growth: [[0, 20, 0.8, 26, 22, 0.02], [0.25, 58, 0.95, 40, 30, 0.06], [0.6, 124, 1.12, 42, 20, 0.08], [1, 185, 1.22, 36, 9, 0.12]],
-      inset: 0.18, round: 110, dome: 0.09, hump: 0.3, lobes: 0.17, wavy: 0.08, scallop: 0.07, pleats: { n: 6, deep: 0.05 }, rise: 12, tilt: 12,
+      inset: 0.18, round: 110, dome: 0.08, hump: 0.3, lobes: 0.22, wavy: 0.13, scallop: 0.1, pleats: { n: 8, deep: 0.075 }, rise: 16, tilt: 9, fan: 40,
     },
   },
   foliage: {
@@ -50,7 +50,7 @@ export const chickenOfTheWoods = {
     growth: 0.74, mixedAges: 0.4, headSize: 1, sizeVary: 0.3, colour: 0, colourMix: 0,
   },
   params: {
-    bed: { on: 'trunk', amount: 20, room: 0.28, pack: 0.6, tuft: [6, 11], tufts: 0.95, thick: 0.24, long: 1.8, high: 0.5, tall: 1.7, from: 0.18, to: 0.7, stubs: 2, bark: 0.92, sides: [30, 100], face: 0.3, twigs: 0 },
+    bed: { on: 'trunk', amount: 32, room: 0.28, pack: 0.36, tuft: [9, 16], tufts: 0.95, thick: 0.24, long: 1.8, high: 0.5, tall: 1.7, from: 0.18, to: 0.7, stubs: 2, bark: 0.92, sides: [30, 100], face: 0.3, twigs: 0 },
     radialSegs: 5, windWeightScale: 0, tileWorldSize: 0.7,
   },
 };

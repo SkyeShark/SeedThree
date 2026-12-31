@@ -28,6 +28,7 @@ The recipe: "name", "species", "sheet": [width, height] in texels, "photos" as i
     scan          its id among the photos; its outline is brought to a circle, bark and all
   a strip         a stalk or what else goes round
     a, b          its two edges in the photograph, from its foot up; it is taken for a round body seen from the side and laid out flat
+    gutter        so many texels round it go on in the tone of its edge, and the rectangle that is printed lies inside them: for thin walls (gills), which a picture is read beyond the edge of where they are seen edge-on
     half          true: `a` is the line down its middle, for a hand or a leaf hides the other side: a quarter of the way round, not half
   a patch
     box           [x0, y0, x1, y1] in the photograph
@@ -174,7 +175,14 @@ def carried(maps, w, h, rim=0.95, end=0.98):
     return out
 
 
+def edged(m, g):
+    """A strip with so many texels round it in the tone of its own edges."""
+    k = max(2, m.shape[1] // 4); side = lambda a: np.repeat(cv2.GaussianBlur(a.mean(1).astype(np.float32).reshape(len(a), -1), (1, 0), sigmaX=0.01, sigmaY=2.0).reshape(len(a), 1, *a.shape[2:]), g, 1)
+    m = np.concatenate([side(m[:, :k]), m, side(m[:, -k:])], 1); return np.concatenate([np.repeat(m[:3].mean(0, keepdims=True), g, 0), m, np.repeat(m[-3:].mean(0, keepdims=True), g, 0)])
+
+
 def strip(r, src, w, h, seed):
+    if r.get('gutter', 0): g = r['gutter']; return [edged(m, g) for m in strip({**r, 'gutter': 0}, src, w - 2 * g, h - 2 * g, seed)]
     W, H = w * SS, h * SS; a, b = curve(r['a']), curve(r['b']); u, v = np.meshgrid((np.arange(W) + 0.5) / W, 1 - (np.arange(H) + 0.5) / H); round_ = np.radians(r.get('round', 72)); k = 1 - 2 * r.get('inset', 0.04); e = np.sin(u * round_) / np.sin(round_) * k if r.get('half') else 0.5 + 0.5 * np.sin((2 * u - 1) * round_) / np.sin(round_) * k
     at = lambda line: np.stack([np.interp(v, np.linspace(0, 1, len(line)), line[:, k]) for k in (0, 1)], -1); where = at(a) * (1 - e[..., None]) + at(b) * e[..., None]; col, step = look(photo(src), where)
     def own(f): p = cv2.GaussianBlur(f.mean(1).astype(np.float32), (1, 0), sigmaX=0.01, sigmaY=H * 0.02, borderType=cv2.BORDER_REPLICATE); return np.repeat(p[:, None], W, 1)

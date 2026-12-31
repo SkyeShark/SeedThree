@@ -40,7 +40,7 @@ export const poisonIvy = {
   advancedControls: climberAdvancedControls(),
   fruit: BERRIES,
   foliage: {
-    pictures: LEAVES[0], picturePer: 'twig', leafUV: LEAVES[0][0].uv, widthRatio: LEAVES[0][0].widthRatio,
+    pictures: LEAVES[0], picturePer: 'twig', apart: true, leafUV: LEAVES[0][0].uv, widthRatio: LEAVES[0][0].widthRatio,
     clustersPerBranch: 3, clusterSize: 0.118, clusterSizeVar: 0.2, clusterQuads: 1,
     blade: { fold: 12, curl: 22, rows: 1, far: [1, 1] },
     alphaTest: 0.42, tint: 0xffffff, transmit: [0.88, 0.492, 0.078], // (the light through a leaf has the leaf's own colour in the picture)

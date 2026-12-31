@@ -20,10 +20,11 @@ export const SHELF = {
   round: 104,             // how far round it goes on either side (degrees; 90: half a disc)
   dome: 0.1, hump: 0,     // how far its back is arched, and how far out it is highest (0: at the wood; 0.45: a shell that sinks in where it grew from)
   lobes: 0.08, wavy: 0.05, // how far its outline goes in and out; how far its margin goes up and down (shares of its reach)
-  rise: 8, tilt: 10,      // how far it looks up or down on the average, and how much one differs from another (degrees)
+  rise: 8, tilt: 10,      // how far it looks up or down on the average, or that by its age ([[age, degrees], ...]), and how much one differs from another (degrees)
+  fan: 0,                 // how far those of one tuft spread from its middle, the upper ones up, the lower down, those at the sides outward (degrees, at its edge)
   scallop: 0,             // how deep its margin is notched into many small lobes (share of its reach)
   pleats: null,           // { n, deep }: folds that run out from its foot: how many, how deep (share of its reach)
-  gills: null,            // { n, high, edge, floor }: how many on a bracket of 10 cm, how high (mm at that size), how light their edges are and the clefts between them; without: pores
+  gills: null,            // { n, high, edge, floor, least }: how many on a bracket of 10 cm, how high (mm at that size), how light their edges are and the clefts between them; one that stands out less than `least` (mm) wears their picture; without: pores
   ages: null,             // { from, skin }: from that age on it wears that one of its backs
 };
 
@@ -32,8 +33,8 @@ export function planShelf(k, body) {
   const b = { ...SHELF, ...body }, r = new Rng(`mushroom:${k.seed}`), own = Array.from({ length: 24 }, () => r.next()), z = k.size, [reach, wide, root, rim, hang] = curved(b.growth, clamp(k.age));
   const long = reach * z * lerp(0.85, 1.15, own[0]), broad = wide * lerp(0.86, 1.16, own[1]), n = k.n ?? new Vector3(1, 0, 0), flat = new Vector3(n.x, 0, n.z), az = own[2] * TAU;
   // out of the wood, and level; on the top of a log whither it likes, turned up more
-  const out = flat.length() > 0.3 ? flat.normalize() : new Vector3(Math.cos(az), 0, Math.sin(az)), twist = lerp(-14, 14, own[3]) * RAD; out.applyAxisAngle(UP, twist);
-  const side = new Vector3().crossVectors(UP, out).normalize(), pitch = (b.rise + lerp(-b.tilt, b.tilt, own[4]) + 55 * smooth(0.55, 1, n.y) - 30 * smooth(0.35, 1, -n.y)) * RAD, roll = lerp(-9, 9, own[5]) * RAD;
+  const out = flat.length() > 0.3 ? flat.normalize() : new Vector3(Math.cos(az), 0, Math.sin(az)), part = b.fan ? k.part : null, twist = (lerp(-14, 14, own[3]) - (part ? b.fan * clamp(part.dot(new Vector3().crossVectors(out, UP)), -1, 1) : 0)) * RAD; out.applyAxisAngle(UP, twist);
+  const side = new Vector3().crossVectors(UP, out).normalize(), pitch = ((Array.isArray(b.rise) ? curved(b.rise, clamp(k.age))[0] : b.rise) + lerp(-b.tilt, b.tilt, own[4]) + (part ? b.fan * clamp(part.y, -1, 1) : 0) + 55 * smooth(0.55, 1, n.y) - 30 * smooth(0.35, 1, -n.y)) * RAD, roll = lerp(-9, 9, own[5]) * RAD;
   out.applyAxisAngle(side, -pitch); const up = new Vector3().crossVectors(out, side).normalize(); side.applyAxisAngle(out, roll); up.applyAxisAngle(out, roll);
   const inset = b.inset * long, L = long + inset, swing = (e, w) => w.reduce((s, [m, f, p]) => s + m * Math.sin(f * e * Math.PI + p * TAU), 0), lobes = [[0.6, 1.1, own[6]], [0.55, 2.3, own[7]], [0.4, 4.1, own[8]]], waves = [[0.6, 1.7, own[9]], [0.55, 3.2, own[10]], [0.3, 5.3, own[11]]], old = smooth(0.3, 0.9, k.age);
   const notches = [[0.6, 5.3, own[16]], [0.5, 8.7, own[17]]], fold = b.pleats ? (e) => b.pleats.deep * swing(e, [[0.7, b.pleats.n * 0.5, own[18]], [0.45, b.pleats.n * 0.83, own[19]]]) : null;
@@ -48,7 +49,7 @@ export function planShelf(k, body) {
 
 /** Gills from the foot to the margin: one folded sheet, an edge and a cleft in turn; between two that reach the foot stands a short one. Each wears one line of the picture, along which the real ones run as well. */
 function drawBladesUnder(S, m, q, fan) {
-  const { b, k } = m, size = m.long / 100, n = 2 * Math.max(9, Math.round(b.gills.n * clamp(size, 0.35, 1.7) ** 0.6 * 0.5)), high = b.gills.high * clamp(size, 0.1, 1.5) * lerp(0.6, 1, smooth(0.1, 0.5, k.age)), O = [0.99, 0.95, 0.84, 0.64, 0.45, 0.28, 0.12];
+  const { b, k } = m, size = m.long / 100, n = 2 * Math.max(9, Math.round(b.gills.n * clamp(size, 0.35, 1.7) ** 0.6 * 0.5)), high = b.gills.high * clamp(size, 0.1, 1.5) * lerp(0.6, 1, smooth(0.1, 0.5, k.age)), O = [0.99, 0.93, 0.78, 0.55, 0.33, 0.12];
   const hangs = (o, i) => high * smooth(1, 0.86, o) * lerp(0.35, 1, smooth(0.08, 0.35, o)) * (i % 2 ? smooth(0.36, 0.6, o) : 1), way = (i, o) => (2 * i) / n - 1 + 0.35 / n * Math.sin(i * 2.3 + o * 7);
   for (let i = 0; i < n; i++) for (const [from, to, light, less] of [[i, i + 0.5, 1, 0], [i + 0.5, i + 1, 0.9, 1]]) { // (one side of a gill, the other of the next)
     const line = fan(1, way(i + less, 0.6)), at = (o, x) => (x === from ? (less ? m.point(o, way(i + 0.5, o), 1) : m.point(o, way(i, o), 1, 0, hangs(o, i))) : less ? m.point(o, way(i + 1, o), 1, 0, hangs(o, i + 1)) : m.point(o, way(i + 0.5, o), 1));
@@ -64,7 +65,7 @@ export function drawShelf(k, body, map, rung) {
   const T = [[0.12, 0.34, 0.54, 0.71, 0.85, 0.95, 1], [0.12, 0.55, 0.88, 1], [0.12, 1]][rung], rows = T.map((o) => E.map((e) => m.point(o, e))), at = T.map((o) => o);
   if (rung < 2) for (const [deep, puff] of rung ? [[0.9, 0.12]] : [[0.4, 0.3], [0.9, 0.16]]) { rows.push(E.map((e) => m.point(1, e, deep, puff))); at.push(1); }
   sheet(S, rows, of('back', b.ages && k.age + 0.12 * (m.own[20] - 0.5) > b.ages.from ? b.ages.skin : map.colours?.[k.colour] ?? 'all'), (i, j) => fan(at[i], E[j]), (i) => (i >= T.length ? 0.75 : 1), 1, false);
-  if (b.gills && !rung) { drawBladesUnder(S, m, of('under'), fan); return { S, m }; }
+  if (b.gills && !rung && m.long >= (b.gills.least ?? 0)) { drawBladesUnder(S, m, of('under'), fan); return { S, m }; }
   const D = [[1, 0.9, 0.66, 0.36, 0.12], [1, 0.6, 0.12], [1, 0.12]][rung]; sheet(S, D.map((o) => E.map((e) => m.point(o, e, 1))), of('under'), (i, j) => fan(D[i], E[j]), (i) => lerp(0.35, 0.6, D[i]) * (b.gills ? 1.12 : 1), 1, false);
   return { S, m };
 }

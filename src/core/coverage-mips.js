@@ -340,12 +340,32 @@ export function heldLevels(coverage, tolerance = HELD_TOLERANCE) {
   return k;
 }
 
+/** Every rect [u0, v0, u1, v1] in what is given, however deep it lies: the pictures on a sheet. */
+export function rectsIn(...what) {
+  const out = [], look = (r) => { if (Array.isArray(r) && r.length === 4 && r.every((v) => typeof v === 'number')) out.push(r); else if (r && typeof r === 'object') for (const v of Object.values(r)) look(v); };
+  what.forEach(look);
+  return out;
+}
+/** The pictures a plant's leaves take from their sheet. */
+export const leafRects = (f) => rectsIn(f?.leafUV, f?.pictures?.map((p) => p.uv), f?.atlas);
+
+/**
+ * How many levels a sheet of several pictures keeps: in the last one the narrowest of them is still `least` texels across (strips far narrower than the rest do not count). In smaller levels they run into one
+ * another, and a leaf takes on the colour of what lies beside it on the sheet: at 20 m a poison ivy in June was orange from its own October, and a date palm's leaflets pale from the withered ones.
+ */
+export function levelsApart(rects, width, height, least = 4) {
+  if (!rects?.length || !(width > 0)) return Infinity;
+  const across = rects.map(([a, b, c, d]) => Math.min(Math.abs(c - a) * width, Math.abs(d - b) * height)).filter((v) => v > 0).sort((a, b) => a - b), counts = across.find((v) => v >= across[across.length >> 1] / 4);
+  return counts >= Math.min(width, height) ? Infinity : Math.max(1, Math.floor(Math.log2(Math.max(1, counts / least))) + 1);
+}
+
 /**
  * Replace a texture's mips with a coverage-preserving chain, in place, before its
  * first upload. Level 0 stays the texture's own image (bit-identical up close);
  * levels 1+ come from buildCoverageMips, down to the last level that holds level
  * 0's share (heldLevels; `opts.levels` sets the count instead, as a companion map
- * follows its albedo). Returns the chain, with `held` = the levels kept (its
+ * follows its albedo), and none in which the sheet's pictures (`opts.rects`) run
+ * into one another (levelsApart). Returns the chain, with `held` = the levels kept (its
  * `alpha` feeds companion maps), or null when the pixels can't be read (the GPU
  * mips stay).
  */
@@ -355,7 +375,7 @@ export function applyCoverageMips(texture, opts = {}) {
   const srgb = opts.srgb ?? texture.colorSpace === SRGBColorSpace;
   const chain = buildCoverageMips(px, { ...opts, srgb, keepBase: true });
   const preserve = opts.preserveCoverage ?? !opts.weights;
-  chain.held = Math.max(1, Math.min(chain.levels.length, opts.levels ?? (preserve ? heldLevels(chain.coverage) : chain.levels.length)));
+  chain.held = Math.max(1, Math.min(chain.levels.length, levelsApart(opts.rects, px.width, px.height), opts.levels ?? (preserve ? heldLevels(chain.coverage) : chain.levels.length)));
   const fromImage = px.source === 'canvas';
   const mips = [texture.image];
   for (let k = 1; k < chain.held; k++) {
@@ -405,15 +425,16 @@ export function applyCoverageMipSet(albedo, companions = [], opts = {}) {
  * at the alphaTest of the material that samples it (leafMat, rosetteMat or
  * spineMat), its normal / roughness / translucency maps as companions, and a
  * rosette's dry and driest albedos (each alpha-cut at the rosette's cutoff).
+ * `foliage`: the species' own, which says where on the sheet its pictures are.
  * Call before the first render. Returns { ms, levels } or null.
  */
-export function applyFoliageAssetMips(assets) {
+export function applyFoliageAssetMips(assets, foliage = null) {
   const mat = assets?.leafMat ?? assets?.rosetteMat ?? assets?.spineMat;
   // needles (foliage.fine) are drawn by their share: plain means, nothing kept up to a cut
   const fine = !!mat?.userData?.coverageCutNode, cutoff = mat?.alphaTest || mat?.userData?.coverageCut;
   if (!assets?.leafTexture || !cutoff) return null;
   const set = applyCoverageMipSet(assets.leafTexture,
-    [assets.leafNormal, assets.leafRoughness, assets.leafTranslucency], { cutoff, ...(fine && { preserveCoverage: false }) });
+    [assets.leafNormal, assets.leafRoughness, assets.leafTranslucency], { cutoff, rects: leafRects(foliage), ...(fine && { preserveCoverage: false }) });
   let ms = set.ms;
   const rosetteCut = (assets.rosetteMat ?? mat).alphaTest;
   for (const tex of [assets.leafDryTexture, assets.leafDryestTexture]) {

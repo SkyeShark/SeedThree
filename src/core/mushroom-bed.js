@@ -21,16 +21,17 @@ const TAU = Math.PI * 2, UP = new Vector3(0, 1, 0), lerp = (a, b, t) => a + (b -
 
 export const BED = {
   on: 'ground',             // 'ground', 'log', 'stump', 'trunk' or 'dung'
-  amount: 7,                // how many mushrooms
+  amount: 7, times: 1,      // how many mushrooms; and how many times as many of a form that comes up in bundles
   stand: 'scattered',       // on the ground: 'scattered', 'ring' or 'tufts'
   spread: 0.45,             // how far from the middle (the ring's radius)
   room: 0.07,               // how much room each looks for
   tuft: [3, 6],             // how many come up together in a tuft (on wood: in one place)
   pack: 0.42,               // how far apart those of a tuft stand, against that room
+  least: 0.62,              // how small the smallest of a tuft are, against its first
   tufts: 0,                 // on wood: the share of the places where several come up together
   twigs: 4,                 // dead twigs on the ground
   long: 1.3, thick: 0.12,   // a log's length and its radius
-  high: 0.36,               // a stump's height
+  high: 0.36, vary: 0.15,   // a stump's height, and how unlike they are in it (share)
   tall: 1.7,                // a standing trunk's
   stubs: 3,                 // stubs of limbs on a log or a trunk
   bark: 0.75,               // how much of its bark the wood has kept
@@ -58,7 +59,7 @@ export function generateBed(params, rng) {
  * @param way  what they grow from: { look(rng) => { p, n }, beside(place, x, z) => another beside it }
  */
 export function settle(c, way, hash, p = { radialSegs: 5 }, key = 0) {
-  const taken = [], spots = [], many = Math.max(0, Math.round(c.amount)), inTufts = c.on === 'ground' ? (c.stand === 'tufts' ? 1 : 0) : c.tufts; let made = 0;
+  const taken = [], spots = [], many = Math.max(0, Math.round(c.amount * (c.times ?? 1))), inTufts = c.on === 'ground' ? (c.stand === 'tufts' ? 1 : 0) : c.tufts; let made = 0;
   for (let i = 0; made < many && i < 400; i++) {
     const r = hash('place', i), group = r.next() < inTufts, size = group ? Math.max(1, Math.round(lerp(c.tuft[0], c.tuft[1], r.next()))) : 1, wide = c.room * (group ? 0.75 + 0.35 * Math.sqrt(size) : 1); r.next(); let best = null, most = -Infinity, found = false;
     for (let k = 0; k < 12; k++) { const at = way.look(r), free = taken.reduce((m, t) => Math.min(m, t.p.distanceTo(at.p) - t.wide - wide), 0.5) - (at.less ?? 0) * c.room; if (!found && free > most) { most = free; best = at; found = free >= 0 && !at.less; } }
@@ -66,7 +67,7 @@ export function settle(c, way, hash, p = { radialSegs: 5 }, key = 0) {
     for (let j = 0; j < size && made < many; j++, made++) {
       const q = hash('body', i, j), first = j === 0, a = j * 2.39996 + r.next(), off = first && size > 1 ? 0.15 : Math.sqrt(j / size), at = size > 1 ? way.beside(best, Math.cos(a) * off * c.room * c.pack, Math.sin(a) * off * c.room * c.pack) : best;
       const aim = size > 1 && !first ? at.p.clone().sub(best.p).multiplyScalar(0.7) : null; if (aim) aim.y = 0; // (those of a tuft lean apart)
-      spots.push(Object.assign(makeStem({ points: [at.p.clone().addScaledVector(at.n, -0.01), at.p.clone()], radii: [0.002, 0.002] }, 3, 3, 0, 0, p), { terminal: true, unseen: true, winds: [0, 0], spot: { p: at.p, n: at.n, on: at.on, room: c.room, key: `${key}:${i}:${j}`, late: clamp(late * 0.7 + (first ? 0 : 0.15 + 0.45 * q.next())), size: first ? 1 : lerp(0.62, 1, q.next()), aim } }));
+      spots.push(Object.assign(makeStem({ points: [at.p.clone().addScaledVector(at.n, -0.01), at.p.clone()], radii: [0.002, 0.002] }, 3, 3, 0, 0, p), { terminal: true, unseen: true, winds: [0, 0], spot: { p: at.p, n: at.n, on: at.on, room: c.room, key: `${key}:${i}:${j}`, late: clamp(late * 0.7 + (first ? 0 : 0.15 + 0.45 * q.next())), size: first ? 1 : lerp(c.least ?? 0.62, 1, q.next()), aim, part: size > 1 ? at.p.clone().sub(best.p).divideScalar(Math.max(1e-4, c.room * c.pack)) : null } })); // (part: where in its tuft it stands, 1 its edge)
     }
   }
   return spots;
@@ -92,7 +93,7 @@ function twigs(c, hash, make) {
 
 /** Dead wood (felled-wood.js): places on it, on bark or bare wood, whichever is there. */
 function wooden(bed, hash, make) {
-  const much = 2 * hash('high').next() - 1, c = { ...bed, high: bed.high * (1 + 0.15 * much), tall: bed.tall * (1 + 0.32 * much) }; // (no two stand equally high)
+  const much = 2 * hash('high').next() - 1, c = { ...bed, high: bed.high * (1 + bed.vary * much), tall: bed.tall * (1 + 0.32 * much) }; // (no two stand equally high)
   const f = fell(c.on, c, hash('wood'), make), lies = c.on === 'log', span = lies ? [0.05, 0.95] : c.on === 'stump' ? [0.24, 0.95] : [c.from, c.to];
   return {
     look: (q) => (lies ? f.on(lerp(...span, q.next()), (q.next() < 0.5 ? -1 : 1) * lerp(c.sides[0], c.sides[1], q.next()) * Math.PI / 180) : f.on(lerp(...span, c.on === 'stump' ? q.next() ** 0.7 : q.next()), (c.on === 'stump' ? 2 * q.next() - 1 : q.next() + q.next() - 1) * Math.PI * c.face)),

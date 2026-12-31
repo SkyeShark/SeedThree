@@ -78,6 +78,8 @@ import { buttonMushroom } from './button-mushroom.js';
 import { porcini } from './porcini.js';
 import { chanterelle } from './chanterelle.js';
 import { morel } from './morel.js';
+import { enoki } from './enoki.js';
+import { puffball } from './puffball.js';
 import { lionsMane } from './lions-mane.js';
 import { oysterMushroom } from './oyster-mushroom.js';
 import { chickenOfTheWoods } from './chicken-of-the-woods.js';
@@ -147,6 +149,8 @@ export const SPECIES = {
   porcini,
   chanterelle,
   morel,
+  enoki,
+  puffball,
   bleedingTooth,
   lionsMane,
   oysterMushroom,

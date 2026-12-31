@@ -16,6 +16,7 @@ import { positionWorld, normalView, normalLocal, mix, normalize, uniform, textur
 import { drawByShare, texelsInPixel } from './by-share.js';
 import { foliageWindPosition, inBake, WIND_DIR } from './wind.js';
 import { lightLeaves, TRANSMIT } from './leaf-light.js';
+import { readInside, readWithin } from './inside.js';
 import { woodPieces } from './on-wood.js';
 import { Rng } from './rng.js';
 import { buildWillowCurtains } from './willow-curtains.js';
@@ -125,6 +126,7 @@ const DEFAULTS = {
   vary: 0.14,          // how much leaves differ in lightness, and with it in hue
   underside: 0.3,     // 0..1 how much paler and duller they are beneath
   crowd: 0,            // 0 even along the shoot; more gathers the leaves toward its end (an oak's bunches: 1 to 2)
+  apart: false,        // the sheet holds pictures of other colours beside these (a leaf's seasons): no pixel reads across
   pictures: null,      // several pictures for one pile: [{ uv, widthRatio, size, share }, ...], pieces of the leaf atlas. Each
                        // leaf takes one at random by its `share` (1), every second one mirrored; `size` is a piece's real
                        // length against `size` above (1). One draw call a picture (splitPictures)
@@ -221,6 +223,8 @@ export function makeFoliageMaterial(assets, cfg) {
     alphaTest: tex ? c.alphaTest : 0,
     transparent: false,
   });
+  readInside(mat); // (a leaf a pixel wide keeps to its own picture)
+  const cell = c.apart && c.pictures?.[0]?.uv, own = (map) => (cell ? readWithin(map, [cell[2] - cell[0], cell[3] - cell[1]]) : texture(map));
   if (texNormal) mat.normalMap = texNormal; // also exports to glTF
   // what these nodes do that a glTF material can't say, for the engine pack (engine-materials.js); not enumerable: no glTF extra
   const drawn = { shadowCut: c.shadowAlphaCut, shadowFloor: c.selfShadowFloor };
@@ -237,7 +241,7 @@ export function makeFoliageMaterial(assets, cfg) {
   const tintNode = uniform(new Color(cfg.leafColorize ?? 0xffffff));
   const tintAmount = uniform(cfg.leafTintAmount ?? 0);
   if (tex) {
-    const texel = texture(tex);
+    const texel = own(tex);
     // Baseline species tint, in linear light like the sampled texture (three's Color holds a hex colour linear already:
     // converted once more, as it was, it darkened every leaf by a quarter and yellowed it, and the .glb looked different)
     const tl = new Color(c.tint);
@@ -327,7 +331,7 @@ export function makeFoliageMaterial(assets, cfg) {
   const tr = c.transmit ?? TRANSMIT;
   const transmit = uniform(new Color().setRGB(tr[0], tr[1], tr[2]));
   // (the picture in its own colours: a grey one dims the species' transmit, a coloured one tints it, petals beside leaves)
-  const perTexel = texTranslucency ? texture(texTranslucency).rgb : float(1);
+  const perTexel = texTranslucency ? own(texTranslucency).rgb : float(1);
   mat.thicknessColorNode = perTexel.mul(attribute('aThickness', 'vec4').x).mul(transmit);
   lightLeaves(mat, (builder) => {
     if (!single || c.fine || c.many || !knowsItsFace(builder)) return null; // (a tuft of needles is many leaves of every lean, at any distance)

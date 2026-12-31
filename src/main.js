@@ -218,7 +218,7 @@ async function loadSpeciesAssets(species, sunLight = null) {
   // alphaTest of the material that samples them (coverage-mips.js) — far foliage
   // keeps its density instead of filling in. Before the first render, so the GPU
   // never builds its own box-filtered chain.
-  assets.coverageMips = applyFoliageAssetMips(assets);
+  assets.coverageMips = applyFoliageAssetMips(assets, species.foliage);
   // Atlas fruit (pomegranate, fig): procedural lathe fruit UV-mapped into the
   // LEAF atlas and drawn with the leaf material — keeps the export at 2 slots.
   if (species.fruit?.atlas && assets.leafMat) {

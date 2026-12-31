@@ -690,7 +690,7 @@ export async function buildAssets({ species, controls = null, loadTexture, loadM
     Object.assign(assets, grownBlooms(sp.bloomStalks, { albedo: await map('albedo', true), normal: await map('normal', false), orm: await map('orm', false) }));
   }
   // After the materials exist: the mips are solved for each map's real alphaTest.
-  if (coverageMips) assets.coverageMips = applyFoliageAssetMips(assets);
+  if (coverageMips) assets.coverageMips = applyFoliageAssetMips(assets, sp.foliage);
   return assets;
 }
 

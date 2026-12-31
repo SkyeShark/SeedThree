@@ -40,7 +40,7 @@ export const bleedingTooth = {
   }),
   advancedControls: mushroomAdvanced(),
   bloomStalks: {
-    map: 'bleeding_tooth', at: 'bed', flesh: 0.08, colours: ['all'], pieces: PIECES,
+    map: 'bleeding_tooth', at: 'bed', flesh: 0.13, juice: [0.98, 0.065, 0.07], colours: ['all'], pieces: PIECES,
     head: {
       form: 'mushroom', kind: 'tooth',
       // [age, half its width (mm), its margin above the ground, its middle above that (below 0: sunk in), the margin's thickness, the foot's radius, its spines, depth of the pits, height of the knobs (mm), juice (0..1)]
