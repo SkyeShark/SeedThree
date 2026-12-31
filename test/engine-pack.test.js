@@ -264,15 +264,16 @@ test('the pack: the .glb, the two atlases, the numbers, and a folder for each en
   for (const key of ['model', 'albedo', 'normalDepth']) assert.ok(files[json[key]], key);
   // every engine's folder is complete, and speaks of this plant's files
   const engines = new URL('../engines/', import.meta.url);
-  for (const engine of readdirSync(engines).filter((e) => e !== 'shared')) assert.ok(files[`${engine}/README.md`], `engines/${engine}/README.md`);
+  for (const engine of readdirSync(engines).filter((e) => !['shared', 'unity'].includes(e))) assert.ok(files[`${engine}/README.md`], `engines/${engine}/README.md`);
+  assert.ok(!Object.keys(files).some((path) => path.startsWith('unity/'))); // (nobody has opened those files in its editor)
   for (const [path, data] of Object.entries(files)) if (/\.(md|html|js|json|cs|shader|hlsl|usf|ush|py|txt)$/.test(path)) assert.ok(!strFromU8(data).includes('<name>'), path);
   assert.ok(strFromU8(files['three/index.html']).includes('../Test_Oak.glb'));
   // the loader is the repository's own, unchanged
   assert.equal(strFromU8(files['three/impostor-loader.js']), readFileSync(new URL('../src/api/impostor-loader.js', import.meta.url), 'utf8'));
-  const home = (path) => path.replace('three/impostor-loader.js', '../src/api/impostor-loader.js').replace('unity/Shaders/seedthree', 'shared/seedthree');
+  const home = (path) => path.replace('three/impostor-loader.js', '../src/api/impostor-loader.js').replace(/^\w+\/Shaders\/seedthree/, 'shared/seedthree');
   assert.ok((await engineFiles()).every(([path]) => !path.includes('\\') && existsSync(new URL(home(path), engines))));
   // what several engines' shaders include is written once, and lies where each of them looks for it
-  assert.equal(strFromU8(files['unity/Shaders/seedthree_impostor.hlsl']), readFileSync(new URL('shared/seedthree_impostor.hlsl', engines), 'utf8'));
+  for (const engine of ['unreal']) assert.equal(strFromU8(files[`${engine}/Shaders/seedthree_impostor.hlsl`]), readFileSync(new URL('shared/seedthree_impostor.hlsl', engines), 'utf8'));
   assert.ok(!Object.keys(files).some((path) => path.startsWith('shared/')));
 });
 
@@ -304,7 +305,7 @@ test('the .glb: plain materials with names, nothing of the app in its extras, th
 });
 
 test('Unity\'s script finds in the JSON and in the .glb what it reads from them', async () => {
-  const { files } = await pack(), script = strFromU8(files['unity/Editor/PlantPrefab.cs']);
+  const { files } = await pack(), script = readFileSync(new URL('../engines/unity/Editor/PlantPrefab.cs', import.meta.url), 'utf8');
   const json = JSON.parse(strFromU8(files['Test_Oak_impostor.json'])), { json: gltf } = openGLB(files['Test_Oak.glb']);
   const is = {
     string: (v) => typeof v === 'string', int: Number.isInteger, float: Number.isFinite,

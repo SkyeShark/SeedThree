@@ -21,6 +21,7 @@ export const americanSycamore = {
   leaf: 'american_sycamore_atlas_albedo.png',
   biome: 'temperate',
   tileWorldSize: 1.7, // metres of real bark the tile covers
+  barkLayers: { young: 0.9, youngBelow: [0.006, 0.02], youngColor: [0.16, 0.115, 0.075] }, // (the boughs stay as pale as they are: only the twigs are brown)
   controls: shootControls,
   // (the finest twigs are wood like the rest, one thin straight piece each: for a while they were left out, and the leaves hung in the air beside the boughs)
   crossedLod2Cards: false,

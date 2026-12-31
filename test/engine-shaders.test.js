@@ -219,7 +219,7 @@ test('the shared HLSL: the tone is the app\'s curve', () => {
 
 // ---- Unity's files among themselves ----
 
-const unity = Object.fromEntries((await engineFiles()).filter(([path]) => path.startsWith('unity/')));
+const unity = Object.fromEntries((await engineFiles({ all: true })).filter(([path]) => path.startsWith('unity/'))); // (not in the pack: engine-pack.js)
 const all = (text, pattern) => [...new Set([...text.matchAll(pattern)].map((m) => m[1]))].sort();
 
 test('Unity: every file that a shader includes is there, or the pipeline\'s own', () => {

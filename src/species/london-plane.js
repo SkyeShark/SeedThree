@@ -25,6 +25,7 @@ export const londonPlane = {
   leaf: 'london_plane_atlas_albedo.png',
   biome: 'temperate',
   tileWorldSize: 1.1,  // the tile covers 1.1 m of a measured bark in this species' colour (bark_from_scan.py, recipes/london_plane_bark.json)
+  barkLayers: { young: 0.9, youngBelow: [0.006, 0.02], youngColor: [0.15, 0.115, 0.075] }, // (the boughs stay as pale as they are: only the twigs are brown)
   controls: shootControls,
   // Hand-built fruit balls (scripts/bake_tree_fruit.py london_plane): two on a long hanging stalk.
   fruit: { mesh: 'london_plane_balls.glb', perBranch: 1, scale: 1.15, chance: 0.5, startFrac: 0.5, maxCount: 150, scaleVar: 0.15, tiltVar: 10 },

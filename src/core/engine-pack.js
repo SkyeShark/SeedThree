@@ -6,7 +6,7 @@
 //   <name>_impostor_albedo.png         the impostor's two atlases once more, for engines that take
 //   <name>_impostor_normal_depth.png   them as textures of their own (export-glb.js atlasPNGs)
 //   <name>_impostor.json               its layout and every number a shader needs (packJSON)
-//   three/  unity/                     what each engine needs beside them: the repository's engines/ folder,
+//   three/  unreal/                    what each engine needs beside them: the repository's engines/ folder,
 //                                      for three.js the loader (api/impostor-loader.js), and what several
 //                                      engines' shaders include (engines/shared/) in each of their folders
 //
@@ -108,13 +108,15 @@ export function zipPack(name, files) {
 }
 
 /** The folders of the pack that get a copy of engines/shared/: where an engine's shaders include it from. */
-const SHARED_IN = ['unity/Shaders'];
+const SHARED_IN = ['unity/Shaders', 'unreal/Shaders'];
+/** What stays in the repository: Unity's files are written, but nobody has opened them in its editor. */
+const NOT_PACKED = ['unity/'];
 
 /**
  * The repository's engines/ folder as [path in the pack, text]: in an app Vite built it travels along, anywhere else it is
- * read from where this file lies. `<name>` in a text stands for the pack's name.
+ * read from where this file lies. `<name>` in a text stands for the pack's name. `all`: with the engines that are not in the pack.
  */
-export async function engineFiles() {
+export async function engineFiles({ all = false } = {}) {
   const inPack = (path) => {
     if (path.endsWith('/api/impostor-loader.js')) return ['three/impostor-loader.js'];
     const file = path.slice(path.lastIndexOf('/engines/') + 9);
@@ -123,7 +125,7 @@ export async function engineFiles() {
   const found = import.meta.env
     ? import.meta.glob(['../../engines/**/*', '../api/impostor-loader.js'], { query: '?raw', import: 'default' }) : await onDisk();
   const texts = await Promise.all(Object.entries(found).map(async ([path, read]) => [inPack(path), await read()]));
-  return texts.flatMap(([paths, text]) => paths.map((path) => [path, text]));
+  return texts.flatMap(([paths, text]) => paths.map((path) => [path, text])).filter(([path]) => all || !NOT_PACKED.some((folder) => path.startsWith(folder)));
 }
 async function onDisk() {
   const node = 'node:fs/promises', { readdir, readFile } = await import(/* @vite-ignore */ node);

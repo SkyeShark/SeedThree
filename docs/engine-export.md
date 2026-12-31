@@ -17,15 +17,16 @@ White_Oak_seed1/
   White_Oak_seed1_impostor_normal_depth.png
   White_Oak_seed1_impostor.json               its layout and numbers
   three/   README.md  index.html  impostor-loader.js
-  unity/   README.md  package.json  Shaders/  Editor/
+  unreal/  README.md  make_plant.py  Shaders/
 ```
 
 ## The .glb
 
 One unit is a metre, y is up. The plant's foot is the origin of its root node, which sinks it a little into the ground at
-y = 0. The levels are sibling nodes `White_Oak_LOD0`, `_LOD1`, `_LOD2`, `_LOD3`, tied together by the glTF extension
-`MSFT_lod`. The last is the impostor: for a reader that knows no better, two crossed cards; for one that does, the atlases
-and numbers in the extension `SEEDTHREE_impostor` on the material of the first card (`..._LOD3_front`).
+y = 0 (by its `matrix`, the way three's exporter writes it). The levels are sibling nodes `White_Oak_LOD0`, `_LOD1`, `_LOD2`,
+`_LOD3`, tied together by the glTF extension `MSFT_lod`. The last is the impostor: for a reader that knows no better, two crossed
+cards; for one that does, the atlases and numbers in the extension `SEEDTHREE_impostor` on the material of the first card
+(`..._LOD3_front`).
 
 Materials in the pack are named `White_Oak_bark`, `_leaves`, `_twigs` (cards that picture a whole twig, numbered), `_spines`
 and `_fruit`. A saguaro has `_skin` and `_cork`: the cork is a thin layer of its own over foot, necks and joints, cut by the
@@ -57,7 +58,8 @@ out, wears `_skin_far`, a picture that has them.
   fall into a pixel, do not cut them. Draw them by the share of the pixel they cover, the alpha of a plainly averaged mipmap times
   this number: alpha to coverage, or a dither. A cut makes solid lobes of a fir's sprays and drops a cactus's spines. (Each card
   should lay a dither of its own, or the gaps of one lie over the gaps of the next, and a crown never closes.)
-- **Pictures** have the leaf's colour under its transparent rim, for the mipmaps, and a `metallicRoughness` without metal.
+- **Pictures** have the leaf's colour under its transparent rim, for the mipmaps, and a `metallicRoughness` without metal. They are PNG
+  files; those of fruit, cones and flowers can be JPEG (their `mimeType` says so).
 - **Snow**, for a scene that has some: the extension `SEEDTHREE_snow` on a mesh's node says where it comes to rest: `seats`, an
   accessor of points (x y z, in the node's space), and `soft`, true on leaves. A mesh with the extension but without `seats` holds
   none of its own: its neighbours' points tell all of it. Meshes without the extension say nothing (leaf cards are told by their
@@ -205,37 +207,48 @@ call; each plant has its own place, turn (any rotation) and size.
 
 ## Unity
 
-[`engines/unity/`](../engines/unity/README.md) is a folder for a project's `Assets`, or a local package: two shaders, and a menu
-entry that makes the pack's files into a prefab. It is written for Unity 2022.3 and newer, for the Universal Render Pipeline and
-the built-in one; the High Definition Render Pipeline is not covered. The .glb comes in through a glTF importer, Unity's package
-glTFast (`com.unity.cloud.gltfast`).
+[`engines/unity/`](../engines/unity/README.md) holds two shaders and an editor script for Unity 2022.3 and newer. Its shaders compile against Unity's own libraries, but nobody has opened
+it in a Unity editor, so it is not in the pack.
 
-**It has not been opened in a Unity editor yet.** What it was checked against:
+## Unreal
 
-- Every pass of both shaders compiles, with Microsoft's `dxc` and `fxc`, against the shader libraries of URP 14.0, 17.0, 17.3 and
-  17.7 (Unity 2022.3, 6000.0, 6000.3 and 6000.7) and of the built-in pipeline of Unity 2022.3 and 6000.3.
-- Compiled like that, with those libraries and the constants an engine would set, they were drawn on a graphics card beside
-  three.js: the impostor and the nearer levels stand in the same place, turned the same way, and are 0.91 to 1.00 times as bright.
-- The editor script compiles and runs against stand-ins for the editor's classes, whose signatures were compared with Unity's C#
-  reference source for 2022.3 and 6000.3.
+[`engines/unreal/`](../engines/unreal/README.md) is a script for the editor's Python, `make_plant.py`, and the code of its materials'
+Custom nodes. It makes the pack's files into one static mesh with every level of the .glb, the last of them the impostor, and into
+its materials and textures. It needs Unreal Engine 5.7, the first that lets a script connect the depth an impostor writes.
 
-`Editor/PlantPrefab.cs` reads the pack's JSON and the .glb, sets how the pictures are imported, and builds the prefab: a LOD Group
-of the levels, the distances turned into heights on the screen, with the impostor on a quad in the place of the crossed cards.
-It gives the leaves materials of their own, because the importer's own turn the normals round on the back of a leaf and know no
-light through it.
+**It has not been opened in the Unreal editor yet.** What it was checked against:
 
-The shaders, `SeedThree/Impostor` and `SeedThree/Leaves`, are lit alike, so that one takes over from the other without a step:
+- Every class, function, argument, property and value that the script uses is on Epic's pages of the Python API for 5.7, 5.8 and 5.9.
+  Not on them: how the pins of the node *Make Material Attributes* are called. The script takes the names of its properties.
+- The script runs from end to end against a stand-in for the editor that knows those names and types and no others, and records what
+  is made. The meshes, the numbers of every material and the distances of the levels are what the pack says
+  ([`test/engine-unreal.test.js`](../test/engine-unreal.test.js)).
+- Both materials, their graphs written as HLSL the way Unreal does it, compile without a warning with Microsoft's `dxc` and `fxc`:
+  vertices and pixels, picture and shadow map, and what a ray hits.
+- Compiled like that, with the meshes, numbers and pictures that the script had set, they were drawn by Windows' software rasterizer
+  under a sun with its shadow map and a sky, by the published formulas of Unreal's light, that of two-sided foliage as articles
+  quote it. The impostor stands where the level before it stands, turned the same way, also in copies that are turned, leaning,
+  stretched or mirrored; and leaves are 0.86 to 1.06 times as bright as SeedThree's own light
+  ([`src/core/leaf-light.js`](../src/core/leaf-light.js)) makes them on the same surface.
+- What does not fit there: the impostors of two saguaros and two Joshua trees came out 1.2 to 1.3 times as bright as the level before
+  them. Their normals lean upward in the picture, in every engine: it holds none that point below the horizon, and those that a texel
+  averages tilt up, so a high sun lights them too much. The leaves of a crown lean upward anyway: on five trees and bushes that made
+  2 to 9 percent.
+
+The script hands Unreal's importer a .glb of the geometry alone: the levels, already sunk into the ground, and for the impostor a
+quad of 16 x 16 cells, whose vertices the material moves. Then it puts the levels into one static mesh, and turns the distances into
+screen sizes. Of two materials, `M_SeedThree_Plant` and `M_SeedThree_Impostor`, every plant's are instances.
 
 | file in `Shaders/` | |
 |---|---|
-| `Impostor.shader`, `Leaves.shader` | properties and passes: forward, shadow caster, depth, depth and normals for URP; forward, added lights, shadow caster for the built-in pipeline |
-| `ImpostorSurface.hlsl`, `LeavesSurface.hlsl` | what is drawn, the same in both pipelines |
-| `UniversalPasses.hlsl`, `BuiltInPasses.hlsl` | the light of each pipeline: the sun and its shadow, added lights, sky and probes, fog, and the light through the leaves |
-| `Plant.hlsl` | what these have in common |
-| `seedthree_impostor.hlsl` | the shared core |
+| `PlantSurface.hlsl` | bark, leaves, twig cards, needles: the cuts, the dithers, the normals, and the light through a leaf shared out for Unreal |
+| `ImpostorQuad.hlsl` | the vertices of the impostor: toward the camera, or, for a shadow map, the shape of the plant as the light sees it |
+| `ImpostorSurface.hlsl` | what a pixel of it shows, and how deep it lies |
+| `seedthree_impostor.hlsl` | the shared core; the script makes its functions those of a struct, for a Custom node holds no others |
 
-glTF importers for Unity mirror x, to turn the file's right-handed space into Unity's. The impostor's numbers stay in the file's;
-`Mirrored` in `Plant.hlsl` is the one place where the two meet.
+Unreal's glTF importer swaps y and z. The impostor's numbers stay in the file's frame, and its material knows where the file's axes
+point; the script compares each import with the file, and takes another way of turning it if that is what fits. What a crown's leaves
+throw on each other (`crownGlow`) is left to Unreal's own light: Lumen bounces it.
 
 ## Adding to an engine's folder
 

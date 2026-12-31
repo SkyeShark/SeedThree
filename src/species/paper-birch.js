@@ -23,6 +23,7 @@ export const paperBirch = {
   leaf: 'paper_birch_atlas_albedo.png',
   biome: 'temperate',
   tileWorldSize: 1.0, // metres of real bark the tile covers
+  barkLayers: { young: 0.95, youngBelow: [0.016, 0.042], youngColor: [0.075, 0.05, 0.038] }, // white is the trunk's and the thick boughs'; whatever is thinner than a wrist is dark red-brown
   controls: shootControls,
   foliage: {
     transmit: [0.201, 0.257, 0.033], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)

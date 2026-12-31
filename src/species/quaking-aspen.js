@@ -22,6 +22,7 @@ export const quakingAspen = {
   leaf: 'quaking_aspen_atlas_albedo.png',
   biome: 'temperate',
   tileWorldSize: 0.85, // metres of real bark the tile covers
+  barkLayers: { young: 0.9, youngBelow: [0.007, 0.024], youngColor: [0.15, 0.125, 0.085] }, // thin twigs brown, then olive grey; the pale skin comes with age
   // Its LOD2 cards keep the soft edges of its small round leaves (the cards' coverage gain): LOD0's open crown blends
   // into every pixel it touches at range, and the cards covered only about 0.75 of it at the switch. Where the gain
   // starts (and stays without a calibration): a bake matches it to LOD0's coverage (impostor.js calibrateCardCoverage).
