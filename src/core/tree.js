@@ -33,6 +33,7 @@ import { PHONE_NEAR, setLodDistances, trianglesOf } from './lod-distances.js';
 import {
   layoutCrown, buildCrownGeometry, buildFrondCardFoliage, mergeIndexedGeometries, FROND_LOD_SPECS, FROND_DEFAULTS,
 } from './frond-builder.js';
+import { planTrunk, trunkGeometry } from './palm-trunk.js';
 
 // The joints a rung can show: metres of radius of the slightest limb that wears a collar, and its extra rings.
 const JOINTS = [{ least: 0.045, rings: 4 }, { least: 0.09, rings: 2 }, { least: 0.09, rings: 0 }];
@@ -451,7 +452,7 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
   };
   return { group: lod, stems, tips: terminalStems };
 }
-// ---- palms: dichotomous trunk (no forks) + pinnate frond crown ------------
+// ---- palms: dichotomous trunk (no forks) + crown of fronds or fans ---------
 // See docs/frond-builder.md. The trunk is the dichotomous L-system with
 // branchiness 0 — a single run of F segments (lean, gentle curve back toward
 // vertical, slight taper, flared base) meshed by buildMergedMesh. The crown is
@@ -497,11 +498,13 @@ function buildFrondTree(species, seed, assets, lodOpts) {
   const wTop = ind.foliage.trunkTopWind ?? 0.3;
   for (const s of stems) s.winds = s.points.map((pt) => wTop * Math.pow(Math.max(0, pt.y) / H, 1.5));
   const n = trunkTop.points.length;
-  const top = {
+  const own = ind.params.trunk ? planTrunk(stems, ind.params, `${species.name}:${seed}`) : null; // (a trunk with a girth of its own, ringed, rooted: palm-trunk.js)
+  const top = own?.top ?? {
     pos: tipPt.clone(),
     dir: tipPt.clone().sub(trunkTop.points[n - 2]).normalize(),
     radius: trunkTop.radii[n - 1],
   };
+  top.stems = stems; // (the trunk's line: a fan palm's skirt hangs along it)
   const root = stems[0];
   const base = { pos: root.points[0].clone(), radius: root.radii[Math.min(root.radii.length - 1, Math.floor(root.radii.length * 0.5))] };
   const foliageOn = species.foliage !== false;
@@ -518,10 +521,12 @@ function buildFrondTree(species, seed, assets, lodOpts) {
   const d1 = Math.max(0.2, Math.min(1, lodOpts.lod1Density ?? 1));
   const d2 = Math.max(0.2, Math.min(1, lodOpts.lod2Density ?? 1));
   const cards = lodOpts.branchCards?.fronds ? lodOpts.branchCards : null;
+  // the density dials: fewer leaflets, each so much broader that the leaf stays as full (a fan: fewer, broader segments)
+  const thinned = (spec, d) => ({ ...spec, leafletKeep: spec.leafletKeep * d, density: d });
   const levels = [
     { name: 'LOD0', distance: 0, radialSegs: rs(species.params.radialSegs ?? 12), ...ring(0, 0), spec: FROND_LOD_SPECS.LOD0 },
-    { name: 'LOD1', distance: lodOpts.lod1Dist ?? 35, radialSegs: rs(8), ...ring(0.35, 12), spec: { ...FROND_LOD_SPECS.LOD1, leafletKeep: FROND_LOD_SPECS.LOD1.leafletKeep * d1 } },
-    { name: 'LOD2', distance: lodOpts.lod2Dist ?? 70, radialSegs: rs(6), ...ring(0.6, 18), spec: { ...FROND_LOD_SPECS.LOD2, leafletKeep: FROND_LOD_SPECS.LOD2.leafletKeep * d2 }, cards: { keepFraction: d2 } },
+    { name: 'LOD1', distance: lodOpts.lod1Dist ?? 35, radialSegs: rs(8), ...ring(0.35, 12), spec: thinned(FROND_LOD_SPECS.LOD1, d1) },
+    { name: 'LOD2', distance: lodOpts.lod2Dist ?? 70, radialSegs: rs(6), ...ring(0.6, 18), spec: thinned(FROND_LOD_SPECS.LOD2, d2), cards: { keepFraction: d2 } },
   ];
   // A phone leaves out the full palm where that is over its limit; LOD1 stands nearest there (lod-distances.js), its leaflets folded and its dates modelled like the full one's.
   const fitPhone = (level) => {
@@ -541,7 +546,7 @@ function buildFrondTree(species, seed, assets, lodOpts) {
       ...ind.params, radialSegs: lv.radialSegs,
       ...(lv.ringMaxSpacing ? { ringMaxSpacing: lv.ringMaxSpacing, ringKeepAngle: lv.ringKeepAngle } : {}),
     };
-    const trunkGeo = buildMergedMesh(stems, meshParams);
+    const trunkGeo = own ? trunkGeometry(own, { ...lv.spec.trunk, sides: Math.max(5, Math.round(lv.spec.trunk.sides * (lv.radialSegs / { LOD0: 12, LOD1: 8, LOD2: 6 }[lv.name]))) }) : buildMergedMesh(stems, meshParams);
     const useCards = !!(cards && lv.cards && layout);
     // LOD0 hangs MODELLED date bunches (species.foliage.bunchMesh, a hand-built GLB loaded as the fruit asset) from the
     // stalk ends in place of the crossed bunch cards; the lighter rungs keep the cards.
@@ -1146,7 +1151,7 @@ function grow(species, seed, assets, lodOpts, reuse) {
         ? (budget - nTwigs * perCard) / Math.max(1, leafTris - nTwigs * perCard)
         : budget / leafTris;
       // the floor (a share of LOD0's leaves) holds the crown's fill where no cards stand in; with them, a quarter; before the eye nearly all, for a fifth over the limit
-      const keep = Math.min(1, Math.max(nearest ? Math.min(0.92, (budget + 0.2 * near) / leafTris) : twigs ? 0.25 : lv.leafKeep, room * (lv.leafDensity ?? 1)));
+      const keep = Math.min(1, Math.max(nearest ? Math.min(0.92, (budget + 0.2 * near) / leafTris) : twigs ? 0.25 : lv.leafKeep, Math.min(1, room) * (lv.leafDensity ?? 1)));
       const before = foliage.count;
       if (keep < 1 && twigs) {
         const kept = twigCardRung(foliage, levelTerminals, twigs, keep);

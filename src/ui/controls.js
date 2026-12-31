@@ -5,6 +5,7 @@
 import GUI from 'lil-gui';
 import { mountPanelFX } from './panel-fx.js';
 import { filled } from '../core/fullness.js';
+import { levelDials } from '../core/level-dials.js';
 
 // Resolved by the build, so a page served from a sub-path (GitHub Pages) finds them too.
 const LOGO = new URL('../../assets/ui/logo.png', import.meta.url).href;
@@ -169,27 +170,21 @@ export function buildGUI(opts) {
     const sp = speciesMap[state.speciesKey];
     const isRosette = sp?.foliageType === 'rosette';
     const isFronds = sp?.foliageType === 'fronds'; // palms: frond builder, baked frond cards
-    const isCactus = isRosette && !!sp?.cactus;   // saguaro: spines, fluted ribs
-    const isWillow = sp?.foliage?.mode === 'willowCurtains';
-    const isTree = !isRosette && !isFronds && sp?.foliageType !== 'sprayClusters'; // grown by Weber-Penn, with twig cards
+    const dials = levelDials(sp);
     cPhone.show(!!optState?.mobileTarget);
     // Budgets and pruning are for trees; on the others density thins leaves or spines,
     // and quality is the tubes'.
-    cLod1Pct.show(isTree); cLod2Pct.show(isTree);
-    cLod1Prn.show(isTree && !isWillow);
-    cLod2Prn.show(isTree && !isWillow && !sp?.preserveLod2Tips);
-    // This dial owns structural tubes only. Cactus rib counts and spine density
-    // are species controls; here it only changes lengthwise ring density below
-    // the tuned default. Rosette cones are fixed per-LOD on purpose.
-    cMeshQ.name(isCactus ? 'Column / arm ring density'
-      : 'Branch / trunk quality');
-    const denLabel = isCactus ? 'spine density' : isRosette ? 'rosette density' : isFronds ? 'frond density' : 'foliage density';
-    // A cactus' LOD2 has no ribs or crest anchors, and so no spines.
-    cLod2Den.show(!isCactus);
+    cLod1Pct.show(dials.budgets); cLod2Pct.show(dials.budgets);
+    cLod1Prn.show(dials.prune1);
+    cLod2Prn.show(dials.prune2);
+    // This dial owns the tubes of stems and trunks only. Rosette cones are fixed per-LOD on purpose.
+    cMeshQ.show(dials.quality); cMeshQ.name('Branch / trunk quality');
+    const denLabel = isRosette ? 'rosette density' : isFronds ? 'frond density' : 'foliage density';
+    cLod1Den.show(dials.density); cLod2Den.show(dials.density);
     cLod1Den.name(`LOD1 ${denLabel}`);
     cLod2Den.name(`LOD2 ${denLabel}`);
-    cCardRes?.show(isTree || isFronds); // (the others wear real leaves and spines at every level: no cards are baked)
-    cCardVariants?.show(isTree);
+    cCardRes?.show(dials.cards); // (the others wear real leaves and spines at every level: no cards are baked)
+    cCardVariants?.show(dials.variants);
   }
 
   gui.add(proxy, 'species', speciesNames).name('Species').onChange((key) => {

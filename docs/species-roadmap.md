@@ -87,7 +87,7 @@ saguaros — the Sonoran scene reads underdressed without at least one of them.
 
 Birch → Mojave yucca → barrel cactus → aspen → agave → sycamore/dogwood →
 cholla prototype → willow → prickly pear (feature) → ~~palm (feature)~~ date
-palm done (frond builder) → fan palm (palmate placer).
+palm done (frond builder) → fan palms done (fan-fronds.js).
 
 Each Tier-1/2 species: 1 bark set + 1-2 leaf/blade cards via the Codex
 `$imagegen → scripts/texture/` pipeline, a preset file, and a HUD/LOD sanity

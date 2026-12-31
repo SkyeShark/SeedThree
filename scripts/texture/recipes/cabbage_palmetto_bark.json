@@ -1,0 +1,10 @@
+{
+  "name": "cabbage_palmetto_bark",
+  "species": "Sabal palmetto",
+  "scan": {"library": "Poly Haven", "id": "palm_bark", "resolution": "2k", "metres": [1.86, 1.86], "license": "CC0", "page": "https://polyhaven.com/a/palm_bark", "note": "a palm's trunk, ringed every four to five centimetres and cracked across the rings, as a Mexican fan palm's is where its dead leaves have come away; the library does not name the palm"},
+  "cut": {"metres": 0.93, "from": [[1.0, 0.02, 1.84, 1.84], [0.02, 0.45, 0.45, 1.84]], "piece": [0.36, 0.3], "lap": 0.08, "seed": 23, "join": 0.08},
+  "size": 1024,
+  "colour": {"photo": {"page": "https://www.inaturalist.org/observations/36870455", "license": "CC0", "note": "old trees in a park, their trunks bare and grey"}, "white_balance": [138, 130, 118], "lum": 0.19, "even": {"metres": 0.3, "tone": 0.6, "tint": 0.7}, "vivid": 0.6, "calm": {"above": 1.7, "keep": 0.4, "below": 0.5}, "shade": 0.9, "furrow": {"colour": [96, 86, 74], "share": 0.6, "from": 0.05, "to": 0.4}, "contrast": 1.15},
+  "relief": {"form": 0.25, "strength": 1.1},
+  "gloss": {"mean": 0.88}
+}

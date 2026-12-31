@@ -69,7 +69,7 @@ export const skunkCabbage = {
   biome: 'temperate',
   tileWorldSize: 0.08,
   plantSink: 0.01,
-  foliageType: 'sprayClusters',
+  foliageType: 'sprayClusters', woodless: true, // (no stem above the ground that a dial could make rounder)
   impostorSupersample: 2,
   lodDistanceMultipliers: { lod1: 1.5, lod2: 3, billboard: 6 },
   season: JUNE,

@@ -46,6 +46,14 @@ import { creosote } from './creosote.js';
 import { blackbrush } from './blackbrush.js';
 import { sagebrush } from './sagebrush.js';
 import { datePalm } from './date-palm.js';
+import { coconutPalm } from './coconut-palm.js';
+import { canaryIslandDatePalm } from './canary-island-date-palm.js';
+import { royalPalm } from './royal-palm.js';
+import { queenPalm } from './queen-palm.js';
+import { mexicanFanPalm } from './mexican-fan-palm.js';
+import { californiaFanPalm } from './california-fan-palm.js';
+import { cabbagePalmetto } from './cabbage-palmetto.js';
+import { windmillPalm } from './windmill-palm.js';
 import { pomegranate } from './pomegranate.js';
 import { fig } from './fig.js';
 import { olive } from './olive.js';
@@ -186,6 +194,14 @@ export const SPECIES = {
   blackbrush,
   sagebrush,
   datePalm,
+  coconutPalm,
+  canaryIslandDatePalm,
+  royalPalm,
+  queenPalm,
+  mexicanFanPalm,
+  californiaFanPalm,
+  cabbagePalmetto,
+  windmillPalm,
   pomegranate,
   fig,
   olive,

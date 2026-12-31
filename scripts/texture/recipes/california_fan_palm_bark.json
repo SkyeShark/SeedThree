@@ -1,0 +1,10 @@
+{
+  "name": "california_fan_palm_bark",
+  "species": "Washingtonia filifera",
+  "scan": {"library": "Poly Haven", "id": "palm_bark", "resolution": "2k", "metres": [1.86, 1.86], "license": "CC0", "page": "https://polyhaven.com/a/palm_bark", "note": "a palm's trunk, ringed every four to five centimetres and cracked across the rings, as a Mexican fan palm's is where its dead leaves have come away; the library does not name the palm"},
+  "cut": {"metres": 1.24, "from": [[1.0, 0.02, 1.84, 1.84], [0.02, 0.45, 0.45, 1.84]], "piece": [0.4, 0.34], "lap": 0.08, "seed": 11, "join": 0.08},
+  "size": 1024,
+  "colour": {"photo": {"page": "https://www.inaturalist.org/observations/148163286", "license": "CC0", "note": "two old palms in a canyon, their trunks bare below the skirts: red-brown to grey-brown"}, "white_balance": [146, 106, 82], "lum": 0.13, "even": {"metres": 0.3, "tone": 0.6, "tint": 0.7}, "vivid": 0.9, "calm": {"above": 1.7, "keep": 0.4, "below": 0.5}, "shade": 0.9, "furrow": {"colour": [92, 62, 46], "share": 0.6, "from": 0.05, "to": 0.45}, "contrast": 1.15},
+  "relief": {"form": 0.25, "strength": 1.6},
+  "gloss": {"mean": 0.88}
+}

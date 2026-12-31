@@ -35,7 +35,7 @@ export const maidenhairFern = {
   groundTexture: 'forest_floor_albedo.png', // (the app sets it on the floor of a wood)
   tileWorldSize: 0.2,
   plantSink: 0.02,
-  foliageType: 'sprayClusters',
+  foliageType: 'sprayClusters', woodless: true, // (no stem above the ground that a dial could make rounder)
   impostorSupersample: 2,
   lodDistanceMultipliers: { lod1: 1.5, lod2: 3, billboard: 6 },
   controls: [

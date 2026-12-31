@@ -231,14 +231,50 @@ leaves primitive per LOD.
   Commons photos listed in `src/species/date-palm.js` were morphology
   reference only.
 
-## 7. Palmate (fan palms) — not implemented
+## 7. Fan palms
 
-Everything above the leaflet placer is shared: descriptor, rachis frame, layout,
-LOD specs, card bake. A palmate blade needs (a) a short rachis (costa) ending in
-a **hastula**, (b) segments fanned in the (T, L) plane over a `fanAngle` with a
-pleat fold per segment (alternating ±`pleatFold` — the fan's corrugation), split
-tips (`splitDepth`), and (c) a droop that bends segment tips rather than the
-petiole. It would be a second emitter beside `emitLeaflets`, selected by
-`frondType: 'palmate'`, with its own atlas piece (a single pleated segment).
-The Washingtonia "shaggy skirt" maps onto the dead-frond skirt here (dense,
-`deadKeep` high, drooping flat against the trunk).
+`foliage.fan` in a species' preset hands the crown to `src/core/fan-fronds.js`; the trunk is the same, one mesh for everything else as well. The presets: Mexican and California fan palm, cabbage palmetto, windmill palm.
+
+**The blade is made of rays.** A ray leaves the leaf's heart at its angle and bends under its own weight on the way. Rays alternate between the folds of the segments and the ridges where two neighbours are
+joined; the ridges stand higher: pleats. Where the leaf is split (`split`, in the middle of the fan and at its ends) every segment goes on alone from its fold, narrows to its tip (`free`), turns (`turn`)
+and hangs (`limp`: joined, free). A **costa** (`costa: { long, bend }`) moves the rays' beginnings along the bent midrib, and the blade folds over it: that is a palmetto. `opens` says how far a leaf has
+opened by its age; three rolled ones stand in the middle.
+
+**One plan a palm** (`planFanCrown`), every level drawn from it: living leaves by age, from upright to hanging (`rise`, `sag`, `nod`); the **skirt**, the same leaves limp and half closed, over a layer of
+hanging shreds that lets nobody look through (`skirt` 0 to 1, `dense`); the **feet of old leaves**, two straps and a stump (`BASES`); **fibre**, rags and loose threads (`FIBRE`); the **flower stalks**
+(`FLOWERS`), each in a leaf's axil, with branches, strands, and on them flowers, green or ripe berries, by `stage`: whole strands bear or do not, and never more berries in a crown than `most`. Everything on the trunk sways as the trunk does at its height. `finish` winds every triangle the way its corners look: by
+that the light tells a leaf's upper side from its under side.
+
+**Levels** (`RUNGS`). Near: a segment is a folded blade in four pieces, a berry a body of twelve faces, threads and thorns are there. Middle: a segment is flat and bends once; where its species is folded deep
+(`flat`) neighbours lean to either side as the pleats did; berries have four faces, none is left out; where this level stands nearest (a phone, `spec.fold`) the segments stay folded. Far: two segments are drawn
+as one of double width, so that the joined sheet stays closed, and a third of the strands. No pictures are baked for it: it is no heavier than a frond-card crown.
+About 50–77 thousand triangles near, 18–25 middle, 8–10 far.
+
+**Light.** The surfaces are opaque columns of one picture, sixteen to a species (`fanColumns` in `src/species/fan-palm-controls.js`), cut from photographs by `scripts/texture/fan_segments.py`: three lines a
+segment, margin, fold, margin, each half straightened for itself (in a fan unrolled round its heart they are nearly upright, easy to read). The dead columns, the flowers and the skins keep the colour of their
+recipe in the light step (`dry` in `leaf_optics.json`). Each half of a segment carries the way it faces (`aThickness.yzw`), so the pleats take the light as pleats do (`skirted: true`).
+
+## 8. Leaflets, trunks and fruit with bodies of their own
+
+Everything above is what the date palm uses. Four more feather palms (`species/coconut-palm.js`, `canary-island-date-palm.js`, `royal-palm.js`,
+`queen-palm.js`) go further, by options that are off unless a species sets them; without them the builder makes what it made before, to the last number.
+
+- **`foliage.blades`** (`core/palm-leaves.js`, `BLADES`) — `buildCrownGeometry` hands the leaves over to `buildBladeCrown`: every leaflet is a tapering strip
+  that leaves the midrib at its `angle` and `lift` (`planes`: in several planes, `bunch`: in groups), then turns toward the ground, by `hang` at its tip
+  and early or late by `bow`: 0.5 folds it over near the midrib (a queen palm), 1.2 lets it sag toward its tip (a stiff date leaf). `hang` and `long` are
+  stops over the leaf's age and over the blade. Near by it may be `folded` along its midrib; farther levels draw it flat, or leave out every other one and widen the rest
+  (`FROND_LOD_SPECS[…].blades`, a species' own `blades.levels`). What is drawn by chance is drawn in one order at every level: no leaflet moves at a switch.
+  `atlas` holds **opaque columns**, one leaflet each, foot at the bottom: `live`, `young` (no dried tips yet), `old` (fading), `dead`.
+- **Material** — `foliage.mode: 'leaves'`, `quads: 1`, `blade`: each leaflet knows its face and thickness (`aThickness`) and is lit as a single leaf, not by the dome.
+- **`foliage.midrib`** — half the midrib's width where it clasps the trunk, in the bare stalk, at the tip; `twist`: how far a leaf turns about its own length.
+- **`params.trunk`** (`core/palm-trunk.js`, `TRUNK`) — the skeleton's line gets a girth over its height and a foot in metres; bark from a `region` of the sheet, `tall` metres of it, `around` times
+  round. Where its scars run all the way round (`rings`), the near trunk is built of runs of rings, taken at random and turned, so that nothing repeats, each scar standing out of the outline. `base`: the foot's own bark; `roots`; `shaft`: a crownshaft.
+- **`foliage.heart`, `stubs`** — the brown cloth and hanging bracts round the leaves' feet; the cut feet of old leaves, a pineapple or a vase by their number, their steepness and their length.
+- **`foliage.nuts`, `brooms`** (`core/palm-fruit.js`) — a coconut's bunches, one to an axil, from buttons to full-grown nuts that push one another aside; stalks that end in a sheaf of strands beaded with small fruit, in several `stages`, out of the axils or out of
+  the trunk (`below`). All of it is bark: one more part of the trunk's mesh, no fruit cards. The middle level has every nut and every fruit; the far one every second strand. `core`: the inner body of a heavy bunch, each of its facets a hand's breadth of photographed fruit, the modelled ones round it.
+- **`deadHang`** — dead leaves that have snapped at their foot and hang along the trunk.
+- **Far level** — no cards: `bakeFrondCards` returns null for them, and the far level keeps a mesh of every second leaflet, so much broader that they cover the same. Laid flat side by side in a picture, leaflets leave no gaps, and the feather became a solid blade.
+- **Pictures** — `scripts/texture/palm_bark.py` (trunk from a scan or from photographs, strips for everything else) and `palm_leaflets.py` (a photographed leaflet, drawn out straight, to a column). `barkLayers: false`: `bark-layers.js` reads a bark at other places to
+  break its repeats, and would find nut skins there.
+
+Budgets as in §4: at most 90,000 triangles near by and 50,000 at the middle level for every seed (`test/feather-palms.test.js`).

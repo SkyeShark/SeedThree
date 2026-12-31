@@ -1,4 +1,4 @@
-// Pinnate FROND builder — palm crowns (date palm first; fan palms later).
+// Pinnate FROND builder — the crowns of feather palms (fan palms: fan-fronds.js, by the same layoutCrown and buildCrownGeometry).
 // See docs/frond-builder.md — that doc is the contract for the parameters.
 //
 // A frond is a curved RACHIS (a tapering, slightly flattened tube that springs
@@ -22,9 +22,8 @@
 // variant baked to a card) + buildFrondCardFoliage (a curved V-ribbon per
 // frond, instanced per droop class).
 //
-// Palmate (fan) fronds are NOT implemented; the frond descriptor + rachis frame
-// are the shared part, a palmate blade would be a second leaflet placer that
-// fans segments from the rachis tip (see the doc).
+// A leaf is either made of cards that picture its leaflets (the date palm), or of leaflets with bodies of their own, bent by
+// their weight (palm-leaves.js); trunks with a girth of their own: palm-trunk.js; brooms and nuts: palm-fruit.js.
 
 import {
   BufferGeometry, BufferAttribute, InstancedBufferAttribute, InstancedMesh, Group, Mesh,
@@ -35,6 +34,10 @@ import { Rng } from './rng.js';
 import { WIND_DIR } from './wind.js';
 import { bakeGroupToTextures } from './impostor.js';
 import { makeCardMaterial, makeCardTone } from './branch-cards.js';
+import { BLADES, bladeAcc, bladeGeometry, emitLeaflets as emitBlades, emitMidrib, ribHalf } from './palm-leaves.js';
+import { emitBrooms, emitNuts, planBrooms, planNuts } from './palm-fruit.js';
+import { emitHeart, emitStubs, planHeart, planStubs } from './palm-trunk.js';
+import { planFanCrown, buildFanGeometry } from './fan-fronds.js'; // (fan palms: foliage.fan)
 
 const UP = new Vector3(0, 1, 0);
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
@@ -113,6 +116,15 @@ export const FROND_DEFAULTS = {
   rachisUV: [0, 0, 1, 1],   // live rachis strip
   deadRachisUV: null,       // dead fronds (default: rachisUV)
   peduncleUV: null,         // fruit stalks (default: rachisUV)
+  // ---- leaves whose leaflets are bodies of their own, bent by their weight (palm-leaves.js) ----
+  blades: null,             // { perSide, long, longest, wide, angle, hang, ... } (BLADES there); atlas: { live, old, dead } then holds opaque columns, a leaflet each
+  midrib: null,             // { foot, footLong, stalk, tip, flat, hollow }: half its width (m) where it clasps the trunk, in the bare stalk, at the tip
+  deadHang: null,           // [from, to] (deg from the trunk's own way up): dead leaves that have snapped at their foot and hang; null: they arch over, the lowest the most
+  twist: 0,                 // how far a leaf has turned about its own length by its tip, to either side (deg)
+  nuts: null,               // { bunches, nuts, size, ... }: a coconut's bunches in the leaves' axils (palm-fruit.js NUTS)
+  brooms: null,             // { bunches, stalk, strands, fruits, ... }: stalks that end in a sheaf of strands beaded with small fruit (palm-fruit.js BROOMS)
+  stubs: null,              // { many, from, to, long, wide, high, ... }: the cut feet of old leaves round the trunk's upper end (palm-trunk.js planStubs)
+  heart: null,              // { girth, low, high, rect, flaps, ... }: the brown cloth and the old bracts round the leaves' feet (palm-trunk.js planHeart)
 };
 
 // ---------------------------------------------------------------------------
@@ -155,8 +167,10 @@ function frameAt(fr, s, out) {
   out.T.copy(c.tans[i]).lerp(c.tans[i + 1], t).normalize();
   out.L.copy(c.L);
   out.N.crossVectors(out.T, out.L).normalize();
+  if (fr.twist) { const a = fr.twist * Math.pow(clamp01(s / fr.length), 1.4), c = Math.cos(a), q = Math.sin(a); _tw.copy(out.L).multiplyScalar(c).addScaledVector(out.N, q); out.N.multiplyScalar(c).addScaledVector(out.L, -q); out.L.copy(_tw); }
   return out;
 }
+const _tw = new Vector3();
 const mkFrame = () => ({ pos: new Vector3(), T: new Vector3(), N: new Vector3(), L: new Vector3() });
 
 function rachisRadiusAt(fr, cfg, s) {
@@ -224,6 +238,7 @@ function trunkUnderCrown(top, base) {
  * @returns {{ fronds: Array, bunches: Array, domeOrigin: Vector3 }}
  */
 export function layoutCrown(top, base, cfg, rng) {
+  if (cfg.fan) return planFanCrown(top, base, cfg, rng);
   const c = { ...FROND_DEFAULTS, ...cfg };
   const fronds = [];
   // Crown axis: halfway between the trunk tip tangent and vertical — a leaning
@@ -256,6 +271,7 @@ export function layoutCrown(top, base, cfg, rng) {
       wBase: c.trunkTopWind, key: `f${i}`, id: i,
     });
   }
+  if (c.twist) { const more = new Rng(`twist:${phase}`); for (const fr of fronds) fr.twist = more.vary(0, c.twist) * DEG; }
 
   // Dead-frond skirt: hanging below the live crown, spiralling down the trunk.
   // The skirt fills a fixed band (skirtDepth) whatever the count, so a high count
@@ -278,8 +294,8 @@ export function layoutCrown(top, base, cfg, rng) {
     const seat = trunkAt(drop);
     const h = hAt(theta);
     h.addScaledVector(seat.dir, -h.dot(seat.dir)).normalize();
-    const elev = 95 + 25 * k + 8 * rElev;                            // deg from the trunk's up direction
-    const tip = Math.min(DEAD_TIP_MAX, elev + 35 + 10 * rTip);      // …where the arc of the rachis ends
+    const elev = c.deadHang ? c.deadHang[0] + (c.deadHang[1] - c.deadHang[0]) * rElev : 95 + 25 * k + 8 * rElev; // deg from the trunk's up direction
+    const tip = Math.min(DEAD_TIP_MAX, elev + (c.deadHang ? 14 : 35) + 10 * rTip);      // …where the arc of the rachis ends
     fronds.push({
       base: seat.pos.addScaledVector(h, top.radius * 0.95), axis: seat.dir, h,
       elev: elev * DEG, droop: (tip - elev) * DEG, droopPow: DEAD_DROOP_POW,
@@ -377,7 +393,8 @@ export function layoutCrown(top, base, cfg, rng) {
   }
 
   const domeOrigin = top.pos.clone().addScaledVector(UP, -Math.max(2, c.frondLength * 0.6));
-  return { fronds, bunches, peduncles, boots, domeOrigin, axis };
+  const nuts = c.nuts ? planNuts(fronds, top, c.nuts, phase) : null, heart = c.heart ? planHeart(top, axis, c.heart, phase) : null, brooms = c.brooms ? planBrooms(fronds, top, c.brooms, phase) : null, stubs = c.stubs ? planStubs(top, axis, c.stubs, phase) : null;
+  return { fronds, bunches, peduncles, boots, domeOrigin, axis, ...(nuts && { nuts }), ...(heart && { heart }), ...(brooms && { brooms }), ...(stubs && { stubs }) };
 }
 
 // ---------------------------------------------------------------------------
@@ -727,12 +744,12 @@ export const FROND_LOD_SPECS = {
   // Hero: V-folded leaflets (one segment, 4 tris — the sag rides in the chord;
   // two segments on the oldest/outermost silhouette fronds), spines, flattened
   // rachis; the dead skirt as flat, slightly wider cards.
-  LOD0: { rachisRings: 12, rachisSides: 5, peduncleRings: 12, deadRachisRings: 6, leafletKeep: 1, leafletSegments: 1, outerSegments: 2, outerAge: 0.9, fold: true, widthMul: 1, spines: true, deadKeepMul: 1, deadFold: false, deadWidthMul: 1.3, bunches: true },
+  LOD0: { rung: 0, rachisRings: 12, rachisSides: 5, peduncleRings: 12, deadRachisRings: 6, leafletKeep: 1, leafletSegments: 1, outerSegments: 2, outerAge: 0.9, fold: true, widthMul: 1, spines: true, deadKeepMul: 1, deadFold: false, deadWidthMul: 1.3, bunches: true, blades: { keep: 1, wider: 1, folded: true, rows: null, ribRings: 14, ribSides: 7 }, trunk: { sides: 20, rows: 'rings', roots: 1 } },
   // Mid (~40% of LOD0): a stable 85% leaflet subset as flat single cards (2
   // tris), wider so the blade keeps its coverage; no spines.
-  LOD1: { rachisRings: 7, rachisSides: 4, peduncleRings: 7, deadRachisRings: 4, leafletKeep: 0.85, leafletSegments: 1, fold: false, widthMul: 1.3, spines: false, deadKeepMul: 0.6, deadFold: false, deadWidthMul: 1.3, bunches: true },
+  LOD1: { rung: 1, rachisRings: 7, rachisSides: 4, peduncleRings: 7, deadRachisRings: 4, leafletKeep: 0.85, leafletSegments: 1, fold: false, widthMul: 1.3, spines: false, deadKeepMul: 0.6, deadFold: false, deadWidthMul: 1.3, bunches: true, blades: { keep: 1, wider: 1.02, folded: false, rows: [[0, 0.5], [0.3, 1], [0.7, 0.72], [1, 0]], ribRings: 8, ribSides: 5 }, trunk: { sides: 12, rows: 0.6, roots: 0.6, shaft: 5 } },
   // Far fallback when no frond-card bake exists (headless / bake failure).
-  LOD2: { rachisRings: 5, rachisSides: 3, peduncleRings: 5, leafletKeep: 0.3, leafletSegments: 1, fold: false, widthMul: 1.6, spines: false, deadKeepMul: 0.4, bunches: true },
+  LOD2: { rung: 2, rachisRings: 5, rachisSides: 3, peduncleRings: 5, leafletKeep: 0.3, leafletSegments: 1, fold: false, widthMul: 1.6, spines: false, deadKeepMul: 0.4, bunches: true, blades: { keep: 0.5, wider: 2.14, through: 1.3, folded: false, rows: [[0, 0.6], [0.4, 1], [1, 0]], ribRings: 5, ribSides: 3 }, trunk: { sides: 8, rows: 1.2, roots: 0, shaft: 3 } },
 };
 
 /**
@@ -740,7 +757,9 @@ export const FROND_LOD_SPECS = {
  * @returns {{ bark: BufferGeometry|null, leaves: BufferGeometry|null, leaflets: number }}
  */
 export function buildCrownGeometry(layout, cfg, spec, opts = {}) {
+  if (layout.fan) return buildFanGeometry(layout, cfg, spec, opts);
   const c = { ...FROND_DEFAULTS, ...cfg };
+  if (c.blades) return buildBladeCrown(layout, c, spec, opts);
   const bark = barkAcc(), leaves = leafAcc();
   let leaflets = 0;
   // opts.pedunclesOnly: the frond-card rungs still need the fruit stalks as real
@@ -761,6 +780,20 @@ export function buildCrownGeometry(layout, cfg, spec, opts = {}) {
     if (!opts.pedunclesOnly && opts.bunchCards !== false) for (const b of layout.bunches) emitBunch(b, c, leaves, layout.domeOrigin);
   }
   return { bark: accToBarkGeometry(bark), leaves: accToLeafGeometry(leaves), leaflets };
+}
+
+/** The same for a crown whose leaflets are bodies of their own (cfg.blades). */
+function buildBladeCrown(layout, c, spec, opts) {
+  const bark = barkAcc(), leaves = bladeAcc(), b = { ...BLADES, ...c.blades }, r = { foot: 0.07, footLong: 0.5, stalk: 0.035, tip: 0.004, flat: 0.6, hollow: 0.5, ...c.midrib }, own = { ...spec.blades, ...(c.blades.levels?.[spec.rung]) }, dense = spec.density ?? 1; own.keep *= dense; own.wider /= Math.sqrt(dense); let leaflets = 0; // (density: a dial of the panel)
+  if (!opts.pedunclesOnly) for (const fr of layout.fronds) {
+    if (opts.skipDead && fr.dead) continue; const how = { frame: (s, out) => frameAt(fr, s, out), radius: (s) => ribHalf(r, fr.length, clamp01(s / fr.length)) * (fr.scale ?? 1), wind: (s) => windAt(fr, s), columns: c.atlas };
+    emitMidrib(fr, r, own, bark, how, fr.dead ? c.deadRachisUV ?? c.rachisUV : c.rachisUV); leaflets += emitBlades(fr, b, own, leaves, how);
+  }
+  if (layout.nuts && spec.bunches) emitNuts(layout.nuts, c.nuts, spec.rung, bark);
+  if (layout.brooms && spec.bunches) emitBrooms(layout.brooms, c.brooms, spec.rung, bark);
+  if (layout.heart) emitHeart(layout.heart, c.heart, spec.rung, c.trunkTopWind, bark);
+  if (layout.stubs) emitStubs(layout.stubs, c.stubs, spec.rung, c.trunkTopWind, bark);
+  return { bark: accToBarkGeometry(bark), leaves: bladeGeometry(leaves), leaflets };
 }
 
 // ---------------------------------------------------------------------------
@@ -828,7 +861,9 @@ function frondRibbonGeometry(halfW, y0, y1, lengthRef, droop, droopPow) {
  * Caller pauses its render loop (the renderer is re-targeted).
  */
 export async function bakeFrondCards(renderer, species, assets, opts = {}) {
+  if (species.foliage?.fan) return null; // (their far level is drawn from fewer, broader segments)
   if (!assets.leafMat || !assets.barkMat || !species.foliage) return null;
+  if (species.foliage.blades) return null; // (their far level is drawn from fewer, broader leaflets: laid flat side by side in a picture they leave no gaps, and the feather became one solid blade)
   const cfg = { ...FROND_DEFAULTS, ...species.foliage };
   const size = Math.max(256, opts.size ?? 512);
   const centerUniform = uniform(new Vector3());

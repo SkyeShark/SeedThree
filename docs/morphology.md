@@ -731,6 +731,84 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
 - **As it ages:** the cones rub off from the top down and leave a net of smooth spots; white, cream, ochre; **then thin as paper with a brown hump that opens to a ragged pore**, and sunken in the end.
 - **Signature:** the studded white pear. Its form: `src/core/puff-fungi.js`; skins: `puffball_*`.
 
+### 87. Coconut Palm — *Cocos nucifera*
+- **Form:** tropical shores, 10–25 m. **One trunk no thicker than a thigh (25–30 cm) from the knee to the crown**, that leans out of its foot and turns up again; the foot
+  itself swollen to twice that, dark, in a fringe of its own roots. Pale to brownish grey, ringed all the way by **crescent leaf scars 4–8 cm apart, their lips torn**. No old leaf
+  feet on it.
+- **Leaves:** **25–32 at once, 4–6 m long**, a fifth of it bare stalk, yellow green, as broad as a hand where it clasps the trunk. The youngest stand upright, the middle ones arch
+  over level, the oldest hang beside the trunk; a dead one snaps at its foot and lies along it.
+- **Leaflets:** about 100 a side, 0.6–1 m by 4–5 cm, folded down along a **yellow midrib**. On young leaves they stand out; on older ones they bend within a hand's breadth of the
+  midrib and hang straight down: **the leaf is a curtain**, its edge fading to yellow and dry brown tips (`hang`, `bow` in `src/core/palm-leaves.js`).
+- **Nuts:** a bunch in the axil of leaf after leaf, one a month: buttons on **a sheaf of orange branches** under the youngest, a dozen **three-edged nuts of 25 cm** under the oldest; green,
+  yellow or orange by its kind, brown when ripe (`src/core/palm-fruit.js`). Round the leaves' feet brown woven fibre, and old wooden bracts that hang from it.
+- **Signature:** a leaning ringed pole, a crown of curtains, nuts close under it. Bark (a scan) and every other skin: `coconut_palm_*`; leaflets: `coconut_palm_leaflets_*`.
+
+### 88. Canary Island Date Palm — *Phoenix canariensis*
+- **Form:** avenues and parks of every warm coast, 8–15 m. **The heaviest of the palms: a trunk of 60–90 cm**, straight, a little wider at the ground, covered from foot to crown with the
+  **wide low diamonds** its leaves have left, 25–30 cm by 7–10 cm, cracked, row over row.
+- **Pineapple:** under the crown the **cut feet of its last leaves stand close beside one another in their spiral**, half as thick again as the trunk, pale lens-shaped cuts outward, brown cloth between them (`stubs` in
+  `src/core/palm-trunk.js`).
+- **Leaves:** **a hundred and more at once, 4–6 m, stiff**, on short stalks: a globe that hardly lets the sky through, evenly arched to all sides, the lowest hanging. Leaflets 80–100 a side, 30–50 cm
+  by 2–3 cm, folded up along their midrib, pointed, grey green.
+- **Fruit:** among the leaves orange stalks a metre long that end in **brooms of orange strands, beaded with orange fruit of 2 cm** (`BROOMS` in `src/core/palm-fruit.js`).
+- **Signature:** a pineapple on a diamond column, a green globe on that. Bark and every other skin: `canary_palm_*`; leaflets: `canary_palm_leaflets_*`.
+
+### 89. Cuban Royal Palm — *Roystonea regia*
+- **Form:** 15–25 m, never leaning. **A column like poured concrete**, 40–60 cm thick, pale grey, smooth, faintly ringed every 10–20 cm, wider at the ground and **swollen again somewhere
+  below its middle**.
+- **Shaft:** where the bark ends, all at once, **a green, glossy shaft of 1.5–2 m**, thickest at its foot: the sheaths of the leaves, rolled into one another (`shaft` in
+  `src/core/palm-trunk.js`). A leaf falls whole with its sheath: no old feet, no dead leaves.
+- **Leaves:** **15–18, 3–4.5 m**, the youngest a spear, the lowest hanging past the shaft. The leaflets, up to 0.8 m by 3–4 cm, stand off the midrib **in several planes: a plume, not a
+  feather** (`planes` in `src/core/palm-leaves.js`).
+- **Flowers and fruit:** out of the ring under the shaft, on the bare trunk, **three or four sheaves as thick as the trunk itself**, one after the other through the year: cream in flower, a thousand green
+  fruit as small as peas, dark red ones, straw.
+- **Signature:** concrete, then green lacquer, then plumes. Bark (a scan) and every other skin: `royal_palm_*`; leaflets: `royal_palm_leaflets_*`.
+
+### 90. Queen Palm — *Syagrus romanzoffiana*
+- **Form:** gardens and streets of mild coasts, 8–15 m. A **slender grey trunk of 25–40 cm, ringed every 5–15 cm**, almost straight.
+- **Under the crown:** a **vase of old leaf feet**, pale tan straps as long as an arm, standing steeply round the trunk, brown fibre between them; a dead leaf or two hangs from it, straw
+  coloured, along the trunk.
+- **Leaves:** **about 15, 3.5–5 m**. They rise steeply out of the vase and arch right over. **Two hundred and more leaflets a side**, up to 0.8 m by 2.5 cm, in little groups and all planes, soft: each
+  leaves the midrib, folds over within a hand's breadth and hangs.
+- **Flowers and fruit:** between the leaves **wooden boats of a metre**, and under each a mop of cream strands; later **a body of five to seven hundred orange fruit of 2.5 cm**, hanging close to
+  the trunk.
+- **Signature:** a ragged vase, soft hanging plumes, one orange bunch. Bark (a scan) and every other skin: `queen_palm_*`; leaflets: `queen_palm_leaflets_*`.
+
+### 91. Mexican Fan Palm — *Washingtonia robusta*
+- **Form:** the tall thin palm of warm cities, wild in canyons of Baja California and Sonora, 15–25 m. **A mast of 25–30 cm from a swollen foot**, grey to red-brown, closely ringed; it runs out to a point
+  inside the crown.
+- **Leaves:** **35–40 at once, bright green fans of 1–1.2 m** on flat stalks as long as they are, whose orange margins carry hooked thorns. Some sixty segments, pleated, joined for half their length, their
+  free ends hanging (`src/core/fan-fronds.js`). The youngest stand upright like paddles, the oldest hang below level.
+- **Skirt:** dead leaves fold up and stay, tan, then grey, one over the other round the trunk. Cut in streets, **down to the ground in the wild** (*Skirt of dead leaves*, from none to all the way). Below it
+  for a while the red-brown feet of older ones.
+- **Flowers and fruit:** stalks of 2–2.5 m that arch out through the crown and hang; berries of 8 mm, black, packed along short strands; last year's stalks stay, bleached.
+- **Signature:** a mast with a small round head and a beard. Bark (a scan): `mexican_fan_palm_bark_*`; everything else: `mexican_fan_palm_leaf_*`.
+
+### 92. California Fan Palm — *Washingtonia filifera*
+- **Form:** the oases of the Mojave and Colorado deserts, 9–15 m. **Half as tall as its sister and twice as thick: a red-brown column of 60–90 cm**, finely ringed.
+- **Leaves:** **grey-green fans of 1.2–1.5 m, fifty segments** split past their middle, on stout stalks of 1.5 m, thorny in their lower half; an open crown one sees the stalks in. **White threads curl out of
+  the splits**, even on old leaves.
+- **Skirt:** **a haystack wider than the trunk by an arm on every side**, straw to grey, often to the ground.
+- **Flowers and fruit:** stalks of 3 m and more, longer than the leaves, that hang out of the crown; black berries of 9 mm.
+- **Signature:** a thick column in a hay coat, a loose grey-green head. Bark (a scan): `california_fan_palm_bark_*`; everything else: `california_fan_palm_leaf_*`.
+
+### 93. Cabbage Palmetto — *Sabal palmetto*
+- **Form:** coasts, swamps and streets from the Carolinas to Florida, 6–14 m. A trunk of 30–35 cm, leaning a little: **bare, grey and ringed, or latticed with old leaf feet**, broad straps split where the
+  trunk grew behind them, each crossing its neighbours, a stump where they meet (`BASES`). *Old leaf bases* goes from one to the other.
+- **Leaves:** **neither fan nor feather: the thornless stalk runs on into the blade as a midrib for half its length and bends down, and the blade folds over it like a tent** (`costa`). Blue-green, a yellow
+  line on every fold, sixty segments, joined for half their length, their long tips and threads hanging.
+- **Crown:** round and dense as a cabbage, the lowest leaves below level, a few brown ones among them.
+- **Flowers and fruit:** **plumes of 2–2.5 m, cream, that hang out of the crown in early summer**; in autumn black shining berries of 11 mm on yellow strands.
+- **Signature:** a ball of folded leaves on a lattice or a grey pole. Bark (a scan): `cabbage_palmetto_bark_*`; everything else: `cabbage_palmetto_leaf_*`.
+
+### 94. Windmill Palm — *Trachycarpus fortunei*
+- **Form:** mountains of China, gardens where it snows, 4–9 m. A slender trunk **wrapped from the ground to the crown in the coarse brown cloth of its leaf sheaths**, thicker toward the top; loose threads
+  stand out of it, and the stumps of old stalks, upward (`FIBRE`).
+- **Leaves:** **stiff, nearly full circles of 1.2 m on thin stalks, cut to their middle and deeper into some forty-five narrow segments**, folded deep, no two of the same length; dark green, the old ones yellow
+  with dry tips. Dead ones hang below for a while.
+- **Flowers and fruit:** between the leaves **short dense stalks, bright yellow in spring**; blue-black fruit of a centimetre, a bloom on them.
+- **Signature:** a shaggy brown post, windmill sails on top. Bark (a scan of straw at the size of the fibre): `windmill_palm_bark_*`; everything else: `windmill_palm_leaf_*`.
+
 ### 14. Prickly Pear — *Opuntia* (bonus)
 - **Form:** Low spreading shrubby **clump of flattened oval paddle pads (cladodes) chained edge-to-edge**, essentially no woody trunk. Genus 3–20 ft tall × 3–15 ft wide. *O. engelmannii* dense clumps to 3.5 m; *O. humifusa* ground mat ~6–12 in.
 - **Growth:** **Chain-of-pads:** new pads bud from areoles along the **upper edge of older pads at varying angles** → branching chain (each pad a node). Params: from an old pad's top/edge areoles spawn 1–4 child pads, each rotated ±30–60° in/out of plane to fill volume; terminal *engelmannii* pads orient E–W to sun; pads pile/lean, mounding; oldest basal pads semi-woody. Pad sizes 10–40 cm × to 23 cm × ~2 cm.

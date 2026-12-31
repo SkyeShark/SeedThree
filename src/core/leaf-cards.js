@@ -261,7 +261,7 @@ export function makeFoliageMaterial(assets, cfg) {
   // Up-biased canopy dome: no foliage normal ever points down (down-facing
   // normals sample the dark ground hemisphere → pitch-black lower canopy).
   let domeWorld = normalize(positionWorld.sub(centerUniform)).add(vec3(0, 0.45, 0));
-  if (c.mode === 'fronds') {
+  if (c.mode === 'fronds' || c.skirted) {
     // A palm's dead skirt hangs metres below the crown's dome centre, where the dome points at the ground and the
     // skirt shaded black. Its leaflets (aSkirt = 1, frond-builder.js) face out from the trunk axis at their own
     // height instead, which is also the normal the frond builder writes for engines.
