@@ -6,7 +6,7 @@
 // and blue and lets 10, 13 and 1 % through; a holly's throws back 5 % of the green and lets 4 through. On top comes the wax, 4 % of everything
 // around, white, from wherever the leaf happens to mirror it: sun, sky or ground.
 
-import { acos, cameraViewMatrix, diffuseColor, dot, exp2, max, min, mix, normalView, positionViewDirection, roughness, smoothstep, uniform, vec3, vec4 } from 'three/tsl';
+import { Fn, acos, attribute, cameraViewMatrix, diffuseColor, dot, exp2, faceDirection, float, max, min, mix, normalView, normalViewGeometry, positionViewDirection, roughness, smoothstep, uniform, vec3, vec4 } from 'three/tsl';
 
 /**
  * Light through leaves of every lean at once (twig cards, far pictures), seen against a lamp: pow(saturate(dot(V, -L)), power) * scale + ambient,
@@ -98,6 +98,10 @@ export function mirrorSky(mat, open = null) {
   relight(mat, { indirect: (b) => { const from = around(mat, b); if (from) b.context.reflectedLight.indirectSpecular.addAssign(mirroredSky(from, normalView, positionViewDirection, null, open)); } });
 }
 
+// Light spreads inside a leaf: what comes through it follows its blade, not the relief of its veins, and no ridge of that relief catches a sun that stands behind the blade.
+// (By the veins' own slopes a blade the sun just grazes was a confetti of lit and shone-through specks.)
+const onThisSide = (blade, L) => smoothstep(-0.12, 0.12, dot(blade, L));
+
 /**
  * A petal is a thin sheet: what falls on its far side, sun or sky, comes through in its own colour, to every side alike. With three's
  * glow alone, which shows only where one looks into the lamp, a flower seen from behind was brown.
@@ -105,13 +109,26 @@ export function mirrorSky(mat, open = null) {
  */
 export function letThrough(mat, through) {
   relight(mat, {
-    direct: (input, b, own) => { own(); input.reflectedLight.directDiffuse.addAssign(input.lightColor.mul(dot(normalView, input.lightDirection).negate().clamp(0, 1)).mul(through).div(Math.PI)); },
+    direct: (input, b, own) => { own(); input.reflectedLight.directDiffuse.addAssign(input.lightColor.mul(dot(normalViewGeometry.mul(faceDirection), input.lightDirection).negate().clamp(0, 1)).mul(through).div(Math.PI)); },
     indirect: (b) => { const from = around(mat, b); if (from) b.context.reflectedLight.indirectDiffuse.addAssign(mix(from.sky, from.ground, dot(normalView, upInView()).mul(0.5).add(0.5)).mul(through)); },
   });
 }
 
 /** the sun's light before any shadow (a lamp beside the tree lights no crown through) */
 const openSun = ({ lightNode }) => (lightNode?.light?.isDirectionalLight ? lightNode.baseColorNode ?? lightNode.colorNode : null);
+
+/** What the leaves around a bough throw on it from every side, a share of the sun's light before any shadow: as they do on one another (GLOW), by a common leaf's colours. */
+const FROM_LEAVES = TYPICAL.map((r, i) => (GLOW * (r + WAX + TRANSMIT[i] * 0.45)) / Math.PI);
+
+const DEEP = 0.5; // of the sky's light, what still reaches the middle of a crown: past the ground, from leaf to leaf, under the lowest boughs
+
+/** Wood among leaves: of the sky it sees what they leave open (inner-light.js, the second number of `aWind`; none there: all of it), and in the place of the rest it stands in their own light. */
+export function woodInLeaves(mat) {
+  const sky = Fn((_, builder) => (builder.geometry.getAttribute('aWind')?.itemSize === 2 ? attribute('aWind', 'vec2').y : float(1)))();
+  const shed = sky.mul(1 - DEEP).add(DEEP); mat.aoNode = mat.aoNode ? mat.aoNode.mul(shed) : shed;
+  relight(mat, { direct: (input, b, own) => { own(); const sun = openSun(input); if (sun) input.reflectedLight.directDiffuse.addAssign(sun.mul(diffuseColor.rgb).mul(vec3(...FROM_LEAVES)).mul(sky.oneMinus())); } });
+  return mat;
+}
 
 /**
  * Pictures of many leaves (twig cards, impostors, the far forest): three's light through leaves by the numbers of `light`, T being mat.thicknessColorNode;
@@ -147,8 +164,8 @@ export function shineThrough(mat, { ambient, distortion, power, scale } = LEAF_L
 /**
  * Single leaves, each by its own lean: a lamp on the side the viewer sees shows R and the wax's glint, a lamp on the far side shows T; and each side has the
  * sky it faces past its neighbours. From afar, where a leaf is a pixel, they turn into the average of shineThrough, which the twig cards take over from.
- * @param one (builder) => { near, side, out }, view space: 1 close by to 0 afar; the leaf's side towards the viewer, veins and all; the way out of
- *   the crown. null: a picture that does not know its leaves.
+ * @param one (builder) => { near, side, blade, out }, view space: 1 close by to 0 afar; the leaf's side towards the viewer, veins and all, and without them; the way out
+ *   of the crown. null: a picture that does not know its leaves.
  */
 export function lightLeaves(mat, one) {
   shineThrough(mat); let last = null; const leafOf = (b) => { if (last?.b !== b) last = { b, leaf: one(b) }; return last.leaf; };
@@ -157,11 +174,11 @@ export function lightLeaves(mat, one) {
     const model = before.call(this, builder); if (!leafOf(builder)) return model;
     const three = Object.getPrototypeOf(model).indirect, T = vec3(mat.thicknessColorNode), R = diffuseColor.rgb, V = positionViewDirection;
     model.direct = (input, b) => {
-      const { near, side } = leafOf(b), { lightDirection: L, lightColor, reflectedLight } = input, sun = openSun(input), nl = dot(side, L).toVar(), nv = dot(side, V).clamp(0.02, 1).toVar();
-      const front = mix(dot(normalView, L).clamp(0, 1), nl.clamp(0, 1), near);
-      const back = mix(dot(V, L).negate().clamp(0, 1).pow(mat.thicknessPowerNode).mul(mat.thicknessScaleNode).add(mat.thicknessAmbientNode), nl.negate().clamp(0, 1).div(Math.PI), near);
+      const { near, side, blade } = leafOf(b), { lightDirection: L, lightColor, reflectedLight } = input, sun = openSun(input), nl = dot(side, L).clamp(0, 1).mul(onThisSide(blade, L)).toVar(), nv = dot(side, V).clamp(0.02, 1).toVar();
+      const front = mix(dot(normalView, L).clamp(0, 1), nl, near);
+      const back = mix(dot(V, L).negate().clamp(0, 1).pow(mat.thicknessPowerNode).mul(mat.thicknessScaleNode).add(mat.thicknessAmbientNode), dot(blade, L).negate().clamp(0, 1).div(Math.PI), near);
       reflectedLight.directDiffuse.addAssign(lightColor.mul(R.mul(front).div(Math.PI).add(T.mul(back))));
-      reflectedLight.directSpecular.addAssign(lightColor.mul(mix(mirrorOfMany(L, V, normalView), glint(side, L, V, nl.clamp(0, 1), nv), near)));
+      reflectedLight.directSpecular.addAssign(lightColor.mul(mix(mirrorOfMany(L, V, normalView), glint(side, L, V, nl, nv), near)));
       if (sun) reflectedLight.directDiffuse.addAssign(sun.mul(glowOf(R, T)));
     };
     model.indirect = function (b) {

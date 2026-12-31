@@ -299,7 +299,7 @@ export function makeFoliageMaterial(assets, cfg) {
   const domeView = cameraViewMatrix.mul(vec4(domeWorld, 0)).xyz.normalize();
   const relief = texNormal ? normalMap(texture(texNormal)).sub(normalView) : float(0);
   // the side of a leaf that the viewer sees, its veins on it (read by the light as well: leaf-light.js lightLeaves)
-  const leafSide = () => { const face = faceView(); return face.mul(sign(dot(face, positionViewDirection))).add(relief.mul(0.9)).normalize(); };
+  const blade = () => { const face = faceView(); return face.mul(sign(dot(face, positionViewDirection))); }, leafSide = () => blade().add(relief.mul(0.9)).normalize();
   mat.normalNode = Fn((_, builder) => (single && knowsItsFace(builder) ? domeView.add(leafSide().mul(c.fine || c.many ? float(OWN_FACE[1]) : mix(float(OWN_FACE[1]), float(OWN_FACE[0]), near))).normalize() : normalize(domeView.add(relief.mul(0.9)))))();
   if (c.atlasFruit) {
     // Atlas fruit (fruit.js makeAtlasFruitGeometry) shares this material (no
@@ -331,8 +331,8 @@ export function makeFoliageMaterial(assets, cfg) {
   mat.thicknessColorNode = perTexel.mul(attribute('aThickness', 'vec4').x).mul(transmit);
   lightLeaves(mat, (builder) => {
     if (!single || c.fine || c.many || !knowsItsFace(builder)) return null; // (a tuft of needles is many leaves of every lean, at any distance)
-    const leaf = subBuild(leafSide(), 'NORMAL', 'vec3'), fruit = c.atlasFruit ? attribute('aThickness', 'vec4').x.mul(20).clamp(0, 1) : null; // (fruit in the leaves' atlas is solid, lit by its own surface)
-    return { near: fruit ? near.max(fruit.oneMinus()) : near, side: fruit ? mix(normalView, leaf, fruit).normalize() : leaf, out: domeView };
+    const leaf = subBuild(leafSide(), 'NORMAL', 'vec3'), bare = subBuild(blade(), 'NORMAL', 'vec3'), fruit = c.atlasFruit ? attribute('aThickness', 'vec4').x.mul(20).clamp(0, 1) : null; // (fruit in the leaves' atlas is solid, lit by its own surface)
+    return { near: fruit ? near.max(fruit.oneMinus()) : near, side: fruit ? mix(normalView, leaf, fruit).normalize() : leaf, blade: fruit ? mix(normalView, bare, fruit).normalize() : bare, out: domeView };
   });
   // Opt-in see-through crowns (tamarisk): a canopy of thread-thin branchlets
   // passes light, but alpha-tested cards cast shadow-map blobs at the coarse

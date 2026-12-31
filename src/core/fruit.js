@@ -286,14 +286,14 @@ const FAN = [];
 for (const az of [-80, -40, 0, 40, 80]) for (const el of [-30, 0, 30]) FAN.push([az * Math.PI / 180, el * Math.PI / 180]);
 const LIGHT_K = 0.6; // extinction per unit of card area crossed (cards are half leaf, half gaps, at every angle)
 
-function foliageMeshes(groups) {
+export function foliageMeshes(groups) {
   const out = [];
   for (const g of groups ?? []) g?.traverse?.((o) => { if (o.isInstancedMesh && o.count && o.name !== 'fruit') out.push(o); });
   return out;
 }
 
 // Card area per unit volume on a grid over the foliage (each card triangle spread over sub-triangle centroids).
-function foliageDensity(meshes, cells = 32) {
+export function foliageDensity(meshes, cells = 32) {
   if (!meshes.length) return null;
   const box = new Box3(), tb = new Box3(), m = new Matrix4();
   for (const o of meshes) {

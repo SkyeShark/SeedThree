@@ -107,6 +107,14 @@ its `_orm` picture says how much), and it mirrors the sky. With three's glow alo
 
 **Thickness** also sets how much a leaf differs in lightness and hue (`foliage.vary`), and seen from beneath it is paler and duller (`foliage.underside`).
 
+## Wood among leaves (`core/inner-light.js`)
+
+A sky light falls on every surface alike, on a bough deep in a crown as on a fence post, and under a blue sky the shaded trunks stood slate blue. In life the leaves round them have taken
+most of that light and throw some of the sun's, greenish, in its place. So the leaf area of the near level is counted on a grid of 16 cells, and from every cell on it the way out is
+followed to the sky (`exp(-1.2 x cover x card area met)`, eighteen ways). The wood of every level carries the result beside the weight of its sway: `aWind` is (weight, sky). `woodInLeaves`
+(`leaf-light.js`) gives it half of the sky's light in the middle of a crown and all of it in the open, and the leaves' own light for the rest. It costs 10 to 40 ms when a plant is grown,
+nothing in a frame. Plants whose leaves are one mesh (yuccas, ferns, palms) and cacti go without.
+
 ## The sun's shadow in two maps (`core/close-shadow.js`)
 
 One shadow map over the whole grove (148 m, 4096 pixels) has a grain of 3.6 cm and needs a bias of 10 cm. On it a fern's shadow is a blot, and leaves nearer to one another than that

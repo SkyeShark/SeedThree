@@ -40,6 +40,8 @@ export class CloseShadowNode extends ShadowBaseNode {
     this.wide = shadow(light, light.shadow); this.fine = shadow(own, own.shadow);
     this.toMap = uniform(new Matrix4()).setGroup(renderGroup); this.on = uniform(0).setGroup(renderGroup); this.lift = uniform(0).setGroup(renderGroup);
     this.at = new Vector3();
+    // The map is put in place in the moment before it is drawn: three asks a node's children first, and a map moved after them would lie one frame behind the eye.
+    const draw = this.fine.updateBefore; this.fine.updateBefore = (frame) => { this.place(); if (this.on.value) draw.call(this.fine, frame); };
   }
 
   /** Sets a light's shadow up as it is seen from so far away (extent, grain, bias). False, and nothing changed, where the wide map serves. */
@@ -52,7 +54,8 @@ export class CloseShadowNode extends ShadowBaseNode {
     return true;
   }
 
-  updateBefore() {
+  /** Puts the fine map round the place that is looked at now. */
+  place() {
     const { light, closeLight: own, at } = this, shade = own.shadow, on = this.fit(shade, this.focus(at));
     this.on.value = on ? 1 : 0; shade.autoUpdate = on; shade.needsUpdate = false; shade.intensity = light.shadow.intensity;
     if (!on) return;
@@ -64,6 +67,8 @@ export class CloseShadowNode extends ShadowBaseNode {
     own.target.position.copy(at); own.position.copy(at).addScaledVector(_d, AWAY); own.updateMatrixWorld(true); own.target.updateMatrixWorld(true);
     shade.updateMatrices(own); this.toMap.value.copy(shade.matrix); this.lift.value = shade.normalBias;
   }
+
+  updateBefore() {}
 
   setup(builder) {
     return Fn(() => {

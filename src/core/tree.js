@@ -296,6 +296,7 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
   // second rung's per-instance wind attrs overwrite the first's.
   const placedCardGeometries = new Set();
   let fruitPlan = null; // fruit that seeks the outside: planned on LOD0, drawn on each near rung (fruit.js)
+  let skyInside = null; // how much sky its leaves leave open, place by place (inner-light.js)
   for (const [i, lv] of levels.entries()) {
     // Match the reused level by NAME, not array index: applyLodMobile SORTS reuse.levels
     // by distance (and the billboard is interleaved into the array), so reuse.levels[i]
@@ -398,6 +399,8 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
         level.add(grp);
         level.userData.folGroup = grp;
       }
+      if (i === 0) skyInside = skyThroughLeaves([level.userData.folGroup], species.foliage);
+      shadeWood(branches.geometry, skyInside);
     } else if (leafPlan && (lv.rosetteDensity ?? 1) > 0) {
       // On reuse the mesh's buffers are rewritten in place, so the pipeline never recompiles.
       const reuseLeaves = level.userData.folGroup ?? null;
@@ -651,6 +654,8 @@ import {
   dot, length, sign, normalize, dFdx, dFdy, hash, luminance, normalMap as normalMapNode, normalWorld, instanceIndex, step, materialColor, Fn,
 } from 'three/tsl';
 import { snowed } from './snow.js';
+import { woodInLeaves } from './leaf-light.js';
+import { shadeWood, skyThroughLeaves } from './inner-light.js';
 import { mx_fractal_noise_float, mx_noise_float } from 'three/tsl';
 
 // Bark layers: what one photographed bark tile cannot do on its own over a trunk many tiles tall.
@@ -801,7 +806,7 @@ export function makeBarkMaterial(assets = {}) {
     // the card bake's twigs keep the plain tile: their bake frame has its own ground and up
     mat.userData.plainTwin = makeBarkMaterial({ ...assets, barkLayers: null });
   }
-  return mat;
+  return woodInLeaves(mat);
 }
 
 // The bark of a plant with a skirt. aCover (buildMergedMesh coverOf) says what covers it:
@@ -851,7 +856,7 @@ export function forestBarkMaterial(srcMat) {
       map: srcMat.map, normalMap: srcMat.normalMap, roughnessMap: srcMat.roughnessMap,
       color: srcMat.color.clone(), roughness: srcMat.roughness, metalness: srcMat.metalness,
     });
-    mat.positionNode = instancedBarkWindPosition();
+    mat.positionNode = instancedBarkWindPosition(); woodInLeaves(mat);
   }
   if (srcMat.userData.barkLayers && srcMat.map) {
     // the hero's bark layers, each tree's noise offset by its instance
@@ -1180,6 +1185,7 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
   // the quads or the later rung's instance wind attrs overwrite the earlier's.
   const placedCardGeometries = new Set();
   let fruitPlan = null; // fruit that seeks the outside: planned on LOD0, drawn on LOD1 (fruit.js)
+  let skyInside = null; // how much sky its leaves leave open, place by place (inner-light.js)
   let fruitPlaces = null; // fruit on older wood (fruit.wood): its places, one list for every rung
   const thinGuideRoots = (roots, prune) => {
     const byParent = new Map();
@@ -1529,7 +1535,8 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
     if (i === 0 && heads?.at === 'shoots' && foliage?.isInstancedMesh) headPlan = planned(shootTips(foliage, terminalStems));
     for (const m of splitPictures(foliage)) level.add(m); // (a pile of several leaf pictures: a mesh each, now that it is final)
     const geo = buildBranchGeometry(meshStems, solvedOpts);
-    geo.computeBoundingBox();
+    if (i === 0) skyInside = skyThroughLeaves([foliage], species.foliage); // (the near level's leaves, for the wood of all)
+    shadeWood(geo, skyInside); geo.computeBoundingBox();
     const branches = new Mesh(geo, barkMat);
     if (geo.attributes.aDead) branches.userData.exportLayers = () => deadLayers(branches, assets, species.barkLayers?.deadTile ?? BARK_LAYER_DEFAULTS.deadTile, level.name); // (a .glb gets the bare wood as a mesh of its own)
     branches.castShadow = true;

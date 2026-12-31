@@ -30,15 +30,21 @@ test('its bias is a few of its grains, not a hand\'s breadth', () => {
 
 test('it lies round the place looked at, moves by whole grains, and rests where the wide one serves', () => {
   const place = new Vector3(1.234, 0.5, -2.345); let distance = 3; const { node } = sunOf((at) => { at.copy(place); return distance; });
-  node.updateBefore(); assert.equal(node.on.value, 1); assert.equal(node.closeLight.shadow.autoUpdate, true);
+  node.place(); assert.equal(node.on.value, 1); assert.equal(node.closeLight.shadow.autoUpdate, true);
   const half = closeReach(3), grain = (2 * half) / 2048, inMap = (p) => p.clone().applyMatrix4(node.toMap.value);
   const c = inMap(place); assert.ok(Math.abs(c.x - 0.5) * 2 * half <= grain && Math.abs(c.y - 0.5) * 2 * half <= grain, 'the place in the middle');
   const mark = new Vector3(0.3, 0.2, -1.9), before = inMap(mark).multiplyScalar(2048);
   for (const by of [[0.0004, 0, 0.0002], [0.013, 0.002, -0.007], [0.4, 0.1, 0.3]]) {
-    place.add(new Vector3(...by)); node.updateBefore(); const now = inMap(mark).multiplyScalar(2048), dx = now.x - before.x, dy = now.y - before.y;
+    place.add(new Vector3(...by)); node.place(); const now = inMap(mark).multiplyScalar(2048), dx = now.x - before.x, dy = now.y - before.y;
     assert.ok(Math.abs(dx - Math.round(dx)) < 0.02 && Math.abs(dy - Math.round(dy)) < 0.02, `moved by ${dx.toFixed(3)}, ${dy.toFixed(3)} grains`);
   }
-  distance = 90; node.updateBefore(); assert.equal(node.on.value, 0); assert.equal(node.closeLight.shadow.autoUpdate, false);
+  distance = 90; node.place(); assert.equal(node.on.value, 0); assert.equal(node.closeLight.shadow.autoUpdate, false);
+});
+
+test('it is in its place before it is drawn, not a frame later', () => {
+  const place = new Vector3(); let drawn = null; const { node } = sunOf((at) => { at.copy(place); return 3; });
+  node.fine.updateShadow = function () { drawn = this.light.target.position.clone(); }; node.fine.shadowMap = { depthTexture: { version: 0 } };
+  for (const x of [0, 5, -3]) { place.set(x, 1, 0); node.fine.updateBefore({ camera: {}, frameId: x }); assert.ok(drawn && Math.abs(drawn.x - x) < 0.02, `drawn at ${drawn?.x}, looked at ${x}`); drawn = null; }
 });
 
 test('the app wears it, and the far rungs are matched to the leaves under the shadow they are seen in', () => {

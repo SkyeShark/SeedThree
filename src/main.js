@@ -363,7 +363,8 @@ async function main() {
   sunLight.target.position.set(0, 7, 0);
   scene.add(sunLight);
   scene.add(sunLight.target);
-  const skyLight = new THREE.HemisphereLight(0x9fc0ff, 0x3a4a2a, 1.2);
+  const MEADOW_SKY = 0xaac0e8; // a clear sky's light: twice as much blue as red (daylight of some 12000 K; measured skies lie between 10000 and 15000)
+  const skyLight = new THREE.HemisphereLight(MEADOW_SKY, 0x3a4a2a, 1.2);
   scene.add(skyLight);
   // In the open, plants stand in the light of the scene's own sky and of the ground around them (buildEnvironment's
   // openLight): as much sky light as before in the sky's own colour, and from below the ground's colour under sun and sky,
@@ -374,7 +375,7 @@ async function main() {
   const sunPower = () => (2.2 + 1.1 * Math.min(1, Math.max(0, sunState.el / 60))) * (openLight ? 1 : 1.35);
   const luminance = (c) => c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722;
   const lightFromScene = () => {
-    skyLight.color.set(0x9fc0ff); skyLight.groundColor.set(0x3a4a2a);
+    skyLight.color.set(MEADOW_SKY); skyLight.groundColor.set(0x3a4a2a);
     if (!openLight) return;
     skyLight.color.copy(openLight.sky).multiplyScalar(luminance(skyLight.color) / luminance(openLight.sky));
     const sun = sunLight.intensity * Math.sin(sunState.el * Math.PI / 180) * 0.8 / skyLight.intensity;
