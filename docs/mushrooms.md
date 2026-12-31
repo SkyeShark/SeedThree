@@ -1,0 +1,71 @@
+# Mushrooms
+
+A mushroom here is no model but a piece of growth: every one is worked out from its seed, its age and what it grows from, and drawn in the round. One preset holds all ages of a species, and one dial
+(*Growth*) runs through them, from the button to the old cap whose margin has turned up.
+
+| File | What it does |
+|---|---|
+| [`src/core/mushroom-bed.js`](../src/core/mushroom-bed.js) | what they grow from (the ground, a fallen log, a stump, a dead standing trunk) and where on it each stands |
+| [`src/core/mushrooms.js`](../src/core/mushrooms.js) | a cap on its stalk, at any age, with its veil, warts and collars; and the group: who is how old, how large, who makes room for whom |
+| [`src/core/shelf-fungi.js`](../src/core/shelf-fungi.js) | a bracket that stands out from wood |
+| [`src/species/mushroom-controls.js`](../src/species/mushroom-controls.js) | the dials all of them share |
+| [`scripts/texture/mushroom_skins.py`](../scripts/texture/mushroom_skins.py) | cuts their skins from photographs |
+
+What comes out are the same stems, pieces, levels and materials as for every other plant, so wood, far pictures, snow and all exports work without a line of their own.
+
+## How one grows
+
+A cap is a skin that unrolls. `growth` holds rows of numbers, one row an age, and everything between them is a smooth curve through the rows:
+
+```js
+growth: [ // [age, skin from the middle to the margin (mm), how far it has turned there (deg), shape, knob, stalk above the ground, its radius at the top, at the foot, flesh and gills (mm)]
+  [0, 46, 170, 1, 0, 9, 11, 19, 12],      // the button: a ball of 29 mm, shut round its stalk
+  [0.42, 64, 108, 1.05, 0, 82, 9.5, 18, 15], // more than half a ball, on a stalk of 8 cm
+  [1, 80, -12, 1.5, -2, 150, 8.5, 16, 10],   // a plate of 16 cm whose margin has turned up
+],
+```
+
+- The **turn** at the margin is the whole shape: 170 degrees is a ball shut round the stalk, 90 half a ball, 0 a plate, below 0 it has turned up. The skin's length hardly doubles in a mushroom's
+  life; most of its growing is unrolling.
+- **shape** above 1: level on top and steep at the margin; below 1: a cone. **knob**: a hump in the middle, below 0 a hollow.
+- `veil` lies between margin and stalk until it `tears`, then hangs on the stalk as a ring. `warts` are as many and as large on the old cap as on the button, only farther apart. `collars` run round the foot.
+- `gills` 0.3: they turn up before the stalk and leave it free; 1: they reach it at their full height.
+
+In a group everybody has an age of its own (*Mixed ages*); who is not up yet is not there. Caps never grow into one another: their stalks lean apart.
+
+A **bracket** has rows of its own: `[age, how far it stands out (mm), how wide on either side against that, how thick at the wood, at the margin (mm), how far the margin hangs]`.
+
+## What they grow from
+
+`params.bed`:
+
+| | |
+|---|---|
+| `on` | `'ground'`, `'log'`, `'stump'`, `'trunk'` |
+| `amount`, `room` | how many, and how much room each looks for (m) |
+| `stand`, `spread` | on the ground: `'scattered'`, `'ring'` or `'tufts'`, and how wide |
+| `tuft`, `tufts` | how many come up together; on wood, the share of the places where several do |
+| `thick`, `long`, `high`, `tall` | the wood's radius, a log's length, a stump's height, a trunk's |
+| `sides`, `face`, `from`, `to` | where on the wood they grow |
+| `stubs`, `twigs` | broken limbs on the wood, dead twigs on the ground |
+
+The wood wears `species.bark`, the bark of any tree in the library. The places are found one after the other, so more mushrooms never move the first ones. A preset offers only the places its species
+really grows from (`mushroomControls({ from: ['log', 'stump'] })`, the usual one first).
+
+## Adding one
+
+1. **Photographs** (CC0 or public domain only): the cap from straight above, its underside from straight below, a stalk from the side in even shade; and a button, one half open, an old one, to read the
+   growth off. Look at relatives' marks: many species look alike.
+2. **Skins.** A recipe like [`fly_agaric.json`](../scripts/texture/recipes/fly_agaric.json): an ellipse round the cap's margin and how far the skin has turned there (`seen`: 88 for half a ball), and the
+   tool lays the photograph out along the skin; a `sector` for gills behind a stalk; two edges for the stalk. What is not skin, a wart, a needle, a glare, is found by its colour and filled from the skin
+   beside it. Warts, scales and drops do not belong into the skin: they are geometry, so that they can drift apart. Relief is in millimetres: gills are found as lines, never read off brightness.
+3. **Growth.** Measure widths and heights in photographs of each age (a finger is 16 to 20 mm wide, a pine needle of a known species has its length) and write the rows.
+4. **The preset**: like [`fly-agaric.js`](../src/species/fly-agaric.js), with `mushroomControls` and what is this species' own: its colours, how many warts, how many drops.
+5. **Look** at every age from 0 to 1 beside a photograph of that age, from above, from the side, from below; at eight seeds; at a group from standing height.
+6. **Tests.** [`test/mushrooms.test.js`](../test/mushrooms.test.js) takes every species with a `params.bed` by itself: seeds, dials, levels, nothing floating, surfaces that look outward.
+   Add what only yours promises.
+
+A form that is neither cap nor bracket (a morel, a ball, spines that hang) is a file of its own with one function, `draw(k, body, map, rung)`, that returns `{ S, m }` as `drawShelf` does, and a line in
+`KINDS` in `mushrooms.js`.
+
+These are plants for pictures and games. Nothing here tells an edible mushroom from a deadly one.

@@ -1,0 +1,35 @@
+{"name": "fly_agaric", "species": "Amanita muscaria", "sheet": [2048, 1024], "palette": ["normal", "orm"],
+ "photos": [
+  {"id": "239975854", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/239975854/original.jpg", "file": "fly_agaric_inat239975854.jpg", "page": "https://www.inaturalist.org/photos/239975854", "license": "CC0", "note": "a red cap from straight above, half a ball, its warts all there; the skin between them"},
+  {"id": "431052117", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/431052117/original.jpg", "file": "fly_agaric_inat431052117.jpg", "page": "https://www.inaturalist.org/photos/431052117", "license": "CC0", "note": "an open orange cap from above in even shade"},
+  {"id": "296408907", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/296408907/original.jpg", "file": "fly_agaric_inat296408907.jpg", "page": "https://www.inaturalist.org/photos/296408907", "license": "CC0", "note": "a pale yellow cap from above, wet"},
+  {"id": "431052126", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/431052126/original.jpg", "file": "fly_agaric_inat431052126.jpg", "page": "https://www.inaturalist.org/photos/431052126", "license": "CC0", "note": "white gills from straight below"},
+  {"id": "763490271", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/763490271/original.jpg", "file": "fly_agaric_inat763490271.jpg", "page": "https://www.inaturalist.org/photos/763490271", "license": "CC0", "note": "the gills of an old one, light through them"},
+  {"id": "431052110", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/431052110/original.jpg", "file": "fly_agaric_inat431052110.jpg", "page": "https://www.inaturalist.org/photos/431052110", "license": "CC0", "note": "a whole stalk in even shade: ring, shaft, the shaggy rings of its foot"},
+  {"id": "444318689", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/444318689/original.jpg", "file": "fly_agaric_inat444318689.jpg", "page": "https://www.inaturalist.org/photos/444318689", "license": "CC0", "note": "the outer veil on a thick stalk"}
+ ],
+ "pieces": [
+  {"part": "cap", "of": "red", "photo": "431052117", "slot": [0, 0, 640, 640], "mm": [150, 150], "ellipse": [404, 846, 326, 330, 118], "seen": 40, "odd": 17, "keep": {"b": [30, 100]}, "grow": 4, "even": 0.85, "colours": [[0, [118, 9, 8]], [0.45, [146, 14, 10]], [0.8, [166, 24, 13]], [0.95, [184, 48, 20]], [1, [196, 78, 32]]], "deepen": 0.85, "grain": {"mm": 0.02, "wide": 1.2}, "furrows": {"n": 88, "from": 0.88, "mm": 0.3}, "rough": [0.3, 0.36], "through": [0, 0.05]},
+  {"part": "cap", "of": "orange", "photo": "431052117", "slot": [640, 0, 640, 640], "mm": [150, 150], "ellipse": [404, 846, 326, 330], "seen": 40, "odd": 17, "keep": {"b": [30, 100]}, "grow": 4, "even": 0.8, "grain": {"mm": 0.02, "wide": 1.2}, "furrows": {"n": 88, "from": 0.86, "mm": 0.35}, "rough": [0.32, 0.38], "through": [0, 0.05]},
+  {"part": "cap", "of": "yellow", "photo": "296408907", "slot": [1280, 0, 512, 512], "mm": [150, 150], "ellipse": [490, 880, 425, 412], "apex": [450, 850], "seen": 70, "odd": 13, "keep": {"b": [26, 80], "L": [60, 99]}, "grow": 3, "even": 0.9, "colours": [[0, [228, 170, 76]], [0.35, [236, 192, 96]], [0.75, [240, 210, 122]], [1, [234, 210, 138]]], "grain": {"mm": 0.02, "wide": 1.2}, "furrows": {"n": 88, "from": 0.86, "mm": 0.35}, "rough": [0.32, 0.38], "through": [0, 0.06]},
+  {"part": "under", "of": "all", "photo": "431052126", "slot": [1280, 512, 512, 512], "mm": [150, 150], "ellipse": [481, 684, 300, 288], "apex": [470, 706], "sector": [-60, 6], "rim": 0.93, "from": 0.3, "even": 0.95, "colour": [232, 224, 204], "deepen": 1.5, "gills": {"mm": 0.9, "wide": 1.0, "share": 0.3}, "rough": 0.72, "through": [0.05, 0.3]},
+  {"part": "under", "of": "old", "photo": "763490271", "slot": [0, 640, 384, 384], "mm": [150, 150], "ellipse": [712, 942, 622, 464], "apex": [750, 1105], "sector": [-78, -16], "rim": 0.95, "from": 0.32, "even": 0.95, "colour": [216, 192, 148], "deepen": 1.1, "gills": {"mm": 0.9, "wide": 1.4, "share": 0.3}, "rough": 0.74, "through": [0.05, 0.3]},
+  {"part": "stalk", "of": "all", "photo": "431052110", "slot": [1792, 0, 96, 1024], "mm": [14, 160], "half": true, "a": [[535, 1500], [553, 1450], [554, 1400], [548, 1350], [538, 1300], [528, 1250], [527, 1200], [525, 1150], [520, 1100], [516, 1000], [514, 900], [512, 800], [510, 700], [509, 625]], "b": [[596, 1500], [638, 1450], [652, 1400], [634, 1350], [612, 1300], [592, 1250], [588, 1200], [586, 1150], [572, 1100], [551, 1000], [544, 910], [550, 800], [551, 700], [550, 625]], "odd": 22, "grow": 3, "even": 0.6, "colour": [232, 226, 210], "fibres": {"mm": 0.12, "wide": 0.8, "share": 0.16}, "grain": {"mm": 0.05, "wide": 2.5}, "rough": 0.78, "through": 0.02},
+  {"part": "veil", "of": "all", "photo": "444318689", "slot": [1888, 0, 160, 320], "mm": [15, 30], "box": [470, 640, 700, 960], "even": 0.75, "colour": [238, 230, 210], "grain": {"mm": 0.05, "wide": 1.4}, "rough": 0.8, "through": 0.25},
+  {"part": "wart", "of": "cream", "photo": "239975854", "slot": [1888, 320, 128, 96], "mm": [4.4, 3.1], "box": [1031, 695, 1080, 731], "even": 0.6, "colour": [226, 204, 152], "deepen": 0.8, "grain": {"mm": 0.05, "wide": 0.4}, "rough": 0.86, "through": 0.03},
+  {"part": "wart", "of": "cream", "photo": "239975854", "slot": [1888, 416, 128, 96], "mm": [2.7, 2.3], "box": [1190, 797, 1223, 825], "even": 0.6, "colour": [226, 204, 152], "deepen": 0.8, "grain": {"mm": 0.05, "wide": 0.4}, "rough": 0.86, "through": 0.03},
+  {"part": "wart", "of": "white", "photo": "296408907", "slot": [1888, 512, 128, 96], "mm": [4.6, 3.4], "box": [388, 1172, 438, 1208], "even": 0.6, "colour": [236, 230, 208], "grain": {"mm": 0.05, "wide": 0.4}, "rough": 0.84, "through": 0.03}
+ ],
+ "cells": [
+  {"part": "cap", "of": "red", "uv": [0.0, 0.375, 0.3125, 1.0], "mm": [150, 150]},
+  {"part": "cap", "of": "orange", "uv": [0.3125, 0.375, 0.625, 1.0], "mm": [150, 150]},
+  {"part": "cap", "of": "yellow", "uv": [0.625, 0.5, 0.875, 1.0], "mm": [150, 150]},
+  {"part": "under", "of": "all", "uv": [0.625, 0.0, 0.875, 0.5], "mm": [150, 150]},
+  {"part": "under", "of": "old", "uv": [0.0, 0.0, 0.1875, 0.375], "mm": [150, 150]},
+  {"part": "stalk", "of": "all", "uv": [0.87598, 0.00195, 0.9209, 0.99805], "mm": [14, 160]},
+  {"part": "veil", "of": "all", "uv": [0.92285, 0.68945, 0.99902, 0.99805], "mm": [15, 30]},
+  {"part": "wart", "of": "cream", "uv": [0.92285, 0.5957, 0.9834, 0.68555], "mm": [4.4, 3.1]},
+  {"part": "wart", "of": "cream", "uv": [0.92285, 0.50195, 0.9834, 0.5918], "mm": [2.7, 2.3]},
+  {"part": "wart", "of": "white", "uv": [0.92285, 0.4082, 0.9834, 0.49805], "mm": [4.6, 3.4]}
+ ]
+}

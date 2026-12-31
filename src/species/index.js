@@ -66,6 +66,7 @@ import { maidenhairFern } from './maidenhair-fern.js';
 import { mayapple } from './mayapple.js';
 import { commonMilkweed } from './common-milkweed.js';
 import { jackInThePulpit } from './jack-in-the-pulpit.js';
+import { flyAgaric } from './fly-agaric.js';
 import { mountainLaurel } from './mountain-laurel.js';
 import { americanHolly } from './american-holly.js';
 import { princessTree } from './princess-tree.js';
@@ -120,6 +121,7 @@ export const SPECIES = {
   mayapple,
   commonMilkweed,
   jackInThePulpit,
+  flyAgaric,
   virginiaCreeper,
   poisonIvy,
   hydrangea,

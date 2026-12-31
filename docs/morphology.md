@@ -540,6 +540,14 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
   of scarlet berries, 3–5 cm**.
 - **Signature:** a striped hood under a roof of three leaflets. Leaflets, pulpit, berries and stalk: `jack_in_the_pulpit_*`.
 
+### 63. Fly Agaric — *Amanita muscaria*
+- **Form:** under birches, pines, spruces and oaks, singly, in loose groups, in rings: a **cap of 8–16 cm, red with white warts**, on a white stalk of 10–16 cm that stands in a bulb of 3–4 cm. In eastern North
+  America mostly yellow to orange (var. *guessowii*; *Cap*).
+- **Growth** (*Growth*): an egg wrapped in a white crust; the crust tears into **warts, as many and as large on the old cap as on the button, only farther apart**, and rain washes them off (*Warts washed off by
+  rain*); a ball, half a ball, a dome, a plate, at last the margin turns up. The veil under the cap tears when it is half open and hangs on the stalk as a white ring.
+- **Foot:** three or four shaggy collars above the bulb. **Gills** white, crowded, free of the stalk; the margin finely grooved.
+- **Signature:** red ball, white flakes. Drawn in the round (`src/core/mushrooms.js`); skins, warts and gills from photographs: `fly_agaric_*`.
+
 ### 14. Prickly Pear — *Opuntia* (bonus)
 - **Form:** Low spreading shrubby **clump of flattened oval paddle pads (cladodes) chained edge-to-edge**, essentially no woody trunk. Genus 3–20 ft tall × 3–15 ft wide. *O. engelmannii* dense clumps to 3.5 m; *O. humifusa* ground mat ~6–12 in.
 - **Growth:** **Chain-of-pads:** new pads bud from areoles along the **upper edge of older pads at varying angles** → branching chain (each pad a node). Params: from an old pad's top/edge areoles spawn 1–4 child pads, each rotated ±30–60° in/out of plane to fill volume; terminal *engelmannii* pads orient E–W to sun; pads pile/lean, mounding; oldest basal pads semi-woody. Pad sizes 10–40 cm × to 23 cm × ~2 cm.

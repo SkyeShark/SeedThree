@@ -17,6 +17,7 @@ import { Shape, across, body, tube } from './flower-stalk.js';
 import { growSpike } from './flower-spikes.js';
 import { drawBells } from './flower-bells.js';
 import { planUmbels } from './umbels.js';
+import { planMushrooms } from './mushrooms.js';
 import { Rng } from './rng.js';
 
 const GOLDEN = Math.PI * (3 - Math.sqrt(5)), TAU = Math.PI * 2, RAD = Math.PI / 180, OPEN = 0.3, OVER = 0.76; // the stage at which a flower opens, and at which it is over
@@ -306,6 +307,7 @@ const behind = (piece) => (piece.behind ??= { ...piece, plain: true, lods: [piec
  */
 export function planHeads(terminals, stems, cfg, rng, spec) {
   if (spec.at === 'nodes') return planUmbels(terminals, stems, cfg, rng, spec); // (a herb's, at the same nodes as its leaves)
+  if (spec.at === 'bed') return planMushrooms(terminals, stems, cfg, rng, spec); // (what stands on them is no flower: mushrooms.js)
   const plan = new Map(), vary = cfg.bloomVary ?? 0.3, share = cfg.bloomOff ? 0 : (cfg.bloomShare ?? 0.6) * (spec.share ?? 1), near = cfg.bloomNear ?? spec.above ?? Infinity, kinds = spec.kinds ?? 14, own = rng.next(), map = spec.pieces ? { colours: spec.colours, cups: spec.cups, pieces: spec.pieces } : { columns: spec.columns ?? 8, gutter: spec.gutter ?? 3 / 128, parts: spec.parts }, base = { ...HEAD, ...spec.head, ...spec.forms?.[cfg.headForm] }, colours = spec.colours?.length ?? map.parts.petal[1], size = cfg.headSize ?? 1;
   const Y = new Vector3(0, 1, 0), dir = new Vector3(), foot = new Vector3(), middle = new Vector3(), q = new Quaternion(), one = new Vector3(1, 1, 1), set = [], made = [];
   const kind = (n) => (made[n] ??= (() => {

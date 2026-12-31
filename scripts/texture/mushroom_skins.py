@@ -1,0 +1,168 @@
+"""The skins of a mushroom, cut from photographs: its cap from straight above, its underside from straight below, its stalk, its veil, its warts, the sawn wood it grows on.
+
+    python scripts/texture/mushroom_skins.py scripts/texture/recipes/<name>.json [--look sheet.jpg]
+
+src/core/mushrooms.js draws a mushroom in the round, at any age; what it wears are the pictures made here. Out come, in assets/leaves/:
+
+    <name>_albedo.png, _normal.png, _orm.png (red: how much sky it sees, green: roughness, blue: how much light passes)
+
+and, printed and written into the recipe as "cells", each skin's rectangle. None has an outline: the shapes cut it.
+
+The recipe: "name", "species", "sheet": [width, height] in texels, "photos" as in petals.py, and "pieces", each with its "part", "of" (which kind of it), "slot": [x, y, w, h] in the sheet, "mm": its size in life, and
+
+  photo           the photograph's id; or a list of them, one for each of ellipses, so that every cap has its own
+  a disc
+    ellipse       [x, y, rx, ry, turn]: the cap's margin in the photograph: its middle, its half axes (pixels), how far the first of them is turned (degrees)
+    apex          [x, y]: where the middle of the cap is, if it was not taken from straight above
+    seen          how far the skin has turned at that margin (degrees; 90: half a ball seen from above). The picture is laid out along the skin, so what the photograph shows drawn together at the margin gets its room
+    sector        [from, to]: only this part of it is used (degrees, from right over down), there and back again all round: an underside whose other half is behind the stalk
+    from          the share of the radius that a stalk covers: what lies within goes on with the tone it has there
+    rim           beyond this share of the radius the margin's tone goes on outward (0.97)
+  a strip         a stalk or what else goes round
+    a, b          its two edges in the photograph, from its foot up; it is taken for a round body seen from the side and laid out flat
+    half          true: `a` is the line down its middle, for a hand or a leaf hides the other side: a quarter of the way round, not half
+  a patch
+    box           [x0, y0, x1, y1] in the photograph
+  what is not skin
+    odd           how far a texel is from the skin round it before it counts as something else: a wart, a needle, a glare (CIE Lab); it is filled from the skin beside it
+    keep          { a: [from, to], b: ..., L: ... }: only what lies in these ranges counts as skin (CIE Lab), the rest is filled
+    grow          how far round it the filling reaches (texels)
+  its light
+    even          how much of the photograph's broad light and shade goes (0..1; what goes from the middle outward, the same all round, is the skin's own)
+    colours       [[how far out or how far up (0..1), [r, g, b]], ...]: the colours it has in even light, measured on other photographs of the species (sRGB); or
+    colour        its mean colour
+    deepen        how strongly light and dark stand apart in it (1: as they are)
+  its relief      in millimetres
+    gills         { mm, wide, share }: dark lines between them, found as lines: how deep they are drawn, how wide (mm)
+    fibres        the same for the threads of a stalk (light lines)
+    grain         { mm, wide }: a fine unevenness
+    furrows       { n, from, mm }: grooves round the margin of a cap, from this share of the way out
+  rough, through  roughness; how much light passes: a number, or [in the middle, at the margin]
+
+Needs Python 3 with numpy, opencv-python and pillow.
+"""
+import site; site.ENABLE_USER_SITE = True; site.addsitedir(site.getusersitepackages())
+import json, os, sys
+import cv2
+import numpy as np
+from PIL import Image, ImageOps
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from petals import blur, curve, fetch, lin, lines, noise, smooth, srgb
+from compose_shoots import LEAVES
+from palette import save
+
+SS = 2                                              # drawn at twice the size and averaged down
+SEEN = {}
+back = lambda t: 1 - np.abs(1 - np.asarray(t, float) % 2)   # there and back again
+
+
+def photo(src):
+    if src['id'] not in SEEN: SEEN[src['id']] = (lin(np.asarray(ImageOps.exif_transpose(Image.open(fetch(src))).convert('RGB'), np.float32) / 255) * np.float32(src.get('balance', [1, 1, 1]))).astype(np.float32)
+    return SEEN[src['id']]
+
+
+def look(im, at):
+    """The photograph at these places (…, x and y), averaged where several of its pixels fall on one texel."""
+    step = max(float(np.median(np.linalg.norm(np.diff(at, axis=1), axis=-1))), 1e-3); x0, y0 = np.maximum(np.floor(at.reshape(-1, 2).min(0)).astype(int) - 14, 0); x1, y1 = np.ceil(at.reshape(-1, 2).max(0)).astype(int) + 14; piece = im[y0:y1, x0:x1]
+    if step > 1.2: piece = cv2.GaussianBlur(piece, (0, 0), 0.45 * step)
+    return np.clip(cv2.remap(piece, (at[..., 0] - x0).astype(np.float32), (at[..., 1] - y0).astype(np.float32), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT), 2e-4, 4), step
+
+
+def lab(col):
+    return cv2.cvtColor(np.clip(srgb(col), 0, 1).astype(np.float32), cv2.COLOR_RGB2Lab)
+
+
+def fill(lg, good, others):
+    """What is not skin: the broad tone of the skin beside it, near first, and the fine grain of the same skin elsewhere (`others`: how to look there)."""
+    out, have = lg.copy(), good.copy()
+    for s in (2, 5, 12, 30, 80, 200):
+        w = blur(good.astype(np.float64), s, s); c = blur(lg.astype(np.float64) * good[..., None], s, s) / np.maximum(w, 1e-9)[..., None]; take = ~have & (w > 0.12); out[take] = c[take]; have |= take
+    out[~have] = lg[good].mean(0); soft = blur(out.astype(np.float32), 5, 5); fine, done = (lg - soft) * good[..., None], good.copy()
+    for turn in others:
+        f, g = turn(fine), turn(good.astype(np.float32)) > 0.98; take = ~done & g; out[take] = soft[take] + f[take]; done |= take
+    edge = np.clip(blur(good.astype(np.float32), 1.5, 1.5) * 2 - 1, 0, 1)[..., None]
+    return np.where(good[..., None], lg * edge + (soft + (lg - soft) * 0.6) * (1 - edge), out).astype(np.float32)
+
+
+def skin(r, col, own, wide, others):
+    """Colour of a skin in even light. own(field): the part of a broad tone that belongs to the skin itself; wide: how broad the light on it is (texels)."""
+    lg = np.log(col); L = lab(cv2.GaussianBlur(col, (0, 0), 0.8 * SS)); good = np.ones(L.shape[:2], bool)
+    for k, i in (('L', 0), ('a', 1), ('b', 2)):
+        if k in r.get('keep', {}): lo, hi = r['keep'][k]; good &= (L[..., i] >= lo) & (L[..., i] <= hi)
+    if 'odd' in r:
+        for _ in range(3): round_ = blur(L, wide * 0.4, wide * 0.4, np.maximum(good, 1e-6)); good &= np.linalg.norm((L - round_) * [0.7, 1, 1], axis=-1) < r['odd']
+    if not good.all():
+        g = int(r.get('grow', 3) * SS); good = cv2.erode(good.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * g + 1, 2 * g + 1))) > 0; print(f"      {100 * (1 - good.mean()):.0f} % of it is not skin and is filled"); lg = fill(lg, good, others)
+    broad = blur(lg, wide, wide); lg = lg - r.get('even', 0.8) * (broad - own(broad)); return lg
+
+
+def finish(r, lg, far, own, mm, seed, W, H, w, h):
+    """Colours, relief, gloss. far: how far out (or up) each texel lies, 0..1."""
+    rng = np.random.default_rng(seed); px = W / mm[0]
+    if 'colours' in r:
+        want = np.log(np.maximum(lin(np.array([c for _, c in r['colours']], float) / 255), 2e-4)); at = [a for a, _ in r['colours']]; lg = lg - own(lg) + np.stack([np.interp(far, at, want[:, k]) for k in range(3)], -1)
+    if r.get('deepen', 1) != 1: soft = own(lg); lg = soft + (lg - soft) * r['deepen']
+    col = np.exp(lg)
+    if 'colour' in r: col *= lin(np.array(r['colour'], float) / 255) / col[far <= 1].mean(0)
+    tone = lg.mean(-1).astype(np.float32); tone = tone - blur(tone, W * 0.03, W * 0.03); height, shut = np.zeros((H, W), np.float32), np.zeros((H, W), np.float32)
+    for key, dark in (('gills', True), ('fibres', False)):
+        q = r.get(key)
+        if q: v = lines(tone, max(1.0, q['wide'] * px * 0.4), q.get('share', 0.2), dark); height += (-1 if dark else 1) * q['mm'] * v; shut = np.maximum(shut, v if dark else 0)
+    if 'grain' in r: g = r['grain']; height += g['mm'] * noise(rng, H, W, g['wide'] * px * 0.5, g['wide'] * px * 0.5)
+    if 'furrows' in r:
+        q = r['furrows']; y, x = np.mgrid[0:H, 0:W]; a = np.arctan2(y - H / 2, x - W / 2) + 0.05 * noise(rng, H, W, W * 0.05, W * 0.05); height -= q['mm'] * smooth(q['from'], 1, far) * (0.5 + 0.5 * np.cos(a * q['n'])) ** 2
+    grade = lambda v: (v[0] + (v[1] - v[0]) * smooth(0.2, 1, far)) if isinstance(v, list) else np.full((H, W), v, np.float32)
+    down = lambda a: cv2.resize(a.astype(np.float32), (w, h), interpolation=cv2.INTER_AREA); H1 = down(height); dy, dx = np.gradient(H1); n = np.stack([-dx * w / mm[0], dy * h / mm[1], np.ones_like(dx)], -1)
+    return down(col), n / np.linalg.norm(n, axis=-1, keepdims=True), down(1 - 0.45 * shut), down(np.clip(grade(r.get('rough', 0.6)) + 0.03 * noise(rng, H, W, W * 0.02, W * 0.02), 0.04, 1)), down(grade(r.get('through', 0.0)))
+
+
+def disc(r, src, w, h, seed):
+    W, H = w * SS, h * SS; x, y = np.meshgrid((np.arange(W) + 0.5) / W * 2 - 1, (np.arange(H) + 0.5) / H * 2 - 1); far, a = np.minimum(np.hypot(x, y) / 0.992, 1), np.arctan2(y, x)
+    cx, cy, rx, ry, turn = [*r['ellipse'], 0][:5]; seen = np.radians(r.get('seen', 1)); out = np.sin(np.maximum(far, r.get('from', 0)) * seen) / np.sin(seen); g = a
+    if 'sector' in r: g0, g1 = np.radians(r['sector']); many = max(1, round(np.pi / (g1 - g0))); g = g0 + back((a / (2 * np.pi) + 0.5) * 2 * many) * (g1 - g0) - np.radians(turn)
+    ex, ey = rx * out * np.cos(g), ry * out * np.sin(g); c, s = np.cos(np.radians(turn)), np.sin(np.radians(turn)); ax, ay = r.get('apex', [cx, cy]); k = 1 - out ** 2
+    col, step = look(photo(src), np.stack([cx + c * ex - s * ey + (ax - cx) * k, cy + s * ex + c * ey + (ay - cy) * k], -1)); bins = np.linspace(0, 1, 65); which = np.clip(np.digitize(far, bins) - 1, 0, 63)
+    def own(f): # the same all round: what goes from the middle outward
+        m = np.bincount(which.ravel(), minlength=64); p = np.stack([np.bincount(which.ravel(), weights=f[..., k].ravel(), minlength=64) / np.maximum(m, 1) for k in range(3)], -1); p = cv2.GaussianBlur(p.astype(np.float32), (1, 0), sigmaX=0.01, sigmaY=2.0, borderType=cv2.BORDER_REPLICATE); return np.stack([np.interp(far, (bins[:-1] + bins[1:]) / 2, p[:, k]) for k in range(3)], -1).astype(np.float32)
+    others = [(lambda deg: lambda f: cv2.warpAffine(f.astype(np.float32), cv2.getRotationMatrix2D((W / 2, H / 2), deg, 1), (W, H), flags=cv2.INTER_LINEAR))(d) for d in (17, -23, 41, -58, 77, 104, -131, 163)]
+    lg = skin(r, col, own, W * 0.12, others); print(f"  {r['part']:6} {r.get('of', 'all'):8} {1 / step * SS:4.1f} pixels of the photograph a texel"); return outward(finish(r, lg, far, own, r['mm'], seed, W, H, w, h), w, h, r.get('rim', 0.97))
+
+
+def outward(maps, w, h, rim):
+    """What lies outside the margin of a disc: the tone of the margin, carried out, so that no far copy of the picture takes in what stood behind the mushroom."""
+    x, y = np.meshgrid((np.arange(w) + 0.5) / w * 2 - 1, (np.arange(h) + 0.5) / h * 2 - 1); d = np.maximum(np.hypot(x, y), 1e-6); k = np.where(d > rim, rim / d, 1); mx, my = ((x * k + 1) * w / 2 - 0.5).astype(np.float32), ((y * k + 1) * h / 2 - 0.5).astype(np.float32)
+    return [cv2.remap(m.astype(np.float32), mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE) for m in maps]
+
+
+def strip(r, src, w, h, seed):
+    W, H = w * SS, h * SS; a, b = curve(r['a']), curve(r['b']); u, v = np.meshgrid((np.arange(W) + 0.5) / W, 1 - (np.arange(H) + 0.5) / H); round_ = np.radians(r.get('round', 72)); k = 1 - 2 * r.get('inset', 0.04); e = np.sin(u * round_) / np.sin(round_) * k if r.get('half') else 0.5 + 0.5 * np.sin((2 * u - 1) * round_) / np.sin(round_) * k
+    at = lambda line: np.stack([np.interp(v, np.linspace(0, 1, len(line)), line[:, k]) for k in (0, 1)], -1); col, step = look(photo(src), at(a) * (1 - e[..., None]) + at(b) * e[..., None])
+    def own(f): p = cv2.GaussianBlur(f.mean(1).astype(np.float32), (1, 0), sigmaX=0.01, sigmaY=H * 0.02, borderType=cv2.BORDER_REPLICATE); return np.repeat(p[:, None], W, 1)
+    others = [(lambda d: lambda f: np.roll(f, (int(d * H), int(d * W * 0.7)), (0, 1)))(d) for d in (0.11, -0.13, 0.27, -0.31, 0.46)]
+    lg = skin(r, col, own, W * 0.3, others); print(f"  {r['part']:6} {r.get('of', 'all'):8} {1 / step * SS:4.1f} pixels of the photograph a texel"); return finish(r, lg, v, own, r['mm'], seed, W, H, w, h)
+
+
+def patch(r, src, w, h, seed):
+    W, H = w * SS, h * SS; x0, y0, x1, y1 = r['box']; u, v = np.meshgrid((np.arange(W) + 0.5) / W, (np.arange(H) + 0.5) / H); col, step = look(photo(src), np.stack([x0 + (x1 - x0) * u, y0 + (y1 - y0) * v], -1)); own = lambda f: np.broadcast_to(f.mean((0, 1)), f.shape).astype(np.float32)
+    others = [(lambda d: lambda f: np.roll(f, (int(d * H), int(-0.6 * d * W)), (0, 1)))(d) for d in (0.13, -0.17, 0.29, -0.37, 0.48)]
+    lg = skin(r, col, own, W * 0.3, others); print(f"  {r['part']:6} {r.get('of', 'all'):8} {1 / step * SS:4.1f} pixels of the photograph a texel"); return finish(r, lg, np.zeros((H, W)), own, r['mm'], seed, W, H, w, h)
+
+
+def main():
+    file = sys.argv[1]; recipe = json.load(open(file, encoding='utf-8')); W, H = recipe['sheet']; src = {p['id']: p for p in recipe['photos']}; cells = []
+    rgb, normal, orm = np.zeros((H, W, 3), np.float32) + 0.2, np.zeros((H, W, 3), np.float32) + np.float32([0, 0, 1]), np.zeros((H, W, 3), np.float32) + np.float32([1, 0.8, 0])
+    for i, r in enumerate(recipe['pieces']):
+        x, y, w, h = r['slot']; box = np.s_[y:y + h, x:x + w]; col, n, open_, rough, thin = (disc if 'ellipse' in r else strip if 'a' in r else patch)(r, src[r['photo']], w, h, 911 * (i + 1)); rgb[box], normal[box], orm[box] = col, n, np.stack([open_, rough, thin], -1)
+        g = r.get('gutter', 2 if 'a' in r or 'box' in r else 0); cells.append({'part': r['part'], 'of': r.get('of', 'all'), 'uv': [round(v, 5) for v in ((x + g) / W, 1 - (y + h - g) / H, (x + w - g) / W, 1 - (y + g) / H)], 'mm': r['mm']}); print(f"      mean sRGB {np.round(srgb(col.mean((0, 1))) * 255).astype(int).tolist()}  uv {cells[-1]['uv']}")
+    byte = lambda a: np.clip(np.round(a * 255), 0, 255).astype(np.uint8); stem = os.path.join(LEAVES, recipe['name']); maps = [('albedo', byte(srgb(rgb))), ('normal', byte(normal * 0.5 + 0.5)), ('orm', byte(orm))]; few = recipe.get('palette', ['normal', 'orm'])
+    for k, a in maps: save(f'{stem}_{k}.png', a, k != 'albedo') if k in few else Image.fromarray(a).save(f'{stem}_{k}.png', optimize=True)
+    print(' '.join(f"{k} {os.path.getsize(f'{stem}_{k}.png') / 1e6:.2f} MB" for k, _ in maps)); recipe['cells'] = cells
+    text = json.dumps({k: v for k, v in recipe.items() if k not in ('photos', 'pieces', 'cells')}, ensure_ascii=False)[:-1] + ''.join(f',\n "{k}": [\n  ' + ',\n  '.join(json.dumps(v, ensure_ascii=False) for v in recipe[k]) + '\n ]' for k in ('photos', 'pieces', 'cells')) + '\n}\n'
+    open(file, 'w', encoding='utf-8', newline='\n').write(text)
+    if '--look' in sys.argv:
+        light = np.float32([-0.62, 0.42, 0.66]); shade = np.clip(normal @ (light / np.linalg.norm(light)), 0, 1)[..., None]; Image.fromarray(np.hstack([byte(srgb(rgb)), byte(srgb(rgb * (0.25 + 1.05 * shade))), byte(srgb((0.4 * (0.2 + shade)).repeat(3, 2)))])).save(sys.argv[sys.argv.index('--look') + 1], quality=90)
+
+
+if __name__ == '__main__':
+    main()

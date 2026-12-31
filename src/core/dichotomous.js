@@ -653,7 +653,7 @@ export function buildMergedMesh(stems, params, targetGeo = null) {
       // ring below it, so the texture no longer smears from the ring's full U-span
       // (0.125‥4.125) down to one point — that convergent smear read as the spiral/
       // pinwheel glitch at the tip. Standard sphere-pole UV handling.
-      const aC = capC.clone().addScaledVector(lastTan, stem.broken != null ? -0.7 * capR : capR);
+      const aC = capC.clone().addScaledVector(lastTan, stem.sawn ? 0 : stem.broken != null ? -0.7 * capR : capR);
       const apexBase = out.pos.length / 3;
       const apexVY = capVY + (capR / (nDome + 1)) / tileV;
       for (let j = 0; j <= round; j++) {

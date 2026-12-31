@@ -65,6 +65,7 @@ The distances grow with the plant (`src/core/lod-distances.js`). **For phones** 
 | `src/core/` | generators, materials, levels, impostor, exports. Each file says at its top what it does |
 | `scripts/texture/` | the tools that make barks and leaves out of photographs and scans; their recipes are in `recipes/` |
 | `docs/morphology.md` | how each species grows, with its sources |
+| `docs/mushrooms.md` | how mushrooms grow here, what they grow from, how to add one |
 
 **Adding a species** is a preset and its pictures, seldom new code: [README, *Adding a species*](README.md#adding-a-species-agent-workflow). What decides whether it is good:
 
