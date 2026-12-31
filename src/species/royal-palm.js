@@ -31,7 +31,7 @@ export const royalPalm = {
   latin: 'Roystonea regia',
   bark: 'royal_palm_albedo.png',
   leaf: 'royal_palm_leaflets_albedo.png',
-  biome: 'temperate',
+  biome: 'island',
   fallenLimbs: false,
   foliageType: 'fronds',
   impostorSupersample: 2,

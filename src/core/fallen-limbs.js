@@ -76,7 +76,8 @@ function restSamples(geo, n = 120) {
 }
 
 /**
- * @param {object} opts { barkTexture, barkNormal, barkRoughness, sampler, seed, flatRadius, count }
+ * @param {object} opts { barkTexture, barkNormal, barkRoughness, sampler, seed, flatRadius, count,
+ *   places: [x, z] for each piece instead of anywhere round the plant (driftwood: strand.js), size: [least, most], tint }
  * @returns {Group|null}
  */
 export function buildFallenLimbs(opts = {}) {
@@ -88,7 +89,7 @@ export function buildFallenLimbs(opts = {}) {
     map: opts.barkTexture,
     normalMap: opts.barkNormal ?? null,
     roughnessMap: opts.barkRoughness ?? null,
-    color: new Color(0xc9c4b8),
+    color: opts.tint ?? new Color(0xc9c4b8),
     roughness: opts.barkRoughness ? 1.0 : 0.95,
     metalness: 0,
   });
@@ -118,8 +119,8 @@ export function buildFallenLimbs(opts = {}) {
     // Bias under/near the canopy (limbs fall from the tree) with a tail
     // scattered out into the field.
     const r = rng.next() < 0.6 ? rng.range(1.6, flatR * 0.7) : flatR * 0.7 + (maxR - flatR * 0.7) * rng.next();
-    const x = Math.cos(a) * r, z = Math.sin(a) * r;
-    const s = rng.range(0.6, 1.5);
+    const [x, z] = opts.places?.[i] ?? [Math.cos(a) * r, Math.sin(a) * r];
+    const s = rng.range(...(opts.size ?? [0.6, 1.5]));
     const yaw = rng.range(0, Math.PI * 2);
 
     // RESTING pose: the piece (its forks already flat) lies on the plane fitted to the ground under its outline,

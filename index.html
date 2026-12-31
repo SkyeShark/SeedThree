@@ -94,6 +94,24 @@
         box-shadow: 0 0 10px rgba(220,170,90,0.5);
       }
       body.biome-desert #loading .msg { color: #c6b193; }
+      /* Island biome — the lagoon's blue-green, with sand for its highlight. */
+      body.biome-island #loading {
+        background: radial-gradient(120% 120% at 50% 40%, rgba(7,18,22,0.82), rgba(3,10,14,0.94));
+        color: #e8f0ef;
+      }
+      body.biome-island #loading .card::before {
+        background: linear-gradient(140deg, #3a94a0, rgba(226,200,145,0.7), #3a94a0);
+        background-size: 300% 300%;
+      }
+      body.biome-island #loading .card::after {
+        background: linear-gradient(180deg, rgba(8,20,24,0.50), rgba(8,20,24,0.80));
+      }
+      body.biome-island #loading .bar { border-color: rgba(110,190,200,0.30); }
+      body.biome-island #loading .bar-fill {
+        background: linear-gradient(90deg, #2f7f8c, #5fbcc6 55%, #e2c891);
+        box-shadow: 0 0 10px rgba(90,185,200,0.5);
+      }
+      body.biome-island #loading .msg { color: #a6c0c4; }
     </style>
   </head>
   <body>

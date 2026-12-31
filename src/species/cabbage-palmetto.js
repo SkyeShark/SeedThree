@@ -11,7 +11,7 @@ export const cabbagePalmetto = {
   latin: 'Sabal palmetto',
   bark: 'cabbage_palmetto_bark_albedo.png',
   leaf: 'cabbage_palmetto_leaf_albedo.png',
-  biome: 'temperate',
+  biome: 'island',
   fallenLimbs: false,
   foliageType: 'fronds',
   tileWorldSize: 0.93, // metres of real bark the tile covers

@@ -1,0 +1,12 @@
+{
+ "name": "coral_sand_wet",
+ "metres": 2.1,
+ "size": 1024,
+ "flat": 0.6,
+ "contrast": 1.0,
+ "colour": [208, 197, 178],
+ "scan": { "url": "https://ambientcg.com/get?file=Ground060_2K-JPG.zip", "file": "Ground060_2K-JPG.zip" },
+ "photos": [
+  { "id": "Ground060", "page": "https://ambientcg.com/a/Ground060", "license": "CC0", "note": "sand the water has just left, with shells and the tails the backwash draws behind them; its colour is that of the sand when dry, the shader wets it" }
+ ]
+}

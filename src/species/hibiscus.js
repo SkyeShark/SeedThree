@@ -20,7 +20,7 @@ export const hibiscus = {
   category: 'shrub',
   bark: 'pawpaw_albedo.png', barkTint: 0xfff3e0, // smooth, pale grey-tan, with small warts and level dashes
   leaf: 'hibiscus_single_albedo.png',
-  biome: 'temperate',
+  biome: 'island',
   tileWorldSize: 0.3,
   plantSink: 0.03,
   foliageType: 'sprayClusters',

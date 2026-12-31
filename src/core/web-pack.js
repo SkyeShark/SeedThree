@@ -58,7 +58,7 @@ export async function exportWebPack({ renderer, group, name, frameSize = 128, sc
       }
       glb.impostor(...farPictures(far), full.sink);
     } finally { done(); }
-    const model = await glb.bytes((share) => onProgress?.(0.6 + 0.35 * share)), files = packWeb({ name, model, json: glb.json, texts, desert: grownFrom(group).species.biome === 'desert' });
+    const model = await glb.bytes((share) => onProgress?.(0.6 + 0.35 * share)), files = packWeb({ name, model, json: glb.json, texts, biome: grownFrom(group).species.biome });
     return { name, files, zip: zipSync(Object.fromEntries(Object.entries(files).map(([path, data]) => [`${name}/${path}`, [data, { level: 6 }]]))) };
   } finally {
     windStrength.value = wind;
@@ -156,9 +156,14 @@ function farPictures(far) {
 
 // ---- the files ------------------------------------------------------------------------
 
-/** The pack's files, { path: bytes }, from the plant's .glb, its JSON and the repository's texts (webFiles). */
-export function packWeb({ name, model, json, texts, desert = false }) {
-  const { page, plant, lib, documents } = texts, words = wordsOf(json, name, model.length, desert), said = (text) => text.replace(new RegExp(`<(${Object.keys(words).join('|')})>`, 'g'), (_, word) => words[word]);
+/** The example's ground and light, by the biome the plant lives in: a colour under it, the sky's and the ground's light, how bright the sun is (main.js). */
+const EXAMPLES = {
+  temperate: { ground: '0x4a5a2c', sky: '0xaac0e8, 0x486432', bright: 3.9 }, desert: { ground: '0xa58d68', sky: '0xaac0e8, 0x8f7a56', bright: 2.9 }, island: { ground: '0xd2c7b4', sky: '0xaac0e8, 0xc9bda9', bright: 3.3 },
+};
+
+/** The pack's files, { path: bytes }, from the plant's .glb, its JSON and the repository's texts (webFiles); `biome`: a species'. */
+export function packWeb({ name, model, json, texts, biome = 'temperate' }) {
+  const { page, plant, lib, documents } = texts, words = wordsOf(json, name, model.length, biome), said = (text) => text.replace(new RegExp(`<(${Object.keys(words).join('|')})>`, 'g'), (_, word) => words[word]);
   const files = { 'index.html': said(page), [`${name}.html`]: onePage(said(page), { name, model, plant, lib }), [`${name}.glb`]: model, 'plant.js': plant };
   for (const [path, text] of Object.entries(documents)) files[path] = said(text);
   for (const [path, text] of Object.entries(lib)) files[`lib/${path}`] = text;
@@ -166,14 +171,14 @@ export function packWeb({ name, model, json, texts, desert = false }) {
 }
 
 /** What stands for the plant in the texts. */
-function wordsOf({ extensions: { SEEDTHREE_plant: plant }, nodes, meshes, accessors }, name, bytes, desert) {
+function wordsOf({ extensions: { SEEDTHREE_plant: plant }, nodes, meshes, accessors }, name, bytes, biome) {
   const triangles = (id) => nodes[id].children.reduce((sum, k) => { const { mesh, extensions } = nodes[k], places = extensions?.EXT_mesh_gpu_instancing; return sum + (accessors[meshes[mesh].primitives[0].indices].count / 3) * (places ? accessors[places.attributes.TRANSLATION].count : 1); }, 0);
   const metres = (v) => `${+v.toFixed(v < 10 ? 1 : 0)}`, count = (v) => Math.round(v).toLocaleString('en-US');
   const line = ({ levels, impostor }) => [...levels.map(({ node, from }) => `from ${metres(from)} m: ${count(triangles(node))} triangles`), `from ${metres(impostor.from)} m: the impostor, 2 triangles`].join('; ');
   return {
     name, plant: plant.name, height: metres(plant.size.height), spread: metres(plant.size.spread), from: metres(plant.ladders.full.impostor.from),
     full: line(plant.ladders.full), phone: plant.ladders.phone ? line(plant.ladders.phone) : 'the same (none of them is too heavy for one)', size: (bytes / 1048576).toFixed(1),
-    ...(desert ? { ground: '0xa58d68', sky: '0xaac0e8, 0x8f7a56', bright: 2.9 } : { ground: '0x4a5a2c', sky: '0xaac0e8, 0x486432', bright: 3.9 }), // (the example's ground and light: main.js)
+    ...(EXAMPLES[biome] ?? EXAMPLES.temperate),
   };
 }
 

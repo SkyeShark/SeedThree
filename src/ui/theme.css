@@ -23,6 +23,18 @@ body.biome-desert .lil-gui {
   --focus-color: rgba(230, 178, 77, 0.30);
 }
 
+/* Island biome — the same with body.biome-island: the lagoon's blue-green and pale sand. */
+body.biome-island {
+  --st-green: #3a94a0;   /* primary accent → the lagoon */
+  --st-amber: #e2c891;   /* highlight → coral sand */
+  --st-dim: #a6c0c4;
+  --st-text: #e8f0ef;
+}
+body.biome-island .lil-gui {
+  --number-color: #a3dce0;
+  --focus-color: rgba(96, 190, 202, 0.28);
+}
+
 /* ---------- lil-gui reskin (this lil-gui version uses lil-* classes) -------- */
 .lil-gui {
   --background-color: transparent;

@@ -40,14 +40,18 @@ const loadModel = async (path) => {
   for (const i of j.scenes[j.scene ?? 0].nodes) add(i, scene); return { scene };
 };
 
-// ---- the app's light over a plain meadow or desert floor ----
-const { species, seed } = o, S = API.SPECIES[species], desert = S.biome === 'desert', scene = new THREE.Scene(), sun = new THREE.DirectionalLight(0xffffff, 3), sky = desert ? new THREE.HemisphereLight(0xbecfe2, 0x8a7355, 1.2) : new THREE.HemisphereLight(0xaac0e8, 0x5a7346, 1.8);
-scene.background = new THREE.Color(desert ? 0xb9cbdc : 0xa9bccb); scene.add(sun, sun.target, sky); sun.target.position.set(0, 7, 0); sun.castShadow = true; sun.shadow.mapSize.setScalar(o.phone ? 2048 : 4096); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.04;
+// ---- the app's light over a plain meadow, desert floor or beach ----
+const PLACES = { // the sky's and the ground's light and how strong they are; what is behind the plant; the sun's strength; the ground's colour
+  temperate: { light: [0xaac0e8, 0x5a7346, 1.8], back: 0xa9bccb, sun: 1.35, floor: [0.05, 0.095, 0.022] }, desert: { light: [0xbecfe2, 0x8a7355, 1.2], back: 0xb9cbdc, sun: 1, floor: [0.36, 0.27, 0.18] },
+  island: { light: [0xaac0e8, 0xd3c7b8, 1.4], back: 0xb4cde0, sun: 1.16, floor: [0.62, 0.55, 0.45] },
+};
+const { species, seed } = o, S = API.SPECIES[species], place = PLACES[S.biome] ?? PLACES.temperate, scene = new THREE.Scene(), sun = new THREE.DirectionalLight(0xffffff, 3), sky = new THREE.HemisphereLight(...place.light);
+scene.background = new THREE.Color(place.back); scene.add(sun, sun.target, sky); sun.target.position.set(0, 7, 0); sun.castShadow = true; sun.shadow.mapSize.setScalar(o.phone ? 2048 : 4096); sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.04;
 Object.assign(sun.shadow.camera, { left: -74, right: 74, top: 76, bottom: -30, near: 1, far: 340 }); const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 900), looked = new THREE.Vector3();
 sun.shadow.shadowNode = new CloseShadowNode(sun, (at) => { at.copy(looked); return camera.position.distanceTo(looked); });
 const RAD = Math.PI / 180, way = (az, el) => new THREE.Vector3(Math.cos(el * RAD) * Math.cos(az * RAD), Math.sin(el * RAD), Math.cos(el * RAD) * Math.sin(az * RAD));
-const shine = (az, el) => { const t = Math.min(1, el / 60); API.setSun(way(az, el)); sun.position.copy(way(az, el)).multiplyScalar(100); sun.color.setHSL(0.095 + 0.045 * t, 0.55 - 0.35 * t, 0.62 + 0.24 * t); sun.intensity = (2.2 + 1.1 * t) * (desert ? 1 : 1.35); };
-const floor = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), new THREE.MeshStandardNodeMaterial({ color: desert ? new THREE.Color(0.36, 0.27, 0.18) : new THREE.Color(0.05, 0.095, 0.022), roughness: 1 })); floor.receiveShadow = true;
+const shine = (az, el) => { const t = Math.min(1, el / 60); API.setSun(way(az, el)); sun.position.copy(way(az, el)).multiplyScalar(100); sun.color.setHSL(0.095 + 0.045 * t, 0.55 - 0.35 * t, 0.62 + 0.24 * t); sun.intensity = (2.2 + 1.1 * t) * place.sun; };
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(400, 400).rotateX(-Math.PI / 2), new THREE.MeshStandardNodeMaterial({ color: new THREE.Color(...place.floor), roughness: 1 })); floor.receiveShadow = true;
 
 // ---- pictures ----
 const HALF = Float32Array.from({ length: 65536 }, (_, h) => { const s = h >> 15 ? -1 : 1, e = (h >> 10) & 31, m = h & 1023; return e === 0 ? s * m * 2 ** -24 : e === 31 ? 65504 : s * (1 + m / 1024) * 2 ** (e - 15); });

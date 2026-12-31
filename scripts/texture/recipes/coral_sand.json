@@ -1,0 +1,12 @@
+{
+ "name": "coral_sand",
+ "metres": 3.2,
+ "size": 2048,
+ "flat": 0.7,
+ "contrast": 1.15,
+ "colour": [216, 206, 189],
+ "scan": { "url": "https://ambientcg.com/get?file=Ground080_2K-JPG.zip", "file": "Ground080_2K-JPG.zip" },
+ "photos": [
+  { "id": "Ground080", "page": "https://ambientcg.com/a/Ground080", "license": "CC0", "note": "dry loose sand of a beach, trodden and blown soft again; its colour brought to that of coral sand" }
+ ]
+}

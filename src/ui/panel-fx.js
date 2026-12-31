@@ -8,6 +8,7 @@ precision highp float;
 uniform vec2 uRes;
 uniform float uT;
 uniform float uAmber; // 0 = forest green sap, 1 = desert amber sap
+uniform float uSea;   // 1 = the island's: the lagoon's blue-green
 out vec4 o;
 float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float n2(vec2 p){
@@ -32,8 +33,8 @@ void main(){
   // dark bark, faint moss tinge — brown base, green rides on top
   vec3 wood = mix(vec3(0.043, 0.040, 0.031), vec3(0.074, 0.066, 0.048), fbm(p * 3.1));
   wood += vec3(0.008, 0.016, 0.007) * fbm(p * 1.3);
-  // sap base shifts green→amber for the desert biome (uAmber)
-  vec3 green = mix(vec3(0.11, 0.36, 0.16), vec3(0.44, 0.26, 0.07), uAmber);
+  // sap base shifts green→amber for the desert biome (uAmber), →blue-green for the island (uSea)
+  vec3 green = mix(mix(vec3(0.11, 0.36, 0.16), vec3(0.44, 0.26, 0.07), uAmber), vec3(0.05, 0.33, 0.39), uSea);
   vec3 sap = mix(green, vec3(0.90, 0.64, 0.24), flow * flow * 0.65);
   vec3 col = wood + pool * green * 0.30 + vein * gate * sap * (0.32 + 0.62 * flow);
   col += 0.012 * fbm(p * 9.0); // grain
@@ -67,7 +68,7 @@ export function mountPanelFX(host) {
   gl.useProgram(prog);
   const uRes = gl.getUniformLocation(prog, 'uRes');
   const uT = gl.getUniformLocation(prog, 'uT');
-  const uAmber = gl.getUniformLocation(prog, 'uAmber');
+  const uAmber = gl.getUniformLocation(prog, 'uAmber'), uSea = gl.getUniformLocation(prog, 'uSea');
 
   const fit = () => {
     // quarter-res is plenty for soft veins — keeps the effect ~free
@@ -91,6 +92,7 @@ export function mountPanelFX(host) {
     gl.uniform1f(uT, t / 1000);
     // read the biome straight off the body class each frame — no plumbing needed
     gl.uniform1f(uAmber, document.body.classList.contains('biome-desert') ? 1 : 0);
+    gl.uniform1f(uSea, document.body.classList.contains('biome-island') ? 1 : 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
   requestAnimationFrame(loop);

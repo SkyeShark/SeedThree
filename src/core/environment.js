@@ -291,9 +291,18 @@ export function buildEnvironment(opts = {}) {
   terrain.receiveShadow = true;
   group.add(terrain);
 
-  // ---- sun (glow + bright core), in a movable group -----------------------
-  const sunDir = (opts.sunDirection ?? new Vector3(10, 18, 8)).clone().normalize();
-  const sunColor = new Color(b.sun);
+  group.add(buildSun(b.sun, opts.sunDirection));
+
+  // Clouds are built separately (volumetric, see core/clouds.js) and added once.
+
+  const ground = opts.biome === 'desert' ? meanColor(opts.groundTexture) : null;
+  return { group, fog: b.fog, sampler, terrain, sky: skyMesh, horizonColor: b.horizon, openLight: ground && { sky: shedBy(b), ground } };
+}
+
+/** The sun as one sees it: a glow and a bright core, in a group that main.js moves. */
+export function buildSun(color, direction = null) {
+  const sunDir = (direction ?? new Vector3(10, 18, 8)).clone().normalize();
+  const sunColor = new Color(color);
   const sun = new Group(); sun.name = 'sun';
   sun.position.copy(sunDir).multiplyScalar(700);
   // depthTest:true so the tree/terrain occlude the sun (it's in front of the sky
@@ -308,10 +317,5 @@ export function buildEnvironment(opts = {}) {
     color: sunColor, blending: AdditiveBlending, depthWrite: false, depthTest: true, fog: false, transparent: true,
   }));
   core.scale.setScalar(34); sun.add(core);
-  group.add(sun);
-
-  // Clouds are built separately (volumetric, see core/clouds.js) and added once.
-
-  const ground = opts.biome === 'desert' ? meanColor(opts.groundTexture) : null;
-  return { group, fog: b.fog, sampler, terrain, sky: skyMesh, horizonColor: b.horizon, openLight: ground && { sky: shedBy(b), ground } };
+  return sun;
 }

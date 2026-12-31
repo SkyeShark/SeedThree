@@ -1,0 +1,12 @@
+{
+ "name": "shell_hash",
+ "metres": 1.4,
+ "size": 1024,
+ "flat": 0.85,
+ "contrast": 1.05,
+ "colour": [198, 187, 170],
+ "scan": { "url": "https://ambientcg.com/get?file=Shells001_2K-JPG.zip", "file": "Shells001_2K-JPG.zip" },
+ "photos": [
+  { "id": "Shells001", "page": "https://ambientcg.com/a/Shells001", "license": "CC0", "note": "broken shells, washed together; bleached to the colour of a coral beach. By their height the ground lets few or many of them lie on its sand" }
+ ]
+}

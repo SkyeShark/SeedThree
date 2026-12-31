@@ -1,7 +1,7 @@
-// Ambient soundscape — a looping WIND bed (Stable-Audio-3-generated, seamless
-// loop, one per biome) plus randomly-interspersed BIRD CALLS. Temperate = leafy
-// wind + crow/mallard; desert = dry wind + roadrunner/cactus-wren. Each bird kind
-// has multiple variant recordings; a call picks a random variant, plays it SUBTLY
+// Ambient soundscape — a looping bed (a seamless loop, one per biome) plus
+// randomly-interspersed BIRD CALLS. Temperate = leafy wind + crow/mallard; desert =
+// dry wind + roadrunner/cactus-wren; island = small waves on sand, no birds. Each bird
+// kind has multiple variant recordings; a call picks a random variant, plays it SUBTLY
 // with a fade in and fade out, at a random pan/pitch.
 //
 // Autoplay policy: browsers block audio until a user gesture, so nothing starts on
@@ -10,18 +10,20 @@
 
 // All clips resolve through the same Vite glob the textures use (works in dev AND
 // a production build). Keyed by basename sans extension.
-// Wind is WAV (gapless looping — MP3/OGG padding replays as a click every cycle);
+// The beds are WAV (gapless looping — MP3/OGG padding replays as a click every cycle);
 // bird calls are MP3. Both resolve here, keyed by basename sans extension.
 const modules = import.meta.glob('/assets/audio/*.{mp3,wav}', { eager: true, query: '?url', import: 'default' });
 const URLS = {};
 for (const [p, url] of Object.entries(modules)) URLS[p.split('/').pop().replace(/\.(mp3|wav)$/, '')] = url;
 
 // Bird KINDS per biome; variants are any file named "<kind>" or "<kind>_<n>".
-const BIRD_KINDS = { temperate: ['crow', 'mallard'], desert: ['roadrunner', 'cactus_wren'] };
-const INTERVAL = { temperate: [6, 18], desert: [8, 24] }; // seconds between calls
+const BIRD_KINDS = { temperate: ['crow', 'mallard'], desert: ['roadrunner', 'cactus_wren'], island: [] };
+const INTERVAL = { temperate: [6, 18], desert: [8, 24], island: [8, 24] }; // seconds between calls
 const variantsOf = (kind) => Object.keys(URLS).filter((n) => n === kind || n.startsWith(kind + '_'));
 
-const WIND_LEVEL = 0.01;   // barely-there faint bed (whisper-quiet)
+// The bed of each biome and how loud it plays: the winds barely there (whisper-quiet);
+// the waves come and go, and their recording is 8 dB quieter on the mean.
+const BEDS = { temperate: ['wind_temperate', 0.01], desert: ['wind_desert', 0.01], island: ['surf_island', 0.05] };
 const MASTER_ON = 1.0;
 const BIRD_PEAK = [0.06, 0.14]; // quiet, per-call random
 const rand = (lo, hi) => lo + Math.random() * (hi - lo);
@@ -31,7 +33,7 @@ export function createAmbience() {
   let ctx = null, master = null, birdBus = null;
   let enabled = false;
   let biome = 'temperate';
-  let curWind = null;            // { biome, src, gain }
+  let curBed = null;             // { biome, src, gain }
   const buffers = {};            // name -> AudioBuffer | Promise | 'missing'
   let birdTimer = 0;
   // "Live" = the user wants sound AND the context is actually running (autoplay
@@ -57,14 +59,15 @@ export function createAmbience() {
     return p;
   }
 
-  // Start the biome's wind loop, crossfading out whatever is currently playing.
-  async function startWind(b) {
+  // Start the biome's loop, crossfading out whatever is currently playing.
+  async function startBed(b) {
     if (!ctx) return;
-    if (curWind && curWind.biome === b) return;
-    const buf = await load('wind_' + b);
+    if (curBed && curBed.biome === b) return;
+    const [name, level] = BEDS[b], buf = await load(name);
+    if (b !== biome) return; // (another biome was chosen while it loaded)
     const now = ctx.currentTime;
-    if (curWind) {                       // fade the old bed out, then stop it
-      const old = curWind; curWind = null;
+    if (curBed) {                        // fade the old bed out, then stop it
+      const old = curBed; curBed = null;
       old.gain.gain.cancelScheduledValues(now);
       old.gain.gain.setValueAtTime(old.gain.gain.value, now);
       old.gain.gain.linearRampToValueAtTime(0.0001, now + 1.6);
@@ -75,8 +78,8 @@ export function createAmbience() {
     const gain = ctx.createGain(); gain.gain.value = 0.0001;
     src.connect(gain).connect(master);
     src.start(now);
-    gain.gain.linearRampToValueAtTime(WIND_LEVEL, now + 1.6); // fade the new bed in
-    curWind = { biome: b, src, gain };
+    gain.gain.linearRampToValueAtTime(level, now + 1.6); // fade the new bed in
+    curBed = { biome: b, src, gain };
   }
 
   function playBird(name) {
@@ -106,6 +109,7 @@ export function createAmbience() {
 
   function scheduleNextBird() {
     clearTimeout(birdTimer);
+    if (!BIRD_KINDS[biome].length) return;
     const [lo, hi] = INTERVAL[biome];
     birdTimer = setTimeout(async () => {
       if (enabled) {
@@ -130,7 +134,7 @@ export function createAmbience() {
     enabled = true;
     notify();
     master.gain.setTargetAtTime(MASTER_ON, ctx.currentTime, 0.35);
-    await startWind(biome);
+    await startBed(biome);
     preloadBirds();
     scheduleNextBird();
   }
@@ -163,16 +167,16 @@ export function createAmbience() {
     autostart,
     async toggle() { if (enabled) disable(); else await enable(); return enabled; },
     setBiome(b) {
-      const next = b === 'desert' ? 'desert' : 'temperate';
+      const next = BEDS[b] ? b : 'temperate';
       if (next === biome) return;
       biome = next;
-      if (enabled) { startWind(biome); preloadBirds(); scheduleNextBird(); }
+      if (enabled) { startBed(biome); preloadBirds(); scheduleNextBird(); }
     },
   };
 }
 
 // Bottom-left corner toggle. Self-contained (injects its own styles); retints in
-// the desert via the existing body.biome-desert class. Returns the ambience.
+// the desert and on the island via the body.biome-* class. Returns the ambience.
 export function mountAmbience(parent = document.body) {
   const ambience = createAmbience();
 
@@ -199,6 +203,9 @@ export function mountAmbience(parent = document.body) {
       body.biome-desert #ambience-toggle { border-color: #5a4327; }
       body.biome-desert #ambience-toggle:hover { border-color: #d9a441; color: #f0d9a8; }
       body.biome-desert #ambience-toggle.on { color: #d9a441; border-color: #b98a34; }
+      body.biome-island #ambience-toggle { border-color: #1f4a52; }
+      body.biome-island #ambience-toggle:hover { border-color: #5fbcc6; color: #d3eef0; }
+      body.biome-island #ambience-toggle.on { color: #5fbcc6; border-color: #3a94a0; }
     `;
     document.head.appendChild(style);
   }
@@ -209,7 +216,7 @@ export function mountAmbience(parent = document.body) {
   // showing ON before then would be a lie. autostart() arms the unlock; the onLive
   // callback below flips the icon the instant audio actually begins.
   btn.className = 'off';
-  btn.title = 'Ambient sound (wind + birds)';
+  btn.title = 'Ambient sound (wind, waves, birds)';
   btn.setAttribute('aria-label', 'Toggle ambient sound');
   btn.innerHTML = `
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -223,7 +230,7 @@ export function mountAmbience(parent = document.body) {
   ambience.onLive((live) => {
     btn.classList.toggle('on', live);
     btn.classList.toggle('off', !live);
-    btn.title = live ? 'Mute ambient sound' : 'Ambient sound (wind + birds)';
+    btn.title = live ? 'Mute ambient sound' : 'Ambient sound (wind, waves, birds)';
   });
   btn.addEventListener('click', () => ambience.toggle()); // onLive updates the icon
   parent.appendChild(btn);

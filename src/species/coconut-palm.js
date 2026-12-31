@@ -36,7 +36,7 @@ export const coconutPalm = {
   latin: 'Cocos nucifera',
   bark: 'coconut_palm_albedo.png',
   leaf: 'coconut_palm_leaflets_albedo.png',
-  biome: 'temperate',
+  biome: 'island',
   fallenLimbs: false,
   foliageType: 'fronds',
   impostorSupersample: 2,

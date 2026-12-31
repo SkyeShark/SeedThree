@@ -22,6 +22,7 @@ node scripts/plant.mjs export hydrangea --seed 7 --as engine --out out/garden
 - `--set key=value` turns a dial (`describe <species> <folder>` lists them with their ranges), `--preset file.json` takes what the app's *Save* button wrote, `--json` answers in JSON.
 - `look`, `levels` and `export` draw: they need [Deno](https://deno.com) 2.2 or newer beside Node, and a graphics card or `--soft` (a software device: slower, the same picture).
 - Look at the pictures you make. `--view whole,near,against,bare,foot,above` are the six that show most faults.
+- `describe` says where a species lives: `temperate` (a meadow), `desert` or `island` (a beach). `look` takes that place's light over plain ground; the app builds the place itself.
 
 In code, one call grows a plant with everything it has:
 
@@ -65,6 +66,7 @@ The distances grow with the plant (`src/core/lod-distances.js`). **For phones** 
 | `src/core/` | generators, materials, levels, impostor, exports. Each file says at its top what it does |
 | `scripts/texture/` | the tools that make barks and leaves out of photographs and scans; their recipes are in `recipes/` |
 | `docs/morphology.md` | how each species grows, with its sources |
+| `docs/island.md` | the third surrounding, beach and sea: its parts, and what to know when changing them |
 | `docs/mushrooms.md` | how mushrooms grow here, what they grow from, how to add one |
 
 **Adding a species** is a preset and its pictures, seldom new code: [README, *Adding a species*](README.md#adding-a-species-agent-workflow). What decides whether it is good:

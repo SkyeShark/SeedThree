@@ -104,12 +104,12 @@ function bladeMaps(maps) {
   return out;
 }
 
-function bladeMaterial(maps = {}) {
+function bladeMaterial(maps = {}, straw = 0.93) {
   const mat = new MeshSSSNodeMaterial({ side: DoubleSide, roughness: 0.7, metalness: 0 });
   const v = uv().y;
   const id = attribute('aBlade', 'float');
   const tint = attribute('aTint', 'vec3');
-  const dry = step(0.93, id); // a few dry straw blades
+  const dry = step(straw, id); // a few dry straw blades (straw: the share that is not)
   // each blade's band of the atlas: the dry ones straw; of the green ones about 12 % browning at the tip, 30 % darker,
   // the rest fresh, picked per blade and per patch so each copy of a patch mixes its blades differently (picked per
   // vertex: a blade's vertices all agree, and the fragment rounds off the interpolation's float error)
@@ -158,7 +158,8 @@ function bladeMaterial(maps = {}) {
 
 /**
  * @param {object} opts { sampler: { heightAt, rocknessAt, R }, seed, flatRadius, count (patches),
- *                        maps: { albedo, normal, roughness, translucency } (grass_blade_*.png; any may be null) }
+ *                        maps: { albedo, normal, roughness, translucency } (grass_blade_*.png; any may be null),
+ *                        straw: from which share of the blades on they are dry (0.93) }
  * @returns {Group}
  */
 export function buildGrass(opts = {}) {
@@ -167,7 +168,7 @@ export function buildGrass(opts = {}) {
   const heightAt = opts.sampler?.heightAt ?? (() => 0);
   const rocknessAt = opts.sampler?.rocknessAt ?? (() => 0);
   const maxR = Math.min((opts.sampler?.R ?? 75) * 0.8, REACH);
-  const mat = bladeMaterial(bladeMaps(opts.maps));
+  const mat = bladeMaterial(bladeMaps(opts.maps), opts.straw);
   const variants = [0, 1, 2].map(() => {
     const geo = bladePatch(rng);
     const cap = Math.ceil(count / 3) + 1;

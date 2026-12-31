@@ -14,6 +14,9 @@ import { prepareBlooms, grownBlooms } from './core/blooms.js';
 import { GUESTS, guestOf } from './species/guests.js';
 import { makeCactusSkinMaterial, makeAreoleMaterial } from './core/cactus-material.js';
 import { buildEnvironment } from './core/environment.js';
+import { BRIGHT_DAY, buildIslandScene, ISLAND_PICTURES, tuftsOn } from './core/island-scene.js';
+import { buildCayPlants } from './core/cay-plants.js';
+import { buildStrand } from './core/strand.js';
 import { buildTerrainArrays, buildTerrainMaterial } from './core/terrain-material.js';
 import { buildVolumetricClouds } from './core/clouds.js';
 import { bakeImpostor, bakeSamples, createImpostor, disposeBillboard, impostorOf, lightThroughColour, meanFoliageRoughness, calibrateImpostorCoverage, calibrateImpostorTone, calibrateCardTone, calibrateCardCoverage } from './core/impostor.js';
@@ -347,8 +350,9 @@ async function main() {
   sunLight.shadow.normalBias = 0.04;
   // Frustum covers the hero, its long ground shadow, AND the forest ring — the
   // instanced trees self-shadow with the real map (4096² keeps the hero crisp).
-  Object.assign(sunLight.shadow.camera, { left: -74, right: 74, top: 76, bottom: -30, near: 1, far: 340 });
-  sunLight.shadow.camera.updateProjectionMatrix();
+  const GROVE_SHADOW = { left: -74, right: 74, top: 76, bottom: -30, near: 1, far: 340 }, ISLAND_SHADOW = { left: -118, right: 118, top: 118, bottom: -106, near: 1, far: 340 }; // (on white sand one sees every palm's shadow, to the end of the island)
+  const shadowOver = (extent) => { Object.assign(sunLight.shadow.camera, extent); sunLight.shadow.camera.updateProjectionMatrix(); };
+  shadowOver(GROVE_SHADOW);
   // ... and a fine map round the place the camera looks at, for the leaves, stalks and flowers one comes close to (on a phone both have 2048 pixels: rebuild)
   sunLight.shadow.shadowNode = new CloseShadowNode(sunLight, (at) => { at.copy(controls.target); return camera.position.distanceTo(at); });
   sunLight.target.position.set(0, 7, 0);
@@ -367,7 +371,7 @@ async function main() {
   const FLOORS = { forest_floor: { metres: 1.5, grass: 0.14, light: 0x6b533c } }; let floorLight = null;
   // The sun's strength by its height. In the meadow a third more: on a clear day it gives some seven times the sky's light, and leaves, which
   // throw back no more than real ones do, looked as if the sky were overcast. (The desert's light is set by its own sky and sand.)
-  const sunPower = () => (2.2 + 1.1 * Math.min(1, Math.max(0, sunState.el / 60))) * (openLight ? 1 : 1.35);
+  const sunPower = () => (2.2 + 1.1 * Math.min(1, Math.max(0, sunState.el / 60))) * (openLight ? openLight.strength ?? 1 : 1.35);
   const luminance = (c) => c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722;
   const lightFromScene = () => {
     skyLight.color.set(MEADOW_SKY); skyLight.groundColor.set(MEADOW_GROUND);
@@ -499,8 +503,11 @@ async function main() {
   const horizonHazeDensity = uniform(1 / 5500);
   const horizonHazeNode = tslFog(hazeColor, horizonHazeFactor({ cameraPosition, radius: HORIZON_TERRAIN.radius, density: horizonHazeDensity }));
   let horizonActive = false; // the biome on screen was built as the horizon world
+  // Over the sea the air is clear: what little haze there is grows with the way through it (the far sea fades into the sky by itself: core/sea.js).
+  const seaHazeNode = tslFog(hazeColor, positionWorld.sub(cameraPosition).length().div(-15000).exp().oneMinus());
+  let island = null, clouds = null; // the island on screen (core/island-scene.js), null in every other biome; the clouds over the others
   const applyFog = () => {
-    scene.fogNode = (envState.fog && optState.preview === 'auto') ? (horizonActive ? horizonHazeNode : hazeNode) : null;
+    scene.fogNode = (envState.fog && optState.preview === 'auto') ? (island ? seaHazeNode : horizonActive ? horizonHazeNode : hazeNode) : null;
   };
 
   function updateSun() {
@@ -512,6 +519,7 @@ async function main() {
     const t = Math.min(1, Math.max(0, sunState.el / 60)); // 0 = horizon, 1 = high
     sunLight.color.setHSL(0.095 + 0.045 * t, 0.55 - 0.35 * t, 0.62 + 0.24 * t);
     sunLight.intensity = sunPower();
+    if (island) { island.follow(dir); hazeColor.value.copy(island.fog); scene.fog.color.copy(island.fog); } // (its sky is worked out from the sun's height)
     lightFromScene();
     const s = environment?.getObjectByName('sun');
     if (s) s.position.copy(dir).multiplyScalar(700); // outside the far hills, inside the 850 sky dome
@@ -522,10 +530,32 @@ async function main() {
   // Environment (sky, terrain ring, biome ground+rock, sun, clouds) — per biome.
   let environment = null;
   let currentSampler = null; // terrain height sampler, for decoration + forest placement
+  // The third biome: a low island in a lagoon (core/island-scene.js). It brings its own ground, sea, sky and light; everything that stands on it asks its sampler, as elsewhere.
+  async function buildIsland(species) {
+    const pictures = Object.fromEntries(await Promise.all(Object.entries(ISLAND_PICTURES).map(async ([key, [file, srgb]]) => [key, await loadTex(groundUrl(file), srgb).catch((e) => { if (/^cloud/.test(key)) return null; throw e; })]))); // (a clear sky is a sky too)
+    openLight = { strength: BRIGHT_DAY }; sunLight.intensity = sunPower(); // (open country)
+    island = buildIslandScene({ seed: state.controls.seed, sunDirection: sunDirWorld(), lamp: sunLight, fill: skyLight.intensity, pictures });
+    openLight = island.openLight; currentSampler = island.sampler; horizonActive = false; floorLight = null;
+    biomeRefs = { terrain: island.terrain, sky: island.sky, sun: island.group.getObjectByName('sun'), inlineTerrain: false };
+    camera.far = 80000; camera.updateProjectionMatrix(); controls.maxDistance = 300; // (as far as the sea is drawn)
+    shadowOver(ISLAND_SHADOW);
+    // low green in clumps, and thin tufts of grass between them
+    const seed = state.controls.seed, leaf = (map, srgb) => loadTex(leafUrl(`cay_leaves_${map}.png`), srgb).catch(() => null), [albedo, normal, roughness, translucency] = await Promise.all([leaf('albedo', true), leaf('normal', false), leaf('roughness', false), leaf('translucency', false)]);
+    const green = buildCayPlants({ sampler: island.sampler, seed, maps: { albedo, normal, roughness, translucency }, small: species.category === 'shrub' }); if (green) { island.group.add(green); island.look = green.userData.follow; }
+    island.group.add(buildGrass({ sampler: tuftsOn(island.sampler), seed, maps: await loadGrassBladeMaps(), count: 2600, straw: 0.5 }));
+    // what the last tide has left: weed, dead coral, driftwood
+    const [wood, woodNormal, woodRoughness] = await Promise.all([['albedo', true], ['normal', false], ['roughness', false]].map(([map, srgb]) => loadTex(barkUrl(`bristlecone_wood_${map}.png`), srgb).catch(() => null)));
+    island.group.add(buildStrand({ sampler: island.sampler, seed, wood: { albedo: wood, normal: woodNormal, roughness: woodRoughness } }));
+    scene.add(island.group); environment = island.group;
+    scene.fog.near = 2000; scene.fog.far = 60000; scene.background = island.fog.clone();
+    updateSun(); applyFog();
+    if (clouds) clouds.visible = false; // (it has its own: core/trade-clouds.js)
+  }
+  const tintFor = (biome) => { for (const b of ['desert', 'island']) document.body.classList.toggle(`biome-${b}`, b === biome); }; // UI → amber in the desert, the lagoon's blue-green on the island
   async function buildBiome(species) {
-    const isDesert = (species.biome ?? 'temperate') === 'desert';
-    document.body.classList.toggle('biome-desert', isDesert); // UI → amber in the desert
-    ambience.setBiome(isDesert ? 'desert' : 'temperate'); // swap wind tuning + bird roster
+    const biome = species.biome ?? 'temperate', isDesert = biome === 'desert';
+    tintFor(biome);
+    ambience.setBiome(biome); // swap the bed of sound + bird roster
     if (environment) {
       scene.remove(environment);
       environment.traverse((o) => {
@@ -537,6 +567,8 @@ async function main() {
         o.material?.dispose?.();
       });
     }
+    if (biome === 'island') { await buildIsland(species); return; }
+    if (island) { island = null; shadowOver(GROVE_SHADOW); if (clouds) clouds.visible = true; }
     // The ground and rock follow the biome unless the species names its own (a desert species left on the meadow
     // defaults drew its desert sky and scrub over grass).
     const groundBase = (species.groundTexture ?? (isDesert ? 'desert_ground_albedo.png' : 'grass_albedo.png')).replace('_albedo.png', '');
@@ -845,15 +877,15 @@ async function main() {
         mobileTarget: optState.mobileTarget,
         branchCards,
       }, reuse);
-      const speciesChanged = forestSpecies !== state.speciesKey;
+      const speciesChanged = forestSpecies !== state.speciesKey || forestGround !== currentSampler; // (other hills, or another shore: a saved plant of the same species may bring its own; its companions cannot stay where they stood)
       if (speciesChanged) clearForest(); // release old grove (shares old billboard mats) before disposing the tree
       if (currentTree && currentTree !== group) { scene.remove(currentTree); disposeTree(currentTree, groveBillboard); }
       currentTree = group;
       if (!group.parent) scene.add(group);
       // Grove = the species' default tree, built ONCE per selection; hero edits
-      // (settings/seed) never touch it. Frozen until you switch species.
+      // (settings/seed) never touch it. Frozen until you switch species, or the ground is made anew.
       if (speciesChanged) {
-        forestSpecies = state.speciesKey;
+        forestSpecies = state.speciesKey; forestGround = currentSampler;
         await onStage?.('Planting the grove', 0.58);
         updateForest(group);
         forestPendingBillboard = true;
@@ -933,7 +965,7 @@ async function main() {
   // rebuild it (regrowing thousands of instanced clones every edit was the freeze).
   // forestSpecies = which species it's grown for; forestPendingBillboard lets the
   // first bake after a species switch fold in the billboard, then stops.
-  let forestSpecies = null;
+  let forestSpecies = null, forestGround = null; // (forestGround: the sampler of the ground it was planted on)
   let forestPendingBillboard = false;
   async function bakeBillboard() {
     if (!currentTree || rebuilding || baking) { scheduleBillboardBake(); return; }
@@ -1063,7 +1095,7 @@ async function main() {
     // its bounding sphere. Tiny margin = breathing room without clipping the crown.
     const halfH = _frameSize.y / 2;
     const halfW = Math.max(_frameSize.x, _frameSize.z) / 2;
-    let dist = Math.max(halfH / Math.tan(vFov / 2), halfW / Math.tan(hFov / 2)) * 1.08;
+    let dist = Math.max(halfH / Math.tan(vFov / 2), halfW / Math.tan(hFov / 2)) * (island ? 1.18 : 1.08); // (seen from below the crown is nearer than its box says)
     controls.minDistance = Math.min(2, Math.max(0.12, dist * 0.2)); // (one kneels down to a mushroom and stands back from an oak)
     dist = Math.min(Math.max(dist, 0.5), controls.maxDistance - 1);
     _frameDir.copy(camera.position).sub(controls.target);
@@ -1072,7 +1104,8 @@ async function main() {
     // elevation, so a species switch never lands the camera low in the grass or
     // aimed up inside the canopy (the "starts inside an instance" bug).
     const az = Math.atan2(_frameDir.z, _frameDir.x);
-    const el = (18 * Math.PI) / 180; // 18° above horizontal
+    // 18° above horizontal; on the island from where a person stands on the sand, so that beach and lagoon lie behind the trunk
+    const el = island ? Math.asin(Math.max(-0.28, Math.min(0.31, (2.1 - _frameCenter.y) / dist))) : (18 * Math.PI) / 180;
     _frameDir.set(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)).normalize();
     controls.target.copy(_frameCenter);
     camera.position.copy(_frameCenter).addScaledVector(_frameDir, dist);
@@ -1100,7 +1133,7 @@ async function main() {
     needsRebuild = false; // claim the pending rebuild so the anim loop won't double-fire it
     // Retint the UI (incl. this loading overlay + its sap veins) BEFORE showing it,
     // so a desert switch is amber from the first painted frame, not green-then-flip.
-    document.body.classList.toggle('biome-desert', (SPECIES[state.speciesKey]?.biome ?? 'temperate') === 'desert');
+    tintFor(SPECIES[state.speciesKey]?.biome ?? 'temperate');
     setStage(label, 0.06);
     showLoading();
     try {
@@ -1182,9 +1215,11 @@ async function main() {
     const lod2 = tree.levels.find((l) => l.object.userData.lodName === 'LOD2')?.object;
     if (!lod2) return;
     const rng = new Rng(`forest:${state.controls.seed}`);
-    const N = envState.forestCount;
     // Its companions stand as far off as suits its size: from where the far picture nearly takes over, a tree's from 38 m, a fern's from a dozen steps.
     const sp = SPECIES[state.speciesKey], size = new THREE.Box3().setFromObject(tree).getSize(new THREE.Vector3()), inner = Math.min(38, 0.75 * lodDistances(sp, openingDistance(size)).billboardDist), outer = 2.5 * inner;
+    // On an island they stand where it lets them: on land, and closer, for there is little of it (core/island.js places).
+    const wide = Math.max(size.x, size.z), places = currentSampler.places?.(rng, envState.forestCount, { inner: Math.min(inner, Math.max(2.2 * wide, 2)), apart: 0.42 * wide, room: sp.category === 'shrub' ? 7 : 3.5 });
+    const N = places?.length ?? envState.forestCount; if (!N) return;
     // As deep in the ground as the plant itself, and half as much again; one that stands on many stems also as far as the slope falls away under it.
     const h = currentSampler.heightAt, broad = sp.category === 'shrub' ? 0.25 * Math.max(size.x, size.z) : 0, slope = (x, z) => Math.hypot(h(x + 1, z) - h(x - 1, z), h(x, z + 1) - h(x, z - 1)) / 2;
     const centerLocal = currentCards?.centerUniform?.value ?? new THREE.Vector3(0, 6, 0);
@@ -1198,15 +1233,17 @@ async function main() {
         // Dense grove hugging the meadow (60% of trees in the near band); the
         // far rest CLUSTER IN THE MEADOW POCKETS (reject-sample against the
         // shared meadow noise — trees grow where the grass grows).
-        let x = 0, z = 0, r = 0;
-        for (let tries = 0; tries < 8; tries++) {
+        let x = places?.[i].x ?? 0, z = places?.[i].z ?? 0, r = 0;
+        for (let tries = 0; !places && tries < 8; tries++) {
           const a = rng.range(0, Math.PI * 2);
           r = i < N * 0.6 ? rng.range(inner, outer) : outer + (105 / 38) * inner * Math.sqrt(rng.next());
           x = Math.cos(a) * r; z = Math.sin(a) * r;
           if (r < outer || (currentSampler.meadowAt?.(x, z) ?? 0) > 0.35) break;
         }
         const s = rng.range(0.5, 1.1);
-        const rot = rng.range(0, Math.PI * 2);
+        let rot = rng.range(0, Math.PI * 2);
+        // a palm at the beach leans out over it, give or take, if this one leans at all
+        if (places && places[i].lean !== null && Math.hypot(centerLocal.x, centerLocal.z) > 0.04 * size.y) rot = Math.atan2(centerLocal.z, centerLocal.x) - places[i].lean + (rot / Math.PI - 1) * 0.7;
         q.setFromAxisAngle(Y, rot);
         pos.set(x, h(x, z) - (1.5 * (sp.plantSink ?? 0.2) + broad * slope(x, z)) * s, z);
         scl.setScalar(s);
@@ -1707,7 +1744,8 @@ async function main() {
   });
 
   // Volumetric clouds — built once (the 3D noise texture is expensive to regen).
-  scene.add(buildVolumetricClouds({ count: 8, altitude: 85, spread: 190 }));
+  scene.add(clouds = buildVolumetricClouds({ count: 8, altitude: 85, spread: 190 }));
+  clouds.visible = !island;
 
   addEventListener('resize', () => {
     camera.aspect = innerWidth / innerHeight;
@@ -1741,6 +1779,7 @@ async function main() {
     }
     controls.update();
     rebinForest(); // per-instance forest LOD follows the camera (throttled)
+    island?.look?.(camera.position); // (and so do the island's bushes)
     if (horizon && horizonActive) {
       horizon.forest.update(camera); // the bands' view position every frame; near / far rebins as it travels
       // the sky dome and the sun ride with the camera: the world is far bigger than the dome

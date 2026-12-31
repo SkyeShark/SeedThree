@@ -33,7 +33,7 @@ export const queenPalm = {
   latin: 'Syagrus romanzoffiana',
   bark: 'queen_palm_albedo.png',
   leaf: 'queen_palm_leaflets_albedo.png',
-  biome: 'temperate',
+  biome: 'island',
   fallenLimbs: false,
   foliageType: 'fronds',
   impostorSupersample: 2,
