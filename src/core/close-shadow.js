@@ -6,8 +6,8 @@
 // the wide one, and where that is as fine (from some forty metres on) it is not drawn at all.
 //
 //   sun.shadow.shadowNode = new CloseShadowNode(sun, (at) => { at.copy(controls.target); return camera.position.distanceTo(at); });
-import { Matrix4, Object3D, ShadowBaseNode, Vector3 } from 'three/webgpu';
-import { Fn, If, abs, float, max, mix, normalWorld, positionWorld, renderGroup, shadow, smoothstep, uniform, vec4 } from 'three/tsl';
+import { Matrix4, NearestFilter, Object3D, ShadowBaseNode, Vector3 } from 'three/webgpu';
+import { Fn, If, abs, float, floor, ivec2, max, mix, normalWorld, positionWorld, reference, renderGroup, shadow, smoothstep, step, texture, uniform, vec2, vec4 } from 'three/tsl';
 
 const REACH = 1.15;    // the map's half width over the eye's distance: the eye and the place looked at lie in it
 const WIDEST = 42;     // m: no fine map wider than this (its half)
@@ -23,6 +23,21 @@ export function closeReach(distance) {
   return half <= WIDEST ? half : null;
 }
 
+/**
+ * The fine map's filter: the sixteen grains round a place, each compared by itself and weighted as three's soft filter weighs them. They are read without a sampler (which a depth texture needs
+ * for comparing): a fragment shader may have sixteen of those, and a ground of many pictures has them all.
+ */
+const grains = Fn(({ depthTexture, shadowCoord, shadow: shade }, builder) => {
+  depthTexture.compareFunction = null; depthTexture.minFilter = depthTexture.magFilter = NearestFilter; // (so three binds it without one)
+  const at = shadowCoord.xy.mul(reference('mapSize', 'vec2', shade).setGroup(renderGroup)).sub(0.5).toVar(), foot = floor(at).toVar(), f = at.sub(foot).toVar(), z = shadowCoord.z.toVar();
+  const wx = [f.x.oneMinus(), 1, 1, f.x], wy = [f.y.oneMinus(), 1, 1, f.y], sum = float(0).toVar();
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
+    const depth = texture(depthTexture).load(ivec2(foot.add(vec2(x - 1, y - 1)))), lit = builder.renderer.reversedDepthBuffer ? step(depth, z) : step(z, depth);
+    sum.addAssign(lit.mul(wx[x]).mul(wy[y]));
+  }
+  return sum.div(9);
+});
+
 export class CloseShadowNode extends ShadowBaseNode {
   static get type() { return 'CloseShadowNode'; }
 
@@ -36,7 +51,7 @@ export class CloseShadowNode extends ShadowBaseNode {
     this.focus = focus; this.size = size;
     const own = this.closeLight = new Object3D(); // stands for the sun in the fine map; belongs to no scene
     own.name = 'close'; own.castShadow = true; own.target = new Object3D(); own.shadow = light.shadow.clone(); own.shadow.shadowNode = undefined;
-    own.shadow.mapSize.set(size, size);
+    own.shadow.mapSize.set(size, size); own.shadow.filterNode = grains;
     this.wide = shadow(light, light.shadow); this.fine = shadow(own, own.shadow);
     this.toMap = uniform(new Matrix4()).setGroup(renderGroup); this.on = uniform(0).setGroup(renderGroup); this.lift = uniform(0).setGroup(renderGroup);
     this.at = new Vector3();

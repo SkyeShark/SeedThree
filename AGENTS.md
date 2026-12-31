@@ -59,6 +59,7 @@ The distances grow with the plant (`src/core/lod-distances.js`). **For phones** 
 |---|---|
 | `npm run dev` | the app |
 | `npm test` | all tests, in Node, no browser: a few minutes. `node --test test/<name>.test.js` runs one file |
+| `node --test test/app-starts.test.js` | starts the app itself in Node, without a browser, and drives it; nothing is drawn. Run it after every change to `src/main.js` or `src/ui/` (Node 22.15 or newer) |
 | `src/species/` | one preset per plant; `index.js` registers them |
 | `src/core/` | generators, materials, levels, impostor, exports. Each file says at its top what it does |
 | `scripts/texture/` | the tools that make barks and leaves out of photographs and scans; their recipes are in `recipes/` |

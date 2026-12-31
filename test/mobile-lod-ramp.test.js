@@ -32,7 +32,7 @@ test('a phone goes without the full plant only where that is too heavy, and then
       continue;
     }
     assert.equal(name(list[0]), 'LOD1', species); assert.ok(near < full, species);
-    assert.ok(near <= PHONE_NEAR * 1.2, `${species}: ${near} triangles nearest`);
+    assert.ok(near <= PHONE_NEAR * 1.2 + 500, `${species}: ${near} triangles nearest`);
     assert.ok(near >= Math.min(PHONE_NEAR, trianglesOf(desk.levels.find((l) => name(l) === 'LOD1').object)) * 0.93, `${species}: no poorer than the desk's middle level`);
     if (list[1]) { assert.equal(name(list[1]), 'LOD2', species); assert.equal(list[1].distance, 40, species); }
     assert.equal(phone.levels.find((l) => name(l) === 'LOD0').distance, OUT_OF_SIGHT, species);
@@ -48,9 +48,16 @@ test('what stands nearest on a phone carries every twig and stands where the ful
   }
 });
 
+test('its leaves come first: nearly all of them, and the wood gives way', () => {
+  for (const species of ['whiteOak', 'pine', 'easternRedbud', 'americanSycamore', 'princessTree']) {
+    const { group } = generate({ species, seed: 3, lod: { ...at, mobileTarget: true } }), leaves = (n) => { let count = 0; group.levels.find((l) => name(l) === n).object.traverse((m) => { if (m.isInstancedMesh && m.name !== 'fruit') count += m.count; }); return count; };
+    assert.ok(leaves('LOD1') >= leaves('LOD0') * 0.9, `${species}: ${leaves('LOD1')} of ${leaves('LOD0')}`);
+  }
+});
+
 test('its limit is a dial', () => {
   const near = (phoneNear) => { const l = shown(generate({ species: 'whiteOak', seed: 1, lod: { ...at, mobileTarget: true, phoneNear } }).group)[0]; return [name(l), trianglesOf(l.object)]; };
-  assert.equal(near(120000)[0], 'LOD0'); const [n, count] = near(30000); assert.equal(n, 'LOD1'); assert.ok(count <= 31500, `${count}`);
+  assert.equal(near(120000)[0], 'LOD0'); const [n, count] = near(30000); assert.equal(n, 'LOD1'); assert.ok(count <= 36500, `${count}`);
 });
 
 test('distances: a level out of sight stays there whatever the dials say, and the export carries what is shown', () => {

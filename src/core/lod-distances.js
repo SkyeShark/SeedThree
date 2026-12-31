@@ -13,7 +13,7 @@ export function openingDistance({ x, y, z }, { fov = 50, aspect = 16 / 9, neares
   return Math.hypot(d * Math.cos(a), y / 2 + d * Math.sin(a));
 }
 
-/** So many triangles a phone draws of the plant one stands before (the "Mobile performance target"). */
+/** So many triangles a phone draws of the plant one stands before (the "Mobile performance target"); a fifth more where a crown would lose leaves otherwise. */
 export const PHONE_NEAR = 50000;
 /** A level that begins so far away is never drawn (m). */
 export const OUT_OF_SIGHT = 1e7;

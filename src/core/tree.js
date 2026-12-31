@@ -1023,9 +1023,12 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
     }
     return roots.filter((stem) => keep.has(stem));
   };
+  // A phone leaves out the full tree where it is over the limit (lod-distances.js); LOD1 stands nearest there, from 0 m on, and is grown for that: every twig on it, its leaves first, as bent as they fit, the
+  // wood slim beside them, and no twig wears a card, for one stands before it. LOD2 follows from the first switch on.
+  const near = lodOpts.phoneNear ?? PHONE_NEAR; let leaves0 = 0;
   let ladder = lodLevels(species, lodOpts);
   for (let i = 0; i < ladder.length; i++) {
-    const lv = ladder[i], level = new Group();
+    const lv = ladder[i], level = new Group(), nearest = i > 0 && lv.distance === 0;
     // _LOD-suffix naming: Unity/Unreal auto-detect these on import.
     level.name = `${speciesSlug}_${lv.name}`;
     level.userData.lodName = lv.name;
@@ -1098,6 +1101,11 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
     // twigs were most of the wood, and LOD1 paid for them with every second leaf.
     if (lv.leafKeep != null || lv.keepTwigs) meshStems = meshStems.filter((s) => s.level !== maxLevel || s.radii[0] > lv.distance * 0.00025);
 
+    const woodOf = (radialScale) => estimateBranchTriangles(meshStems, {
+      tileWorldSize: species.tileWorldSize ?? 1.5, tileThin: species.tileThin, radialScale, ringStride: lv.ringStride,
+      terminalRingStride: lv.terminalRingStride, joints: jointsOf(stems, i), foot: Math.min(i, 2),
+    });
+
     // Foliage FIRST — its triangle count feeds the branch budget solver.
     let foliage = null;
     let leafInstances = 0;
@@ -1145,8 +1153,10 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
         const rngTag = cfg.mode === 'willowCurtains' && i < 2
           ? 'willow-direct' : lv.leafKeep != null ? 'foliage0' : `foliage${i}`;
         const frng = new Rng(`${species.name}:${seed}:${rngTag}`);
-        foliage = buildFoliage(levelTerminals, { ...cfg, wood: boughs, ...(i && cfg.blade ? { bladeFlat: true } : {}) }, frng, fMat, fCenter);
+        const flat = i > 0 && cfg.blade && !(nearest && 4 * leaves0 + woodOf(0.35) <= near); // (farther off a leaf lies flat, two triangles; bent it has four a row)
+        foliage = buildFoliage(levelTerminals, { ...cfg, wood: boughs, ...(flat ? { bladeFlat: true } : i > 0 && cfg.blade ? { blade: { ...cfg.blade, rows: 1 } } : {}) }, frng, fMat, fCenter);
         if (foliage) leafInstances = foliage.userData.vineCount ?? foliage.count ?? 0;
+        if (i === 0) leaves0 = foliage?.count ?? 0;
       }
     }
     let folTris = 0;
@@ -1237,10 +1247,7 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
     // outline (measured per direction): the inside of an open crown shows through
     // its gaps, so a strict outside-first cut hollowed it out to bare limbs.
     if (lv.leafKeep != null && foliage?.isInstancedMesh && lv.budgetFrac && total0 > 0 && leafTris > 0) {
-      const woodAt = estimateBranchTriangles(meshStems, {
-        tileWorldSize: species.tileWorldSize ?? 1.5, tileThin: species.tileThin, radialScale: lv.radialScale, ringStride: lv.ringStride,
-        terminalRingStride: lv.terminalRingStride, joints: jointsOf(stems, i), foot: Math.min(i, 2),
-      });
+      const woodAt = woodOf(nearest ? Math.min(0.35, lv.radialScale) : lv.radialScale);
       const budget = total0 * lv.budgetFrac - woodAt - (folTris - leafTris);
       // With the twig cards baked (the app's LOD2 set), a twig whose leaves the
       // budget cannot hold shows its LOD2 card instead (twigCardRung), for a few
@@ -1249,15 +1256,15 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
       // thinned to about three quarters of LOD0's at the switch. Whole twigs swap,
       // outline twigs keeping their leaves longest, and each card is the one LOD2
       // draws on that twig, so at the next switch the carded twigs do not change.
-      const cardSet = twigCardSet(lodOpts.branchCards, maxLevel);
+      const cardSet = nearest ? null : twigCardSet(lodOpts.branchCards, maxLevel);
       const perCard = cardSet ? (crossedTwigCards(species, maxLevel) && cardSet.variants.some((v) => v.side) ? 4 : 2) : 0;
       const twigs = cardSet ? stemLeafCounts(foliage, levelTerminals.length) : null;
       const nTwigs = twigs ? twigs.reduce((n, c) => n + (c > 0 ? 1 : 0), 0) : 0;
       const room = twigs
         ? (budget - nTwigs * perCard) / Math.max(1, leafTris - nTwigs * perCard)
         : budget / leafTris;
-      // the floor (a share of LOD0's leaves) holds the crown's fill where no cards stand in; with them, a quarter
-      const keep = Math.min(1, Math.max(twigs ? 0.25 : lv.leafKeep, room * (lv.leafDensity ?? 1)));
+      // the floor (a share of LOD0's leaves) holds the crown's fill where no cards stand in; with them, a quarter; before the eye nearly all, for a fifth over the limit
+      const keep = Math.min(1, Math.max(nearest ? Math.min(0.92, (budget + 0.2 * near) / leafTris) : twigs ? 0.25 : lv.leafKeep, room * (lv.leafDensity ?? 1)));
       const before = foliage.count;
       if (keep < 1 && twigs) {
         const kept = twigCardRung(foliage, levelTerminals, twigs, keep);
@@ -1351,8 +1358,6 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
     if (i === 0) total0 = geoTris(geo) + folTris; // budget reference for LOD1+
     if (headPlan) { const blooms = buildBlooms(headPlan, assets.blooms, assets.bloomMat, Math.min(2, i)); if (blooms?.visible) { blooms.name = `${level.name}_blooms`; level.add(blooms); } } // (beside the budget: a head has fewer triangles on each rung of itself)
 
-    // A phone leaves out the full tree where it is over the limit (lod-distances.js): LOD1 stands nearest there, grown for that limit with every twig on it, and LOD2 follows from the first switch on.
-    const near = lodOpts.phoneNear ?? PHONE_NEAR;
     if (i === 0 && lodOpts.mobileTarget && trianglesOf(level) > near) {
       level.userData.hiddenInApp = true;
       ladder = lodLevels(species, { ...lodOpts, lod1Dist: 0, lod2Dist: lodOpts.lod1Dist ?? 35, lod1Pct: Math.min(100, (100 * near) / total0) });

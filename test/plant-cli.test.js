@@ -15,7 +15,7 @@ test('the command line: chooses, describes and measures plants in plain Node', (
   const tall = JSON.parse(run('stats', 'whiteOak', '--seed', '3', '--set', 'height=20', '--json').out); assert.ok(tall.summary.heightMeters > desk.summary.heightMeters * 1.2);
   const level = JSON.parse(run('stats', 'whiteOak', '--seed', '3', '--set', 'height=14', '--set', 'downAngle.1=20', '--json').out); assert.notEqual(level.summary.widthMeters, desk.summary.widthMeters);
   assert.equal(desk.perLod.length, 3);
-  assert.ok(phone.perLod.find((l) => l.name === 'LOD0').hiddenInApp); assert.ok(phone.perLod.find((l) => l.name === 'LOD1').triangles <= PHONE_NEAR * 1.1);
+  assert.ok(phone.perLod.find((l) => l.name === 'LOD0').hiddenInApp); assert.ok(phone.perLod.find((l) => l.name === 'LOD1').triangles <= PHONE_NEAR * 1.2 + 500);
 });
 
 test('it says what is wrong, and what there is instead', () => {
