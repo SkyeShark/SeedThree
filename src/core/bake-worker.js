@@ -22,7 +22,8 @@ import { applyCoverageMipSet, applyCoverageMips } from './coverage-mips.js';
 // 1's coverage-preserving chain at the leaf material's own cutoff (else the alpha
 // test aliases into a sparse, dotted crown with the bark showing through), every
 // other map the GPU's box chain.
-function prepareBakeTextures(assets, cfg) {
+function prepareBakeTextures(assets, cfg, bloomCut) {
+  if (bloomCut && assets.bloomTexture) applyCoverageMipSet(assets.bloomTexture, [assets.bloomNormal, assets.bloomRoughness], { cutoff: bloomCut });
   const cutoff = cfg?.alphaTest ?? 0.4;
   if (assets.leafTexture) {
     applyCoverageMipSet(assets.leafTexture, [assets.leafNormal, assets.leafRoughness, assets.leafTranslucency], { cutoff, ...(cfg?.fine && { preserveCoverage: false }) });
@@ -60,14 +61,14 @@ self.onmessage = async (e) => {
       assets.barkLayers = msg.barkLayers ?? null;
       const center = new Vector3(msg.center[0], msg.center[1], msg.center[2]);
       const cfg = msg.foliageCfg || {};
-      prepareBakeTextures(assets, cfg);
+      prepareBakeTextures(assets, cfg, msg.bloomCut);
 
       // Rebuild the ACTUAL materials from the transferred textures so the impostor
       // is WYSIWYG with what the viewer draws.
       const buildMat = (kind, side) => {
         if (kind === 'bark') return makeBarkMaterial(assets);
         if (kind === 'thatch') return makeThatchBarkMaterial(assets);
-        if (kind === 'bloom') return makeBloomMaterial({ ...assets, bloomGrown: side === 2 }); // (grown stalks have open petals: DoubleSide)
+        if (kind === 'bloom') return makeBloomMaterial({ ...assets, bloomGrown: side === 2, bloomCut: msg.bloomCut }); // (grown stalks have open petals: DoubleSide)
         if (kind === 'cactusSkin') return makeCactusSkinMaterial(assets);
         if (kind === 'areoles') return makeAreoleMaterial(assets);
         if (kind === 'agave') return makeAgaveMaterial(assets).material;

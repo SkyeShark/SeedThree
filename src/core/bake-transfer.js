@@ -92,6 +92,7 @@ export async function serializeSource(sourceGroup, assets, center) {
     type: 'bake', meshes, bitmaps,
     center: center ? [center.x, center.y, center.z] : [0, 0, 0],
     foliageCfg: assets?.foliageCfg ?? null,
+    bloomCut: assets?.bloomCut ?? 0, // (flowers cut out by their picture's alpha)
     barkLayers: assets?.barkLayers ?? null, // the bark's layers (tree.js barkLayersFor), so the impostor carries them
   };
   return { payload, transfers };

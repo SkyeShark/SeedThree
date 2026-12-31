@@ -13,6 +13,7 @@
 import { Mesh, BufferGeometry, BufferAttribute, MeshSSSNodeMaterial, Vector3, Quaternion, Vector2, DoubleSide, FrontSide } from 'three/webgpu';
 import { attribute, texture, float, vec3, varying, mix, fract, floor } from 'three/tsl';
 import { shineThrough, letThrough, mirrorSky } from './leaf-light.js';
+import { applyCoverageMipSet } from './coverage-mips.js';
 import { barkWindPosition, instancedBarkWindPosition } from './wind.js';
 
 const RUNGS = 3;
@@ -43,7 +44,8 @@ export function prepareBlooms(gltf) {
  * modelled ones: a plan's entries bring their own `piece`. `maps`: the picture of their parts, { albedo, normal, orm }, each a texture or null.
  */
 export function grownBlooms(spec, maps = {}) {
-  const assets = { blooms: { grown: spec }, bloomTexture: maps.albedo ?? null, bloomNormal: maps.normal ?? null, bloomRoughness: maps.orm ?? null, bloomGrown: true };
+  const assets = { blooms: { grown: spec }, bloomTexture: maps.albedo ?? null, bloomNormal: maps.normal ?? null, bloomRoughness: maps.orm ?? null, bloomGrown: true, bloomCut: spec.cut ?? 0 };
+  if (spec.cut && maps.albedo) applyCoverageMipSet(maps.albedo, [maps.normal, maps.orm], { cutoff: spec.cut }); // (pieces with an outline of their own, flower-spikes.js: as much of them stays far away as close by)
   assets.bloomMat = makeBloomMaterial(assets);
   return assets;
 }
@@ -63,6 +65,7 @@ export function makeBloomMaterial(assets, { instanced = false } = {}) {
     shineThrough(mat, { ambient: 0, distortion: 0.4, power: 3, scale: 0.12 }, null); // (petals and fruit in the round: normals of their own; the haze about the sun behind a petal)
     letThrough(mat, petal.mul(0.6)); mirrorSky(mat, shade);
   }
+  if (assets.bloomCut && assets.bloomTexture) { mat.alphaTest = assets.bloomCut; mat.opacityNode = texture(assets.bloomTexture).a; }
   mat.metalnessNode = float(0);
   mat.positionNode = instanced ? instancedBarkWindPosition() : barkWindPosition();
   if (!instanced) mat.userData.groveTwin = () => makeBloomMaterial(assets, { instanced: true });

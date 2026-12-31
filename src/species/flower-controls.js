@@ -17,6 +17,6 @@ export function flowerControls(r = {}) {
     ...(r.rim ? [dial('rim', 'Showy florets at the rim', r, 0, 16, 1, 5)] : []),
     ...(r.fruit ? [dial('fruitSet', r.fruit, r, 0, 1, 0.05, 0.4)] : []),
     dial('bloomVary', 'How unlike the heads are', r, 0, 1, 0.05, 0.3),
-    ...(r.tree ? [dial('bloomNear', 'Flowers in full detail up to (m)', r, 0, 40, 0.2, r.tree)] : []),
+    ...(r.tree ? [dial('bloomNear', 'Flowers in full detail up to (m)', r, 0, 8, 0.2, r.tree)] : []),
   ];
 }

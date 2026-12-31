@@ -97,16 +97,17 @@ function addedRings(points, kept, joint) {
 // ---- the foot of a trunk ---------------------------------------------------------
 //
 // Over its last metre a trunk spreads into its roots: slowly at first, steeply at the ground, and not evenly but in ribs,
-// each toward its own root. stem.foot (weber-penn.js footOf) says how: { height, spread, ribs, roots: [{ at, wide, much, high }],
+// each toward its own root, with valleys between, and at the ground each rib runs out along its root (`run`) instead of ending in a rim.
+// stem.foot (weber-penn.js footOf) says how: { height, spread, ribs, run, roots: [{ at, wide, much, high }],
 // sink: how deep the plant stands in the ground, from where the height counts }. Drawn with rings of its own and, close by, with
 // more sides than the trunk above, for a few hundred triangles; from afar evenly, for a few sides would make spurs of the ribs.
 
 const FOOT = [
-  { rings: [0.04, 0.1, 0.19, 0.31, 0.47, 0.7, 1], sides: 3 },
+  { rings: [0.015, 0.05, 0.1, 0.19, 0.31, 0.47, 0.7, 1], sides: 4 },
   { rings: [0.1, 0.28, 0.58, 1], sides: 2 },
   { rings: [0.22, 0.55, 1], sides: 1, even: true },
 ];
-const footStep = (stem, rung) => (stem.foot && stem.level === 0 && rung != null ? FOOT[Math.min(rung, FOOT.length - 1)] : null);
+const footStep = (stem, rung) => { if (!stem.foot || stem.level !== 0 || rung == null) return null; const f = FOOT[Math.min(rung, FOOT.length - 1)]; return f.sides > 3 && stem.radii[0] < 0.25 ? { ...f, sides: 3 } : f; }; // (a thin trunk needs no more)
 
 // A trunk is what one stands before, so its sides follow its girth, at every rung, whatever the budget leaves the limbs.
 const trunkRadius = (stems) => stems.reduce((r, s) => (s.level === 0 ? Math.max(r, s.radii[0]) : r), 0);
@@ -119,11 +120,11 @@ function sidesOf(stem, opts, trunkR) {
 /** How much wider than its trunk a foot is, `s` metres up the stem, toward `theta`; `even`: the same all round. */
 export function footWidth(foot, s, theta, even = false) {
   const above = Math.max(0, s - (foot.sink ?? 0)), fall = (high) => { const t = 1 - above / (foot.height * high); return t > 0 ? t * t * Math.sqrt(t) : 0; };
-  let rib = 0;
+  let rib = 0; const low = foot.run && !even ? Math.max(0, 1 - above / (0.26 * foot.height)) ** 2 * foot.run : 0;
   for (const root of foot.roots) {
     if (even) { rib += root.much * root.wide * 0.282 * fall(root.high); continue; } // (what they come to all round)
     let d = theta - root.at; d -= 2 * Math.PI * Math.round(d / (2 * Math.PI)); d /= root.wide;
-    if (d * d < 9) rib += root.much * Math.exp(-d * d) * fall(root.high);
+    if (d * d < 9) rib += root.much * (Math.exp(-d * d) * fall(root.high) + (low ? low * Math.exp(-d * d * 1.7) : 0));
   }
   return 1 + foot.spread * ((1 - foot.ribs) * fall(1) + foot.ribs * 1.7 * rib);
 }

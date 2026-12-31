@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { generate } from '../src/api/seedthree.js';
 import { princessTree } from '../src/species/princess-tree.js';
 import { SPECIES } from '../src/species/index.js';
+import { HEAD, growHead, planHead } from '../src/core/flower-heads.js';
+import { Rng } from '../src/core/rng.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const recipe = (piece) => JSON.parse(readFileSync(`${root}scripts/texture/recipes/princess_tree_${piece}.json`, 'utf8'));
@@ -37,6 +39,18 @@ test('April: violet bells on bare wood; summer: leaves and a few capsules; winte
     for (const tree of [april, summer, winter]) { assert.equal(tree[1].heads.size, tree[0].heads.size); assert.equal(tree[2].heads.size, tree[0].heads.size); assert.ok(tree[1].blooms < tree[0].blooms * 0.7 && tree[2].blooms <= tree[1].blooms, `${tree.map((l) => l.blooms)}`); }
     assert.ok(april[0].blooms + april[0].wood < 145000, `a tree in full flower: ${april[0].blooms + april[0].wood}`);
   }
+});
+
+test('its bells hang, mouths down and outward, out of cups that stand on their stalks', () => {
+  const { head, pieces, cut, above, high } = princessTree.bloomStalks, r = recipe('flowers'), all = Object.entries(pieces).flatMap(([part, kinds]) => Object.entries(kinds).flatMap(([of, list]) => list.map((q) => ({ part, of, ...q }))));
+  assert.equal(cut, r.cut); assert.equal(all.length, r.cells.length); for (const c of r.cells) assert.ok(all.some((q) => q.part === c.part && q.of === c.of && q.uv.every((v, i) => Math.abs(v - c.uv[i]) < 1e-4)), `${c.part} ${c.of} is where the picture has it`);
+  for (const seed of [1, 2, 3]) {
+    const { units } = planHead({ ...HEAD, ...head, stage: 0.44 }, new Rng(`bells ${seed}`)), open = units.filter((u) => u.part === 'flower'); assert.ok(open.length > units.length * 0.5, `${open.length} of ${units.length} open`);
+    for (const u of open) { assert.ok(u.look.y < -0.45, `hangs: ${u.look.y}`); assert.ok(u.look.x * u.face.x + u.look.z * u.face.z > -0.12, 'and not into the panicle'); }
+    assert.ok(open.reduce((n, u) => n + u.look.y, 0) / open.length < -0.7, 'most of them steeply');
+  }
+  const lods = growHead({ ...head, stage: 0.44, loft: true }, 5, { colours: ['violet'], pieces }).lods.map((g) => g.index.count / 3); assert.equal(lods.length, 4); assert.ok(lods[0] < 3400 && lods[1] < 520 && lods[2] < 130 && lods[3] < 12 && lods.every((t, i) => !i || t < lods[i - 1] * 0.4), `triangles of a panicle: ${lods}`);
+  assert.ok(above < 4.5 && high > above, 'round bells where one can walk up to them, whole ones on crossed cards as far as one looks into their mouths');
 });
 
 test('the panicles are the tree\'s own: another seed other places, more or fewer by the dial, none at nought', () => {

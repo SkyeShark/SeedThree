@@ -1,9 +1,12 @@
 // What the newer plants are made of arrives in an exported .glb: flower heads, bent fronds on every level, bare wood as a mesh of its own.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MeshStandardMaterial } from 'three/webgpu';
-import { generate } from '../src/api/seedthree.js';
+import { DataTexture, MeshStandardMaterial, SRGBColorSpace } from 'three/webgpu';
+import { generate, placeholderAssets, SPECIES } from '../src/api/seedthree.js';
+import { grownBlooms } from '../src/core/blooms.js';
+import { engineMaterials } from '../src/core/engine-materials.js';
 import { exportGLB } from '../src/core/export-glb.js';
+import { forestBarkMaterial } from '../src/core/tree.js';
 
 globalThis.FileReader ??= class { readAsArrayBuffer(b) { b.arrayBuffer().then((r) => { this.result = r; this.onloadend?.(); }); } readAsDataURL(b) { b.arrayBuffer().then((r) => { this.result = `data:${b.type};base64,${Buffer.from(r).toString('base64')}`; this.onloadend?.(); }); } }; // (GLTFExporter's, absent in Node)
 
@@ -22,6 +25,17 @@ test('flower heads are written with every level, their inner shade as vertex col
     for (const k of [0, 1, 2]) { const m = out[`${slug}_LOD${k}_blooms`]; assert.ok(m?.triangles > 50, `${species} LOD${k}: ${Object.keys(out)}`); assert.ok(m.shaded, species); assert.ok(out[`${slug}_LOD${k}_leaves`]?.triangles > 0, `${species} LOD${k}: leaves`); }
     assert.ok(out[`${slug}_LOD0_blooms`].triangles > out[`${slug}_LOD2_blooms`].triangles);
   }
+});
+
+test('flowers with an outline of their own are cut at the same place in the grove and in a file', async () => {
+  const picture = (srgb, rgb) => { const n = 64, t = new DataTexture(new Uint8Array(n * n * 4).map((_, i) => (i % 4 < 3 ? rgb[i % 4] : (Math.floor(i / 4) % n) % 16 < 8 ? 255 : 0)), n, n); if (srgb) t.colorSpace = SRGBColorSpace; return t; };
+  const grown = (key) => grownBlooms(SPECIES[key].bloomStalks, { albedo: picture(true, [140, 120, 200]), normal: picture(false, [128, 128, 255]), orm: picture(false, [255, 200, 90]) }), assets = { ...placeholderAssets('lavender'), ...grown('lavender') }, { cut } = SPECIES.lavender.bloomStalks;
+  assert.ok(cut > 0.3 && cut < 0.6); for (const m of [assets.bloomMat, assets.bloomMat.userData.groveTwin(), forestBarkMaterial(assets.bloomMat)]) { assert.equal(m.alphaTest, cut); assert.ok(m.opacityNode, 'its alpha is the picture\'s'); }
+  assert.ok(assets.bloomTexture.mipmaps.length > 2, 'its share of the picture is kept into the distance'); const lilac = grown('lilac'); assert.equal(lilac.bloomMat.alphaTest, 0); assert.equal(lilac.bloomMat.opacityNode, null); assert.equal(lilac.bloomTexture.mipmaps.length, 0);
+  // the app's own .glb writes the live material (here without its pictures: Node has no canvas); the files for engines a plain one with its pictures
+  const { group } = generate({ species: 'lavender', seed: 3, assets }), bare = new Map(), without = (m) => { if (!bare.has(m)) bare.set(m, Object.assign(Object.create(m), { map: null, normalMap: null, roughnessMap: null, userData: {} })); return bare.get(m); }, materialsOf = async (more) => { const buf = await exportGLB(group, more), json = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, new DataView(buf).getUint32(12, true)))); return json.nodes.filter((n) => /_blooms$/.test(n.name ?? '')).map((n) => json.materials[json.meshes[n.mesh].primitives[0].material]); };
+  for (const m of await materialsOf({ plainOf: engineMaterials() })) { assert.equal(m.alphaMode, 'MASK'); assert.ok(Math.abs(m.alphaCutoff - cut) < 0.01, `${m.alphaCutoff}`); assert.ok(m.doubleSided && m.pbrMetallicRoughness.baseColorTexture && m.normalTexture); }
+  group.traverse((o) => { if (o.isMesh) o.material = without(o.material); }); const own = await materialsOf(); assert.equal(own.length, 3); for (const m of own) { assert.equal(m.alphaMode, 'MASK'); assert.equal(m.alphaCutoff, cut); }
 });
 
 test('a fern is written leaflet by leaflet on every level', async () => {

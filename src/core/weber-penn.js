@@ -277,9 +277,10 @@ function footOf(p, radius, length) {
     sink: 0, // (tree.js: how deep the plant stands in the ground)
     height: own.height ?? Math.min(1.6, Math.max(0.1, radius * (1.7 + 0.8 * Math.min(1, p.flare)))),
     spread: own.spread ?? 0.62 * Math.min(1.4, p.flare) ** 0.7,
-    ribs: own.ribs ?? 0.68,
+    ribs: own.ribs ?? 0.8,
+    run: own.run ?? 0.26,
     roots: Array.from({ length: n }, (_, i) => ({
-      at: turn + ((i + rng.range(-0.26, 0.26)) / n) * Math.PI * 2, wide: (Math.PI / n) * rng.range(0.62, 0.9), much: rng.range(0.55, 1.2), high: rng.range(0.6, 1.2),
+      at: turn + ((i + rng.range(-0.26, 0.26)) / n) * Math.PI * 2, wide: (Math.PI / n) * rng.range(0.5, 0.82), much: rng.range(0.5, 1.25), high: rng.range(0.6, 1.25),
     })),
   };
 }

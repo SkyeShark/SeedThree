@@ -138,7 +138,7 @@ Rules of thumb: `length[childLevel]` is a **fraction of the parent's** length (s
 - `foliage.vary`, `foliage.underside`: how much leaves differ from each other, and how much paler they are beneath.
 - `foliage.accents[].wood` and `fruit.wood`: `{ radius: [from, to], every }` seats flowers or fruit on the bark of older wood, between these radii, every so many metres, instead of on the end shoots (spicebush, redbud, pawpaw).
 - `fruit.seats`: places on the pictured shoots where cones sit, with `together`, `gather`, `lean`, `weight`, `high`, `forms`, `light`, `far` (`pine.js`, [docs](docs/foliage-materials.md)).
-- `params.foot: { height, spread, ribs, roots }`: the trunk's foot in metres, with its root ribs. Every trunk with some `flare` has one by itself; `false` leaves it out.
+- `params.foot: { height, spread, ribs, roots, run }`: the trunk's foot in metres, with its root ribs and how far they run out at the ground. Every trunk with some `flare` has one by itself; `false` leaves it out.
 - `params.weather: { strip, twist, deadTop, flutes, spikes, snags, crooked, stubs, roots, sink }` with `deadBark` (a tile of bare wood; `scripts/texture/wood_from_scan.py` makes one of a scan): bark died back to a strip that climbs the trunk along its grain, limbs torn off along theirs or worn to points, a trunk of twisted cords whose folds and roots go into the ground (`bristlecone-pine.js`; drawn by `src/core/old-wood.js`, its surface by `bare-wood.js`).
 - `foliage.farther: { keep, grow }`: twigs whose leaves are at life size are many; the middle and the far level draw this share of them, so much larger (`sagebrush.js`).
 - `resolve(species)`: worked out when the plant is grown, once every dial is set, for a dial that acts on many others: the bristlecone's age.
