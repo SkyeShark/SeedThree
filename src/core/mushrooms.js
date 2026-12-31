@@ -15,6 +15,7 @@ import { Rng } from './rng.js';
 import { drawShelf } from './shelf-fungi.js';
 import { drawTooth, planX as planTooth } from './tooth-fungi.js';
 import { drawMane } from './mane-fungi.js';
+import { drawMorel, planX as planMorel } from './morel-fungi.js';
 import { drawGills, drawUnderside, underside } from './mushroom-gills.js';
 import { drawPats } from './mushroom-bed.js';
 import { drawEnds } from './felled-wood.js';
@@ -105,9 +106,9 @@ export function planCap(k, b) {
   const old = smooth(0.62, 1, k.age), swing = (a, w) => w.reduce((s, [m, e, p]) => s + m * Math.cos(e * a - p * TAU), 0), lop = [[0.55, 1, own[11]], [0.5, 2, own[12]], [0.35, 3, own[13]]], wave = [[0.7, 2, own[14]], [0.6, 3, own[15]], [0.35, 5, own[16]]], up = b.wavy * lerp(0.25, 1, old) * open * g.arc;
   const lumps = new Rng(`skin:${k.seed}`), humps = Array.from({ length: 8 }, (_, i) => { const way = lumps.range(0, TAU), many = lerp(2.5, 13, (i / 7) ** 1.4) * lumps.range(0.8, 1.25); return [Math.cos(way) * many, Math.sin(way) * many, lumps.range(0, TAU), 1.7 / (1.2 + many * 0.55)]; }), wells = [0, 1, 2].map(() => lumps.range(0, TAU));
   const dent = (s, a) => { const u = s * Math.cos(a), v = s * Math.sin(a); let h = 0; for (const [p, q, t, m] of humps) h += m * Math.sin(p * u + q * v + t); return h * b.dents * g.arc * lerp(0.45, 1, open) * (1 - 0.6 * smooth(0.9, 1, s)); };
-  const e = b.lobes, lobe = (a, q) => (Math.sin(e.n * a + own[26 + q] * TAU) + 0.7 * Math.sin((e.n + 2) * a + own[28 + q] * TAU) + 0.5 * Math.sin((e.n - 2) * a + own[30 + q] * TAU)) / 1.6;
+  const e = b.lobes, ripe = smooth(0.3, 0.95, k.age), lobe = (a, q) => (Math.sin(e.n * a + own[26 + q] * TAU) + 0.7 * Math.sin((e.n + 2) * a + own[28 + q] * TAU) + 0.5 * Math.sin((e.n - 2) * a + own[30 + q] * TAU)) / 1.6;
   /** a point of the cap: from its middle out (s), round it (a), so deep below its skin */
-  const cap = (s, a, deep = 0) => { const below = deep - dent(s, a), [cr, cy, ct] = line(s), wide = Math.max(cr - Math.sin(ct) * below, deep ? thin * 0.9 : 0) * (1 + b.uneven * swing(a, lop) * smooth(0, 0.7, s) * lerp(0.4, 1, open) + (e ? e.deep * lobe(a, 0) * smooth(0.45, 1, s) * lerp(0.25, 1, open) : 0)); return O.clone().addScaledVector(x, Math.cos(a) * wide).addScaledVector(y, Math.sin(a) * wide).addScaledVector(axis, cy - Math.cos(ct) * below + up * swing(a, wave) * s ** 3 + (e ? e.lift * g.arc * lobe(a, 1) * smooth(0.4, 1, s) * lerp(0.15, 1, open) : 0)); };
+  const cap = (s, a, deep = 0) => { const below = deep - dent(s, a), [cr, cy, ct] = line(s), wide = Math.max(cr - Math.sin(ct) * below, deep ? thin * 0.9 : 0) * (1 + b.uneven * swing(a, lop) * smooth(0, 0.7, s) * lerp(0.4, 1, open) + (e ? e.deep * lobe(a, 0) * smooth(0.45, 1, s) * lerp(0.2, 1, ripe) : 0)); return O.clone().addScaledVector(x, Math.cos(a) * wide).addScaledVector(y, Math.sin(a) * wide).addScaledVector(axis, cy - Math.cos(ct) * below + up * swing(a, wave) * s ** 3 + (e ? e.lift * g.arc * lobe(a, 1) * smooth(0.4, 1, s) * lerp(0.15, 1, ripe) : 0)); };
   const thick = (s) => b.rim * z + depth * Math.max(0, 1 - s ** b.full) ** (b.full > 3 ? 0.55 : 0.72) * lerp(b.gills, 1, smooth(0.1, 0.42, s)); // (flesh and gills at the middle, nearly nothing at the margin; free gills turn up before the stalk)
   const narrow = clamp((b.narrow * broad + b.sunk) / (high + b.sunk), 0.08, 0.8), level = b.sunk / (high + b.sunk), girth = (t) => lerp(broad, thin, smooth(narrow * 0.25, narrow, t) * lerp(0.86, 1, t)) * (1 - b.waist * Math.sin(Math.PI * smooth(narrow * 0.6, 1, t))) * (1 - 0.3 * (1 - smooth(0, level + 0.35 * narrow, t)) ** 1.6);
   const across = new Vector3().crossVectors(n, axis); if (across.length() < 0.08) across.copy(x); else across.normalize(); // (square to the bow of the stalk)
@@ -116,7 +117,8 @@ export function planCap(k, b) {
 }
 
 /** The rows of points round the cap, at these shares of the way out. */
-const rings = (m, S, sides, below) => S.map((s) => even(sides).map((e) => m.cap(s, e * TAU, below?.(s) ?? 0)));
+// (drawn with few corners a ring reaches so much farther out that it covers what the round one does)
+const rings = (m, S, sides, below) => { const full = 1 / Math.sqrt((sides / TAU) * Math.sin(TAU / sides)); return S.map((s) => { const row = even(sides).map((e) => m.cap(s, e * TAU, below?.(s) ?? 0)); if (sides > 20 || !s) return row; const mid = new Vector3(); for (let j = 0; j < sides; j++) mid.addScaledVector(row[j], 1 / sides); return row.map((p) => p.sub(mid).multiplyScalar(full).add(mid)); }); };
 
 /** One mushroom at one of its rungs. */
 function drawCap(k, b, map, rung) {
@@ -130,16 +132,18 @@ function drawCap(k, b, map, rung) {
   // its underside, from the margin in to the stalk; of a shut one there is none to be seen
   if (b.folds && (m.g.turn < 128 || (b.folds.run && m.g.turn < 150))) {
     const u = underside(m, b.folds), light = lerp(0.5, 0.62, open), to = u.b.to, margin = Q.lip ? of('lip') : skin; sheet(S, [rings(m, [1], sides)[0], rings(m, [lerp(1, to, 0.6)], sides, () => b.rim * z * 0.9)[0], rings(m, [to - 0.03], sides, (s) => (u.run ? m.thick(s) - 0.3 : lerp(b.rim * z, m.thick(s), u.b.flesh * 0.9)))[0]], margin, (i, j) => (Q.lip ? [there((j / sides) * 6), 1 - i / 2] : disc([1, 0.96, 0.9][i], (j / sides) * TAU)), (i) => [0.85, light + 0.2, light][i], -1); // (over the margin to where they begin)
-    if (!rung) drawGills(S, u, m, Q.gill ? { strips: all('gill') } : { disc: of('under') }, [light + 0.08, light * (u.b.blunt ? 0.8 : 0.62)], k.seed, spin); else drawUnderside(S, u, of('under'), sides, [null, u.run ? [0, 0.3, 0.6, 1] : [0, 0.5, 1], u.run ? [0, 0.5, 1] : [0, 1]][rung], (w) => lerp(light * 0.75, light + 0.05, w), spin);
+    if (!rung) drawGills(S, u, m, Q.gill ? { strips: all('gill') } : { disc: of('under') }, [light + 0.08, light * u.b.gap], k.seed, spin); else drawUnderside(S, u, of('under'), sides, [null, u.run ? [0, 0.3, 0.6, 1] : [0, 0.5, 1], u.run ? [0, 0.5, 1] : [0, 1]][rung], (w) => lerp(light * 0.75, light + 0.05, w), spin);
   } else if (m.g.turn < 128) {
-    const near = clamp((m.thin * 0.8) / m.g.arc, 0.02, 0.5), U = [...[[1, 0.93, 0.8, 0.62, 0.42], [1, 0.82, 0.5], [1]][rung].filter((s) => s > near + 0.08), near], first = m.line(1)[0], under = of('under', k.age > 0.9 ? 'old' : 'all'), dark = lerp(0.36, 0.5, open), rows = rings(m, U, sides, m.thick);
+    const lip = b.rim > 0.5 ? 0.955 : 0, near = clamp((m.thin * 0.8) / m.g.arc, 0.02, 0.5), U = [...(lip ? [[lip, 0.94, 0.9, 0.8, 0.62, 0.42], [lip, 0.88, 0.5], [lip, 0.85]] : [[1, 0.93, 0.8, 0.62, 0.42], [1, 0.82, 0.5], [1]])[rung].filter((s) => s > near + 0.08), near], first = m.line(1)[0], under = of('under', k.age > 0.9 ? 'old' : 'all'), dark = lip ? lerp(0.6, 0.78, open) : lerp(0.36, 0.5, open), rows = rings(m, U, sides, (s) => (lip && s === lip ? b.rim * z : m.thick(s)));
+    if (lip) sheet(S, rings(m, [1, 0.992, lip - 0.002], sides, (s) => (s < 1 ? b.rim * z * (s > lip ? 0.75 : 1) : 0)), skin, (i, j) => disc([1, 0.97, 0.94][i], (j / sides) * TAU), (i) => [0.9, 0.7, 0.45][i], -1); // (its margin has a thickness, and hangs a little over what is under it)
     const centre = m.O, reach = (p) => clamp(new Vector3().subVectors(p, centre).addScaledVector(m.axis, -new Vector3().subVectors(p, centre).dot(m.axis)).length() / Math.max(first, 1));
     sheet(S, rows, under, (i, j, p) => { const d = Math.min(1, reach(p)), a = (j / sides) * TAU + spin; return [0.5 + 0.496 * d * Math.cos(a), 0.5 + 0.496 * d * Math.sin(a)]; }, (i) => lerp(dark + 0.2, dark, 1 - U[i]), -1);
   }
   // the stalk: its strip goes round it there and back
-  const strip = Q.stalk?.blue && m.own[25] < b.bruised ? pick(Q.stalk.blue) : of('stalk', k.age > 0.8 ? 'old' : 'all'), round = Math.max(rung === 2 ? 3 : 5, Math.round([12, 7, 4][rung] * clamp(Math.sqrt(m.thin / 7), 0.55, 1.4))), T = [[0, 0.25, 0.55, 1, 1.35, 1.9, 2.8], [0, 0.6, 1.2, 2.2], [0, 1.3]][rung].map((t) => t * m.narrow * 0.8).filter((t) => t < 0.86); T.push(...[[0.62, 0.86, 1], [0.7, 1], [1]][rung].filter((t) => t > T.at(-1) + 0.05));
+  const strip = Q.stalk?.blue && m.own[25] < b.bruised ? pick(Q.stalk.blue) : of('stalk', k.age > 0.8 ? 'old' : 'all'), round = 2 * Math.max(rung === 2 ? 2 : 3, Math.round([6, 3.5, 2][rung] * clamp(Math.sqrt(m.thin / 7), 0.55, 1.4))) /* (even: the picture turns back on a corner) */, T = [[0, 0.25, 0.55, 1, 1.35, 1.9, 2.8], [0, 0.6, 1.2, 2.2], [0, 1.3]][rung].map((t) => t * m.narrow * 0.8).filter((t) => t < 0.86); T.push(...[[0.62, 0.86, 1], [0.7, 1], [1]][rung].filter((t) => t > T.at(-1) + 0.05));
   const frame = (t) => { const p = m.stem(t), d = m.stem(Math.min(1, t + 0.02)).sub(m.stem(Math.max(0, t - 0.02))).normalize(), u = m.across.clone().addScaledVector(d, -m.across.dot(d)).normalize(); return { p, d, u, w: new Vector3().crossVectors(d, u) }; }, about = (f, r, a, up = 0) => f.p.clone().addScaledVector(f.u, Math.cos(a) * r).addScaledVector(f.w, Math.sin(a) * r).addScaledVector(f.d, up);
-  const stalk = T.map((t) => { const f = frame(t); return even(round).map((e) => { const a = e * TAU + spin; return about(f, m.round(t, a), a); }); }); const grown = smooth(0.35, 0.8, b.gills); stalk.push(stalk.at(-1).map((p) => p.clone().lerp(m.end, 0.38 * grown).addScaledVector(m.axis, m.depth * lerp(0.8, b.folds && !rung ? 0.1 : 0.6, grown) + m.g.knob - 0.7 * b.dents * m.g.arc))); T.push(1); // (on into the cap, past the gills that turn up before it; where they are grown to it, narrower)
+  const stout = Math.PI / round / Math.sin(Math.PI / round); // (with few corners as broad as the round one)
+  const stalk = T.map((t) => { const f = frame(t); return even(round).map((e) => { const a = e * TAU + spin; return about(f, m.round(t, a) * stout, a); }); }); const grown = smooth(0.35, 0.8, b.gills); stalk.push(stalk.at(-1).map((p) => p.clone().lerp(m.end, 0.38 * grown).addScaledVector(m.axis, m.depth * lerp(0.8, b.folds && !rung ? 0.1 : 0.6, grown) + m.g.knob - 0.7 * b.dents * m.g.arc))); T.push(1); // (on into the cap, past the gills that turn up before it; where they are grown to it, narrower)
   sheet(S, stalk, strip, (i, j) => [there((2 * j) / round), T[i]], (i) => lerp(0.85, 0.34, smooth(0.5, 1, T[i]) * open) * lerp(0.45, 1, smooth(m.level * 0.8, m.level + 0.12, T[i])), -1); // (dark where it comes out of the ground, and under the cap, where little of the sky is seen)
   // shreds of its skin that stand off it
   if (b.shreds && rung < 2 && m.high > 25 * z) {
@@ -168,9 +172,9 @@ function drawCap(k, b, map, rung) {
     sheet(S, [(e) => 1 - wide * Math.max(0.12, wild(e)), (e) => 1 - 0.45 * wide * Math.max(0.12, wild(e)), () => 1].map((s, i) => even(n).map((e) => m.cap(s(e), e * TAU, [-0.12, -0.35, -0.2][i] * z))), white, (i, j) => [there((j / n) * 5), [0.1, 0.5, 0.9][i]], (i) => [0.9, 0.8, 0.5][i], -1);
   } else if (v && k.age >= v.tears) {
     const f = frame(clamp(v.at + lerp(-0.04, 0.04, m.own[20]))), r = m.girth(v.at), n = [30, 13, 6][rung], hang = v.long * z * lerp(0.8, 1.2, m.own[21]) * lerp(1, 0.86, m.old), wide = v.wide * z * lerp(1, 0.5, m.old), W = rung ? [0, 1] : [0, 0.3, 0.68, 1], ruffle = (a) => Math.sin(a * 5 + m.own[22] * TAU) * 0.5 + Math.sin(a * 8 + m.own[23] * TAU) * 0.4 + Math.sin(a * 2 + m.own[21] * TAU) * 0.4, tear = (a) => [0.13, 0.47, 0.71].reduce((s, o, i) => { const d = Math.abs(((a / TAU + o * (0.7 + m.own[20 + i]) + 2) % 1) - 0.5); return Math.max(s, (1 - smooth(0.02, 0.11, d)) * [0.75, 0.5, 0.35][i] * (v.torn ?? 1)); }, 0); // (torn up in two or three places)
-    const skirt = (off) => W.map((w) => even(n).map((e) => { const a = e * TAU, q = ruffle(a); return about(f, r * 1.01 + off * w + wide * Math.sin(w * Math.PI * 0.62) * (1 + 1.6 * v.wave * q * w), a, -hang * w ** 1.25 * (1 + 0.6 * v.wave * ruffle(a + 1.3) * w) * (1 - tear(a) * w)); }));
-    sheet(S, skirt(0), of('veil'), (i, j) => [there(j / n * 6), 1 - W[i]], (i) => lerp(0.36, 0.5, W[i]), 1);
-    if (!rung && of('veil') !== white) sheet(S, skirt(-0.3 * z), white, (i, j) => [there(j / n * 6), 1 - W[i]], (i) => lerp(0.3, 0.45, W[i]), -1); // (the spores fall on its upper face only)
+    const skirt = (off) => W.map((w) => even(n).map((e) => { const a = e * TAU, q = ruffle(a); return about(f, r * (v.hem ? 1 + 1.3 * b.crooked : 1.01) + off * w + wide * Math.sin(w * Math.PI * 0.62) * (1 + 1.6 * v.wave * q * w), a, -hang * w ** 1.25 * (1 + 0.6 * v.wave * ruffle(a + 1.3) * w) * (1 - tear(a) * w)); }));
+    const dusted = of('veil') !== white; sheet(S, skirt(0), of('veil'), (i, j) => [there(j / n * 6), 1 - W[i]], (i) => lerp(0.36, 0.5, W[i]) + (dusted ? 0.22 : 0), 1);
+    if (!rung && dusted) sheet(S, skirt(-0.3 * z), white, (i, j) => [there(j / n * 6), 1 - W[i]], (i) => lerp(0.3, 0.45, W[i]), -1); // (the spores fall on its upper face only)
   }
   // the warts: as many and as large as on the button, now farther apart
   const w = b.warts; if (w && Q.wart) {
@@ -195,7 +199,7 @@ function drawCap(k, b, map, rung) {
   return { S, m };
 }
 
-const KINDS = { cap: drawCap, shelf: drawShelf, tooth: drawTooth, mane: drawMane }, PLANS = { tooth: planTooth }; // (how wide those without a stalk are)
+const KINDS = { cap: drawCap, shelf: drawShelf, tooth: drawTooth, mane: drawMane, morel: drawMorel }, PLANS = { cap: (k, b) => planCap(k, b), morel: (k, b) => planMorel(k, b), tooth: (k, b) => planTooth(k, b) }; // (how wide each is, and where its stalk ends)
 
 /** One fruiting body with its three rungs, as blooms.js places it: metres from its foot. */
 export function growMushroom(k, b, map) {
@@ -219,7 +223,7 @@ export function planMushrooms(spots, stems, cfg, rng, spec) {
     const size = (cfg.headSize ?? 1) * (s.size ?? 1) * Math.exp((a[0] + a[1] + a[2] - 1.5) * (cfg.sizeVary ?? 0.3)), k = { seed: s.key, age: clamp(age), size, n: s.n, colour: ((cfg.colour ?? 0) + (a[3] < (cfg.colourMix ?? 0) ? 1 : 0)) % colours, spot: s, aim: s.aim ? s.aim.clone().multiplyScalar(1000 * size) : null };
     up.push({ stem, s, k, rnd: a[4] });
   }
-  if (b.kind === 'cap') makeRoom(up, b); else if (PLANS[b.kind]) moveOver(up, b);
+  if (b.kind === 'tooth') moveOver(up, b); else if (PLANS[b.kind]) makeRoom(up, b);
   for (const { stem, s, k, rnd } of up) plan.set({ stem, i: 0 }, { name: 'head', piece: growMushroom(k, b, map), matrix: new Matrix4().makeTranslation(s.p.x, s.p.y, s.p.z), wind: 0, centre: s.p.clone(), clear: 0, rnd });
   for (const [i, piece] of [...drawPats(stems, map), ...drawEnds(stems, map)].entries()) plan.set({ stem: piece.stem, i: i + 1 }, { name: 'end', piece, matrix: new Matrix4(), wind: 0, centre: new Vector3(), clear: 0, rnd: 0.5 }); // (what they grow in, the sawn ends of what they grow on)
   return plan;
@@ -236,7 +240,7 @@ function moveOver(up, b) {
 
 /** No cap grows into another: where two would meet at one height their stalks lean apart, the smaller one's more. */
 function makeRoom(up, b) {
-  const all = up.map((q) => { const m = planCap(q.k, b); return { q, m, x: q.s.p.x * 1000 + m.end.x, y: q.s.p.y * 1000 + m.end.y, z: q.s.p.z * 1000 + m.end.z, r: Math.max(m.wide, m.broad) * 1.04, dx: 0, dz: 0 }; });
+  const all = up.map((q) => { const m = PLANS[b.kind](q.k, b); return { q, m, x: q.s.p.x * 1000 + m.end.x, y: q.s.p.y * 1000 + m.end.y, z: q.s.p.z * 1000 + m.end.z, r: Math.max(m.wide, m.broad) * 1.04, dx: 0, dz: 0 }; });
   for (let n = 0; n < 40; n++) for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
     const a = all[i], c = all[j], want = a.r + c.r, ex = c.x + c.dx - a.x - a.dx, ez = c.z + c.dz - a.z - a.dz, d = Math.hypot(ex, ez) || 1e-3, low = Math.min(a.m.depth, c.m.depth) + 0.35 * Math.min(a.r, c.r); if (d >= want || Math.abs(a.y - c.y) > low) continue;
     const push = (want - d) * 0.5, sa = c.r / want, sc = a.r / want; a.dx -= (ex / d) * push * sa; a.dz -= (ez / d) * push * sa; c.dx += (ex / d) * push * sc; c.dz += (ez / d) * push * sc;

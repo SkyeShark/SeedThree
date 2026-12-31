@@ -24,6 +24,7 @@ export const FOLDS = {
   flesh: 0.22,            // how far down between them the flesh comes (share of their height)
   sway: 0.3,              // how far they stray sideways (share of the room between two)
   uneven: 0.35,           // how unevenly they are spaced
+  gap: 0.62,              // how much of the light at their edges is left between them (crowded shallow ones: more)
   blunt: 0,               // 0: thin walls; 1: low ridges with round backs
   to: 0.985,              // how far out they go; from there on it is flesh, over the margin to the skin of the cap
   run: 0,                 // how far down the stalk they run (share of its height)
@@ -39,7 +40,7 @@ export function underside(m, f) {
   const line = (a) => { const key = Math.round(a * 1e4); let P = lines.get(key); if (!P) { P = [side(t0, a), side(lerp(t0, 1, 0.45), a), ...[0.42, 0.72, 0.9, b.to].map((s) => m.cap(s, a, m.thick(s)))]; lines.set(key, P); } return P; };
   const along = (w, a) => { const P = line(a), n = P.length - 1, x = clamp(w) * n, i = Math.min(n - 1, Math.floor(x)), g = x - i, p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(n, i + 2)], g2 = g * g, g3 = g2 * g; return new Vector3().addScaledVector(p0, (-g3 + 2 * g2 - g) / 2).addScaledVector(p1, (3 * g3 - 5 * g2 + 2) / 2).addScaledVector(p2, (-3 * g3 + 4 * g2 + g) / 2).addScaledVector(p3, (g3 - g2) / 2); };
   const out = (w, a) => { const e = 0.03; return along(Math.min(1, w + e), a).sub(along(Math.max(0, w - e), a)).cross(along(w, a + 0.05).sub(along(w, a - 0.05))).normalize(); };
-  const high = (w) => b.high * m.k.size * smooth(0.02, 0.3, w) * lerp(1, 0.45, smooth(0.8, 1, w)) * lerp(0.5, 1, m.open);
+  const high = (w) => b.high * m.k.size * smooth(0.04, 0.42, w) * lerp(1, 0.45, smooth(0.8, 1, w)) * lerp(0.5, 1, m.open);
   return { b, near: 0, at: (w, a, up) => along(w, a).addScaledVector(out(w, a), high(w) * up), far: (w) => lerp(0.16, 1, w ** 0.9), out, run: true };
 }
 
@@ -60,7 +61,7 @@ export function drawGills(S, u, m, skins, [light, dark], seed, spin = 0) {
   const face = (P, Q, from, to, k) => {
     const q = skins.strips?.[Math.floor(k * skins.strips.length)] ?? skins.disc; let before = null; for (let j = from; j <= to; j++) {
       const o = Math.min(to, j + 1), i = Math.max(from, j - 1), [pa, p] = P[j], [qa, g] = Q[j]; x.subVectors(P[o][1], P[i][1]); y.subVectors(g, p); if (y.lengthSq() < 1e-6) y.subVectors(Q[o][1], P[o][1]); nrm.crossVectors(x, y).normalize(); way.copy(u.out(W[j], pa)); if (nrm.dot(way) < 0) nrm.negate(); const flat = nrm.clone().addScaledVector(way, lerp(0.35, 0.8, b.blunt)), top = nrm.clone().addScaledVector(way, lerp(0.35, 2.4, b.blunt));
-      const put = (c, a, nn, e, l) => { if (skins.strips) return corner(S, c, nn, q, e, clamp(W[j], 0.01, 0.99), l); const d = 0.496 * u.far(W[j]); return corner(S, c, nn, q, 0.5 + d * Math.cos(a + spin), 0.5 + d * Math.sin(a + spin), l); }, fade = u.run ? 0 : smooth(0.85, 1, W[j]), low = u.run ? smooth(0.3, 0, W[j]) : fade;
+      const put = (c, a, nn, e, l) => { if (skins.strips) return corner(S, c, nn, q, e, clamp(W[j], 0.01, 0.99), l); const d = 0.496 * u.far(W[j]); return corner(S, c, nn, q, 0.5 + d * Math.cos(a + spin), 0.5 + d * Math.sin(a + spin), l); }, fade = u.run ? 0 : smooth(0.85, 1, W[j]), low = u.run ? smooth(0.42, 0.06, W[j]) : fade;
       const ids = [put(p, pa, top, 0.02, lerp(light, 0.95, 0.5 * fade)), put(g, qa, flat, 0.98, lerp(dark, light, low))];
       if (before) { S.tri(before[0], before[1], ids[0]); if (p.distanceToSquared(g) > 1e-6) S.tri(before[1], ids[1], ids[0]); } before = ids;
     }

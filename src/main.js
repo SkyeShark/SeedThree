@@ -11,6 +11,7 @@ import { makeFoliageMaterial } from './core/leaf-cards.js';
 import { bakeFrondCards } from './core/frond-builder.js';
 import { makeRosetteMaterial } from './core/agave-leaves.js';
 import { prepareBlooms, grownBlooms } from './core/blooms.js';
+import { GUESTS, guestOf } from './species/guests.js';
 import { makeCactusSkinMaterial, makeAreoleMaterial } from './core/cactus-material.js';
 import { buildEnvironment } from './core/environment.js';
 import { buildTerrainArrays, buildTerrainMaterial } from './core/terrain-material.js';
@@ -119,9 +120,16 @@ async function loadGrassBladeMaps() {
   }
   return grassBladeMaps;
 }
-const assetCache = new Map();
+// The pictures of what grows on a tree's trunk (core/guests.js), loaded when a dial first asks for it.
+const guestCache = new Map();
+async function loadGuest(kind) {
+  if (!kind) return null;
+  if (!guestCache.has(kind)) { const { bloomStalks: spec } = GUESTS[kind], map = (name, srgb) => loadTex(leafUrl(`${spec.map}_${name}.png`), srgb).catch(() => null), [albedo, normal, orm] = await Promise.all([map('albedo', true), map('normal', false), map('orm', false)]); guestCache.set(kind, guestOf(kind, grownBlooms(spec, { albedo, normal, orm }))); }
+  return guestCache.get(kind);
+}
+const assetCache = new Map(), loadedAssets = new Map(); // by name: what a species wears now; by name and bark: all it has worn (a log may be any tree's: species/mushroom-controls.js)
 async function loadSpeciesAssets(species, sunLight = null) {
-  if (assetCache.has(species.name)) return assetCache.get(species.name);
+  const own = `${species.name}|${species.bark}`; if (loadedAssets.has(own)) { assetCache.set(species.name, loadedAssets.get(own)); return loadedAssets.get(own); }
   const base = species.bark.replace('_albedo.png', '');
   // Strip an optional _albedo suffix so `foo_albedo.png` → derived `foo_normal.png`
   // (matches how the user names rosette maps), while `white_oak_single.png` →
@@ -155,6 +163,7 @@ async function loadSpeciesAssets(species, sunLight = null) {
   } else {
     if (species.deadBark) { const db = species.deadBark.replace('_albedo.png', ''); [assets.deadTexture, assets.deadNormal, assets.deadRoughness] = await Promise.all([opt(barkUrl(species.deadBark), true), opt(barkUrl(`${db}_normal.png`), false), opt(barkUrl(`${db}_roughness.png`), false)]); } // the bare wood of a weathered tree (deadwood.js)
     assets.barkLayers = barkLayersFor(species); // break-up, variation over metres, moss/dust and grime (tree.js)
+    if (assets.barkLayers?.moss > 0) assets.mossTexture = await opt(barkUrl('moss_albedo.png'), true);
     assets.barkMat = makeBarkMaterial(assets);
   }
   // Thatch bark: what a stem wears under its skirt of dead leaves. Its own bark material, cached per species.
@@ -230,7 +239,7 @@ async function loadSpeciesAssets(species, sunLight = null) {
       renewIfOutdated();
     }
   }
-  assetCache.set(species.name, assets);
+  assetCache.set(species.name, assets); loadedAssets.set(own, assets);
   return assets;
 }
 
@@ -812,8 +821,9 @@ async function main() {
     try {
       const species = SPECIES[state.speciesKey];
       await onStage?.('Loading textures & materials', 0.2);
-      const assets = await loadSpeciesAssets(species, sunLight);
       const shaped = applySpeciesControls(species, state.controls);
+      const assets = await loadSpeciesAssets(shaped.bark === species.bark ? species : { ...species, bark: shaped.bark, tileWorldSize: shaped.tileWorldSize }, sunLight);
+      assets.guest = await loadGuest(shaped.guest?.kind);
       await onStage?.('Baking branch cards', 0.32);
       const branchCards = await ensureBranchCards(species, shaped);
       currentCards = branchCards; // forest needs the canopy-centre uniform

@@ -154,27 +154,28 @@ export function woodInLeaves(mat, sky = Fn((_, builder) => (builder.geometry.get
  * @param light   LEAF_LIGHT, or numbers of a plant's own
  * @param gloss   null: a plant that brings its own numbers and keeps three's mirror light (a yucca's blades, a cactus)
  * @param leafy   the share of leaf where a picture shows wood besides (none of this on wood)
+ * @param tone    what dims the picture to the leaves it stands for, which shade one another; its colour holds it already, and the mirror light has to go with it, or the more it is dimmed the greyer it is
  */
-export function shineThrough(mat, { ambient, distortion, power, scale } = LEAF_LIGHT, gloss = 'many', { leafy = null } = {}) {
+export function shineThrough(mat, { ambient, distortion, power, scale } = LEAF_LIGHT, gloss = 'many', { leafy = null, tone = null } = {}) {
   mat.thicknessAmbientNode = uniform(ambient);
   mat.thicknessDistortionNode = uniform(distortion);
   mat.thicknessPowerNode = uniform(power);
   mat.thicknessScaleNode = uniform(scale);
   mat.thicknessAttenuationNode = uniform(1);
   if (!gloss) return;
-  const of = (light) => (leafy ? light.mul(leafy) : light);
+  const of = (light) => (leafy ? light.mul(leafy) : light), mirrored = (light) => of(tone ? light.mul(tone) : light);
   relight(mat, {
     direct: (input, b, own) => { // (three's direct light takes no other limit: its f90 is 1 whatever the material says)
       const { reflectedLight, lightDirection, lightColor } = input, mirror = reflectedLight.directSpecular, sun = openSun(input);
       own({ ...input, reflectedLight: { ...reflectedLight, directSpecular: { addAssign: (light) => leafy && mirror.addAssign(light.mul(leafy.oneMinus())) } } });
-      mirror.addAssign(of(lightColor.mul(mirrorOfMany(lightDirection, positionViewDirection, normalView))));
+      mirror.addAssign(mirrored(lightColor.mul(mirrorOfMany(lightDirection, positionViewDirection, normalView))));
       if (sun) reflectedLight.directDiffuse.addAssign(of(sun.mul(glowOf(diffuseColor.rgb, vec3(mat.thicknessColorNode)))));
     },
     indirect: (b) => {
       const { irradiance, iblIrradiance, reflectedLight } = b.context, from = around(mat, b);
       reflectedLight.indirectDiffuse.addAssign(irradiance.add(iblIrradiance).mul(vec3(mat.thicknessColorNode)).mul(OPEN[1] / Math.PI));
       irradiance.mulAssign(OPEN[0]); iblIrradiance.mulAssign(OPEN[0]);
-      if (from) reflectedLight.indirectSpecular.addAssign(of(mirroredSkyOfMany(from, normalView, positionViewDirection)));
+      if (from) reflectedLight.indirectSpecular.addAssign(mirrored(mirroredSkyOfMany(from, normalView, positionViewDirection)));
     },
   });
 }

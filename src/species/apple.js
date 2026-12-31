@@ -34,7 +34,7 @@ export const apple = {
   // Deepest order = leaf-placement spurs, not renderable wood (beech recipe) —
   // keeps the twig lattice out of the tube mesh and the silhouette clean.
   // (the finest twigs are wood like the rest, one thin straight piece each: for a while they were left out, and the leaves hung in the air beside the boughs)
-  crossedLod2Cards: false,
+  crossedLod2Cards: true, // single ones left the crown at 0.8 of what the leaves cover, and swelled to blobs
   // Orrery-generated fruit GLB (retopoed + baked) hung from the fruiting spurs.
   // A cropped standard apple is LOADED — high chance, two attempts per spur
   // (the anti-clip rejection in buildFruits eats a share of attempts).

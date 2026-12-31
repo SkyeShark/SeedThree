@@ -487,6 +487,7 @@ export function buildFoliage(terminalStems, cfg, rng, material, centerUniform) {
   // ... whose flat copy reaches from the bent leaf's foot to its tip: along the foot alone a crown of curled leaves rose at the switch
   const chord = c.blade && c.quads === 1 && !hangingSprays && c.bladeFlat ? Math.max(1e-3, ((c.blade.curl ?? 24) * Math.PI) / 360) : 0;
   const geo = makeLeafGeometry(c.quads, hangingSprays, pictures ? pictures[0].uv : c.leafUV ?? null, blade);
+  if (chord && c.blade.flatWide) { geo.scale(c.blade.flatWide, 1, 1); geo.userData.flatWide = c.blade.flatWide; } // (a narrow leaf that has been laid flat shows nothing of itself from its edge: so much wider)
   const perStem = hangingSprays ? null : leavesPerStem(terminalStems, c);
   const count = perStem ? perStem.reduce((a, b) => a + b, 0) : terminalStems.length * c.leavesPerBranch;
   const windBase = new Float32Array(count);     // twig wind weight at each leaf's anchor
@@ -828,7 +829,7 @@ export function splitPictures(mesh) {
   for (let k = pictures.length - 1; k >= 0; k--) {
     const list = of[k], first = k === 0;
     if (!first && !list.length) continue;
-    const g = first ? geo : makeLeafGeometry(pictureQuads, false, pictures[k].uv, pictureBlade), im = first ? mesh : new InstancedMesh(g, mesh.material, list.length);
+    const g = first ? geo : makeLeafGeometry(pictureQuads, false, pictures[k].uv, pictureBlade), wide = !first && geo.userData.flatWide && g.scale(geo.userData.flatWide, 1, 1), im = first ? mesh : new InstancedMesh(g, mesh.material, list.length);
     for (const [name, a] of Object.entries(geo.attributes)) if (a.isInstancedBufferAttribute) {
       const part = take(a.array, a.itemSize, list);
       if (first) { a.array.set(part); a.needsUpdate = true; } else g.setAttribute(name, new InstancedBufferAttribute(part, a.itemSize));

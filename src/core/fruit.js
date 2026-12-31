@@ -7,7 +7,7 @@
 
 import {
   InstancedMesh, InstancedBufferAttribute, Matrix4, Quaternion, Vector2, Vector3,
-  MeshStandardNodeMaterial, Box3, DoubleSide, BufferGeometry, Float32BufferAttribute,
+  MeshStandardNodeMaterial, Box3, DoubleSide, BufferGeometry, BufferAttribute, Float32BufferAttribute,
 } from 'three/webgpu';
 import { foliageWindPosition, WIND_DIR } from './wind.js';
 
@@ -25,6 +25,29 @@ export function prepareFruitGeometry(geo) {
   geo.computeBoundingBox();
   geo.computeBoundingSphere();
   return geo;
+}
+
+/**
+ * A light copy of a fruit for the levels farther away, so that every fruit can stay: its corners gathered in a grid, in each cell the one that stands out the farthest. The outline and the
+ * skin hold; what is thinner than a cell (a stalk) goes. Some eighth of its triangles on the middle rung, 24 to 90, a dozen on the far one; a fruit that has few already is its own copy.
+ */
+const LIGHT = [null, new WeakMap(), new WeakMap()];
+export function lightFruit(geometry, rung = 1) {
+  if (!rung) return geometry; const kept = LIGHT[rung]; let light = kept.get(geometry); if (light) return light; const count = (g) => (g.index?.count ?? g.attributes.position.count) / 3, full = count(geometry), want = rung > 1 ? 12 : Math.min(90, Math.max(24, full * 0.125));
+  if (full <= want * 1.5) { kept.set(geometry, geometry); return geometry; }
+  const P = geometry.attributes.position, I = geometry.index, corner = I ? (i) => I.getX(i) : (i) => i; geometry.computeBoundingBox(); const { min, max } = geometry.boundingBox, size = Math.max(max.x - min.x, max.y - min.y, max.z - min.z), mid = min.clone().add(max).multiplyScalar(0.5);
+  const gather = (cells) => {
+    const step = size / cells, home = new Map(), best = new Map(), cellOf = new Int32Array(P.count), at = (v, k) => Math.floor((P.getComponent(v, k) - mid.getComponent(k)) / step + 0.5) + 64;
+    for (let v = 0; v < P.count; v++) { const key = at(v, 0) + 128 * (at(v, 1) + 128 * at(v, 2)); if (!home.has(key)) home.set(key, home.size); const c = (cellOf[v] = home.get(key)), far = (P.getX(v) - mid.x) ** 2 + (P.getY(v) - mid.y) ** 2 + (P.getZ(v) - mid.z) ** 2; if (!(best.get(c)?.far >= far)) best.set(c, { v, far }); }
+    const seen = new Set(), index = [];
+    for (let i = 0; i < full * 3; i += 3) { const t = [0, 1, 2].map((k) => cellOf[corner(i + k)]); if (t[0] === t[1] || t[1] === t[2] || t[0] === t[2]) continue; const key = [...t].sort((a, b) => a - b).join(); if (seen.has(key)) continue; seen.add(key); index.push(...t); }
+    return { index, best };
+  };
+  let made = null, off = Infinity; for (let cells = 2; cells <= 14; cells++) { const g = gather(cells), n = g.index.length / 3, much = Math.abs(Math.log(n / want)); if (n && much < off) { made = g; off = much; } if (n > want * 2) break; } // (the grid that comes nearest)
+  if (!made) { kept.set(geometry, geometry); return geometry; }
+  light = new BufferGeometry(); const from = [...made.best.keys()].sort((a, b) => a - b).map((c) => made.best.get(c).v);
+  for (const [name, a] of Object.entries(geometry.attributes)) { const array = new a.array.constructor(from.length * a.itemSize); from.forEach((v, i) => { for (let k = 0; k < a.itemSize; k++) array[i * a.itemSize + k] = a.array[(a.isInterleavedBufferAttribute ? a.offset + v * a.data.stride : v * a.itemSize) + k]; }); light.setAttribute(name, new BufferAttribute(array, a.itemSize, a.normalized)); }
+  light.setIndex(made.index); light.computeVertexNormals(); light.computeBoundingBox(); light.computeBoundingSphere(); light.userData = { ...geometry.userData }; kept.set(geometry, light); return light;
 }
 
 /**
@@ -103,6 +126,7 @@ const DEFAULTS = {
   scaleVar: 0.15,
   tiltVar: 12,      // random hang tilt (deg) off straight down
   maxCount: 120,    // hard cap — a big tree has thousands of twigs, not fruits
+  rung: 0,          // the level it is drawn on: farther ones wear a light copy (lightFruit), so that none has to go
   outside: 0,       // 0..1: how far the fruit seeks the outside of the crown, where it shows. 0 hangs it anywhere along
                     // the fruiting twigs; above 0 the candidate places are ranked, this share by how little foliage lies
                     // between them and the outside, the rest by chance (planFruit)
@@ -187,7 +211,7 @@ export function buildFruits(terminalStems, cfg, rng, geometry, material, obstacl
   const bodyDrop = -bb.min.y * 0.55;
   const bodyR = Math.max((bb.max.x - bb.min.x), (bb.max.z - bb.min.z), -bb.min.y) * 0.5;
 
-  const geo = ownGeometry(geometry, c.skin);
+  const geo = ownGeometry(lightFruit(geometry, c.rung), c.skin);
   const m = new Matrix4();
   const q = new Quaternion();
   const qFrame = new Quaternion();
@@ -634,14 +658,14 @@ function planSeats(c, rng, geometry, { foliage, obstacles, floor, bark = [] }) {
 }
 
 // One instanced mesh for every form, the largest pile first and the others its children, so that whoever adds, walks over or exports a level finds them all.
-function placeSeated(plan, geometry, material, near) {
+function placeSeated(plan, geometry, material, near, rung = 0) {
   const piles = new Map();
   plan.entries.forEach((e, i) => { // (they stand in the order of their rank, the best seen first)
     const own = plan.names[e.form], name = !near ? plan.far[own] ?? plan.far['*'] ?? own : i < plan.fine ? own : plan.light?.[own] ?? own, pile = piles.get(name);
     if (pile) pile.push(e); else piles.set(name, [e]);
   });
   const m = new Matrix4(), scl = new Vector3(), wv = new Vector3(), qInv = new Quaternion(), meshes = [...piles].sort((a, b) => b[1].length - a[1].length).map(([name, list]) => {
-    const n = list.length, geo = ownGeometry(formOf(geometry, name), plan.skin), windVec = new Float32Array(n * 3), anchorPos = new Float32Array(n * 3), mesh = new InstancedMesh(geo, material, n);
+    const n = list.length, geo = ownGeometry(lightFruit(formOf(geometry, name), plan.far ? 0 : rung), plan.skin), windVec = new Float32Array(n * 3), anchorPos = new Float32Array(n * 3), mesh = new InstancedMesh(geo, material, n);
     list.forEach((e, i) => {
       wv.copy(WIND_DIR).applyQuaternion(qInv.copy(e.q).invert()).multiplyScalar(e.wind / e.s).toArray(windVec, i * 3); e.anchor.toArray(anchorPos, i * 3);
       mesh.setMatrixAt(i, m.compose(e.pos, e.q, scl.setScalar(e.s)));
@@ -667,13 +691,13 @@ export function countFruit(fruit) {
  * fruit rides its card there (the same card by index, or the nearest like it when the rung thinned its sprays) and is
  * dropped with it; `stemView` maps a twig to the stem view this rung meshes; `stems` = the twigs this rung keeps.
  */
-export function placeFruit(plan, geometry, material, { keep = 1, cards = null, stemView = null, stems = null } = {}) {
+export function placeFruit(plan, geometry, material, { keep = 1, cards = null, stemView = null, stems = null, rung = 0 } = {}) {
   if (!plan?.entries.length) return null;
-  if (plan.seated) return placeSeated(plan.far || keep >= 1 ? plan : { ...plan, entries: plan.entries.slice(0, Math.max(1, Math.round(plan.entries.length * keep))) }, geometry, material, keep >= 1 || !plan.far);
+  if (plan.seated) return placeSeated(plan.far || keep >= 1 ? plan : { ...plan, entries: plan.entries.slice(0, Math.max(1, Math.round(plan.entries.length * keep))) }, geometry, material, !rung || !plan.far, rung);
   const want = keep >= 1 ? plan.entries.length : Math.max(1, Math.round(plan.entries.length * keep));
   const meshes = foliageMeshes(cards);
   const allowed = stems ? new Set(stems) : null;
-  const geo = ownGeometry(formOf(geometry, plan.form), plan.skin);
+  const geo = ownGeometry(lightFruit(formOf(geometry, plan.form), rung), plan.skin);
   const windVec = new Float32Array(want * 3), anchorPos = new Float32Array(want * 3);
   const mesh = new InstancedMesh(geo, material, want);
   mesh.name = 'fruit';

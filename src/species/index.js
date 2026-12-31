@@ -1,4 +1,5 @@
 // Species registry. Add presets here and they appear in the UI dropdown.
+import { guestDials } from './guests.js';
 import { whiteOak } from './white-oak.js';
 import { northernRedOak } from './northern-red-oak.js';
 import { redMaple } from './red-maple.js';
@@ -73,7 +74,13 @@ import { skunkCabbage } from './skunk-cabbage.js';
 import { flyAgaric } from './fly-agaric.js';
 import { turkeyTail } from './turkey-tail.js';
 import { cubensis } from './cubensis.js';
+import { buttonMushroom } from './button-mushroom.js';
+import { porcini } from './porcini.js';
+import { chanterelle } from './chanterelle.js';
+import { morel } from './morel.js';
 import { lionsMane } from './lions-mane.js';
+import { oysterMushroom } from './oyster-mushroom.js';
+import { chickenOfTheWoods } from './chicken-of-the-woods.js';
 import { bleedingTooth } from './bleeding-tooth.js';
 import { mountainLaurel } from './mountain-laurel.js';
 import { americanHolly } from './american-holly.js';
@@ -136,8 +143,14 @@ export const SPECIES = {
   flyAgaric,
   turkeyTail,
   cubensis,
+  buttonMushroom,
+  porcini,
+  chanterelle,
+  morel,
   bleedingTooth,
   lionsMane,
+  oysterMushroom,
+  chickenOfTheWoods,
   virginiaCreeper,
   poisonIvy,
   hydrangea,
@@ -176,5 +189,8 @@ export const SPECIES = {
   oleander,
   lavender,
 };
+
+// Any tree can carry mushrooms on its trunk.
+for (const s of Object.values(SPECIES)) if (s.category !== 'shrub' && s.foliageType === undefined && !s.cactus) s.controls = [...(s.controls ?? []), ...guestDials];
 
 export const DEFAULT_SPECIES = 'whiteOak';

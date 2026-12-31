@@ -97,7 +97,7 @@ test('spicebush wears whole shoots at life size, turned toward the sky, every on
   assert.ok(count(group.levels[2]) > count(group.levels[0]) * 0.85);
 });
 
-test('spicebush bears its berries along last year\'s twigs: green in June, red in September, the far level a part of the near one\'s', () => {
+test('spicebush bears its berries along last year\'s twigs: green in June, red in September, the farther levels bear them in the same places', () => {
   const control = getSchema('spicebush').shape.find(({ key }) => key === 'berries');
   assert.equal(control.default, 1);
   assert.deepEqual(Object.values(control.options), [0, 1, 2]);
@@ -106,8 +106,8 @@ test('spicebush bears its berries along last year\'s twigs: green in June, red i
     assert.ok(near.length > 70 && near.length < 160, `${near.length} bunches`);
     assert.ok(leans[leans.length >> 1] > 30 && leans.at(-1) < 90, `off the twig to every side, not hanging: ${leans[leans.length >> 1]}, ${leans.at(-1)}`);
     for (const place of near) { const { off, radius } = nearest(place, twigs); assert.ok(off > -0.004 && off < 0.0005 && radius < 0.0065, `on a twig: ${off}, ${radius}`); }
-    assert.ok(far.length > 20 && far.length < near.length / 2 && last.length === 0);
-    for (const place of far) assert.ok(near.some((other) => other.distanceTo(place) < 0.02), 'where the near level has it');
+    assert.ok(far.length > near.length * 0.6 && far.length <= near.length && last.length > 20 && last.length <= near.length / 2 + 1, `${near.length}, ${far.length}, ${last.length}`);
+    for (const place of [...far, ...last]) assert.ok(near.some((other) => other.distanceTo(place) < 0.02), 'where the near level has it');
     for (let i = 0; i < uv.count; i++) assert.ok(Math.abs(uv.getX(i) - own.getX(i) - (state === 2 ? 0.5 : 0)) < 1e-6 && uv.getY(i) === own.getY(i), 'the skin of its season');
   }
   assert.deepEqual(bearing(1, 0).places.map((list) => list.length), [0, 0, 0]);

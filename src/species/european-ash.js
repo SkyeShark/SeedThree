@@ -25,7 +25,7 @@ export const europeanAsh = {
   tileWorldSize: 1,  // the tile covers 1 m of a measured bark in this species' colour (bark_from_scan.py, recipes/european_ash_bark.json)
   // moss on the foot and the shaded ridges: its base-rich, net-ridged bark is among Europe's best for bryophytes (JNCC
   // Report 483; the most moss-colonised street tree in Wroclaw) (tree.js barkLayersFor)
-  barkLayers: { moss: 0.38, mossHeight: 1.4 },
+  barkLayers: { moss: 0.3, mossHeight: 1.1 },
   controls: shootControls,
   // Hand-built key bunches (scripts/bake_tree_fruit.py european_ash).
   fruit: { mesh: 'european_ash_keys.glb', perBranch: 1, scale: 1.15, chance: 0.45, startFrac: 0.6, maxCount: 580, scaleVar: 0.15, tiltVar: 12 }, // (so many attempts: most of its twigs stand too steep for a bunch to hang from)

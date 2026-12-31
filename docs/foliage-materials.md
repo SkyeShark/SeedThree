@@ -218,8 +218,9 @@ and eidoverse fly-overs straight down are all within a few degrees of a view. Ea
 orthographic picture of the plant's bounding sphere (centred on the trunk axis), 128 × 128
 texels, into a 1536² atlas. Bake (`bakeImpostorAtlas`, on the bake worker): all 144 views of
 a channel render into one target through per-view viewports, then one readback per channel.
-- **albedo** RGB: LOD0's own materials under a uniform white sky of intensity π (Lambert returns
-  the diffuse albedo exactly), half-float target, sRGB bytes; **A**: coverage, LOD0's own cut.
+- **albedo** RGB: the colour LOD0's surfaces have of themselves, unlit (`ownColour` in
+  `impostor.js`; under a white sky the leaves' wax and the light through their blades came along,
+  a grey cast that was then lit a second time), half-float target, sRGB bytes; **A**: coverage, LOD0's own cut.
 - **normal + depth + translucency**: the shading normal each LOD0 material really shades with
   (the leaves' canopy dome + relief, the bark's normal map: `ShadingNormalCapture`), in the tree's
   own frame as a hemi-octahedral pair about +y (RG); the surface's height above the view's picture

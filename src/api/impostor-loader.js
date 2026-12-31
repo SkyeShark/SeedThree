@@ -350,7 +350,7 @@ export function throughCrown(from, toSun, { opacity = 0.5, shadowFloor = 0 }) {
  * The impostor's material. `forest`: of a mesh of many. `ladder`: the plants' nearer levels stand in the same scene and give way to
  * it at the distance the file says, times the plant's size (plant.js): { reach: a factor on the distance, as a uniform; wind(place,
  * leafy, high): how far that place is blown, in the world, `high` above the foot in radii; shaded: true where no shadow map is drawn at all;
- * light(material, leafy): lights it as the nearer levels are lit, `leafy` the share of leaf in a pixel. The tone then leaves the mirror light alone;
+ * light(material, leafy, tone): lights it as the nearer levels are lit, `leafy` the share of leaf in a pixel, `tone` what the mirror light is dimmed by (the colour has it already);
  * normals: a picture of its own for them, half as fine, their two numbers as grey pictures, the first below the second. `normalDepth` is then grey
  * as well, the heights, and its alpha is 1 less the light through. (A lossy picture keeps grey as it is and blurs colours; and under a low alpha some
  * browsers round away what lies there) }.
@@ -559,7 +559,7 @@ export function impostorMaterial(albedo, normalDepth, data, forest = false, ladd
   // a texel of a deeper level averages many leaves' normals: what the filter took from them the roughness gives back
   mat.roughnessNode = sqrt(mix(uniform(roughness ** 2), uniform(farRoughness ** 2), clamp(lod.div(3), 0, 1)));
   const through = uniform(new Color(...transmission)).mul(nd.w).mul(vOwn.z);
-  if (ladder?.light) { mat.thicknessColorNode = through; ladder.light(mat, leaf); }
+  if (ladder?.light) { mat.thicknessColorNode = through; ladder.light(mat, leaf, vOwn.z); }
   else shineThrough(mat, through, data.translucency, data.crownGlow ? { glow: data.crownGlow, leafy: smoothstep(0.004, 0.03, nd.w) } : null);
 
   // The depth and the place in the shadow map are the surface's, not the quad's. In the shadow map it looks from one step of

@@ -143,7 +143,7 @@ async function measured(renderer, { tree, levels, from, at, far, scene, matched 
   if (scene) await calibrateImpostorTone(renderer, far, last);
 }
 
-/** (The tone is the app's own, that leaves the mirror light alone: plant.js lights the impostor by the app's rules, where the engines have simpler ones.) */
+/** (The tone is the app's own: plant.js lights the impostor by the app's rules, where the engines have simpler ones.) */
 const switchNumbers = (far, from) => {
   const h = impostorOf(far), { coverGain, roughness } = impostorFields(h, [from]);
   return { from: Math.round(from * 100) / 100, coverGain, tone: { cosines: TONE_KNOTS, values: toneKnotsOf(h.uniforms).map((v) => +v.toFixed(5)) }, roughness };

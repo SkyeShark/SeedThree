@@ -33,12 +33,15 @@ export const BARK_LAYER_DEFAULTS = {
   grime: 0.35,                      // darkening at the foot (0..1)
   grimeHeight: 0.5,                 // m above the root
   moss: 0,                          // 0..1: how much of the bark it may take
-  mossColor: [0.04, 0.062, 0.014],  // linear: the shaded cushions
-  mossLight: [0.12, 0.16, 0.03],    // linear: their sunlit yellow-green tips
+  mossColor: [0.052, 0.066, 0.018], // linear: the shaded cushions
+  mossLight: [0.125, 0.148, 0.04],  // linear: their sunlit yellow-green tips
   mossHeight: 2.2,                  // m: densest below, thinning out by about twice that (it still sits on up-facing limbs)
   dust: 0,                          // 0..1, dry climates
   dustColor: [0.42, 0.36, 0.28],    // linear
 };
+
+/** How wide the scan of the moss is in life (m): assets/bark/moss_albedo.png, scripts/texture/moss_from_scan.py. */
+export const MOSS_METRES = 0.45;
 
 // The bark layers a species gets: none where the bark carries its own (a cactus skin, a thatch sleeve, a palm's bark
 // atlas) or on a shrub's thin stems, unless it asks for them. Every other tree's tile breaks up by its own bark varying (the offset cells, the
@@ -48,7 +51,9 @@ export function barkLayersFor(species) {
   if (!species || species.barkLayers === false || species.cactus || species.thatchBark || species.params?.barkAtlas
     || (species.category === 'shrub' && !species.barkLayers)) return null;
   const dry = species.biome === 'desert';
-  return { ...(dry ? { dust: 0.45, grime: 0.25 } : {}), ...(species.barkLayers ?? {}) };
+  const layers = { ...(dry ? { dust: 0.45, grime: 0.25 } : {}), ...(species.barkLayers ?? {}) };
+  if (layers.moss > 0) layers.mossTile = Math.max(1, Math.round((species.tileWorldSize ?? 1.5) / MOSS_METRES)); // (whole tiles of it on one of the bark's, so that it meets itself where the bark does)
+  return layers;
 }
 
 /** A relief as it is read: in a glTF file its green points up the picture, and v runs down it (`down`). */
@@ -57,7 +62,7 @@ const reliefOf = (down) => (rgb) => (down ? vec3(rgb.x, rgb.y.oneMinus(), rgb.z)
 /**
  * The layered bark: { colorNode, normalNode (null without a relief), roughnessNode }. What its geometry has it reads by name: aJoin (branch-mesh.js),
  * aDead (old-wood.js), aStemCenter.
- * @param maps  { map, normalMap, roughnessMap }; for weathered trees also { dead, deadNormal, deadRoughness }
+ * @param maps  { map, normalMap, roughnessMap }; for weathered trees also { dead, deadNormal, deadRoughness }; where moss grows also { moss }: a scan of it, and in its alpha how high each shoot stands
  * @param cfg   a species' own numbers over BARK_LAYER_DEFAULTS
  * @param of    { sun: the way to it (moss grows on the other side); wood: bare-wood.js, for weathered trees; seed: sets this tree's pattern apart from the
  *              next one's; P: the place on the resting tree, y = 0 its root; radius: how thick the wood is there (m); down: reliefOf }
@@ -126,14 +131,19 @@ export function barkLayerNodes(maps, cfg, { sun, wood: bare = null, seed = vec3(
     const clumps = mx_fractal_noise_float(P.mul(2.3).add(seed), 4, 2.0, 0.55, 1.0);
     const reach = clumps.mul(0.7).add(up.mul(0.45)).add(shade.mul(0.3)).add(low.mul(0.55)).sub(1.05 - c.moss * 0.9);
     const hMean = max(luminance(texture(maps.map, uv0).level(10).rgb), 1e-3);
-    const mm = clamp(reach.mul(6).add(float(1).sub(h.div(hMean)).mul(1.2)), 0, 1);
-    // cushions from dark to yellow-green, finely mottled
+    let stand = reach.mul(6).add(float(1).sub(h.div(hMean)).mul(1.2)); // (above 0: moss)
+    // cushions from dark to yellow-green, and in them every shoot as it was scanned: the tallest hold out farthest at the edge of a patch, and it keeps the light from the bark round it
     const tone = mx_fractal_noise_float(P.mul(9).add(seed), 2, 2.0, 0.5, 1.0).mul(0.8).add(0.5).clamp(0, 1);
-    const fine = mx_noise_float(P.mul(57).add(seed)).mul(0.3).add(1);
-    const moss = mix(vec3(...c.mossColor), vec3(...c.mossLight), tone).mul(fine);
+    let moss = mix(vec3(...c.mossColor), vec3(...c.mossLight), tone), lie = nrm && vec3(0.5, 0.5, 1).add(nrm.sub(0.5).mul(0.4)), holds = 0.7;
+    if (maps.moss) {
+      const at = uv0.mul(c.mossTile ?? 1), shoot = texture(maps.moss, at), e = 1 / 512, next = (x, y) => shoot.a.sub(texture(maps.moss, at.add(vec2(x, y))).a);
+      stand = stand.add(shoot.a.mul(1.7).sub(1.5)); rgb = rgb.mul(smoothstep(-0.9, 0.1, stand).mul(-0.4).add(1));
+      moss = moss.mul(shoot.rgb.div(max(texture(maps.moss, at).level(10).rgb, 0.01))).mul(mix(float(0.55), float(1.15), shoot.a)); if (lie) lie = vec3(vec2(next(e, 0), next(0, e)).mul(1.3).add(0.5), 1); holds = 1;
+    } else moss = moss.mul(mx_noise_float(P.mul(57).add(seed)).mul(0.3).add(1));
+    const mm = maps.moss ? smoothstep(0, 0.35, stand) : clamp(stand, 0, 1);
     rgb = mix(rgb, moss, mm);
     rgh = mix(rgh, float(0.92), mm);
-    if (nrm) nrm = mix(nrm, vec3(0.5, 0.5, 1).add(nrm.sub(0.5).mul(0.4)), mm.mul(0.7));
+    if (nrm) nrm = mix(nrm, lie, mm.mul(holds));
   }
   // dust settled on the faces that look up
   if (c.dust > 0) {

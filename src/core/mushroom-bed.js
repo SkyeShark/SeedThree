@@ -7,7 +7,7 @@
 //   dung     a cow pat in a pasture, dry on top, in the folds in which it fell; a few come up in the ground just beside it
 //
 // The wood is felled-wood.js's, and wears the bark of the species its preset names, where it has any left. The places are found one after the other: each looks at a
-// handful of spots and takes the one with the most room. So the first ones stay where they are when more come, and the dial for how many there are adds and takes away and moves none.
+// handful of spots and takes the first that has room enough, or the one with the most. So the first ones stay where they are when more come, and the dial for how many there are adds and takes away and moves none.
 //
 // Units are metres.
 
@@ -35,6 +35,7 @@ export const BED = {
   stubs: 3,                 // stubs of limbs on a log or a trunk
   bark: 0.75,               // how much of its bark the wood has kept
   snapped: false,           // a stump: its tree broke off (true), or a saw has cut it
+  ribs: 1,                  // how deep its girth goes in and out along the grain: 1 an old oak's, 0.3 a smooth beech's
   rot: 0.3,                 // a sawn stump: how far its heart may have rotted out
   sides: [15, 100],         // on a log: how far round from its top they grow (degrees)
   from: 0.12, to: 0.94,     // on a trunk: between which shares of its height
@@ -49,11 +50,18 @@ export function generateBed(params, rng) {
   const way = c.on === 'ground' ? bareGround(c, hash) : c.on === 'dung' ? cowPat(c, hash, make) : wooden(c, hash, make);
   if (c.on === 'ground') twigs(c, hash, make);
 
-  // the places: each looks at a dozen spots and takes the one with the most room
+  return { stems, terminalStems: settle(c, way, hash, p, key), size: 1 };
+}
+
+/**
+ * The places, as stems nobody sees: each looks at a dozen spots and takes the first that has room enough, or else the one with the most.
+ * @param way  what they grow from: { look(rng) => { p, n }, beside(place, x, z) => another beside it }
+ */
+export function settle(c, way, hash, p = { radialSegs: 5 }, key = 0) {
   const taken = [], spots = [], many = Math.max(0, Math.round(c.amount)), inTufts = c.on === 'ground' ? (c.stand === 'tufts' ? 1 : 0) : c.tufts; let made = 0;
   for (let i = 0; made < many && i < 400; i++) {
-    const r = hash('place', i), group = r.next() < inTufts, size = group ? Math.max(1, Math.round(lerp(c.tuft[0], c.tuft[1], r.next()))) : 1, wide = c.room * (group ? 0.75 + 0.35 * Math.sqrt(size) : 1); r.next(); let best = null, most = -Infinity;
-    for (let k = 0; k < 12; k++) { const at = way.look(r), free = taken.reduce((m, t) => Math.min(m, t.p.distanceTo(at.p) - t.wide - wide), 0.5) - (at.less ?? 0) * c.room; if (free > most) { most = free; best = at; } }
+    const r = hash('place', i), group = r.next() < inTufts, size = group ? Math.max(1, Math.round(lerp(c.tuft[0], c.tuft[1], r.next()))) : 1, wide = c.room * (group ? 0.75 + 0.35 * Math.sqrt(size) : 1); r.next(); let best = null, most = -Infinity, found = false;
+    for (let k = 0; k < 12; k++) { const at = way.look(r), free = taken.reduce((m, t) => Math.min(m, t.p.distanceTo(at.p) - t.wide - wide), 0.5) - (at.less ?? 0) * c.room; if (!found && free > most) { most = free; best = at; found = free >= 0 && !at.less; } }
     taken.push({ p: best.p, wide }); const late = r.next();
     for (let j = 0; j < size && made < many; j++, made++) {
       const q = hash('body', i, j), first = j === 0, a = j * 2.39996 + r.next(), off = first && size > 1 ? 0.15 : Math.sqrt(j / size), at = size > 1 ? way.beside(best, Math.cos(a) * off * c.room * c.pack, Math.sin(a) * off * c.room * c.pack) : best;
@@ -61,7 +69,7 @@ export function generateBed(params, rng) {
       spots.push(Object.assign(makeStem({ points: [at.p.clone().addScaledVector(at.n, -0.01), at.p.clone()], radii: [0.002, 0.002] }, 3, 3, 0, 0, p), { terminal: true, unseen: true, winds: [0, 0], spot: { p: at.p, n: at.n, on: at.on, room: c.room, key: `${key}:${i}:${j}`, late: clamp(late * 0.7 + (first ? 0 : 0.15 + 0.45 * q.next())), size: first ? 1 : lerp(0.62, 1, q.next()), aim } }));
     }
   }
-  return { stems, terminalStems: spots, size: 1 };
+  return spots;
 }
 
 /** The floor: places round the middle, or on a ring. */
@@ -84,7 +92,7 @@ function twigs(c, hash, make) {
 
 /** Dead wood (felled-wood.js): places on it, on bark or bare wood, whichever is there. */
 function wooden(bed, hash, make) {
-  const much = 2 * hash('high').next() - 1, c = { ...bed, high: bed.high * (1 + 0.15 * much), tall: bed.tall * (1 + 0.18 * much) }; // (no two stand equally high)
+  const much = 2 * hash('high').next() - 1, c = { ...bed, high: bed.high * (1 + 0.15 * much), tall: bed.tall * (1 + 0.32 * much) }; // (no two stand equally high)
   const f = fell(c.on, c, hash('wood'), make), lies = c.on === 'log', span = lies ? [0.05, 0.95] : c.on === 'stump' ? [0.24, 0.95] : [c.from, c.to];
   return {
     look: (q) => (lies ? f.on(lerp(...span, q.next()), (q.next() < 0.5 ? -1 : 1) * lerp(c.sides[0], c.sides[1], q.next()) * Math.PI / 180) : f.on(lerp(...span, c.on === 'stump' ? q.next() ** 0.7 : q.next()), (c.on === 'stump' ? 2 * q.next() - 1 : q.next() + q.next() - 1) * Math.PI * c.face)),
@@ -101,7 +109,7 @@ function cowPat(c, hash, make) {
   const rim = (g) => R * (1 + wave(g, [[0.055, 2, a[2]], [0.045, 3, a[3]], [0.028, 5, a[4]], [0.016, 9, a[5]]])), stir = (g) => wave(g, [[0.045, 1, a[6]], [0.035, 2, a[7]], [0.02, 4, a[8]]]);
   /** how high it lies at a share of the way out, on this side of it */
   const lie = (o, g) => { const e = clamp((o - 0.62) / 0.38), body = (1 - e ** 2.4) ** 0.85, lumps = 0.0022 * (Math.sin(g * 5 + o * 9 + a[9] * TAU) * Math.sin(o * 17 + a[10] * TAU) + 0.7 * Math.sin(g * 11 + o * 21 + a[11] * TAU)); return -0.006 + (0.006 + high * (0.74 + 0.24 * row(FOLDS, clamp(o + stir(g) * Math.sin(Math.PI * o)))) + lumps * Math.min(1, 6 * o)) * body; };
-  const at = (x, z) => { const l = Math.hypot(x, z), g = Math.atan2(z, x), o = l / rim(g); return o < 1 ? new Vector3(x, lie(o, g), z) : new Vector3(x, 0, z); };
+  const at = (x, z) => { const l = Math.hypot(x, z), g = Math.atan2(z, x), o = l / rim(g); return new Vector3(x, o < 1 ? Math.max(0, lie(o, g)) : 0, z); };
   const place = (x, z) => { const d = 0.004, p = at(x, z), n = new Vector3(at(x - d, z).y - at(x + d, z).y, 2 * d, at(x, z - d).y - at(x, z + d).y).normalize(); return { p: p.addScaledVector(n, -0.002), n: n.lerp(UP, 0.35).normalize(), on: p.y > 0.004 ? 'dung' : undefined }; };
   make([new Vector3(0, -0.02, 0), new Vector3(0, -0.01, 0)], [0.001, 0.001], 0, { unseen: true, pat: { rim, lie, high, wide: R, spin: a[2] * TAU } });
   return { look: (q) => { const g = q.next() * TAU, e = q.next(), out = q.next() < 0.16 ? lerp(1.12, 1.5, e) : 0.88 * Math.sqrt(e), l = rim(g) * out; return place(Math.cos(g) * l, Math.sin(g) * l); }, beside: (q, x, z) => place(q.p.x + x, q.p.z + z) };

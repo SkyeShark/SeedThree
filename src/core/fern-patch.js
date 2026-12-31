@@ -268,7 +268,7 @@ export function planPatch(cfg, rng) {
     for (const l of leaflets) if (l.shape) { room.add(l.shape); for (const [i, j] of [[2, 3], [5, 6], [6, 4], [2, 6], [3, 6]]) { const p = l.shape.p; floor.lay((p[i * 3] + p[j * 3]) / 2, Math.max(p[i * 3 + 1], p[j * 3 + 1]) + 0.003, (p[i * 3 + 2] + p[j * 3 + 2]) / 2); } delete l.shape; }
     for (const s of stalkShapes(frond, id)) room.add(s);
   }
-  const middle = new Vector3(0, c.ground, 0); return { fronds, leaflets, crooks, crowns: [], cells: c.leaflets, middle, ground: c.ground, nodes, wing: c.wing, spikes: c.beads && c.leaflets?.beads ? spikesOf(nodes, wants.length * c.beads * (c.year?.beads ?? 1), c, new Rng(`${light}:beads`)) : [] };
+  const middle = new Vector3(0, c.ground, 0); return { fronds, leaflets, crooks, crowns: [], cells: c.leaflets, middle, ground: c.ground, nodes, farWide: c.farWide ?? 1, wing: c.wing, spikes: c.beads && c.leaflets?.beads ? spikesOf(nodes, wants.length * c.beads * (c.year?.beads ?? 1), c, new Rng(`${light}:beads`)) : [] };
 }
 /** The fertile stalks: where they stand, how high, how the branches of beads are set on them, two by two, the longest below. */
 function spikesOf(nodes, many, c, rng) {
@@ -354,14 +354,14 @@ export function drawSpikes(plan, detail, vertex, index) {
 /**
  * The far rung: every leaflet one triangle, its foot one side of it, with the picture of a leaflet drawn out to fill it, and as wide as gives it the area of leaf it has
  * near by. So the fronds stay as full and as light as they were, and nothing moves. (The ears far down a stalk are less than a pixel there.)
- * `keep`: the share of the leaflets drawn, the rest so much wider.
+ * `keep`: the share of the leaflets drawn, the rest so much wider. A plan's `farWide`: how much wider still, where a triangle's fine end is lost between the pixels.
  */
 export function drawSpears(plan, keep, vertex, index) {
   const longest = new Map(); for (const l of plan.leaflets) longest.set(l.frond, Math.max(longest.get(l.frond) ?? 0, l.size)); let count = 0;
   for (const l of plan.leaflets) {
     if ((l.t < 0.3 && l.size < longest.get(l.frond) * 0.2) || (!l.tip && lotOf(l) >= keep)) continue; count++;
     if (l.tip || !plan.cells.spears) { drawFeather(l, 2, l.tip ? 1 : keep ** -0.8, vertex, index); continue; }
-    const { uv: [u0, v0, u1, v1], cover } = plan.cells.spears[l.state], half = ((l.w * l.cell.cover) / cover) * keep ** -0.8, [fx, fy, fz] = l.foot, [ex, ey, ez] = l.e, o = featherAt(l, 0.55, l.fu), n0 = [o[3], o[4], o[5]], end = featherAt(l, 1, l.fu), put = (x, y, z, side, u, v) => vertex(x, y, z, n0[0] + ex * side, n0[1] + ey * side, n0[2] + ez * side, u, v, l.thick, l.sway, l.anchor);
+    const { uv: [u0, v0, u1, v1], cover } = plan.cells.spears[l.state], half = ((l.w * l.cell.cover) / cover) * keep ** -0.8 * plan.farWide, [fx, fy, fz] = l.foot, [ex, ey, ez] = l.e, o = featherAt(l, 0.55, l.fu), n0 = [o[3], o[4], o[5]], end = featherAt(l, 1, l.fu), put = (x, y, z, side, u, v) => vertex(x, y, z, n0[0] + ex * side, n0[1] + ey * side, n0[2] + ez * side, u, v, l.thick, l.sway, l.anchor);
     const tip = put(end[0], end[1], end[2], 0, (u0 + u1) / 2, v1), a = put(fx - ex * half, fy - ey * half, fz - ez * half, -0.2, u0, v0), b = put(fx + ex * half, fy + ey * half, fz + ez * half, 0.2, u1, v0); if (facing(l.e, l.d, l.n)) index.push(a, b, tip); else index.push(a, tip, b);
   }
   return count;

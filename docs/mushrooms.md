@@ -12,6 +12,7 @@ A mushroom here is no model but a piece of growth: every one is worked out from 
 | [`src/core/shelf-fungi.js`](../src/core/shelf-fungi.js) | a bracket that stands out from wood |
 | [`src/core/tooth-fungi.js`](../src/core/tooth-fungi.js) | a cushion with spines beneath and drops of clear juice in its pits (bleeding tooth) |
 | [`src/core/mane-fungi.js`](../src/core/mane-fungi.js) | a ball covered with hanging spines (lion's mane) |
+| [`src/core/morel-fungi.js`](../src/core/morel-fungi.js) | a head of pits on a hollow stalk (morel) |
 | [`src/core/litter.js`](../src/core/litter.js) | last year's leaves round about, each a curled sheet of its own (sixteen scanned ones: `forest_litter_*`) |
 | [`src/species/mushroom-controls.js`](../src/species/mushroom-controls.js) | the dials all of them share |
 | [`scripts/texture/mushroom_skins.py`](../scripts/texture/mushroom_skins.py) | cuts their skins from photographs |
@@ -40,7 +41,8 @@ growth: [ // [age, skin from the middle to the margin (mm), how far it has turne
 
 In a group everybody has an age of its own (*Mixed ages*); who is not up yet is not there. Caps never grow into one another: their stalks lean apart.
 
-A **bracket** has rows of its own: `[age, how far it stands out (mm), how wide on either side against that, how thick at the wood, at the margin (mm), how far the margin hangs]`.
+A **bracket** has rows of its own: `[age, how far it stands out (mm), how wide on either side against that, how thick at the wood, at the margin (mm), how far the margin hangs]`. `gills` hang real ones under it
+(the oyster's; without, its pores are a picture), `hump` lets it sink in where it grew from, `pleats` and `scallop` fold it and notch its margin.
 
 ## What they grow from
 
@@ -56,13 +58,25 @@ A **bracket** has rows of its own: `[age, how far it stands out (mm), how wide o
 | `wide`, `deep` | a cow pat's radius, how high it lies |
 | `sides`, `face`, `from`, `to` | where on the wood they grow |
 | `pack` | how close together those of a tuft stand |
+| `ribs` | how deep the wood's girth goes in and out along its grain: 1 an old oak's, 0.35 a smooth beech's |
 | `bark`, `rot`, `snapped` | how much bark the wood has kept, how far its heart has rotted out, whether a stump's tree broke off instead of being sawn |
 | `stubs`, `twigs` | broken limbs on the wood, dead twigs on the ground |
 
 `foliage.kind: 'litter'` lays dead leaves round them (`litter`: how many), beside the stalks and never under one.
 
-The wood wears `species.bark`, the bark of any tree in the library, where it has any left, and `species.deadBark` where it is bare. The places are found one after the other, so more mushrooms never move the first ones. A preset offers only the places its species
+The wood wears `species.bark` where it has any left, and `species.deadBark` where it is bare. The dial *The wood was* (`wood`) gives it the bark of sixteen trees
+([`src/core/wood-kinds.js`](../src/core/wood-kinds.js)); in code hand the dials to the loader as well: `buildAssets({ species, controls, … })` (`createTree` and `createFullTree` do). The places are found one after the other, so more mushrooms never move the first ones. A preset offers only the places its species
 really grows from (`mushroomControls({ from: ['log', 'stump'] })`, the usual one first).
+
+## On a living tree
+
+Every tree has three dials for its trunk: *On its trunk grows* (`guest`: 0 nothing, 1 turkey tail, 2 oyster mushroom, 3 chicken of the woods, 4 lion's mane), *How many mushrooms* (`guestAmount`) and
+*Their growth* (`guestGrowth`). [`src/core/guests.js`](../src/core/guests.js) looks for the places on the bark as the near level draws it, ridges and root flares and all, between knee and head height, and every
+level, the far picture and the exports show them there.
+
+```js
+const oak = await createTree({ species: 'whiteOak', seed: 4, controls: { guest: 2, guestAmount: 40 }, loadTexture, assetsDir });
+```
 
 ## Adding one
 

@@ -41,6 +41,7 @@ import { bakeFrondCards } from '../core/frond-builder.js';
 import { lodDistances, openingDistance, OUT_OF_SIGHT, PHONE_NEAR } from '../core/lod-distances.js';
 import { makeRosetteMaterial } from '../core/agave-leaves.js';
 import { prepareBlooms, grownBlooms } from '../core/blooms.js';
+import { GUESTS, guestOf } from '../species/guests.js';
 import { makeCactusSkinMaterial, makeAreoleMaterial } from '../core/cactus-material.js';
 import { generateSkeleton } from '../core/weber-penn.js';
 import { generateDichotomous } from '../core/dichotomous.js';
@@ -491,7 +492,8 @@ export function generate({ species, seed = 1, controls = {}, lod = {}, assets = 
   const sp = speciesOrThrow(species);
   const merged = mergeControls(species, controls, seed);
   const shaped = applySpeciesControls(sp, merged);
-  const bag = assets?.barkMat ? assets : (placeholders ? placeholderAssets(species) : (assets ?? {}));
+  const own = assets?.barkMat ? assets : (placeholders ? placeholderAssets(species) : (assets ?? {})), kind = shaped.guest?.kind;
+  const bag = kind && own.guest?.kind !== kind ? { ...own, guest: guestOf(kind, grownBlooms(GUESTS[kind].bloomStalks)) } : own; // (mushrooms on its trunk; their shapes need no file)
   const { group } = buildTree(shaped, seed, bag, lod);
   group.userData.species = sp.name;
   return { group, stats: statsOf(group), preset: toPreset({ species, seed, controls: merged }), shaped };
@@ -605,6 +607,7 @@ export function placeholderAssets(speciesKey, { sunLight = null } = {}) {
     assets.thatchNormal = px(FLAT_NORMAL);
   }
   if (sp.deadBark) { assets.deadTexture = px([168, 150, 124], true); assets.deadNormal = px(FLAT_NORMAL); assets.deadRoughness = px(ROUGH); }
+  if (barkLayersFor(sp)?.moss > 0) assets.mossTexture = px([125, 134, 85], true);
   if (sp.bloomStalks) Object.assign(assets, grownBlooms(sp.bloomStalks)); // (their shapes need no file)
   return composeMaterials(sp, assets, sunLight);
 }
@@ -633,6 +636,7 @@ async function loadMaps(loadTexture, dir, sub, file, extraLinear = []) {
  *
  * @param {object} o
  * @param {string} o.species
+ * @param {object} [o.controls]  its dials, where one of them chooses other pictures (the tree a mushroom's log was: `wood`; the mushrooms on a tree's trunk: `guest`)
  * @param {(path:string, opts:{srgb:boolean}) => Promise<Texture|null>} o.loadTexture
  * @param {(path:string) => Promise<GLTF>} [o.loadModel]  reads a .glb as three's GLTFLoader does; with it apple trees bear apples, pines
  *        cones, a palm its dates and a Joshua tree its clusters of flowers and fruit (without it they grow without)
@@ -641,8 +645,8 @@ async function loadMaps(loadTexture, dir, sub, file, extraLinear = []) {
  * @param {boolean} [o.coverageMips=true]  coverage-preserving foliage mips (see TEXTURE_OPTIONS);
  *        needs readable pixels: a DataTexture (eidoverse's loader) or a browser image
  */
-export async function buildAssets({ species, loadTexture, loadModel = null, assetsDir = 'assets', sunLight = null, coverageMips = true } = {}) {
-  const sp = speciesOrThrow(species);
+export async function buildAssets({ species, controls = null, loadTexture, loadModel = null, assetsDir = 'assets', sunLight = null, coverageMips = true } = {}) {
+  const own = speciesOrThrow(species), shaped = controls ? applySpeciesControls(own, mergeControls(species, controls, 1)) : own, sp = shaped.bark === own.bark ? own : { ...own, bark: shaped.bark, tileWorldSize: shaped.tileWorldSize };
   if (typeof loadTexture !== 'function') throw new Error('[seedthree] buildAssets needs a loadTexture(path,{srgb}) function');
   const bark = await loadMaps(loadTexture, assetsDir, 'bark', sp.bark);
   const leaf = await loadMaps(loadTexture, assetsDir, 'leaves', sp.leaf, ['translucency']);
@@ -657,6 +661,7 @@ export async function buildAssets({ species, loadTexture, loadModel = null, asse
   };
 
   if (sp.deadBark) { const dw = await loadMaps(loadTexture, assetsDir, 'bark', sp.deadBark); assets.deadTexture = dw.albedo; assets.deadNormal = dw.normal; assets.deadRoughness = dw.roughness; }
+  if (barkLayersFor(sp)?.moss > 0) assets.mossTexture = await loadTexture(`${assetsDir}/bark/moss_albedo.png`, { srgb: true }).catch(() => null);
   if (sp.cactus) {
     const ck = sp.corkBark ? await loadMaps(loadTexture, assetsDir, 'bark', sp.corkBark, ['height']) : {};
     assets.corkTexture = ck.albedo ?? null; assets.corkNormal = ck.normal ?? null; assets.corkRoughness = ck.roughness ?? null; assets.corkHeight = ck.height ?? null;
@@ -676,6 +681,10 @@ export async function buildAssets({ species, loadTexture, loadModel = null, asse
   }
   const fruit = sp.fruit?.mesh ?? sp.foliage?.bunchMesh; // apples, berries, cones, dates
   if (fruit && loadModel) { const model = await loadModel(`${assetsDir}/fruits/${fruit}`).catch(() => null); if (model) Object.assign(assets, fruitFromModel(sp, model)); }
+  if (shaped.guest?.kind) {
+    const { bloomStalks: spec } = GUESTS[shaped.guest.kind], map = (name, srgb) => loadTexture(`${assetsDir}/leaves/${spec.map}_${name}.png`, { srgb }).catch(() => null);
+    assets.guest = guestOf(shaped.guest.kind, grownBlooms(spec, { albedo: await map('albedo', true), normal: await map('normal', false), orm: await map('orm', false) }));
+  }
   if (sp.bloomStalks) { // flower stalks that grow here (flower-stalk.js) over one picture of their parts
     const map = (name, srgb) => loadTexture(`${assetsDir}/leaves/${sp.bloomStalks.map}_${name}.png`, { srgb }).catch(() => null);
     Object.assign(assets, grownBlooms(sp.bloomStalks, { albedo: await map('albedo', true), normal: await map('normal', false), orm: await map('orm', false) }));
@@ -694,7 +703,7 @@ export async function buildAssets({ species, loadTexture, loadModel = null, asse
  */
 export async function createTree({ species, seed = 1, controls = {}, lod = {}, loadTexture, loadModel = null, assetsDir = 'assets', sunLight = null, level = null, coverageMips = true } = {}) {
   const assets = loadTexture
-    ? await buildAssets({ species, loadTexture, loadModel, assetsDir, sunLight, coverageMips })
+    ? await buildAssets({ species, controls, loadTexture, loadModel, assetsDir, sunLight, coverageMips })
     : placeholderAssets(species, { sunLight });
   const res = generate({ species, seed, controls, lod, assets });
   if (level) {
@@ -722,7 +731,7 @@ export async function createTree({ species, seed = 1, controls = {}, lod = {}, l
 export async function createFullTree({ renderer, scene = null, species, seed = 1, controls = {}, loadTexture, loadModel = null, assetsDir = 'assets', sunLight = null, phone = false, farPicture = true, cardSize = 512, assets = null } = {}) {
   if (!renderer) throw new Error('[seedthree] createFullTree needs a renderer (it pictures twigs and the far level); createTree() goes without');
   if (sunLight) setSun(sunLight);
-  const sp = speciesOrThrow(species), bag = assets ?? await buildAssets({ species, loadTexture, loadModel, assetsDir, sunLight }), { group: first, shaped } = generate({ species, seed, controls, assets: bag });
+  const sp = speciesOrThrow(species), bag = assets ?? await buildAssets({ species, controls, loadTexture, loadModel, assetsDir, sunLight }), { group: first, shaped } = generate({ species, seed, controls, assets: bag });
   const distances = lodDistances(sp, openingDistance(new Box3().setFromObject(first.levels[0].object).getSize(new Vector3())));
   const branchCards = sp.foliageType === 'rosette' || !shaped.foliage ? null : sp.foliageType === 'fronds' ? await bakeFrondCards(renderer, shaped, bag, { size: Math.max(512, cardSize) }) : await bakeCardSets(renderer, shaped, bag, { size: cardSize });
   const res = generate({ species, seed, controls, assets: bag, lod: { ...distances, mobileTarget: phone, ...(branchCards ? { branchCards } : {}) } }), { group } = res;

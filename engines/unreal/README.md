@@ -9,8 +9,8 @@ It needs Unreal Engine 5.7 or newer, with Substrate or without.
 It was run in Unreal 5.9.0, in a new project as the editor sets one up, without a window and with Windows' software renderer: the
 script makes the plant and brings it up to date, both materials compile, the levels change where they should, and the impostor
 stands where the plant stands, with its light and its shadow, also turned, leaning, at another size and as foliage instances.
-**Nobody has used it on a graphics card yet, nor with Lumen, nor in 5.7 and 5.8**; for these two the calls of the script were
-checked against Epic's pages of the Python API.
+**Nobody has used it on a graphics card yet, nor with Lumen, which that renderer cannot draw, nor in 5.7 and 5.8**; for these two
+the calls of the script were checked against Epic's pages of the Python API.
 
 ## Make the plant
 
@@ -22,8 +22,8 @@ checked against Epic's pages of the Python API.
    *Foliage* mode.
 
 The first plant takes longest, because the shaders of two materials have to compile, `M_SeedThree_Plant` and
-`M_SeedThree_Impostor`; those of all plants are instances of them. Do the same again when you have saved the plant anew:
-everything is updated in its place.
+`M_SeedThree_Impostor`; those of all plants are instances of them. After that a small plant takes seconds, an oak some minutes. Do
+the same again when you have saved the plant anew: everything is updated in its place.
 
 Without a window: `UnrealEditor-Cmd <project> -ExecutePythonScript="<path>/unreal/make_plant.py" -unattended -RenderOffscreen`.
 As a commandlet (`-run=pythonscript`) it does not work: that has no tools for static meshes.
@@ -40,11 +40,14 @@ As a commandlet (`-run=pythonscript`) it does not work: that has no tools for st
   the top of the script bring it near to SeedThree's light: the sunlit side of an oak came out 0.85 to 1.15 times as bright as in
   the app. The plant's materials have them as `OneLeaf` and `ManyLeaves`, the impostor's as `Leaves`.
 - How much of the sky a crown keeps from its own inside, and what its sunlit leaves throw on the others, is left to Lumen. Without
-  Lumen the sky light reaches every leaf unhindered: the shade in an oak was then 1.4 to 1.8 times as bright as in the app. A
-  weaker sky light helps.
-- At its switch the impostor was 0.8 to 1.15 times as bright as the level before it, on an oak and a hydrangea. That of a cactus
-  or a Joshua tree may show brighter still, a sixth to a third, most under a high sun. `Tone0` and `Tone1` in its material
-  instance turn it up or down.
+  Lumen the sky light reaches every leaf unhindered: the shade in an oak or a pine was then 1.3 to 1.8 times as bright as in the
+  app. A weaker sky light helps.
+- At its switch the impostor was 0.8 to 1.2 times as bright as the level before it, on an oak, a hydrangea, a loblolly pine and a
+  saguaro; the pine's was 1.4 times as bright with the sun behind it. `Tone0` and `Tone1` in its material instance turn it up or
+  down.
+- The impostor's shadow comes from a grid of 16 x 16 cells that takes on the shape of the plant, and a trunk is narrower than a
+  cell. On some sides part of a broad trunk stays dark where the sun should reach it: seen from five sides, 0.46 of an oak's trunk
+  was sunlit instead of 0.64.
 - The impostor turns toward the camera by World Position Offset. It is on unless you change it: leave *Evaluate World Position
   Offset* on and *World Position Offset Disable Distance* at 0, on the plants and in a foliage type.
 - Virtual shadow maps draw anew in every frame whatever a material moves, and the impostor's turns it toward the one who looks.
@@ -55,5 +58,5 @@ As a commandlet (`-run=pythonscript`) it does not work: that has no tools for st
 - `Snow` in `M_SeedThree_Impostor` lays snow on every impostor, 0 to 1. The nearer levels do not have it.
 - The impostor's two pictures take 6 and 22 MB, four times that with views of 256 texels. The second one is left uncompressed:
   block compression bends the normals in it by several degrees.
-- What is not there: wind, collision, lightmaps (use lights that are not static), light through petals. VR, mobile renderers and
-  hardware ray tracing are untried.
+- What is not there: wind, collision, lightmaps (use lights that are not static), light through petals, and most of the golden rim
+  that a cactus's spines have against the sun. VR, mobile renderers and hardware ray tracing are untried.

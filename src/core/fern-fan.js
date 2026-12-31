@@ -117,12 +117,14 @@ export function drawStems(plan, detail, vertex, index) {
   }
 }
 
+/** How wide a finger's sheet is against the finger, and how steeply its halves hang (degrees): seen from the side leaflets that lie level hardly show. */
+const SHEET = [null, { wide: 0.84, roof: 4 }, { wide: 0.9, roof: 5 }];
 /** Farther off: every finger one sheet, bent with its midrib and a little roofed, with the picture of a finger; of a short one the picture's upper end. `keep`: the share of the fingers drawn. */
 export function drawFingers(plan, detail, keep, vertex, index) {
   const g = spot(), n = detail > 1 ? 2 : 5; let count = 0;
   for (const [k, f] of plan.fronds.entries()) {
     if ((k * 0.618034) % 1 >= keep) continue;
-    const set = plan.cells.fingers[f.state], cell = set[k % set.length], [u0, v0, u1, v1] = cell.uv, half = (plan.leaflet * 0.5) / cell.finger, from = clamp(1 - (f.L - f.bare * 0.5) / 0.2, 0, 0.7), drop = Math.sin(9 * RAD); let last = null; count += f.leaflets;
+    const set = plan.cells.fingers[f.state], cell = set[k % set.length], [u0, v0, u1, v1] = cell.uv, half = ((plan.leaflet * 0.5) / cell.finger) * SHEET[detail].wide, from = clamp(1 - (f.L - f.bare * 0.5) / 0.2, 0, 0.7), drop = Math.sin(SHEET[detail].roof * RAD); let last = null; count += f.leaflets;
     for (let i = 0; i <= n; i++) {
       const q = i / n, s = lerp(f.bare * 0.5, f.L, q), { p, n: N, s: S } = at(f, s, g), sway = f.sway(s), v = lerp(v0, v1, lerp(from, 1, q));
       const row = (detail > 1 ? [-1, 1] : [-1, 0, 1]).map((x) => { const d = Math.abs(x) * half * drop; return vertex(p.x + S.x * half * x - N.x * d, p.y + S.y * half * x - N.y * d, p.z + S.z * half * x - N.z * d, N.x + S.x * x * drop, N.y + S.y * x * drop, N.z + S.z * x * drop, lerp(u0, u1, (x + 1) / 2), v, f.tone, sway, f.anchor); });

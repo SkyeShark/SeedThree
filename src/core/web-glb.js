@@ -130,10 +130,10 @@ export function webGLB(name, encode = null) {
     else if (/_bark|bare_wood/.test(plain.name)) {
       const { barkLayers: layers, deadMaps, skirt } = source.userData, maps = Object.entries(skirt?.maps ?? (layers && deadMaps) ?? {}).filter(([, map]) => map);
       const relief = (map) => ({ ...is(map), pixels: () => { const p = readTexturePixels(map); return { ...p, data: p.data.map((v, i) => (i % 4 === 1 ? 255 - v : v)) }; } }); // (glTF's green points up the picture: engine-materials.js)
-      const kind = (key) => (/Normal$/.test(key) ? 'normal' : /Roughness$/.test(key) ? 'roughness' : 'baseColor');
+      const kind = (key) => (/Normal$/.test(key) ? 'normal' : /Roughness$/.test(key) ? 'roughness' : 'baseColor'), moss = (map) => ({ ...is(map), pixels: () => halved(readTexturePixels(map), 'baseColor', true) }); // (half as fine, its height kept)
       extras.wood = {
         foot: round(sink), ...(layers && { layers }), ...(skirt && { skirt: { greenTint: skirt.dials.greenTint?.value.toArray().map((v) => round(v)) ?? [1, 1, 1], dryness: skirt.dials.dryness?.value ?? 0 } }),
-        ...(maps.length && { pictures: Object.fromEntries(maps.map(([key, map]) => [key, { index: picture(kind(key) === 'normal' ? relief(map) : is(map), kind(key)) }])) }),
+        ...(maps.length && { pictures: Object.fromEntries(maps.map(([key, map]) => [key, { index: picture(kind(key) === 'normal' ? relief(map) : key === 'moss' ? moss(map) : is(map), kind(key)) }])) }),
       };
     }
     if (Object.keys(extras).length) def.extras = extras;
@@ -328,12 +328,13 @@ export function webGLB(name, encode = null) {
   return { ladder, impostor, bytes, json };
 }
 
-/** An opaque picture half as wide and high: colours by their light, a relief's directions as directions. */
-function halved({ data, width, height }, kind) {
+/** A picture half as wide and high, opaque unless its alpha is to be kept: colours by their light, a relief's directions as directions. */
+function halved({ data, width, height }, kind, alpha = false) {
   const w = width >> 1, h = height >> 1, out = new Uint8Array(w * h * 4).fill(255), light = kind === 'baseColor';
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const at = (y * 2 * width + x * 2) * 4, sum = [0, 1, 2].map((c) => [at, at + 4, at + width * 4, at + width * 4 + 4].reduce((s, i) => s + (light ? SRGB_TO_LINEAR[data[i + c]] : data[i + c]), 0) / 4), long = kind === 'normal' ? 127.5 / Math.max(1, Math.hypot(...sum.map((v) => v - 127.5))) : 0;
     out.set(light ? sum.map(linearToSRGB) : long ? sum.map((v) => Math.round(127.5 + (v - 127.5) * long)) : sum.map(Math.round), (y * w + x) * 4);
+    if (alpha) out[(y * w + x) * 4 + 3] = Math.max(1, Math.round((data[at + 3] + data[at + 7] + data[at + width * 4 + 3] + data[at + width * 4 + 7]) / 4));
   }
   return { data: out, width: w, height: h };
 }

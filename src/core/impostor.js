@@ -9,8 +9,8 @@
 //      directions over the upper hemisphere (impostor-layout.js: a
 //      hemi-octahedral grid, the horizon around its edge, the zenith in its
 //      centre) into two atlases:
-//        albedo  RGB  LOD0's base colour (its own materials under a flat white
-//                     sky of intensity pi, i.e. exactly the diffuse albedo), sRGB
+//        albedo  RGB  LOD0's base colour, as its surfaces have it of themselves,
+//                     unlit (ownColour), sRGB
 //                A    coverage (LOD0's own alpha cut)
 //        nd      RG   LOD0's SHADING normal (normalNode / normal map: the leaves'
 //                     canopy dome + relief, the bark's normal map; ShadingNormalCapture)
@@ -37,7 +37,7 @@
 // is what a DataTexture uploads and GLTFExporter writes.
 
 import {
-  Scene, OrthographicCamera, PerspectiveCamera, RenderTarget, HemisphereLight, Box3, Vector2, Vector3, Color, Matrix4, Sphere, Quaternion,
+  Scene, OrthographicCamera, PerspectiveCamera, RenderTarget, Box3, Vector2, Vector3, Color, Matrix4, Sphere, Quaternion,
   MeshBasicMaterial, MeshBasicNodeMaterial, MeshStandardMaterial, PlaneGeometry, Mesh, InstancedMesh, Group,
   DoubleSide, HalfFloatType, BufferGeometry, BufferAttribute, InstancedBufferAttribute, DataTexture,
   RGBAFormat, UnsignedByteType, SRGBColorSpace, NoColorSpace, LinearFilter, NearestFilter, ClampToEdgeWrapping, DynamicDrawUsage,
@@ -149,8 +149,8 @@ function flipRows(data, w, h) {
 // `ss`: the picture was drawn that many times larger and comes down to the mean, each texel's alpha the share of it that is
 // there. `shares`: the levels below hold plain means too, for what is drawn by its share (by-share.js), not cut.
 export function processPixels(pixels, size, srgb, flip, cutoff = BAKE_ALPHA_TEST, { ss = 1, shares = false } = {}) {
-  const data = ss > 1 ? boxDown(pixels, size, ss) : new Uint8Array(pixels); // copy out of the GPU readback buffer
-  if (srgb) {
+  const half = pixels instanceof Uint16Array, data = half ? boxDownHalf(pixels, size, ss, srgb) : ss > 1 ? boxDown(pixels, size, ss) : new Uint8Array(pixels); // copy out of the GPU readback buffer
+  if (srgb && !half) {
     for (let i = 0; i < data.length; i += 4) {
       data[i] = linToSrgb(data[i]);
       data[i + 1] = linToSrgb(data[i + 1]);
@@ -180,6 +180,19 @@ function boxDown(px, size, ss) {
       if (!a) continue;
       out[o] = Math.round(r / a); out[o + 1] = Math.round(g / a); out[o + 2] = Math.round(b / a); out[o + 3] = Math.round(a / most);
     }
+  }
+  return out;
+}
+
+/** The same of a picture in half floats, its colour encoded only once it is a mean. */
+let HALF = null;
+function boxDownHalf(px, size, ss, srgb) {
+  HALF ??= Float32Array.from({ length: 65536 }, (_, h) => { const v = halfToFloat(h); return Number.isFinite(v) ? v : 0; });
+  const out = new Uint8Array(size * size * 4), row = size * ss * 4, most = ss * ss, code = (v) => { const c = Math.min(1, Math.max(0, v)); return Math.round(255 * (!srgb ? c : c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055)); };
+  for (let y = 0, o = 0; y < size; y++) for (let x = 0; x < size; x++, o += 4) {
+    let r = 0, g = 0, b = 0, a = 0;
+    for (let j = 0; j < ss; j++) for (let i = 0, s = (y * ss + j) * row + x * ss * 4; i < ss; i++, s += 4) { const w = Math.min(1, HALF[px[s + 3]]); if (!(w > 0)) continue; r += HALF[px[s]] * w; g += HALF[px[s + 1]] * w; b += HALF[px[s + 2]] * w; a += w; }
+    if (a > 0) { out[o] = code(r / a); out[o + 1] = code(g / a); out[o + 2] = code(b / a); out[o + 3] = Math.round((255 * a) / most); }
   }
   return out;
 }
@@ -218,7 +231,6 @@ export async function bakeGroupToTextures(renderer, sourceRoot, views, opts = {}
 
   const scene = new Scene();
   scene.add(sourceRoot);
-  scene.add(new HemisphereLight(0xffffff, 0xffffff, 3.0)); // flat white → ~albedo bake
 
   // Collect meshes and build per-channel capture materials.
   const meshes = [];
@@ -236,11 +248,9 @@ export async function bakeGroupToTextures(renderer, sourceRoot, views, opts = {}
   // from sharing capture materials across meshes anyway.
   const original = new Map(meshes.map((m) => [m, m.material]));
   const captures = {};
-  for (const ch of ['normal', 'rough', 'trans']) {
-    captures[ch] = new Map(meshes.map((m) => [m, captureMaterial(m, ch)]));
-  }
+  for (const ch of ['albedo', 'normal', 'rough', 'trans']) captures[ch] = new Map(meshes.map((m) => [m, ch === 'albedo' ? ownColour(m.material) : captureMaterial(m, ch)]));
   const setChannel = (ch) => {
-    for (const m of meshes) m.material = ch === 'albedo' ? original.get(m) : captures[ch].get(m);
+    for (const m of meshes) m.material = ch ? captures[ch].get(m) : original.get(m);
   };
 
   const prevRT = renderer.getRenderTarget();
@@ -251,17 +261,17 @@ export async function bakeGroupToTextures(renderer, sourceRoot, views, opts = {}
   windStrength.value = 0; // bake a still tree — swaying mid-bake smears the cards
 
   const how = { ss: opts.supersample ?? 1, shares: !!opts.shares }, drawn = size * how.ss;
-  const rt = new RenderTarget(drawn, drawn);
+  const rt = new RenderTarget(drawn, drawn), rtColour = new RenderTarget(drawn, drawn, { type: HalfFloatType }); // (a leaf's blue is a hundredth of white: eight bits of plain light have two steps for it)
   const out = {};
   let step = 0; const total = views.length * 4;
   try {
     for (const view of views) {
       const channels = {};
       for (const ch of ['albedo', 'normal', 'rough', 'trans']) {
-        setChannel(ch);
-        renderer.setRenderTarget(rt);
+        setChannel(ch); const into = ch === 'albedo' ? rtColour : rt;
+        renderer.setRenderTarget(into);
         renderer.render(scene, view.camera);
-        const pixels = await renderer.readRenderTargetPixelsAsync(rt, 0, 0, drawn, drawn);
+        const pixels = await renderer.readRenderTargetPixelsAsync(into, 0, 0, drawn, drawn);
         channels[ch] = opts.rawPixels
           ? { levels: processPixels(pixels, size, ch === 'albedo', flip, undefined, how), srgb: ch === 'albedo' }
           : pixelsToTexture(pixels, size, ch === 'albedo', flip, how);
@@ -274,12 +284,12 @@ export async function bakeGroupToTextures(renderer, sourceRoot, views, opts = {}
       out[view.name] = channels;
     }
   } finally {
-    setChannel('albedo'); // restore before the root is handed back
+    setChannel(null); // restore before the root is handed back
     for (const ch of Object.values(captures)) for (const m of ch.values()) m.dispose();
     renderer.setRenderTarget(prevRT);
     renderer.setClearColor(prevColor, prevAlpha);
     windStrength.value = prevWind;
-    rt.dispose();
+    rt.dispose(); rtColour.dispose();
     scene.remove(sourceRoot);
   }
   return out;
@@ -311,6 +321,16 @@ function cutoutMaterial(src, outputNode, m = new MeshBasicNodeMaterial()) {
   if (src.maskNode) m.maskNode = src.maskNode;
   m.opacity = src.opacity ?? 1;
   if (outputNode) m.outputNode = outputNode;
+  return m;
+}
+
+/**
+ * The colour a surface has of itself, with its own shade in it, whatever light it stands in: that is what a picture of it holds. (Lit by a white sky for it, leaves brought the sky's mirror in their wax and the
+ * light through their blades into the picture, a grey cast that was then lit a second time: a persimmon's twig came out half as green as its leaves, and every crown greyer from its card level on.)
+ */
+function ownColour(src) {
+  const m = cutoutMaterial(src); m.transparent = src.transparent; m.alphaToCoverage = src.alphaToCoverage; m.vertexColors = src.vertexColors;
+  if (src.alphaTestNode) m.alphaTestNode = src.alphaTestNode; if (src.aoNode) m.aoNode = src.aoNode;
   return m;
 }
 
@@ -494,12 +514,10 @@ export async function bakeImpostorAtlas(renderer, sourceRoot, opts = {}) {
 
   const scene = new Scene();
   scene.add(sourceRoot);
-  // Lambert under a uniform white sky of intensity pi returns the albedo itself.
-  scene.add(new HemisphereLight(0xffffff, 0xffffff, Math.PI));
   const meshes = [];
   sourceRoot.traverse((o) => { if (o.isMesh) meshes.push(o); });
   const original = new Map(meshes.map((m) => [m, m.material]));
-  const captures = new Map(meshes.map((m) => [m, impostorCaptureMaterial(m.material, plane)]));
+  const captures = new Map(meshes.map((m) => [m, impostorCaptureMaterial(m.material, plane)])), colours = new Map(meshes.map((m) => [m, ownColour(m.material)]));
 
   const prev = {
     rt: renderer.getRenderTarget(), color: renderer.getClearColor(new Color()), alpha: renderer.getClearAlpha(),
@@ -525,7 +543,7 @@ export async function bakeImpostorAtlas(renderer, sourceRoot, opts = {}) {
     windStrength.value = 0; // a still tree
     inBake.value = 1;
     for (const [ch, rt] of [['albedo', rtAlbedo], ['nd', rtNd]]) {
-      for (const m of meshes) m.material = ch === 'albedo' ? original.get(m) : captures.get(m);
+      for (const m of meshes) m.material = (ch === 'albedo' ? colours : captures).get(m);
       renderer.setRenderTarget(rt);
       rt.viewport.set(0, 0, sideR, sideR);
       renderer.autoClear = true;
@@ -552,7 +570,7 @@ export async function bakeImpostorAtlas(renderer, sourceRoot, opts = {}) {
     pxNd = await renderer.readRenderTargetPixelsAsync(rtNd, 0, 0, sideR, sideR);
   } finally {
     for (const m of meshes) m.material = original.get(m);
-    for (const c of captures.values()) c.dispose();
+    for (const c of [...captures.values(), ...colours.values()]) c.dispose();
     if (canvasSize) renderer.setSize(canvasSize.x, canvasSize.y, false);
     renderer.autoClear = prev.autoClear;
     renderer.setRenderTarget(prev.rt);

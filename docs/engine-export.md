@@ -224,19 +224,23 @@ its materials and textures. It needs Unreal Engine 5.7, the first that lets a sc
 Seen in Unreal 5.9.0, in a new project as the editor sets one up (with Substrate), without a window and with Windows' software
 renderer:
 
-- The script makes a plant in a few seconds, and run again it brings it up to date, both without an error. The mesh has the levels
-  and screen sizes, and the materials have the numbers and pictures, that the pack says.
+- The script makes a mayapple in seven seconds and an oak in four to five minutes (on five busy cores). Run again it brings the
+  plant up to date. Both go without an error. The mesh has the levels and screen sizes, and the materials have the numbers and
+  pictures, that the pack says.
 - Both materials compile.
 - The levels change at the pack's distances: five hundredths before each one Unreal draws the nearer level, five hundredths after it
-  the next, on a mayapple, a hydrangea and an oak.
-- The impostor stands on the mesh it stands for: on oak and hydrangea they share 0.89 to 0.97 of their outline, from four sides, from
-  above, and in copies that are turned, leaning or doubled. Its shadow on the ground is the mesh's, by virtual shadow maps and by
-  ordinary ones. It works in foliage instances.
-- Beside three.js, with the same view, sun and sky: the meshes share 0.94 to 0.97 of their outline, and the oak's sunlit side is 0.85
-  to 1.15 times as bright. At the switch the impostor is 0.84 to 0.95 times as bright as the level before it on the oak (0.86 to 1.01
-  in three.js), 0.80 to 1.14 times on the hydrangea (0.87 to 0.90).
-- What does not fit: without Lumen nothing keeps the sky from the inside of a crown, and the oak's shade was 1.4 to 1.8 times as
-  bright as in three.js, whose light has that built in.
+  the next, on a mayapple, a hydrangea, an oak, a loblolly pine and a saguaro.
+- The impostor stands on the mesh it stands for: on these but the mayapple, which is all thin stalks, they share 0.89 to 0.97 of
+  their outline, from four sides, from above, and in copies that are turned, leaning or doubled. Its shadow on the ground is the
+  mesh's, by virtual shadow maps and by ordinary ones. It works in foliage instances.
+- At the switch the impostors of those four are 0.80 to 1.18 times as bright as the level before them, with the sun beside, behind
+  the camera and behind the plant; only the pine's is 1.4 times as bright with the sun behind it.
+- Beside three.js, with the same view, sun and sky: at their switches the meshes of those four share 0.94 to 0.98 of their outline.
+  The sunlit side is 0.85 to 1.15 times as bright on the oak, 0.89 to 1.26 times on the pine, 0.72 to 0.98 times on the saguaro.
+- What does not fit: without Lumen nothing keeps the sky from the inside of a crown, and the shade of oak and pine was 1.3 to 1.8
+  times as bright as in three.js, whose light has that built in. And part of a broad trunk stays dark on the impostor, for the cells
+  of the grid that throws its shadow are wider than a trunk: from five sides 0.46 of the oak's was sunlit, on the mesh 0.64. And the
+  golden rim that a cactus's spines have against the sun is nearly missing: Unreal's light through foliage is a broad, weaker lobe.
 
 **Not seen yet**: the same on a graphics card; with Lumen, which the software renderer does not survive; in 5.7 and 5.8, though every
 name that the script uses is on Epic's pages of the Python API for both; in VR, on phones, in hardware ray tracing.

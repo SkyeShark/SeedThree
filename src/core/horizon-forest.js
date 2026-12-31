@@ -188,7 +188,7 @@ function mergedCardMaterial(srcMat, viewPos = null) {
   mat.thicknessColorNode = (dtMap ? texture(dtMap).rgb : float(1))
     .mul(leafThick ? texture(leafThick).r.mul(leafThick.userData.meanScale ?? 1) : card.x)
     .mul(uniform(new Color().setRGB(...own))).mul(tone);
-  shineThrough(mat);
+  shineThrough(mat, undefined, undefined, { tone });
   mat.mrtNode = cardOutputs();
   srcMat.addEventListener('dispose', () => { mat.dispose(); mergedMats.delete(srcMat); });
   mergedMats.set(srcMat, mat);

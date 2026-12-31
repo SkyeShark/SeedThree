@@ -36,7 +36,7 @@ export const lionsMane = {
       grown('yellowing', 'Yellowing', -0.4, 0.4, 0.05, 0),
     ],
   }),
-  advancedControls: mushroomAdvanced({ from: FROM, room: false }),
+  advancedControls: mushroomAdvanced({ from: FROM }),
   bloomStalks: {
     map: 'lions_mane', at: 'bed', flesh: 0.08, colours: ['all'], pieces: PIECES,
     head: {
@@ -51,7 +51,7 @@ export const lionsMane = {
     growth: 0.66, mixedAges: 0.5, headSize: 1, sizeVary: 0.3, spineLength: 1, cushions: 0.6, yellowing: 0,
   },
   params: {
-    bed: { on: 'trunk', amount: 3, room: 0.13, tuft: [2, 2], tufts: 0, thick: 0.17, long: 1.6, high: 0.45, tall: 1.5, from: 0.3, to: 0.86, stubs: 2, bark: 0.95, sides: [35, 100], face: 0.42, twigs: 2 },
+    bed: { on: 'trunk', amount: 3, room: 0.13, tuft: [2, 2], tufts: 0, thick: 0.17, long: 1.6, high: 0.45, tall: 1.5, from: 0.3, to: 0.86, stubs: 2, bark: 0.95, ribs: 0.3, sides: [35, 100], face: 0.42, twigs: 2 },
     radialSegs: 5, windWeightScale: 0, tileWorldSize: 0.6,
   },
 };

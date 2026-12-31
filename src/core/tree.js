@@ -22,6 +22,7 @@ import { planAgaveLeaves, buildAgaveLeaves, agaveSnowSeats, sizeOffsets } from '
 import { planFern, buildFern } from './fern.js';
 import { planHerb, buildHerb } from './herb-leaves.js';
 import { buildBlooms } from './blooms.js';
+import { planGuests } from './guests.js';
 import { generateDichotomous, buildMergedMesh, stemFoliageView } from './dichotomous.js';
 import { planCactus, buildCactusBody, buildAreoleRows, cactusSnowSeats } from './cactus-body.js';
 import { makeCactusSkinMaterial } from './cactus-material.js';
@@ -408,23 +409,21 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
     // fruit on the two nearest LODs, thin it at LOD1, and rebuild it as a
     // transient mesh so seed/species edits cannot leave stale instances behind.
     removeTransientGroup(level, 'fruitMesh');
-    if (species.fruit && assets.fruitGeo && assets.fruitMat && i < 2 && species.foliage !== false) {
+    if (species.fruit && assets.fruitGeo && assets.fruitMat && i < 3 && species.foliage !== false) {
       let fruit;
       if (species.fruit.outside > 0) {
         // Fruit that seeks the outside is planned once, on LOD0's stems and sprays (on the sprays' pictured twigs
-        // too: fruit.sockets), and LOD1 draws the most exposed third of that plan on its own sprays and stem view:
-        // every fruit hangs from wood or a pictured twig on both rungs, and the switch only thins it.
+        // too: fruit.sockets), and the farther rungs draw that plan on their own sprays and stem view, as light copies
+        // (the farthest its best seen half): every fruit hangs from wood or a pictured twig on every rung.
         const view = (s) => stemFoliageView(s, meshParams);
         if (i === 0) {
           fruitPlan = planFruit(terminalStems, species.fruit, new Rng(`${species.name}:${seed}:fruit0`), assets.fruitGeo,
             { foliage: [level.userData.folGroup], obstacles: stems, floor: species.plantSink ?? 0.2 });
         }
         fruit = placeFruit(fruitPlan, assets.fruitGeo, assets.fruitMat,
-          { keep: i === 0 ? 1 : 0.35, cards: [level.userData.folGroup], stemView: view });
+          { rung: i, keep: i < 2 ? 1 : 0.5, cards: [level.userData.folGroup], stemView: view });
       } else {
-        const frng = new Rng(`${species.name}:${seed}:fruit${i}`);
-        const fcfg = i === 0 ? species.fruit
-          : { ...species.fruit, maxCount: Math.max(1, Math.round((species.fruit.maxCount ?? 120) * 0.35)) };
+        const frng = new Rng(`${species.name}:${seed}:fruit0`), fcfg = { ...species.fruit, rung: i }; // (the same places on every rung)
         fruit = buildFruits(terminalStems, fcfg, frng, assets.fruitGeo, assets.fruitMat, stems);
       }
       if (fruit) {
@@ -646,8 +645,8 @@ export function makeBarkMaterial(assets = {}) {
   });
   mat.positionNode = barkWindPosition(); // sway ∝ baked aWind (trunk-stiff → tip-sway)
   if (assets.barkLayers && assets.barkTexture) {
-    const L = layersOf({ map: assets.barkTexture, normalMap: assets.barkNormal, roughnessMap: assets.barkRoughness, dead: assets.deadTexture, deadNormal: assets.deadNormal, deadRoughness: assets.deadRoughness }, assets.barkLayers);
-    mat.userData.deadMaps = { dead: assets.deadTexture, deadNormal: assets.deadNormal, deadRoughness: assets.deadRoughness };
+    const L = layersOf({ map: assets.barkTexture, normalMap: assets.barkNormal, roughnessMap: assets.barkRoughness, dead: assets.deadTexture, deadNormal: assets.deadNormal, deadRoughness: assets.deadRoughness, moss: assets.mossTexture }, assets.barkLayers);
+    mat.userData.deadMaps = { dead: assets.deadTexture, deadNormal: assets.deadNormal, deadRoughness: assets.deadRoughness, moss: assets.mossTexture };
     mat.colorNode = L.colorNode;
     if (L.normalNode) mat.normalNode = L.normalNode;
     mat.roughnessNode = L.roughnessNode;
@@ -879,7 +878,7 @@ function grow(species, seed, assets, lodOpts, reuse) {
   // Flower heads that grow with the tree, as on the shrubs (flower-heads.js): one plan for every rung. They stand on bare twigs too: many trees flower before their leaves.
   // Where the leaves' pictures carry the shoots on past the twigs (at: 'shoots'), they stand at the tips of those: planned on the near rung, once its leaves are there.
   const heads = species.bloomStalks && assets.blooms?.grown?.head && species.foliage !== false ? assets.blooms.grown : null, planned = (bearers) => planHeads(bearers, stems, species.foliage ?? {}, new Rng(`${species.name}:${seed}:blooms`), heads);
-  let headPlan = heads && heads.at !== 'shoots' ? planned(terminalStems) : null;
+  let headPlan = heads && heads.at !== 'shoots' ? planned(terminalStems) : null, guests = null;
   const guideLevel = species.guideLevel ?? (species.terminalStemsAreGuides ? maxLevel : null);
   const geoTris = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
   let total0 = 0; // LOD0 triangle count — the reference the percent budgets solve against
@@ -1069,13 +1068,12 @@ function grow(species, seed, assets, lodOpts, reuse) {
     // over-fruits the whole card rung. Mesh LOD1 keeps half, LOD2 a quarter.
     const atlasFruit = !!(species.fruit?.atlas && assets.fruitGeoLow);
     if (species.fruit && assets.fruitGeo && assets.fruitMat && i < (atlasFruit ? 3 : 2) && species.foliage !== false) {
-      const frng = new Rng(`${species.name}:${seed}:fruit${i}`);
-      // LOD1 keeps a QUARTER of the fruit: at the 12m+ switch each fruit is a
-      // few pixels, but zero would be a visible pop. The solver absorbs the
-      // cost (fruit feeds folTris below), so the percent target still holds.
-      const keep = atlasFruit ? [1, 0.5, 0.25][i] : 0.25;
+      const frng = new Rng(`${species.name}:${seed}:fruit${atlasFruit ? i : 0}`);
+      // LOD1 keeps every fruit, as a light copy (fruit.js lightFruit): at its switch an apple is eight pixels, and three
+      // of four that went were a visible pop. The solver absorbs the cost (fruit feeds folTris below).
+      const keep = atlasFruit ? [1, 0.5, 0.25][i] : 1, rung = atlasFruit ? 0 : i;
       const fcfg = i === 0 ? species.fruit
-        : { ...species.fruit, maxCount: Math.round((species.fruit.maxCount ?? 120) * keep) };
+        : { ...species.fruit, rung, maxCount: Math.round((species.fruit.maxCount ?? 120) * keep) };
       const fruitGeo = i > 0 && atlasFruit ? assets.fruitGeoLow : assets.fruitGeo;
       let fruitStems = levelTerminals;
       if (species.fruit.wood) { // on older wood (on-wood.js): the same places for every rung
@@ -1094,7 +1092,7 @@ function grow(species, seed, assets, lodOpts, reuse) {
           fruitPlan = planFruit(fruitStems, species.fruit, frng, fruitGeo,
             { foliage: foliage ? [foliage] : null, obstacles: meshStems, floor: species.plantSink ?? 0.2 });
         }
-        fruit = placeFruit(fruitPlan, fruitGeo, assets.fruitMat, { keep: i === 0 ? 1 : keep, stems: fruitStems });
+        fruit = placeFruit(fruitPlan, fruitGeo, assets.fruitMat, { rung, keep: i === 0 ? 1 : keep, stems: fruitStems });
       } else {
         fruit = buildFruits(fruitStems, fcfg, frng, fruitGeo, assets.fruitMat, meshStems);
       }
@@ -1241,6 +1239,8 @@ function grow(species, seed, assets, lodOpts, reuse) {
     branches.receiveShadow = true;
     level.add(branches);
     if (i === 0) total0 = geoTris(geo) + folTris; // budget reference for LOD1+
+    if (i === 0 && species.guest?.kind && assets.guest) guests = planGuests(geo, stems.reduce((a, s) => (s.level === 0 && (!a || s.radii[0] > a.radii[0]) ? s : a), null), assets.guest, species.guest, `${species.name}:${seed}`);
+    if (guests) { const on = buildBlooms(guests, assets.guest.blooms, assets.guest.bloomMat, Math.min(2, i)); if (on?.visible) { on.name = `${level.name}_guests`; level.add(on); } } // (mushrooms on its trunk)
     if (headPlan) { const blooms = buildBlooms(headPlan, assets.blooms, assets.bloomMat, Math.min(2, i)); if (blooms?.visible) { blooms.name = `${level.name}_blooms`; level.add(blooms); } } // (beside the budget: a head has fewer triangles on each rung of itself)
 
     if (i === 0 && lodOpts.mobileTarget && trianglesOf(level) > near) {

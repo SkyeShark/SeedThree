@@ -57,7 +57,7 @@ export const newYorkFern = {
   foliage: {
     kind: 'fern', leaflets: LEAFLETS,
     season: 1, year: YEAR[1], leafUV: WORN[1],
-    patch: { wide: 0.86, dense: 60, tuft: [1, 4] },
+    patch: { wide: 0.86, dense: 60, tuft: [1, 4] }, farWide: 1.36,
     clustersPerBranch: 1, clusterSize: 0.5, clusterSizeVar: 0.2,
     downAngle: 24, downAngleV: 11,
     blade: { curl: 86 }, fan: 46, toLight: 0.6,

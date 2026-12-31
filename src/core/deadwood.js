@@ -227,8 +227,8 @@ export function roots(trunk, { w, c, rng, line, radius, surface, add, hand, old 
     for (const [t, sunk, thick] of [[1, 1.45, 0.25], [0.8, 1.25, 0.7], [0.62, 1.06, 0.95], [0.45, 0.86, 1.06], [0.29, 0.62, 1.1], [0.14, 0.36, 1.12], [0.04, 0.12, 1.1]]) { P.push(surface(k.at, w.below + c.sink + high * t, r * sunk).at); T.push(r * thick); } // (down its cord to the ground, and out)
     const n = clamp(Math.round(long / 0.13), 5, 14), b = surface(k.at, w.below + c.sink + high * 0.04, 0); let dir = Math.atan2(b.out.z, b.out.x), veer = rng.vary(0, 0.5) * hand, p = P.at(-1).clone();
     for (let i = 1; i <= n; i++) { const t = i / n; if (rng.next() < 0.4) veer = rng.vary(0, 1.2); dir += (veer * long) / n; const x = r * lerp(1.05, 0.28, t ** 0.8) * rng.range(0.88, 1.12), ground = c.sink + x * (0.3 + 0.75 * Math.sin(t * long * wave[1] + wave[0]) * smooth(0, 0.25, t)) - smooth(0.25, 1, t) * (x * 1.7 + 0.035); p = new Vector3(p.x + (Math.cos(dir) * long) / n, lerp(p.y, ground, 0.5), p.z + (Math.sin(dir) * long) / n); P.push(p); T.push(x); }
-    const wood = limbWood(rng, Math.max(r, 0.03), hand, 0.42), bark = barkOn(w, k.at, w.below + 0.3, R); wood.tones = [rng.range(-0.3, -0.05), -0.05]; if (bark > 0.4 && c.strip > 0.4) wood.bark = { strips: [{ at: 0, half: 2.2, top: 99, foot: -9 }], feet: [], lift: 0.05 * r };
-    const root = add(trunk, 1, P, T, [0.02, 0], wood, { root: true }); unbend(root, 1.6); layColumns(root, { sides: 7, flanks: r > 0.06 ? 2 : 1 });
+    const wood = c.wood?.(r) ?? limbWood(rng, Math.max(r, 0.03), hand, 0.42), bark = barkOn(w, k.at, w.below + 0.3, R); wood.tones = [rng.range(-0.3, -0.05), -0.05]; if (bark > 0.4 && c.strip > 0.4) wood.bark = { strips: [{ at: 0, half: 2.2, top: 99, foot: -9 }], feet: [], lift: 0.05 * r };
+    const root = add(trunk, 1, P, T, [0.02, 0], wood, { root: true }); unbend(root, 1.6); layColumns(root, { sides: wood.uneven?.length ?? 7, flanks: r > 0.06 ? 2 : 1 });
   }
 }
 

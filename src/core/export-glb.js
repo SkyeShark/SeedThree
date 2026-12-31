@@ -65,7 +65,7 @@ class DiffuseTransmissionExtension {
  *                  1 - acos(dot(V, L)) / pi, the share of them that turn the same side to the viewer and the sun
  *   tone           { cosines, values }: a piecewise-linear factor on all of its light (albedo, translucency and specular)
  *                  over dot(V, L), both from the plant's centre. One surface a pixel shades itself less than layers of leaves
- *                  do; measured against the level before it. (The app's own tone leaves the specular out and is lower for it.)
+ *                  do; measured against the level before it.
  *   limbs          only on plants of few, clear limbs: true, or 'bare' where they carry no leaves. One step along a ray walks past a limb a few texels wide, so there
  *                  the ray is followed through the heights to the limb it meets, and the three views vote
  *   opacity        how opaque the crown is from the side, 0 to 1: past the shadow map its own ball shades its far side

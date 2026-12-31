@@ -47,3 +47,8 @@ test('an old bristlecone brings its bare wood as a mesh of its own, a young one 
   const old = (await written('bristleconePine')).out, young = (await written('bristleconePine', { age: 0 })).out, bare = (o) => Object.keys(o).filter((n) => /bare_wood/.test(n));
   assert.equal(bare(old).length, 3, Object.keys(old).join()); assert.equal(bare(young).length, 0); assert.ok(old.Bristlecone_Pine_LOD0_bare_wood.triangles > 1000 && old.Bristlecone_Pine_LOD0_branches.triangles > 1000);
 });
+
+test('mushrooms on a tree\'s trunk are written with every level', async () => {
+  const { out } = await written('whiteOak', { guest: 3, guestAmount: 8 }); for (const k of [0, 1, 2]) { const m = out[`White_Oak_LOD${k}_guests`]; assert.ok(m?.triangles > 30 && m.shaded, `LOD${k}: ${Object.keys(out)}`); }
+  assert.ok(out.White_Oak_LOD0_guests.triangles > out.White_Oak_LOD2_guests.triangles * 4);
+});

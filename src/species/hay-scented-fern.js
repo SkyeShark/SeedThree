@@ -54,7 +54,7 @@ export const hayScentedFern = {
   foliage: {
     kind: 'fern', leaflets: LEAFLETS,
     season: 1, year: YEAR[1], leafUV: WORN[1],
-    patch: { wide: 0.95, dense: 42, tuft: [1, 1] },
+    patch: { wide: 0.95, dense: 42, tuft: [1, 1] }, farWide: 1.18,
     clustersPerBranch: 1, clusterSize: 0.68, clusterSizeVar: 0.2,
     downAngle: 18, downAngleV: 9,
     blade: { curl: 92 }, fan: 30, toLight: 0.7,

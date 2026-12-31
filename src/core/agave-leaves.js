@@ -90,7 +90,7 @@ export function planAgaveLeaves(terminals, cfg, rng, blooms = null) {
 const LADDER = [ // which rows, and where the points of the cross-section stand: over the gutter, and back under the bulge
   { rows: ROWS.map((_, i) => i), over: [-1, -0.55, 0, 0.55, 1], under: [0.4, -0.4], teeth: true },
   { rows: [0, 2, 4, 6, 8, 10, 12, 14], over: [-1, 0, 1], under: [0], teeth: false },
-  { rows: [0, 4, 7, 10, 14], over: [-1, 0, 1], under: [], teeth: false },
+  { rows: [0, 4, 7, 10, 14], over: [-1, 0, 1], under: [], teeth: false, wide: 1.15 }, // (a sheet: without its bulge it shows less of itself from the side)
 ];
 
 /** One rung of the leaves as a mesh; `reuse`: an earlier one of the same material whose buffers are rewritten. */
@@ -108,7 +108,7 @@ export function buildAgaveLeaves(plan, material, { detail = 0, density = 1 } = {
     drawn++;
     const rung = LADDER[Math.min(2, leaf.size < 0.34 && base === 0 ? 1 : base)], { rows, over, under } = rung, ring = [...over.map((e) => [e, 1]), ...under.map((e) => [e, -1])], closed = under.length > 0; let before = null;
     for (const [r, i] of rows.entries()) {
-      frame(leaf, i); const w = leaf.w[i], h = leaf.h[i], g = leaf.g[i], t = ROWS[i], a = rows[Math.max(0, r - 1)], b = rows[Math.min(rows.length - 1, r + 1)];
+      frame(leaf, i); const w = leaf.w[i] * (rung.wide ?? 1), h = leaf.h[i], g = leaf.g[i], t = ROWS[i], a = rows[Math.max(0, r - 1)], b = rows[Math.min(rows.length - 1, r + 1)];
       T.set(leaf.C[b * 3] - leaf.C[a * 3], leaf.C[b * 3 + 1] - leaf.C[a * 3 + 1], leaf.C[b * 3 + 2] - leaf.C[a * 3 + 2]).normalize();
       const shade = leaf.shade * lerp(0.42, 1, smooth(0, 0.42, t)), ids = ring.map(([e, face]) => {
         // the gutter's floor and the bulge beneath it; a rolled leaf's margins close over it

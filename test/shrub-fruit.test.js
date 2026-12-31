@@ -26,8 +26,7 @@ test('dichotomous shrubs carry deterministic real fruit on their near LODs', () 
   const nearCounts = first.group.levels
     .map(({ object }) => object.userData.fruitMesh?.count ?? 0);
   assert.ok(nearCounts[0] > 0 && nearCounts[0] <= 12, nearCounts);
-  assert.ok(nearCounts[1] > 0 && nearCounts[1] <= 4, nearCounts);
-  assert.equal(nearCounts[2], 0);
+  assert.deepEqual(nearCounts.slice(1), [nearCounts[0], nearCounts[0]]); // (as light copies: src/core/fruit.js lightFruit)
 
   const rebuilt = buildTree(species, 7, assets, {}, first.group);
   const rebuiltCounts = rebuilt.group.levels

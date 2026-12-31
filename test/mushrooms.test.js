@@ -5,6 +5,7 @@ import { Box3, Vector3 } from 'three/webgpu';
 import { generate, SPECIES } from '../src/api/seedthree.js';
 import { BODY, growMushroom, planCap } from '../src/core/mushrooms.js';
 import { generateBed } from '../src/core/mushroom-bed.js';
+import { planMorel } from '../src/core/morel-fungi.js';
 import { Rng } from '../src/core/rng.js';
 
 const MUSHROOMS = Object.keys(SPECIES).filter((k) => SPECIES[k].params?.bed), UP = new Vector3(0, 1, 0), level = (group, i) => group.levels[i].object, part = (object, name) => { let found = null; object.traverse((o) => { if (o.isMesh && o.name.includes(name)) found = o; }); return found; };
@@ -108,4 +109,47 @@ test('the bleeding tooth bleeds while it is young, as much as its dial says, and
 test("a lion's mane hangs: its spines reach below its flesh, the farther the older it is and the longer the dial says, and stay in front of the bark", () => {
   const n = new Vector3(1, 0, 0), reach = (age, dials = {}) => [1, 2, 3, 4, 5].reduce((s, seed) => { const P = bodyOf('lionsMane', { seed, age, n }, { dials }).lods[0].attributes.position; let low = 0, back = 0; for (let i = 0; i < P.count; i++) { low = Math.min(low, P.getY(i)); back = Math.min(back, P.getX(i)); } assert.ok(back > -0.07, `${back} m into the wood`); return s - low / 5; }, 0);
   assert.ok(reach(1) > reach(0.6) * 1.2 && reach(0.6) > reach(0.25) * 1.6, `${reach(0.25)}, ${reach(0.6)}, ${reach(1)}`); assert.ok(reach(0.8, { spineLength: 1.8 }) > reach(0.8, { spineLength: 0.4 }) * 1.15);
+});
+
+test("a morel's pits are there from the beginning and only grow: the same net at every age, and the dial for their depth deepens them", () => {
+  for (const seed of ['a', 'b', 'c']) { const at = [0.1, 0.5, 1].map((age) => planMorel({ seed, age, size: 1, n: UP }, SPECIES.morel.bloomStalks.head)); assert.equal(new Set(at.map((m) => m.corners.map((f) => f.c.join()).join(' '))).size, 1); assert.ok(at[0].half < at[1].half && at[1].half < at[2].half && at[0].deep < at[1].deep); }
+  const inside = (dials) => { const g = bodyOf('morel', { seed: 'a', age: 0.7 }, { dials }).lods[0], P = g.attributes.position, box = new Box3().setFromBufferAttribute(P), y = box.min.y * 0.35 + box.max.y * 0.65; let sum = 0, n = 0, far = 0; for (let i = 0; i < P.count; i++) if (Math.abs(P.getY(i) - y) < 0.012) { const r = Math.hypot(P.getX(i), P.getZ(i)); far = Math.max(far, r); sum += r; n++; } return sum / n / far; };
+  assert.ok(inside({ pitDepth: 1.4 }) < inside({ pitDepth: 0.5 }) - 0.03);
+});
+
+// ---- the capped ones with gills in the round (core/mushroom-gills.js), and the cow pat
+const wearing = (g, q) => { const U = g.attributes.uv, out = []; for (let i = 0; i < U.count; i++) if (U.getX(i) >= q.uv[0] - 1e-6 && U.getX(i) <= q.uv[2] + 1e-6 && U.getY(i) >= q.uv[1] - 1e-6 && U.getY(i) <= q.uv[3] + 1e-6) out.push(i); return out; };
+const one = (key, seed, age, more = {}) => { const spec = SPECIES[key].bloomStalks, b = { ...BODY, ...spec.head, ...more }, k = { seed, age, size: 1, n: UP, colour: 0 }; return { spec, b, m: planCap(k, b), piece: growMushroom(k, b, { pieces: spec.pieces, colours: spec.colours }) }; };
+
+test('every corner of a mushroom wears a piece of its picture and nothing beside it', () => {
+  for (const key of MUSHROOMS) { const { spec } = one('flyAgaric', 'a', 0.5), of = SPECIES[key].bloomStalks; if ((of.head.kind ?? 'cap') !== 'cap') continue; const all = Object.values(of.pieces).flatMap((p) => Object.values(p).flat()); assert.ok(spec);
+    for (const age of [0, 0.25, 0.5, 0.75, 1]) for (const seed of ['a', 'b', 'c']) for (const g of one(key, seed, age).piece.lods) { const seen = new Set(all.flatMap((q) => wearing(g, q))); assert.equal(seen.size, g.attributes.uv.count, `${key} ${seed} at ${age}: ${g.attributes.uv.count - seen.size} corners beside their picture`); } }
+});
+
+test('gills in the round hang between the stalk and the margin, under the skin of the cap, and grow darker with age', () => {
+  for (const age of [0.45, 0.7, 1]) for (const seed of ['a', 'b', 'c', 'd']) {
+    const { spec, m, piece } = one('cubensis', seed, age), g = piece.lods[0], P = g.attributes.position, gills = Object.values(spec.pieces.gill).flat().flatMap((q) => wearing(g, q)); assert.ok(gills.length > 600, `${gills.length} corners of gills`);
+    for (const i of gills) { const p = new Vector3().fromBufferAttribute(P, i).multiplyScalar(1000).sub(m.O), h = p.dot(m.axis), r = p.addScaledVector(m.axis, -h).length(); assert.ok(r < m.wide * 1.25, `a gill ${(r - m.wide).toFixed(1)} mm outside the cap`); assert.ok(h < 4.5, `a gill ${h.toFixed(1)} mm above the cap`); }
+  }
+  const worn = (age) => Object.entries(SPECIES.cubensis.bloomStalks.pieces.gill).filter(([, set]) => set.some((q) => wearing(one('cubensis', 'a', age).piece.lods[0], q).length)).map(([kind]) => kind).join(); assert.deepEqual([0.45, 0.68, 1].map(worn), ['young', 'all', 'old']);
+});
+
+test('the ridges of a chanterelle run far down its stalk and into it without a step', () => {
+  for (const age of [0.5, 0.8, 1]) for (const seed of ['a', 'b', 'c', 'd']) {
+    const { spec, m, piece } = one('chanterelle', seed, age), g = piece.lods[0], P = g.attributes.position; let low = Infinity, at = null; for (const i of wearing(g, spec.pieces.under.all[0])) { const p = new Vector3().fromBufferAttribute(P, i).multiplyScalar(1000); if (p.y < low) { low = p.y; at = p; } }
+    assert.ok(low < m.high * 0.66, `they end at ${(low / m.high).toFixed(2)} of its height`); let near = Infinity; for (let t = 0.2; t <= 1; t += 0.01) near = Math.min(near, at.distanceTo(m.stem(t)) - m.girth(t)); assert.ok(near < 0.6, `they end ${near.toFixed(1)} mm off the stalk`);
+  }
+});
+
+test('on a cow pat they stand in the pat, or in the ground beside it', () => {
+  for (const seed of [1, 2, 3, 4]) {
+    const s = SPECIES.cubensis, { stems, terminalStems } = generateBed({ ...s.params, bed: { ...s.params.bed, on: 'dung', amount: 24 } }, new Rng(`${s.name}:${seed}`)), pat = stems.find((q) => q.pat)?.pat; assert.ok(pat); let within = 0;
+    for (const { spot } of terminalStems) { const l = Math.hypot(spot.p.x, spot.p.z), g = Math.atan2(spot.p.z, spot.p.x), o = l / pat.rim(g); if (spot.on === 'dung') { within++; assert.ok(o < 1 && Math.abs(spot.p.y - pat.lie(o, g)) < 0.004, `${spot.p.y} m where the pat lies at ${pat.lie(o, g)}`); } else assert.ok(Math.abs(spot.p.y) < 0.004); }
+    assert.ok(within >= terminalStems.length * 0.3, `${within} of ${terminalStems.length}`);
+  }
+  const mesh = part(level(grow('cubensis', 2, { growsFrom: 1 }), 0), 'blooms'), low = new Box3().setFromObject(mesh).min.y; assert.ok(low > -0.02 && low < 0.001);
+});
+
+test('bruises: none, or all of them', () => {
+  const blue = SPECIES.cubensis.bloomStalks.pieces.stalk.blue, count = (bruised) => { const g = part(level(grow('cubensis', 4, { bruised, mixedAges: 0.2 }), 0), 'blooms').geometry; return blue.reduce((n, q) => n + wearing(g, q).length, 0); }; assert.equal(count(0), 0); assert.ok(count(1) > 200);
 });

@@ -171,7 +171,7 @@ const farMaterial = ({ impostor, albedo, heights, normals, wind }, reach, inWood
   const { sway = 0.9, height, radius, crownGlow, translucency } = impostor;
   return impostors.impostorMaterial(albedo, heights, impostor, inWood, {
     reach, normals, shaded: true,
-    light: (mat, leafy) => (crownGlow ? leafLight.shineThrough(mat, undefined, 'many', { leafy }) : leafLight.shineThrough(mat, translucency, null)), // (blades and spines bring light of their own)
+    light: (mat, leafy, tone) => (crownGlow ? leafLight.shineThrough(mat, undefined, 'many', { leafy, tone }) : leafLight.shineThrough(mat, translucency, null)), // (blades and spines bring light of their own)
     // (its leaves blow as far as the near levels' on the mean, its boughs the less the lower they are)
     wind: (place, leafy, high) => wind.at(place).mul(mix(clamp(high.mul(radius / Math.max(0.1, height * 0.6)), 0, 1).mul(0.45), float(1), leafy).mul(sway)),
   });
@@ -361,7 +361,7 @@ function foliage({ material: m, extras, light, through, cut: cutAt }, { impostor
   // Light through the leaf, and its light altogether
   const { diffuseTransmissionFactor: part = 0, diffuseTransmissionColorFactor: tint = [1, 1, 1] } = light;
   mat.thicknessColorNode = (through ? texture(through).rgb : vec3(1)).mul(vec3(...tint.map((c) => c * part))).mul(card ? float(0.7) : thick).mul(tone);
-  if (many) leafLight.shineThrough(mat);
+  if (many) leafLight.shineThrough(mat, undefined, undefined, { tone: card ? tone.mul(luminance(uniform(m.color))) : null }); // (a card's own colour holds the mean of its tone)
   else leafLight.lightLeaves(mat, () => ({ near: max(near, solidPart), side: mix(side(), faceView, solidPart), blade: mix(blade(), faceView, solidPart), out: crown }));
   if (shadowFloor != null) impostors.floorShadow(mat, shadowFloor);
 

@@ -44,7 +44,7 @@ export const oleander = {
     transmit: [0.055, 0.108, 0.006], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
     pictures: [{ uv: LEAF, widthRatio: 0.2549, size: 1, share: 1 }], leafUV: LEAF, widthRatio: 0.2549,
     clustersPerBranch: 21, clusterSize: 0.145, clusterSizeVar: 0.25, clusterQuads: 1,
-    blade: { fold: 16, curl: 18, rows: 1 },
+    blade: { fold: 16, curl: 18, rows: 1, flatWide: 1.36 },
     alphaTest: 0.4, tint: 0xffffff,
     whorlSize: 3, rotate: 60, rotateV: 12,       // in threes, each whorl in the gaps of the one below
     level: 0.35, downAngle: 50, downAngleV: 14, droop: 6, droopV: 10, startFrac: 0.04,

@@ -404,8 +404,8 @@ export function snowSeats(terminals, stems, cfg = {}) {
 // folded over a fork seven; in the distance every leaf is a single triangle.
 const RUNGS = [
   { live: 1, liveWide: 1, liveRows: [[0, 1, 3], [0, 1, 2, 3]], dead: 1, deadWide: 1, deadBend: 0.008, thread: 1 },
-  { live: 0.42, liveWide: 1.6, liveRows: [[0, 3], [0, 2]], dead: 0.36, deadWide: 1.8, deadBend: 0.03, thread: 0 },
-  { live: 0.36, liveWide: 1.85, liveRows: [[0], [0]], dead: 0.2, deadWide: 2.4, deadBend: Infinity, thread: 0 },
+  { live: 0.48, liveWide: 1.66, liveRows: [[0, 3], [0, 2]], dead: 0.42, deadWide: 1.8, deadBend: 0.03, thread: 0 },
+  { live: 0.42, liveWide: 1.95, liveRows: [[0], [0]], dead: 0.24, deadWide: 2.4, deadBend: Infinity, thread: 0 },
 ];
 /** Whether a living leaf is off the straight line between its foot's end and its last row by more than a centimetre. */
 function arches(D, o) {

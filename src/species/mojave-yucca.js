@@ -42,7 +42,7 @@ export const mojaveYucca = {
     skirtFoot: 0.03,
     shag: 0.5,
     threads: { each: 2.2, length: 0.15, width: 0.0021, curl: 330, runs: 2 }, // thick, and wound up
-    rungs: [{}, { live: 0.8, liveWide: 1.12, dead: 0.55, deadWide: 1.4 }, { live: 0.62, liveWide: 1.3, dead: 0.36, deadWide: 1.8 }],
+    rungs: [{}, { live: 1, liveWide: 1.14, dead: 0.7, deadWide: 1.4 }, { live: 0.8, liveWide: 1.48, dead: 0.5, deadWide: 1.8 }],
     bloomShare: 0.4,
     fruitSet: 0.16,
     stalkHeight: 0.62,     // it sits in the leaves

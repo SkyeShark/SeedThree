@@ -448,7 +448,7 @@ export function makeCardMaterial(t, centerUniform, opts = {}) {
     .mul(t.thick ? texture(t.thick).r.mul(t.thick.userData.meanScale ?? 1) : attribute('aThickness', 'vec4').x).mul(transmit);
   mat.thicknessColorNode = tone ? thicknessColor.mul(tone) : thicknessColor;
   if (t.thick) mat.userData.leafThickness = t.thick; // the forest twins read the same
-  shineThrough(mat);
+  shineThrough(mat, undefined, undefined, { tone });
   mat.userData.gltfDiffuseTransmission = { factor: 1.0, color: tr, map: t.trans };
   // Flat proxy cards are receivers neither for N8AO darkening nor crossed-plane
   // crease artifacts. Keep their bent normal in the MRT, but write aomask=0.
@@ -1199,7 +1199,7 @@ export function forestCardMaterial(srcMat) {
   const leafThick = srcMat.userData.leafThickness; // each leaf's own, where the bake carries it (bakeLeafThickness)
   mat.thicknessColorNode = (dtMap ? texture(dtMap).rgb : uniform(1))
     .mul(leafThick ? texture(leafThick).r.mul(leafThick.userData.meanScale ?? 1) : attribute('aThickness', 'vec4').x).mul(transmit).mul(tone);
-  shineThrough(mat);
+  shineThrough(mat, undefined, undefined, { tone });
   // A crossed pair's two views sway without flutter: the grove draws each view's thickness (the flutter's phase)
   // afresh, so fluttering they would part at the seam.
   mat.positionNode = foliageWindPosition(!srcMat.userData.pairedView);

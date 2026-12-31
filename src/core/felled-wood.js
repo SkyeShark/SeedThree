@@ -13,9 +13,9 @@ import { Vector3 } from 'three/webgpu';
 import { Shape } from './flower-stalk.js';
 import { Rng } from './rng.js';
 import { barkOn, clamp, cordAt, cordsOf, layColumns, lerp, lineAt, lineOf, mixAt, reachOf, rimOf, smooth, turnAt } from './old-wood.js';
-import { finish, limbWood, rooted, roots, thinWood } from './deadwood.js';
+import { finish, rooted, roots, thinWood } from './deadwood.js';
 
-const TAU = Math.PI * 2, UP = new Vector3(0, 1, 0);
+const TAU = Math.PI * 2, UP = new Vector3(0, 1, 0), FRONT = 0.9; // (radians from +x towards +z: main.js frameCameraToTree)
 
 /** How finely each level draws it (branch-mesh.js). */
 export const FELLED = [{ radialScale: 1, ringStride: 1, foot: 0 }, { radialScale: 0.45, ringStride: 2, foot: 1 }, { radialScale: 0.24, ringStride: 3, foot: 2 }];
@@ -30,9 +30,12 @@ function trunkWood(rng, R, left, more) {
   };
 }
 
+/** A limb or a root as round as it grew: nothing has carved it yet. */
+const roundWood = (rng, sides, much) => ({ ...thinWood(rng, sides), uneven: Array.from({ length: sides }, () => rng.range(1 - much, 1 + much)) });
+
 /**
  * @param kind   'log', 'stump' or 'trunk'
- * @param c      mushroom-bed.js BED: thick, long, high, tall, stubs, bark (how much of it is left), snapped, rot
+ * @param c      mushroom-bed.js BED: thick, long, high, tall, stubs, bark (how much of it is left), ribs, snapped, rot
  * @param rng    its own numbers
  * @param make   (points, radii, level) => a stem of the bed
  * @returns { on(t, g, deep), look: how a place is found on it, beside, long }
@@ -45,7 +48,7 @@ export function fell(kind, c, rng, make) {
   const a = [rng.range(0, TAU), rng.range(0, TAU), rng.range(0, TAU)], heading = rng.range(0, TAU), way = lies ? new Vector3(Math.cos(heading), 0, Math.sin(heading)) : UP, across = lies ? new Vector3(-way.z, 0, way.x) : new Vector3(Math.cos(heading), 0, Math.sin(heading)), third = new Vector3().crossVectors(way, across), lean = lies ? 0 : rng.range(0, kind === 'trunk' ? 0.07 : 0.03);
   const stops = lies ? Array.from({ length: Math.round(sound / 0.075) + 1 }, (_, i) => (i / Math.round(sound / 0.075)) * sound) : [-below, -0.05, ...(() => { const out = []; for (let s = 0; s < sound - 0.02; s += s < 0.16 ? 0.035 : s < 0.45 ? 0.055 : 0.09) out.push(s); return out; })(), sound];
   const taper = (s) => 1 - (lies ? rng0 * (s / high) : 0.1 * clamp(s / 2)), rng0 = rng.range(0.05, 0.2), points = stops.map((s) => { const t = clamp(s / Math.max(high, 0.6)), b = (kind === 'stump' ? 0.012 : 0.022) * high; const p = way.clone().multiplyScalar(s - (lies ? high / 2 : 0)).addScaledVector(across, b * Math.sin(3.4 * t + a[0]) + lean * Math.max(0, s)).addScaledVector(third, b * 0.8 * Math.sin(4.6 * t + a[1])); if (lies) p.y = R * taper(s) * 0.82 + b * 0.35 * Math.sin(4 * t + a[2]); return p; });
-  const radii = stops.map((s) => R * taper(Math.max(0, s)) * (1 + 0.035 * Math.sin(s * 5.3 + a[2]) + 0.025 * Math.sin(s * 11 + a[0]))), trunk = add(null, 0, points, radii, [0], trunkWood(rng, R, c.bark, { below, open: !snapped }), {}), w = trunk.wood;
+  const radii = stops.map((s) => R * taper(Math.max(0, s)) * (1 + 0.035 * Math.sin(s * 5.3 + a[2]) + 0.025 * Math.sin(s * 11 + a[0]))), trunk = add(null, 0, points, radii, [0], trunkWood(rng, R, c.bark, { below, open: !snapped }), {}), w = trunk.wood; w.depth *= c.ribs;
   if (!lies) { trunk.foot = { height: clamp(2.1 * R, 0.16, 0.6), spread: kind === 'stump' ? 0.95 : 0.7, sink: 0 }; const n = rng.int(4, 6), from = rng.range(0, TAU); w.flares = Array.from({ length: n }, (_, i) => ({ at: from + ((i + rng.vary(0, 0.3)) / n) * TAU, wide: rng.range(0.2, 0.4), much: rng.range(0.5, 1.25), high: rng.range(0.6, 1.3) })); }
   if (snapped) finish(trunk, rng, true, tear);
   const foot = trunk.foot ?? null, line = lineOf(trunk.points, true), radius = (s) => mixAt(trunk.radii, lineAt(line, s)), lift = w.bark?.lift ?? 0, last = snapped ? w.end.from : line.long;
@@ -56,12 +59,12 @@ export function fell(kind, c, rng, make) {
   for (let i = 0; i < c.stubs && kind !== 'stump'; i++) {
     const s = below + lerp(lies ? 0.1 : 0.34, 0.9, (i + rng.range(0.1, 0.9)) / c.stubs) * (last - below), phi = rng.range(0, TAU), q = surface(phi, s); if (lies && q.out.y < -0.15) continue; if (w.knots.some((k) => Math.abs(k.s - s) < 2 * R)) continue; // (none under a log)
     const r = R * rng.range(0.15, 0.34), long = r * rng.range(1.4, 6), up = lies ? (rng.next() < 0.75 ? 1 : -1) * rng.range(0.3, 0.8) : rng.range(0.25, 0.75), dir = q.out.clone().addScaledVector(q.up, up).normalize(), base = q.at, P = [base.clone().addScaledVector(dir, -Math.min(0.75 * R, 2.6 * r)), base.clone().addScaledVector(dir, -0.55 * r), base.clone().addScaledVector(dir, 0.35 * r), base.clone().addScaledVector(dir, long * 0.5 + r * 0.4), base.clone().addScaledVector(dir, long + r * 0.4).addScaledVector(q.up, long * 0.06)];
-    const stub = add(trunk, 1, P, [r * 0.9, r * 1.45, r * 1.2, r, r * 0.92], [0], r > 0.028 ? limbWood(rng, r, 1, 0.34) : thinWood(rng, 7)); stub.wood.turn *= 0.3; stub.wood.tones = [-0.05, 0.05]; for (const k of stub.wood.cords) k.tone = clamp(w.cords[0].tone + rng.vary(0, 0.12));
+    const stub = add(trunk, 1, P, [r * 0.9, r * 1.45, r * 1.2, r, r * 0.92], [0], roundWood(rng, r > 0.028 ? 11 : 7, 0.07)); stub.wood.turn *= 0.3; stub.wood.tones = [w.cords[0].tone - 0.55, w.cords[0].tone - 0.45];
     if (barkOn(w, phi, s, radius(s)) > 0.4) stub.wood.bark = { strips: [{ at: 0, half: 9, top: P[0].distanceTo(base) + r * rng.range(1.6, 3.2) + (rng.next() < 0.4 ? long : 0) + 0.7, foot: -9 }], feet: [], lift: 0.05 * r + 0.002 }; // (the trunk's bark has grown up round its foot)
-    finish(stub, rng, rng.next() < 0.7, r * rng.range(1.2, 3)); layColumns(stub, { sides: 7, flanks: r > 0.045 ? 1 : 0 }); w.knots.push({ phi, s, r: r * 1.5 }); w.bark?.feet.push({ phi, s, r: r * 0.8 });
+    finish(stub, rng, rng.next() < 0.7, r * rng.range(1.2, 3)); layColumns(stub, { sides: stub.wood.uneven.length }); w.knots.push({ phi, s, r: r * 1.5 }); w.bark?.feet.push({ phi, s, r: r * 0.8 });
   }
   layColumns(trunk, { flanks: 2 });
-  if (!lies) roots(trunk, { w, c: { sink: 0, roots: kind === 'stump' ? 1.15 : 0.9, strip: c.bark }, rng, line, radius, surface, add, hand: rng.next() < 0.5 ? -1 : 1, old: 1 });
+  if (!lies) roots(trunk, { w, c: { sink: 0, roots: kind === 'stump' ? 1.15 : 0.9, strip: c.bark, wood: (r) => roundWood(rng, r > 0.05 ? 11 : 8, 0.13) }, rng, line, radius, surface, add, hand: rng.next() < 0.5 ? -1 : 1, old: 1 });
 
   // ---- splinters ----
   const top = lineAt(line, last), spike = (foot3, dir, long, r) => { const P = [foot3.clone().addScaledVector(dir, -0.03), foot3, foot3.clone().addScaledVector(dir, long * 0.5).add(new Vector3(rng.vary(0, 1), 0, rng.vary(0, 1)).multiplyScalar(long * 0.05)), foot3.clone().addScaledVector(dir, long).add(new Vector3(rng.vary(0, 1), 0, rng.vary(0, 1)).multiplyScalar(long * 0.12))], s = add(trunk, 3, P, [r, r, r * 0.7, r * 0.12], [0], thinWood(rng, 4)); s.wood.tones = [0.15, 0.42]; s.wood.turn = 0; layColumns(s, { sides: 4 }); };
@@ -74,7 +77,9 @@ export function fell(kind, c, rng, make) {
   const rotten = (deep) => (rng.next() < 0.25 + 0.7 * c.rot ? c.rot * rng.range(0.4, 1) * deep : 0); trunk.ends = lies ? [[false, rotten(2.6)], [true, rotten(2.6)]] : snapped ? [] : [[true, rotten(1)]]; // [its far end?, how far its heart has rotted out: a log's often to a hollow]
 
   // ---- places on it ----
-  const topward = (s) => { const q = lineAt(line, s); return Math.atan2(UP.dot(q.b), UP.dot(q.n)); }, face = rng.range(0, TAU), at = (t, g) => { const s = below + clamp(t) * (last - below), phi = (lies ? topward(s) : face) + g - turnAt(w, s); return [phi, s]; };
+  // (what grows on one side of it grows on the side one comes from: the app looks from there first)
+  const mid = lineAt(line, below + 0.5 * (last - below)), front = new Vector3(Math.cos(FRONT), 0, Math.sin(FRONT)), toward = Math.atan2(front.dot(mid.b), front.dot(mid.n));
+  const topward = (s) => { const q = lineAt(line, s); return Math.atan2(UP.dot(q.b), UP.dot(q.n)); }, face = toward + rng.vary(0, 0.95), at = (t, g) => { const s = below + clamp(t) * (last - below), phi = (lies ? topward(s) : face) + g - turnAt(w, s); return [phi, s]; };
   const on = (t, g, deep = 0.004) => { const [phi, s] = at(t, g), q = surface(phi, s, deep); return { p: q.at, n: q.out, t, g, r: radius(s) }; };
   return { on, long: last - below };
 }

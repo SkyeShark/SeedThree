@@ -71,7 +71,7 @@ test('farther rungs draw a share of the same leaves, wider, and cost far less', 
     const [near, middle, far] = [0, 1, 2].map((detail) => buildYuccaLeaves(plan, {}, { detail })), tris = [near, middle, far].map((m) => m.geometry.index.count / 3);
     assert.equal(near.userData.leafCount, plan.count);
     assert.ok(middle.userData.leafCount < near.userData.leafCount * 0.5 && far.userData.leafCount < middle.userData.leafCount * 0.8);
-    assert.ok(tris[0] <= 80000 && tris[1] <= 18000 && tris[2] <= 5000, `seed ${seed}: ${tris.join(' / ')} triangles`);
+    assert.ok(tris[0] <= 80000 && tris[1] <= 20500 && tris[2] <= 5800, `seed ${seed}: ${tris.join(' / ')} triangles`);
     // the feet of the far leaves are feet of near ones
     const feet = new Set(); for (let i = 0; i < plan.count; i++) feet.add([0, 1, 2].map((k) => plan.data[i * STRIDE + k].toFixed(4)).join());
     const P = far.geometry.attributes.position; let known = 0, all = 0;

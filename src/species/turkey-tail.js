@@ -19,7 +19,7 @@ export const turkeyTail = {
   latin: 'Trametes versicolor',
   category: 'shrub',
   bark: 'white_oak_albedo.png', deadBark: 'bristlecone_wood_albedo.png', // (and what its bark has left bare: weathered wood, silver and brown)
-  barkLayers: { grime: 0.5 },               // (damp wood on the ground)
+  barkLayers: { grime: 0.5, moss: 0.12, mossHeight: 0.12 },               // (damp wood on the ground)
   leaf: 'forest_litter_albedo.png',
   biome: 'temperate',
   groundTexture: 'forest_floor_albedo.png', // (the app sets it on the floor of a wood)

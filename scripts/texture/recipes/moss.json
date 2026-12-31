@@ -1,0 +1,19 @@
+{
+ "name": "moss",
+ "metres": 0.45,
+ "size": 1024,
+ "scan": {
+  "url": "https://ambientcg.com/get?file=Moss001_2K-JPG.zip",
+  "file": "Moss001_2K-JPG.zip",
+  "colour": "Moss001_2K-JPG_Color.jpg",
+  "height": "Moss001_2K-JPG_Displacement.jpg"
+ },
+ "photos": [
+  {
+   "id": "Moss001",
+   "page": "https://ambientcg.com/a/Moss001",
+   "license": "CC0",
+   "note": "moss on the ground with chips of wood in it, scanned, 45 cm"
+  }
+ ]
+}

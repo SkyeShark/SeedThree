@@ -20,8 +20,9 @@ import {
   Group, Texture, Vector3, Matrix4, SRGBColorSpace, LinearFilter, RepeatWrapping, ClampToEdgeWrapping,
 } from 'three/webgpu';
 
-function matKindOf(geo) {
+function matKindOf(geo, name = '') {
   const a = geo.attributes;
+  if (/_guests$/.test(name)) return 'guest'; // (mushrooms on a tree, in a picture of their own)
   if (a.aRow) return 'areoles'; // (cactus skin and spines carry the bark's wind attributes too: check them first)
   if (a.aSkin) return 'cactusSkin';
   if (a.aLeaf) return 'rosette';   // (these carry the bark's wind attributes too)
@@ -58,7 +59,7 @@ export async function serializeSource(sourceGroup, assets, center) {
     }
     let index = null;
     if (geo.index) { const arr = geo.index.array.slice(); index = { array: arr }; transfers.push(arr.buffer); }
-    const m = { kind: matKindOf(geo), attrs, index, side: o.material?.side ?? 0, name: o.name || '' };
+    const m = { kind: matKindOf(geo, o.name), attrs, index, side: o.material?.side ?? 0, name: o.name || '' };
     if (o.isInstancedMesh) {
       // CAP-preallocated meshes (yucca/saguaro cones) over-allocate instanceMatrix to
       // the CAP, not the live count — send only the live instances so the worker's
@@ -74,11 +75,11 @@ export async function serializeSource(sourceGroup, assets, center) {
     'leafTexture', 'leafNormal', 'leafRoughness', 'leafTranslucency',
     'leafDryTexture', 'leafDryestTexture', // rosette materials read the leaf* keys too
     'fruitTexture', 'fruitNormal', 'fruitRoughness',
-    'deadTexture', 'deadNormal', 'deadRoughness', 'thatchTexture', 'thatchNormal', 'headTexture', 'headNormal', 'headRoughness', 'bloomTexture', 'bloomNormal', 'bloomRoughness',
+    'deadTexture', 'deadNormal', 'deadRoughness', 'mossTexture', 'thatchTexture', 'thatchNormal', 'headTexture', 'headNormal', 'headRoughness', 'bloomTexture', 'bloomNormal', 'bloomRoughness',
     'corkTexture', 'corkNormal', 'corkRoughness', 'corkHeight'];
   const bitmaps = {};
-  for (const k of texKeys) {
-    const tex = assets?.[k];
+  for (const k of [...texKeys, 'guestTexture', 'guestNormal', 'guestRoughness']) {
+    const tex = k.startsWith('guest') ? assets?.guest?.[k.replace('guest', 'bloom')] : assets?.[k];
     const img = tex?.image;
     if (!img) continue;
     try {

@@ -686,6 +686,40 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
 - **Spines:** the whole of it hangs in **soft spines, a few millimetres long on the young, up to 4 cm on the old**, all plumb. White, then cream; with age it yellows from the crown down and ends brown.
 - **Signature:** a white beard on a trunk. Its form: `src/core/mane-fungi.js`; skins and spines: `lions_mane_*`.
 
+### 79. Button Mushroom, Cremini, Portobello — *Agaricus bisporus*
+- **Form:** one species at three ages: **a closed white or brown button of 3–5 cm, the same half open, and the flat dark-gilled cap of 10–15 cm** (*Growth*). Wild on rich ground, in groups.
+- **Cap:** white or brown (*Colour*), smooth, later in flat scales; its margin hangs over with a white band.
+- **Beneath:** gills **pink, then chocolate, then nearly black**, free of the stalk; a white ring where the veil tore. Stalk short, stout, white.
+- **Signature:** pale cap, dark gills. Skins: `button_mushroom_*`.
+
+### 80. Porcini, Penny Bun — *Boletus edulis*
+- **Form:** under spruce, pine, oak and beech. **A brown bun on a stalk as stout as a champagne cork**; the cap grows from 3 to 20 cm and flattens, the stalk stretches to 10–20 cm.
+- **Cap:** chestnut brown, paler at the margin, dull or greasy, often gnawed by slugs.
+- **Beneath:** **no gills but a cushion of fine tubes, white, then cream, then olive**. Stalk pale brown with a fine white net.
+- **Signature:** the bun, the pores, the net. Skins: `porcini_*`.
+
+### 81. Chanterelle — *Cantharellus cibarius*
+- **Form:** in moss and litter under oak, beech and conifers, in troops. **All of it egg yellow**: first a small knob, then **a funnel with a lobed, wavy margin, 3–10 cm**, that runs into its stalk without a step.
+- **Beneath:** **blunt forked ridges, no gills**, far down the stalk.
+- **Signature:** the yellow funnel with its ridges. Skins: `chanterelle_*`.
+
+### 82. Yellow Morel — *Morchella americana*
+- **Form:** in April and May under old apples, elms, ashes and tulip trees. **A honeycombed head of 3–10 cm, egg-shaped to conical, joined at its rim to a hollow, mealy white stalk.**
+- **Head:** some sixty pits with pale crests between them, **grey with whitish crests when young, honey yellow, then rusty** with age; the net stays the same, it only stretches.
+- **Signature:** the honeycomb. Its net of pits: `src/core/morel-fungi.js`; skins: `morel_*`.
+
+### 83. Oyster Mushroom — *Pleurotus ostreatus*
+- **Form:** from the first frosts to spring on beeches, maples, tulip trees, willows, dying or dead. **Fleshy, smooth shells of 5–15 cm, one above the other like tiles, all out of one foot**; plump knobs with a
+  rolled-in margin first, shells then, and in the end the margin stands up, thin and split (*Growth*).
+- **Colour:** grey, tan or brown (*Colour*), dull and paler toward the wood.
+- **Beneath:** **white gills from the margin down into the short stalk at the side**, every one of them there near by.
+- **Signature:** the tiers of shells. Its form: `src/core/shelf-fungi.js`; skins: `oyster_*`.
+
+### 84. Chicken of the Woods — *Laetiporus sulphureus*
+- **Form:** May to October on oaks, cherries and other old broadleaved trees, living and dead. **Overlapping shelves of 10–30 cm, soft and thick, folded, lobed and notched**; first fat knobs, later thin at the edge.
+- **Colour:** **orange to salmon above with a yellow margin, sulphur yellow beneath**, where it has fine pores in place of gills.
+- **Signature:** a flame on a trunk, seen from across a wood. Its form: `src/core/shelf-fungi.js`; skins: `chicken_of_the_woods_*`.
+
 ### 14. Prickly Pear — *Opuntia* (bonus)
 - **Form:** Low spreading shrubby **clump of flattened oval paddle pads (cladodes) chained edge-to-edge**, essentially no woody trunk. Genus 3–20 ft tall × 3–15 ft wide. *O. engelmannii* dense clumps to 3.5 m; *O. humifusa* ground mat ~6–12 in.
 - **Growth:** **Chain-of-pads:** new pads bud from areoles along the **upper edge of older pads at varying angles** → branching chain (each pad a node). Params: from an old pad's top/edge areoles spawn 1–4 child pads, each rotated ±30–60° in/out of plane to fill volume; terminal *engelmannii* pads orient E–W to sun; pads pile/lean, mounding; oldest basal pads semi-woody. Pad sizes 10–40 cm × to 23 cm × ~2 cm.

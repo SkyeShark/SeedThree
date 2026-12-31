@@ -41,6 +41,7 @@ The recipe: "name", "species", "sheet": [width, height] in texels, "photos" as i
     colours       [[how far out or how far up (0..1), [r, g, b]], ...]: the colours it has in even light, measured on other photographs of the species (sRGB); or
     colour        its mean colour
     deepen        how strongly light and dark stand apart in it (1: as they are)
+    plain         how much of its pattern is taken as light and dark alone (1: all of it), where a photograph has next to no blue and what is left of it is noise
   its relief      in millimetres
     gills         { mm, wide, share }: dark lines between them, found as lines: how deep they are drawn, how wide (mm)
     fibres        the same for the threads of a stalk (light lines)
@@ -123,6 +124,7 @@ def finish(r, lg, far, own, mm, seed, W, H, w, h):
     rng = np.random.default_rng(seed); px = W / mm[0]
     if 'colours' in r:
         want = np.log(np.maximum(lin(np.array([c for _, c in r['colours']], float) / 255), 2e-4)); at = [a for a, _ in r['colours']]; lg = lg - own(lg) + np.stack([np.interp(far, at, want[:, k]) for k in range(3)], -1)
+    if 'plain' in r: soft = own(lg); lg = soft + (lg - soft) * (1 - r['plain']) + (lg - soft)[..., :2].mean(-1, keepdims=True) * r['plain']
     if r.get('deepen', 1) != 1: soft = own(lg); lg = soft + (lg - soft) * r['deepen']
     col = np.exp(lg)
     if 'colour' in r: col *= lin(np.array(r['colour'], float) / 255) / col[far <= 1].mean(0)
@@ -164,6 +166,14 @@ def outward(maps, w, h, rim):
     return [cv2.remap(m.astype(np.float32), mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE) for m in maps]
 
 
+def carried(maps, w, h, rim=0.95, end=0.98):
+    """The same for a bracket, half a disc: beyond its margin the tone it has there, a middle one of so many degrees round about, so that no crumb of what stood behind it becomes a dark ray."""
+    x, y = np.meshgrid((np.arange(w) + 0.5) / w * 2 - 1, 1 - (np.arange(h) + 0.5) / h); d, e = np.hypot(x, y), np.arctan2(x, y) / np.pi + 0.5; q = (np.arange(720) + 0.5) / 720; t = smooth(rim, end, d); near = np.pad(np.arange(720), 40, 'edge')[np.arange(720)[:, None] + np.arange(81)]
+    mx, my = ((np.sin((q - 0.5) * np.pi) * rim + 1) * w / 2 - 0.5).astype(np.float32)[None], ((1 - np.cos((q - 0.5) * np.pi) * rim) * h - 0.5).astype(np.float32)[None]; out = []
+    for m in maps: m = m.astype(np.float32); ring = np.median(cv2.remap(m, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE).reshape(720, -1)[near], 1); far = np.stack([np.interp(e, q, ring[:, k]) for k in range(ring.shape[1])], -1).reshape(m.shape); s = t[..., None] if m.ndim == 3 else t; out.append((m * (1 - s) + far * s).astype(np.float32))
+    return out
+
+
 def strip(r, src, w, h, seed):
     W, H = w * SS, h * SS; a, b = curve(r['a']), curve(r['b']); u, v = np.meshgrid((np.arange(W) + 0.5) / W, 1 - (np.arange(H) + 0.5) / H); round_ = np.radians(r.get('round', 72)); k = 1 - 2 * r.get('inset', 0.04); e = np.sin(u * round_) / np.sin(round_) * k if r.get('half') else 0.5 + 0.5 * np.sin((2 * u - 1) * round_) / np.sin(round_) * k
     at = lambda line: np.stack([np.interp(v, np.linspace(0, 1, len(line)), line[:, k]) for k in (0, 1)], -1); where = at(a) * (1 - e[..., None]) + at(b) * e[..., None]; col, step = look(photo(src), where)
@@ -174,10 +184,10 @@ def strip(r, src, w, h, seed):
 
 def fan(r, src, w, h, seed):
     W, H = w * SS, h * SS; x, y = np.meshgrid((np.arange(W) + 0.5) / W * 2 - 1, 1 - (np.arange(H) + 0.5) / H); far = np.minimum(np.hypot(x, y) / 0.985, 1); e = np.arctan2(x, y) / np.pi + 0.5; line = curve(r['outline']); c = np.float64(r['centre']); inner = r.get('from', 0)
-    way = np.unwrap(np.arctan2(line[:, 1] - c[1], line[:, 0] - c[0])); way = (way - way[0]) / (way[-1] - way[0]); way = np.maximum.accumulate(way); margin = np.stack([np.interp(e, way, line[:, k]) for k in (0, 1)], -1); out = (inner + (1 - inner) * far)[..., None]; col, step = look(photo(src), c + (margin - c) * out); bins = np.linspace(0, 1, 97); which = np.clip(np.digitize(far, bins) - 1, 0, 95)
+    way = np.unwrap(np.arctan2(line[:, 1] - c[1], line[:, 0] - c[0])); way = (way - way[0]) / (way[-1] - way[0]); way = np.maximum.accumulate(way); margin = np.stack([np.interp(e, way, line[:, k]) for k in (0, 1)], -1); out = (inner + (1 - inner) * far)[..., None]; where = c + (margin - c) * out; col, step = look(photo(src), where); bins = np.linspace(0, 1, 97); which = np.clip(np.digitize(far, bins) - 1, 0, 95)
     def own(f): # its rings
         m = np.bincount(which.ravel(), minlength=96); p = np.stack([np.bincount(which.ravel(), weights=f[..., k].ravel(), minlength=96) / np.maximum(m, 1) for k in range(3)], -1); p = cv2.GaussianBlur(p.astype(np.float32), (1, 0), sigmaX=0.01, sigmaY=1.0, borderType=cv2.BORDER_REPLICATE); return np.stack([np.interp(far, (bins[:-1] + bins[1:]) / 2, p[:, k]) for k in range(3)], -1).astype(np.float32)
-    lg = skin(r, col, own, W * 0.12, [lambda f: f[:, ::-1]]); print(f"  {r['part']:6} {r.get('of', 'all'):8} {1 / step * SS:4.1f} pixels of the photograph a texel"); return finish(r, lg, far, own, r['mm'], seed, W, H, w, h)
+    lg = skin(r, col, own, W * 0.12, [lambda f: f[:, ::-1]] + [(lambda d: lambda f: np.roll(f, int(d * W), 1))(d) for d in (0.06, -0.08, 0.13)], where); print(f"  {r['part']:6} {r.get('of', 'all'):8} {1 / step * SS:4.1f} pixels of the photograph a texel"); return carried(finish(r, lg, far, own, r['mm'], seed, W, H, w, h), w, h)
 
 
 def scan(r, src, w, h, seed):

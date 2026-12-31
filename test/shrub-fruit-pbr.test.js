@@ -31,7 +31,7 @@ for (const key of ['commonJuniper','bilberry','raspberry']) {
       const g=generate({species:key,seed,assets}).group;
       const counts=g.levels.map(l=>l.object.userData.fruitMesh?.count??0);
       assert.ok(counts[0]>0, `${key} seed ${seed} must bear fruit`);
-      assert.equal(counts[2],0,'far rung must avoid fruit instance cost');
+      assert.ok(counts[1]>=counts[0]*0.6&&counts[2]>0&&counts[2]<=Math.ceil(counts[0]/2), `${key} seed ${seed}: they stay at the middle rung, half of them at the far one: ${counts}`);
       g.traverse(o=>{if(o.userData.fruitMesh)o.userData.fruitMesh.geometry.dispose();});
     }
   });

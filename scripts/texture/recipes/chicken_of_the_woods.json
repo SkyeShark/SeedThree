@@ -1,0 +1,23 @@
+{"name": "chicken_of_the_woods", "species": "Laetiporus sulphureus", "sheet": [2048, 1024], "palette": ["normal", "orm"],
+ "photos": [
+  {"id": "20357685", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/20357685/original.jpg", "file": "chicken_inat20357685.jpg", "page": "https://www.inaturalist.org/observations/13801786", "license": "CC0", "note": "an orange fan from above"},
+  {"id": "123612210", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/123612210/original.jpg", "file": "chicken_inat123612210.jpg", "page": "https://www.inaturalist.org/observations/75546209", "license": "CC0", "note": "a salmon fan with a yellow margin, from above"},
+  {"id": "324159078", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/324159078/original.jpg", "file": "chicken_inat324159078.jpg", "page": "https://www.inaturalist.org/observations/185594142", "license": "CC0", "note": "the pores beneath"},
+  {"id": "TreeEnd003", "url": "https://ambientcg.com/get?file=TreeEnd003_2K-JPG.zip", "file": "TreeEnd003_2K-JPG.zip", "page": "https://ambientcg.com/a/TreeEnd003", "license": "CC0", "note": "the sawn end of a trunk, scanned"},
+  {"id": "TreeEnd002", "url": "https://ambientcg.com/get?file=TreeEnd002_2K-JPG.zip", "file": "TreeEnd002_2K-JPG.zip", "page": "https://ambientcg.com/a/TreeEnd002", "license": "CC0", "note": "the sawn end of a trunk, scanned"}
+ ],
+ "pieces": [
+  {"part": "back", "of": "orange", "photo": "20357685", "slot": [0, 0, 1024, 512], "mm": [300, 150], "centre": [790, 500], "holes": [[465, 762, 75]], "outline": [[590, 560], [520, 575], [430, 600], [330, 650], [230, 690], [135, 735], [125, 810], [172, 915], [215, 1000], [310, 1055], [395, 1120], [385, 1225], [490, 1255], [530, 1315], [680, 1345], [760, 1298], [895, 1298], [990, 1220], [1130, 1155], [1165, 1000], [1230, 940], [1215, 810], [1195, 710], [1120, 650], [1030, 610]], "fibres": {"mm": 0.35, "wide": 1.6, "share": 0.3}, "grain": {"mm": 0.12, "wide": 1.0}, "rough": 0.8, "through": [0, 0.1], "even": 0.45},
+  {"part": "back", "of": "salmon", "photo": "123612210", "slot": [1024, 0, 1024, 512], "mm": [300, 150], "centre": [1090, 1590], "holes": [[850, 1600, 120]], "outline": [[600, 1470], [575, 1410], [582, 1330], [635, 1180], [765, 995], [852, 935], [1000, 882], [1090, 925], [1200, 952], [1395, 975], [1468, 1010], [1545, 1130], [1585, 1255], [1690, 1350], [1730, 1470], [1685, 1550], [1600, 1590]], "fibres": {"mm": 0.35, "wide": 1.6, "share": 0.3}, "grain": {"mm": 0.12, "wide": 1.0}, "rough": 0.8, "through": [0, 0.1], "even": 0.45},
+  {"part": "under", "of": "all", "photo": "324159078", "slot": [0, 512, 512, 512], "mm": [60, 60], "box": [380, 640, 1080, 1340], "even": 0.75, "grain": {"mm": 0.2, "wide": 0.7}, "rough": 0.85, "through": [0, 0.1], "colour": [232, 205, 120]},
+  {"part": "end", "of": "all", "scan": "TreeEnd002", "slot": [512, 512, 512, 512], "mm": [340, 340], "grey": 0.35, "colour": [122, 104, 78], "deepen": 1.5, "steep": 1.6},
+  {"part": "end", "of": "all", "scan": "TreeEnd003", "slot": [1024, 512, 256, 256], "mm": [240, 240], "grey": 0.35, "colour": [142, 116, 84], "steep": 1.4}
+ ],
+ "cells": [
+  {"part": "back", "of": "orange", "uv": [0.0, 0.5, 0.5, 1.0], "mm": [300, 150]},
+  {"part": "back", "of": "salmon", "uv": [0.5, 0.5, 1.0, 1.0], "mm": [300, 150]},
+  {"part": "under", "of": "all", "uv": [0.00098, 0.00195, 0.24902, 0.49805], "mm": [60, 60]},
+  {"part": "end", "of": "all", "uv": [0.25, 0.0, 0.5, 0.5], "mm": [340, 340]},
+  {"part": "end", "of": "all", "uv": [0.5, 0.25, 0.625, 0.5], "mm": [240, 240]}
+ ]
+}
