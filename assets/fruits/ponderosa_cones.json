@@ -1,0 +1,104 @@
+{
+  "asset": "ponderosa_cones",
+  "species": "Pinus ponderosa",
+  "source": "scripts/make_cones.py ponderosa: scales grown on a spiral, their surface from CC0 and public domain photographs (scripts/texture/recipes/ponderosa_cones.json)",
+  "forms": {
+    "ripe_a": {
+      "triangles": 668,
+      "dimensionsMeters": [
+        0.0674,
+        0.0948,
+        0.0684
+      ]
+    },
+    "ripe_b": {
+      "triangles": 624,
+      "dimensionsMeters": [
+        0.0641,
+        0.0833,
+        0.0603
+      ]
+    },
+    "old": {
+      "triangles": 611,
+      "dimensionsMeters": [
+        0.0676,
+        0.0943,
+        0.0661
+      ]
+    },
+    "young": {
+      "triangles": 531,
+      "dimensionsMeters": [
+        0.0412,
+        0.0819,
+        0.0415
+      ]
+    },
+    "ripe_a_light": {
+      "triangles": 275,
+      "dimensionsMeters": [
+        0.0722,
+        0.0933,
+        0.0708
+      ]
+    },
+    "ripe_b_light": {
+      "triangles": 260,
+      "dimensionsMeters": [
+        0.064,
+        0.0848,
+        0.0647
+      ]
+    },
+    "old_light": {
+      "triangles": 264,
+      "dimensionsMeters": [
+        0.0763,
+        0.0951,
+        0.0726
+      ]
+    },
+    "young_light": {
+      "triangles": 301,
+      "dimensionsMeters": [
+        0.0411,
+        0.0819,
+        0.0382
+      ]
+    },
+    "far": {
+      "triangles": 36,
+      "dimensionsMeters": [
+        0.0615,
+        0.09,
+        0.0533
+      ]
+    },
+    "far_old": {
+      "triangles": 36,
+      "dimensionsMeters": [
+        0.0627,
+        0.0866,
+        0.0543
+      ]
+    },
+    "far_young": {
+      "triangles": 36,
+      "dimensionsMeters": [
+        0.0369,
+        0.0819,
+        0.0319
+      ]
+    }
+  },
+  "maps": [
+    "base_color",
+    "normal",
+    "roughness"
+  ],
+  "mapSize": [
+    1024,
+    512
+  ]
+}

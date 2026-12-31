@@ -110,6 +110,18 @@ const DEFAULTS = {
   form: null,       // another shape of the fruit, in another month: the name of its mesh in the same file (keepFruitForms)
   sockets: null,    // spray-cluster shrubs: [u, v] points on the twigs pictured on the spray card (u across the card,
                     // v up from its base on the stem); the fruit may hang from those points on every spray (planFruit)
+  // Cones and whatever else sits on a shoot instead of hanging from it like an apple (planSeats; needs `outside` above 0):
+  seats: null,      // per leaf picture (foliage.pictures) its places [u, v, du, dv]: a point on the pictured wood and the way the shoot runs there
+  together: [1],    // how many sit at one place: the shares of one, two, three ...
+  gather: null,     // { n: [from, to], within }: so many more places bear within so many metres of one that does (a bough end full of cones, the next one bare)
+  lean: [80, 110],  // degrees between the fruit and the shoot's own direction: 90 stands off sideways, more points back toward the trunk
+  weight: 0.3,      // 0..1: how far its own weight turns it to the ground; 1 hangs straight down, whatever the shoot does
+  high: 0,          // 0..1: the share of the rank given to the height in the crown (a Douglas fir bears in its upper half)
+  forms: null,      // { name: share }: several shapes of the file mixed on one tree, by the seed (keepFruitForms)
+  // (with `wood: { radius, every, share, form }` that share of them, old ones in the shape `form`, sits on the bark of wood so thick: a loblolly's empty cones)
+  light: null,      // { name: its light twin }: what the many wear on the near rung, all but the `fine` best seen ones
+  fine: 24,
+  far: null,        // { name: its shape for the farther rungs }: those draw every fruit, as this light body, instead of a share of the near ones
 };
 
 // A file may hold the fruit in more shapes than one: its first mesh is the fruit, any other a form of it, under its own name.
@@ -145,6 +157,7 @@ function ownGeometry(geometry, skin) {
 export function buildFruits(terminalStems, cfg, rng, geometry, material, obstacles = null, foliage = null) {
   const c = { ...DEFAULTS, ...cfg };
   if (!terminalStems.length || c.perBranch <= 0) return null;
+  if (c.seats && c.bakeCard) return null; // (a twig's picture stands on every third twig: with cones in it the whole crown would be full of them)
   geometry = formOf(geometry, c.form);
   // (Card bakes keep the plain placement: their exemplar is one straightened twig with nothing round it.)
   if (c.outside > 0 && !c.bakeCard) {
@@ -389,6 +402,7 @@ const cardAnchor = (mesh, i, out) => {
  */
 export function planFruit(stems, cfg, rng, geometry, { foliage = null, obstacles = null, floor = -Infinity } = {}) {
   const c = { ...DEFAULTS, ...cfg };
+  if (c.seats) return planSeats(c, rng, geometry, { foliage, obstacles, floor, bark: c.wood ? stems : [] });
   geometry = formOf(geometry, c.form);
   const bb = geometry.boundingBox;
   const sc = c.scale;
@@ -461,6 +475,179 @@ export function planFruit(stems, cfg, rng, geometry, { foliage = null, obstacles
   return { entries, skin: c.skin, form: c.form };
 }
 
+// ---- fruit that sits on the shoots: cones ------------------------------------
+// The leaves of a pine are pictures of whole bough ends, so the shoots a cone grows on are pictured ones: cfg.seats says for every picture where on
+// its wood a cone can sit (the ring below a year's shoot) and which way the shoot runs there. Places are drawn from all cards of the near rung, ranked by
+// how well they are seen from outside, how high, and by chance; at each one, two or three stand off the shoot to its open side, leaned back or hanging as the species has
+// them, clear of the wood and of one another. A cone keeps its place, turn and size on every rung and sways with the card it sits on.
+const _p = new Vector3(), _t = new Vector3(), _n = new Vector3(), _b = new Vector3(), _e = new Vector3(), _sp = new Quaternion(), NEG_Y = new Vector3(0, -1, 0);
+
+// the nearest two stretches a0-a1 and b0-b1 come to one another
+const _u = new Vector3(), _v = new Vector3(), _w = new Vector3();
+function apart(a0, a1, b0, b1) {
+  _u.subVectors(a1, a0); _v.subVectors(b1, b0); _w.subVectors(a0, b0);
+  const a = _u.dot(_u), b = _u.dot(_v), c = _v.dot(_v), d = _u.dot(_w), e = _v.dot(_w), D = a * c - b * b, clamp = (x) => Math.min(1, Math.max(0, x));
+  let s = D > 1e-12 ? clamp((b * e - c * d) / D) : 0; const t = c > 1e-12 ? clamp((b * s + e) / c) : 0; s = a > 1e-12 ? clamp((b * t - d) / a) : 0;
+  return _w.addScaledVector(_u, s).addScaledVector(_v, -t).length();
+}
+
+/**
+ * What stands round a point in the crown. `open(point, every)`, 0..1: how well it can be seen from outside, by twelve looks or, `every` 3, by four of them: the leaf cards
+ * between it and somebody on the ground or level with it, on that side of the trunk, over the two and a half metres that matter; each hides `HIDES` of
+ * what lies behind it. `lone(point, face)`: a card seen on its edge fades away, and what sits on it would hang in the air, if from there nothing else stood
+ * before or behind it. Of a crown of many thousand cards every few are asked, and count for the others.
+ */
+const LOOKS = [], HIDES = 0.3, FAR = 2.5;
+for (const az of [-70, -25, 25, 70]) for (const el of [-42, -14, 12]) LOOKS.push([az * Math.PI / 180, el * Math.PI / 180]);
+function sightOf(cards) {
+  const all = cards.reduce((n, o) => n + o.count, 0), step = Math.max(1, Math.ceil(all / 6000)), room = 0.5, cells = new Map(), key = (x, y, z) => (x + 512) * 1048576 + (y + 512) * 1024 + (z + 512);
+  const Q = new Float32Array((Math.ceil(all / step) + cards.length) * 12); let count = 0, turn = 0;
+  for (const o of cards) {
+    const M = o.instanceMatrix.array;
+    for (let i = turn; i < o.count; i += step) {
+      // a card: its foot, the way it faces, across it and along it, both over their length squared (so that a dot product gives the place on it)
+      const e = i * 16, q = count * 12, z = 1 / (Math.hypot(M[e + 8], M[e + 9], M[e + 10]) || 1), xx = 1 / (M[e] ** 2 + M[e + 1] ** 2 + M[e + 2] ** 2 || 1), yy = 1 / (M[e + 4] ** 2 + M[e + 5] ** 2 + M[e + 6] ** 2 || 1), lo = [0, 0, 0], hi = [0, 0, 0];
+      for (let k = 0; k < 3; k++) {
+        const foot = M[e + 12 + k], along = M[e + 4 + k], half = Math.abs(M[e + k]) / 2; Q[q + k] = foot; Q[q + 3 + k] = M[e + 8 + k] * z; Q[q + 6 + k] = M[e + k] * xx; Q[q + 9 + k] = along * yy;
+        lo[k] = Math.floor((foot + Math.min(0, along) - half) / room); hi[k] = Math.floor((foot + Math.max(0, along) + half) / room);
+      }
+      for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let w = lo[2]; w <= hi[2]; w++) { const k = key(x, y, w), list = cells.get(k); if (list) list.push(count); else cells.set(k, [count]); }
+      count++;
+    }
+    turn = (turn + step - (o.count % step)) % step;
+  }
+  const asked = new Int32Array(count); let ask = 0;
+  const met = (p, dx, dy, dz, reach) => { // how many cards stand along this way
+    let hits = 0, last = null; ask++;
+    for (let t = 0; t < reach && hits * step < 9; t += room * 0.5) {
+      const list = cells.get(key(Math.floor((p.x + dx * t) / room), Math.floor((p.y + dy * t) / room), Math.floor((p.z + dz * t) / room))); if (!list || list === last) continue; last = list;
+      for (let n = 0; n < list.length; n++) {
+        const id = list[n]; if (asked[id] === ask) continue; asked[id] = ask;
+        const q = id * 12, down = dx * Q[q + 3] + dy * Q[q + 4] + dz * Q[q + 5]; if (Math.abs(down) < 0.12) continue; // (seen on its edge a card is nothing)
+        const x = p.x - Q[q], y = p.y - Q[q + 1], z = p.z - Q[q + 2], far = -(x * Q[q + 3] + y * Q[q + 4] + z * Q[q + 5]) / down; if (far < 0.02 || far > reach) continue;
+        const hx = x + dx * far, hy = y + dy * far, hz = z + dz * far; if (Math.abs(hx * Q[q + 6] + hy * Q[q + 7] + hz * Q[q + 8]) > 0.4) continue;
+        const v = hx * Q[q + 9] + hy * Q[q + 10] + hz * Q[q + 11]; if (v > 0.15 && v < 0.92) hits++;
+      }
+    }
+    return hits * step;
+  };
+  return {
+    open(p, every = 1) {
+      const az0 = Math.hypot(p.x, p.z) > 1e-4 ? Math.atan2(p.z, p.x) : 0; let sum = 0, looks = 0;
+      for (let k = every >> 1; k < LOOKS.length; k += every, looks++) { const [az, el] = LOOKS[k]; sum += (1 - HIDES) ** met(p, Math.cos(az0 + az) * Math.cos(el), Math.sin(el), Math.sin(az0 + az) * Math.cos(el), FAR); }
+      return sum / looks;
+    },
+    lone(p, face) {
+      const flat = Math.hypot(face.x, face.z) || 1, hx = face.z / flat, hz = -face.x / flat, ux = -face.y * hz, uy = face.x * hz - face.z * hx, uz = face.y * hx; // the card's level line, and the one across it
+      const bare = [-1.1, -0.5, 0.05, 0.6, 1.2].filter((a) => { const c = Math.cos(a), s = Math.sin(a), dx = hx * c + ux * s, dy = uy * s, dz = hz * c + uz * s; return met(p, dx, dy, dz, 1.2) + met(p, -dx, -dy, -dz, 1.2) < 1; }).length;
+      return bare >= (step > 1 ? 3 : 1); // (of a thinned crown two lines of five may miss what is there)
+    },
+  };
+}
+
+function planSeats(c, rng, geometry, { foliage, obstacles, floor, bark = [] }) {
+  const cards = foliageMeshes(foliage), all = cards.reduce((n, o) => n + o.count, 0), names = Object.keys(c.forms ?? { [c.form ?? '']: 1 }), shares = names.map((k) => c.forms?.[k] ?? 1), sum = shares.reduce((a, b) => a + b, 0);
+  const size = names.map((k) => { const { min, max } = formOf(geometry, k).boundingBox; return { long: -min.y, wide: Math.max(max.x - min.x, max.z - min.z) / 2 }; }), plan = { seated: true, entries: [], names, light: c.light, fine: c.fine, far: c.far, skin: c.skin };
+  if (!all || !(c.maxCount > 0)) return plan;
+  const sight = sightOf(cards), cands = [], pool = Math.min(all * 2, Math.max(1600, c.maxCount * 16)), drawn = new Set();
+  const seatsOf = (r, i) => { const { picture } = cards[r].geometry.userData; return c.seats[picture ? picture[i] : r % c.seats.length] ?? []; };
+  const place = (mesh, i, [u, v, du, dv]) => { // a seat as it lies in the tree
+    const pos = cardPoint(mesh, i, 0, u, v, new Vector3()), along = cardPoint(mesh, i, 0, u + du, v + dv, new Vector3()).sub(pos).normalize(), face = new Vector3().setFromMatrixColumn(_cm, 2).normalize();
+    return { pos, along, face, anchor: cardAnchor(mesh, i, new Vector3()), wind: mesh.geometry.userData.windWeights?.[i] ?? 0.8, open: 0 };
+  };
+  const around = (cd) => { // other places on the same bough end
+    const out = [], n = Math.round(rng.range(...c.gather.n)), reach = (c.gather.within + 0.8) ** 2, from = Math.floor(rng.next() * all);
+    for (let k = 0; k < all && out.length < n; k++) {
+      let i = (from + k * 7919) % all, r = 0; while (i >= cards[r].count) i -= cards[r++].count;
+      const M = cards[r].instanceMatrix.array, e = i * 16 + 12; if ((M[e] - cd.pos.x) ** 2 + (M[e + 1] - cd.pos.y) ** 2 + (M[e + 2] - cd.pos.z) ** 2 > reach) continue;
+      const own = seatsOf(r, i); if (!own.length) continue;
+      const it = place(cards[r], i, own[Math.floor(rng.next() * own.length)]); if (it.pos.distanceTo(cd.pos) < c.gather.within) out.push(it);
+    }
+    return out;
+  };
+  let lo = Infinity, hi = -Infinity;
+  for (let k = 0; k < pool; k++) {
+    let i = Math.floor(rng.next() * all), r = 0; const lot = rng.next(); while (i >= cards[r].count) i -= cards[r++].count;
+    const mesh = cards[r], own = seatsOf(r, i), j = Math.floor(lot * own.length), key = `${r}:${i}:${j}`;
+    if (!own.length || drawn.has(key)) continue;
+    drawn.add(key);
+    const cd = place(mesh, i, own[j]); cd.lot = rng.next(); lo = Math.min(lo, cd.pos.y); hi = Math.max(hi, cd.pos.y); cands.push(cd);
+  }
+  const up = (cd) => (cd.pos.y - lo) / Math.max(1e-6, hi - lo);
+  // (one quick look round for all of them, a thorough one for the better part)
+  if (c.outside > 0) { for (const cd of cands) cd.score = c.outside * sight.open(cd.pos, 3) + c.high * up(cd); cands.sort((a, b) => b.score - a.score || a.lot - b.lot); cands.length = Math.min(cands.length, Math.max(300, c.maxCount * 5)); for (const cd of cands) cd.open = sight.open(cd.pos); }
+  const chance = Math.max(0, 1 - c.outside - c.high); for (const cd of cands) cd.score = c.outside * cd.open + c.high * up(cd) + chance * cd.lot;
+  cands.sort((a, b) => b.score - a.score);
+  // places on the bark, the best seen first; they get their share of the number as it grows
+  const share = bark.length ? c.wood.share ?? 0.3 : 0, old = Math.max(0, names.indexOf(c.wood?.form ?? names[0])), limbs = [];
+  for (let k = 0; k < Math.min(600, bark.length * 2) && share > 0; k++) {
+    const s = bark[Math.floor(rng.next() * bark.length)], along = new Vector3().subVectors(s.points[1], s.points[0]).normalize(), pos = s.points[0].clone();
+    limbs.push({ pos, along, face: new Vector3(0, -1, 0).addScaledVector(along, along.y).normalize(), anchor: pos, wind: s.winds[0], radius: s.radii[0], of: s.of, score: sight.open(pos, 3) + 0.3 * rng.next() });
+  }
+  limbs.sort((a, b) => b.score - a.score);
+  const wood = (obstacles ?? []).map((o) => { const m = o.points[Math.floor(o.points.length / 2)]; return { o, m, far: Math.max(...o.points.map((p) => p.distanceTo(m))) + Math.max(...(o.radii ?? [0.01])) }; });
+  const many = c.together.reduce((a, b) => a + b, 0), D = Math.PI / 180;
+  const bear = (cd) => { // cones at this place, if it can hold any
+    const had = plan.entries.length; if (had >= c.maxCount || (!cd.of && sight.lone(cd.pos, cd.face))) return false;
+    let n = 1, lot = rng.next() * many; while (n < c.together.length && (lot -= c.together[n - 1]) >= 0) n++;
+    _b.crossVectors(cd.along, cd.face).normalize();
+    let first = 0, best = -1; // on which side of the shoot is it best seen?
+    for (let k = 0, a = rng.range(0, Math.PI * 2); k < 3; k++, a += (Math.PI * 2) / 3) { const open = sight.open(_p.copy(cd.pos).addScaledVector(cd.face, Math.cos(a) * 0.06).addScaledVector(_b, Math.sin(a) * 0.06)); if (open > best) { best = open; first = a; } }
+    for (let k = 0; k < n && plan.entries.length < c.maxCount; k++) for (let tries = 0; tries < 5; tries++) {
+      let f = 0, pick = rng.next() * sum; while (f < names.length - 1 && (pick -= shares[f]) >= 0) f++;
+      if (cd.of) f = old;
+      const s = c.scale * (1 + rng.vary(0, c.scaleVar)), long = size[f].long * s, wide = size[f].wide * s, th = rng.range(c.lean[0], c.lean[1]) * D, az = first + ((k + tries * 0.37) * Math.PI * 2) / Math.max(2, n) + rng.vary(0, 0.35);
+      // off the shoot, and rather out of the card than along it, so that its flat picture does not run through the cone
+      _n.copy(cd.face).multiplyScalar(Math.cos(az) * 1.6).addScaledVector(_b, Math.sin(az)).normalize();
+      const dir = new Vector3().copy(cd.along).multiplyScalar(Math.cos(th)).addScaledVector(_n, Math.sin(th));
+      dir.multiplyScalar(1 - c.weight).addScaledVector(NEG_Y, c.weight * 1.2); if (dir.lengthSq() < 1e-6) continue; dir.normalize();
+      if (c.tiltVar) dir.add(_t.set(rng.vary(0, 1), rng.vary(0, 1), rng.vary(0, 1)).multiplyScalar(Math.sin(c.tiltVar * D))).normalize();
+      const pos = cd.of ? cd.pos.clone().addScaledVector(_t.copy(_n).addScaledVector(cd.along, -_n.dot(cd.along)).normalize(), cd.radius * 0.94) : cd.pos, tip = pos.clone().addScaledVector(dir, long), from = _p.copy(pos).addScaledVector(dir, Math.min(0.3 * long, wide)).clone(), mid = _e.copy(from).lerp(tip, 0.5).clone();
+      if (Math.min(tip.y, pos.y) - wide < floor) continue;
+      if (plan.entries.some((e) => e.mid.distanceTo(mid) < long + e.long && apart(from, tip, e.from, e.tip) < (wide + e.wide) * 0.68)) continue; // (at one ring they press against each other)
+      if (wood.some(({ o, m, far }) => o !== cd.of && m.distanceTo(mid) < far + long && o.points.some((p, i) => i && apart(from, tip, o.points[i - 1], p) < wide * 0.9 + (o.radii ? Math.max(o.radii[i - 1], o.radii[i]) : 0.01)))) continue;
+      const q = new Quaternion().setFromUnitVectors(NEG_Y, dir).multiply(_sp.setFromAxisAngle(Y, rng.range(0, Math.PI * 2)));
+      plan.entries.push({ pos, q, s, form: f, anchor: cd.anchor, wind: cd.wind, from, tip, mid, long, wide }); break;
+    }
+    return plan.entries.length > had;
+  };
+  let barked = 0;
+  for (const cd of cands) {
+    if (plan.entries.length >= c.maxCount) break;
+    while (limbs.length && barked < share * (plan.entries.length + 1)) { const had = plan.entries.length; bear(limbs.shift()); barked += plan.entries.length - had; if (plan.entries.length >= c.maxCount) break; }
+    if (bear(cd) && c.gather) around(cd).forEach(bear);
+  }
+  return plan;
+}
+
+// One instanced mesh for every form, the largest pile first and the others its children, so that whoever adds, walks over or exports a level finds them all.
+function placeSeated(plan, geometry, material, near) {
+  const piles = new Map();
+  plan.entries.forEach((e, i) => { // (they stand in the order of their rank, the best seen first)
+    const own = plan.names[e.form], name = !near ? plan.far[own] ?? plan.far['*'] ?? own : i < plan.fine ? own : plan.light?.[own] ?? own, pile = piles.get(name);
+    if (pile) pile.push(e); else piles.set(name, [e]);
+  });
+  const m = new Matrix4(), scl = new Vector3(), wv = new Vector3(), qInv = new Quaternion(), meshes = [...piles].sort((a, b) => b[1].length - a[1].length).map(([name, list]) => {
+    const n = list.length, geo = ownGeometry(formOf(geometry, name), plan.skin), windVec = new Float32Array(n * 3), anchorPos = new Float32Array(n * 3), mesh = new InstancedMesh(geo, material, n);
+    list.forEach((e, i) => {
+      wv.copy(WIND_DIR).applyQuaternion(qInv.copy(e.q).invert()).multiplyScalar(e.wind / e.s).toArray(windVec, i * 3); e.anchor.toArray(anchorPos, i * 3);
+      mesh.setMatrixAt(i, m.compose(e.pos, e.q, scl.setScalar(e.s)));
+    });
+    geo.setAttribute('aWindVec', new InstancedBufferAttribute(windVec, 3)); geo.setAttribute('aAnchorPos', new InstancedBufferAttribute(anchorPos, 3)); solidPerInstance(geo, n);
+    mesh.name = 'fruit'; mesh.userData.form = name; mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingSphere(); mesh.castShadow = true; mesh.receiveShadow = true;
+    return mesh;
+  });
+  const [head, ...rest] = meshes; if (rest.length) head.add(...rest);
+  return head;
+}
+
+/** Triangles and pieces of a fruit mesh with all its forms (buildFruits, placeFruit). */
+export function countFruit(fruit) {
+  let triangles = 0, count = 0;
+  fruit?.traverse((o) => { if (o.name === 'fruit') { count += o.count; triangles += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3 * o.count; } });
+  return { triangles, count };
+}
+
 /**
  * Draw a plan (planFruit) on one rung. keep < 1 takes that share of it from the top of the rank, so a farther rung
  * shows the most exposed fruit exactly where the nearer one hangs it. `cards` = this rung's own spray groups: a socket
@@ -469,6 +656,7 @@ export function planFruit(stems, cfg, rng, geometry, { foliage = null, obstacles
  */
 export function placeFruit(plan, geometry, material, { keep = 1, cards = null, stemView = null, stems = null } = {}) {
   if (!plan?.entries.length) return null;
+  if (plan.seated) return placeSeated(plan.far || keep >= 1 ? plan : { ...plan, entries: plan.entries.slice(0, Math.max(1, Math.round(plan.entries.length * keep))) }, geometry, material, keep >= 1 || !plan.far);
   const want = keep >= 1 ? plan.entries.length : Math.max(1, Math.round(plan.entries.length * keep));
   const meshes = foliageMeshes(cards);
   const allowed = stems ? new Set(stems) : null;

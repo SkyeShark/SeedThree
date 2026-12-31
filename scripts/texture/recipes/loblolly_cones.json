@@ -1,0 +1,48 @@
+{
+ "name": "loblolly_cones", "species": "Pinus taeda", "seed": 17,
+ "photos": [
+  {"id": "154753720", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/154753720/original.jpg", "file": "inat154753720.jpg", "page": "https://www.inaturalist.org/observations/93375334", "license": "CC0", "note": "an open cone in even light: rhombic shields, stout spines, the tongues behind them"},
+  {"id": "571648314", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/571648314/original.jpg", "file": "inat571648314.jpg", "page": "https://www.inaturalist.org/observations/316400459", "license": "CC0", "note": "a cone open at the stalk, its scales from inside"},
+  {"id": "728380210", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/728380210/original.jpg", "file": "inat728380210.jpg", "page": "https://www.inaturalist.org/observations/397141241", "license": "CC0", "note": "the skin of a green cone in its second summer, close by"}
+ ],
+ "marks": {
+  "a": {"photo": "154753720", "L": [644, 923], "R": [848, 885], "T": [752, 864], "A1": [688, 871], "A2": [806, 873], "D": [760, 985], "DL": [699, 954], "DR": [808, 966], "U": [748, 913]},
+  "b": {"photo": "154753720", "L": [742, 1050], "R": [954, 1010], "T": [860, 992], "A1": [803, 1012], "A2": [906, 999], "D": [856, 1112], "DL": [799, 1084], "DR": [920, 1068], "U": [866, 1040]},
+  "c": {"photo": "154753720", "L": [745, 655], "R": [914, 665], "T": [852, 623], "A1": [794, 640], "A2": [883, 633], "D": [857, 760], "DL": [768, 715], "DR": [884, 718], "U": [850, 665]},
+  "d": {"photo": "154753720", "L": [584, 780], "R": [767, 758], "T": [670, 731], "A1": [618, 740], "A2": [720, 740], "D": [683, 857], "DL": [618, 819], "DR": [729, 826], "U": [657, 772]},
+  "e": {"photo": "154753720", "L": [833, 820], "R": [997, 810], "T": [923, 766], "A1": [880, 784], "A2": [960, 781], "D": [927, 892], "DL": [871, 859], "DR": [956, 876], "U": [936, 810]},
+  "f": {"photo": "571648314", "L": [554, 920], "R": [689, 904], "T": [630, 881], "A1": [585, 898], "A2": [668, 889], "D": [638, 956], "DL": [569, 938], "DR": [664, 937], "U": [630, 922]},
+  "g": {"photo": "571648314", "L": [614, 833], "R": [725, 846], "T": [695, 807], "A1": [654, 820], "A2": [719, 822], "D": [678, 882], "DL": [631, 855], "DR": [702, 862], "U": [684, 837]},
+  "y1": {"photo": "728380210", "L": [489, 1203], "R": [752, 907], "T": [545, 980], "A1": [507, 1082], "A2": [624, 946], "D": [684, 1150], "DL": [598, 1220], "DR": [740, 1063], "U": [660, 1056]},
+  "y2": {"photo": "728380210", "L": [586, 1409], "R": [836, 1124], "T": [640, 1191], "A1": [607, 1287], "A2": [726, 1127], "D": [784, 1341], "DL": [702, 1406], "DR": [826, 1239], "U": [727, 1279]},
+  "y3": {"photo": "728380210", "L": [632, 1582], "R": [908, 1388], "T": [682, 1430], "A1": [647, 1520], "A2": [794, 1372], "D": [813, 1565], "DL": [728, 1606], "DR": [880, 1500], "U": [768, 1524]},
+  "in1": {"photo": "571648314", "L": [543, 1554], "R": [649, 1540], "T": [583, 1597], "A1": [556, 1584], "A2": [622, 1578], "F1": [577, 1436], "F2": [654, 1436]},
+  "in2": {"photo": "571648314", "L": [697, 1506], "R": [809, 1464], "T": [752, 1528], "A1": [718, 1520], "A2": [788, 1506], "F1": [688, 1452], "F2": [782, 1424]},
+  "wood": {"photo": "154753720", "quad": [[748, 1098], [844, 1122], [844, 1194], [766, 1194]]}
+ },
+ "tongues": [{"photo": "154753720", "quad": [[748, 1098], [844, 1122], [844, 1194], [766, 1194]]}, {"photo": "154753720", "quad": [[756, 732], [838, 772], [828, 848], [772, 848]]}],
+ "outline": {"keel": 0.46, "round": 1.7, "under": 1.25},
+ "tones": {
+  "ripe": {"calm": 0.1, "shield": [142, 120, 94], "tongue": [88, 64, 50], "inner": [98, 74, 56], "bark": [96, 68, 50]},
+  "old": {"calm": 0.0, "shield": [130, 124, 113], "tongue": [72, 57, 49], "inner": [74, 58, 48]},
+  "young": {"calm": 0.1, "shield": [110, 122, 68]}
+ },
+ "cells": {
+  "ripe": {"kind": "shield", "tone": "ripe", "at": [0, 1, 2, 3, 4, 5, 6], "marks": ["f", "a", "g", "b", "c", "d", "e"]},
+  "old": {"kind": "shield", "tone": "old", "at": [8, 9, 10, 11, 7], "marks": ["a", "b", "c", "d", "e"]},
+  "ripe_in": {"kind": "inner", "tone": "ripe", "at": [12, 13], "marks": ["in1", "in2"]},
+  "old_in": {"kind": "inner", "tone": "old", "at": [14, 15], "marks": ["in1", "in2"]},
+  "young": {"kind": "young", "tone": "young", "at": [16, 17, 18, 19], "marks": ["y1", "y2", "y3"]},
+  "bark": {"kind": "bark", "tone": "ripe", "at": [23], "marks": ["wood"]}
+ },
+ "wears": {"shield": "ripe", "inner": "ripe_in", "bark": "bark", "spine": "bark"},
+ "scale": {"width": 19, "high": 14, "reach": 22, "thick": 3.6, "bulge": 1.6, "back": 1.2, "lean": [[0, 0.5, 1], [50, 46, 46]], "corner": 0.46, "droop": 0.3, "soft": 0.45, "boss": [2.8, 0.7], "ridge": 0.5, "wrinkle": 0.008, "lip": 0.4, "fleck": 0.16, "rough": [0.78, 0.82],
+  "spine": {"light": 0.7, "long": 4.4, "wide": 3.8, "back": 0.95}},
+ "forms": {
+  "ripe_a": {"state": "open", "seed": 4, "crowd": [3.0, 1.3], "length": 96, "radius": 20, "scales": 88, "plain": 0.84, "belly": 0.34, "full": 0.7, "ends": [0.7, 0.5], "open": [[0, 0.12, 0.45, 0.8, 0.92, 1], [80, 70, 60, 44, 28, 10]], "core": 4.0, "heart": 12.5, "stalk": [3, 3], "crook": 3, "lop": 5, "loose": 3.5},
+  "ripe_b": {"state": "open", "seed": 9, "crowd": [3.0, 1.3], "length": 80, "radius": 19, "scales": 84, "plain": 0.84, "belly": 0.36, "full": 0.7, "ends": [0.7, 0.5], "open": [[0, 0.12, 0.45, 0.8, 0.92, 1], [66, 56, 46, 35, 22, 8]], "core": 4.0, "heart": 12.5, "stalk": [3, 3], "crook": -4, "lop": 7, "loose": 3.5},
+  "old": {"state": "open", "seed": 23, "crowd": [2.8, 1.3], "length": 100, "radius": 20, "scales": 88, "plain": 0.84, "belly": 0.34, "full": 0.7, "ends": [0.7, 0.5], "open": [[0, 0.12, 0.45, 0.8, 0.92, 1], [90, 82, 70, 52, 34, 12]], "core": 4.2, "heart": 12.5, "stalk": [3, 3], "crook": 5, "lop": 7, "loose": 6, "lost": 0.05, "chip": 0.08, "blunt": 0.35, "wears": {"shield": "old", "inner": "old_in"}},
+  "young": {"state": "closed", "seed": 6, "length": 78, "radius": 16, "scales": 92, "belly": 0.36, "full": 0.66, "ends": [0.55, 0.42], "core": 4, "stalk": [4, 3], "crook": 3, "spines": 0.7, "wears": {"shield": "young"}}
+ },
+ "far": {"far": ["ripe_a", 24], "far_old": ["old", 26], "far_young": ["young", 28]}
+}

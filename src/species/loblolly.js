@@ -6,6 +6,7 @@
 // pine.js / morphology).
 
 import { levelsUpTo, shootControls } from './broadleaf-controls.js';
+import { coneControls, seatsOn } from './cone-controls.js';
 
 // Ends of boughs with six to eight tufts, every needle at its real size (scripts/texture/compose_needles.py): place in the atlas,
 // width / length, length (m), the share of it that is needles
@@ -15,6 +16,22 @@ const BOUGHS = [
   [[0.03027, 0.00488, 0.46973, 0.49512], 0.8964, 0.889, 0.171], [[0.51416, 0.00488, 0.98584, 0.49512], 0.9622, 0.797, 0.175],
 ].map(([uv, widthRatio, length, cover]) => ({ uv, widthRatio, size: length / SIZE, cover }));
 
+// Its cones (scripts/make_cones.py loblolly): 8 to 12 cm, a long egg, a stout spine on every scale, no stalk to speak of. Often two or three together at the
+// ring below a year's shoot; the empty ones hang on for years and go grey, a third
+// of them here on wood long bare of needles. Green and closed in their second summer. The places on the four
+// pictures: a point on the pictured wood and one farther out on the same shoot.
+const RIPE_CONES = {
+  mesh: 'loblolly_cones.glb', forms: { ripe_a: 3, ripe_b: 3, old: 4 }, light: { ripe_a: 'ripe_a_light', ripe_b: 'ripe_b_light', old: 'old_light' }, far: { '*': 'far', old: 'far_old' },
+  maxCount: 112, together: [3, 4, 2], gather: { n: [0, 2], within: 0.6 }, lean: [80, 116], weight: 0.26, wood: { radius: [0.006, 0.03], every: 0.12, share: 0.3, form: 'old' }, scale: 1.12, scaleVar: 0.16, tiltVar: 5, outside: 0.75, high: 0.05,
+  seats: seatsOn(BOUGHS, [
+    [[0.201, 0.662, 0.164, 0.694], [0.299, 0.608, 0.331, 0.643], [0.209, 0.759, 0.188, 0.806], [0.294, 0.733, 0.322, 0.775], [0.242, 0.75, 0.241, 0.787], [0.284, 0.791, 0.303, 0.825]],
+    [[0.825, 0.588, 0.875, 0.619], [0.709, 0.65, 0.686, 0.689], [0.719, 0.747, 0.697, 0.794], [0.775, 0.728, 0.795, 0.781], [0.746, 0.738, 0.746, 0.775]],
+    [[0.311, 0.118, 0.35, 0.155], [0.199, 0.166, 0.172, 0.203], [0.2, 0.247, 0.174, 0.287], [0.297, 0.206, 0.322, 0.25], [0.247, 0.328, 0.234, 0.378], [0.278, 0.294, 0.3, 0.331]],
+    [[0.681, 0.146, 0.631, 0.184], [0.797, 0.097, 0.83, 0.141], [0.792, 0.205, 0.818, 0.247], [0.719, 0.269, 0.697, 0.306], [0.775, 0.303, 0.792, 0.35]],
+  ]),
+};
+const YOUNG_CONES = { forms: { young: 1 }, light: { young: 'young_light' }, far: { '*': 'far_young' }, wood: null, scale: 0.95, lean: [70, 104], weight: 0.12 };
+
 export const loblolly = {
   name: 'Loblolly Pine',
   latin: 'Pinus taeda',
@@ -22,7 +39,8 @@ export const loblolly = {
   leaf: 'loblolly_tufts_albedo.png',
   biome: 'temperate',
   tileWorldSize: 1.2,
-  controls: levelsUpTo(3, shootControls),
+  controls: [...levelsUpTo(3, shootControls), ...coneControls(RIPE_CONES, YOUNG_CONES)],
+  fruit: RIPE_CONES,
   // One view per LOD2 twig card: a branchlet is a narrow, see-through brush, as full from any side. Its two crossed
   // views added up where they do not overlap, and the card rung covered about 1.4 times the crown LOD0 covers at its
   // switch distance; one view covers about the same.

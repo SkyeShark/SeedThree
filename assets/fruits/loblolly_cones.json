@@ -1,0 +1,104 @@
+{
+  "asset": "loblolly_cones",
+  "species": "Pinus taeda",
+  "source": "scripts/make_cones.py loblolly: scales grown on a spiral, their surface from CC0 and public domain photographs (scripts/texture/recipes/loblolly_cones.json)",
+  "forms": {
+    "ripe_a": {
+      "triangles": 619,
+      "dimensionsMeters": [
+        0.0541,
+        0.0898,
+        0.0559
+      ]
+    },
+    "ripe_b": {
+      "triangles": 574,
+      "dimensionsMeters": [
+        0.0528,
+        0.0774,
+        0.0535
+      ]
+    },
+    "old": {
+      "triangles": 614,
+      "dimensionsMeters": [
+        0.0597,
+        0.1011,
+        0.0579
+      ]
+    },
+    "young": {
+      "triangles": 584,
+      "dimensionsMeters": [
+        0.0378,
+        0.0819,
+        0.0377
+      ]
+    },
+    "ripe_a_light": {
+      "triangles": 276,
+      "dimensionsMeters": [
+        0.0581,
+        0.0871,
+        0.0573
+      ]
+    },
+    "ripe_b_light": {
+      "triangles": 253,
+      "dimensionsMeters": [
+        0.0533,
+        0.0789,
+        0.0535
+      ]
+    },
+    "old_light": {
+      "triangles": 266,
+      "dimensionsMeters": [
+        0.0578,
+        0.0948,
+        0.0636
+      ]
+    },
+    "young_light": {
+      "triangles": 344,
+      "dimensionsMeters": [
+        0.0376,
+        0.0819,
+        0.0373
+      ]
+    },
+    "far": {
+      "triangles": 36,
+      "dimensionsMeters": [
+        0.0528,
+        0.0891,
+        0.0457
+      ]
+    },
+    "far_old": {
+      "triangles": 36,
+      "dimensionsMeters": [
+        0.0557,
+        0.0921,
+        0.0482
+      ]
+    },
+    "far_young": {
+      "triangles": 36,
+      "dimensionsMeters": [
+        0.0327,
+        0.0819,
+        0.0283
+      ]
+    }
+  },
+  "maps": [
+    "base_color",
+    "normal",
+    "roughness"
+  ],
+  "mapSize": [
+    1024,
+    512
+  ]
+}

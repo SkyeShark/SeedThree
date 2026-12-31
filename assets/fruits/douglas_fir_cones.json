@@ -1,0 +1,104 @@
+{
+  "asset": "douglas_fir_cones",
+  "species": "Pseudotsuga menziesii",
+  "source": "scripts/make_cones.py douglas_fir: scales grown on a spiral, their surface from CC0 and public domain photographs (scripts/texture/recipes/douglas_fir_cones.json)",
+  "forms": {
+    "ripe_a": {
+      "triangles": 489,
+      "dimensionsMeters": [
+        0.0452,
+        0.0815,
+        0.0472
+      ]
+    },
+    "ripe_b": {
+      "triangles": 460,
+      "dimensionsMeters": [
+        0.0517,
+        0.072,
+        0.0526
+      ]
+    },
+    "old": {
+      "triangles": 393,
+      "dimensionsMeters": [
+        0.0444,
+        0.0741,
+        0.0431
+      ]
+    },
+    "young": {
+      "triangles": 492,
+      "dimensionsMeters": [
+        0.0384,
+        0.0747,
+        0.0381
+      ]
+    },
+    "ripe_a_light": {
+      "triangles": 189,
+      "dimensionsMeters": [
+        0.0458,
+        0.0812,
+        0.0441
+      ]
+    },
+    "ripe_b_light": {
+      "triangles": 183,
+      "dimensionsMeters": [
+        0.0498,
+        0.0704,
+        0.0498
+      ]
+    },
+    "old_light": {
+      "triangles": 176,
+      "dimensionsMeters": [
+        0.0482,
+        0.0746,
+        0.0493
+      ]
+    },
+    "young_light": {
+      "triangles": 180,
+      "dimensionsMeters": [
+        0.0358,
+        0.0737,
+        0.0355
+      ]
+    },
+    "far": {
+      "triangles": 36,
+      "dimensionsMeters": [
+        0.0354,
+        0.0815,
+        0.0307
+      ]
+    },
+    "far_old": {
+      "triangles": 36,
+      "dimensionsMeters": [
+        0.0396,
+        0.0741,
+        0.0343
+      ]
+    },
+    "far_young": {
+      "triangles": 36,
+      "dimensionsMeters": [
+        0.0269,
+        0.0747,
+        0.0233
+      ]
+    }
+  },
+  "maps": [
+    "base_color",
+    "normal",
+    "roughness"
+  ],
+  "mapSize": [
+    1024,
+    512
+  ]
+}

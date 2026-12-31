@@ -1,0 +1,59 @@
+{
+ "name": "ponderosa_cones", "species": "Pinus ponderosa", "seed": 11,
+ "photos": [
+  {"id": "177091321", "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Pinus_ponderosa_subsp_benthamiana%2C_Jennings_Lodge%2C_Willamette_Valley%2C_Oregon_1.jpg/1280px-Pinus_ponderosa_subsp_benthamiana%2C_Jennings_Lodge%2C_Willamette_Valley%2C_Oregon_1.jpg", "file": "commons177091321.jpg", "page": "https://commons.wikimedia.org/?curid=177091321", "license": "CC0", "note": "a ripe cone on the bough, in even light: golden rims, grey bosses, prickles turned back to the stalk"},
+  {"id": "139863648", "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/Pinus_ponderosa_subsp_benthamiana%2C_Santa_Cruz%2C_California_03.jpg/1280px-Pinus_ponderosa_subsp_benthamiana%2C_Santa_Cruz%2C_California_03.jpg", "file": "commons139863648.jpg", "page": "https://commons.wikimedia.org/?curid=139863648", "license": "CC0", "note": "an open cone on the ground: shields, prickles, the dark tongues behind them"},
+  {"id": "177079509", "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ca/Pinus_ponderosa_subsp_benthamiana%2C_Kellogg_Creek%2C_Willamette_Valley%2C_Oregon_1.jpg/1280px-Pinus_ponderosa_subsp_benthamiana%2C_Kellogg_Creek%2C_Willamette_Valley%2C_Oregon_1.jpg", "file": "commons177079509.jpg", "page": "https://commons.wikimedia.org/?curid=177079509", "license": "CC0", "note": "a closed green cone in its second summer"},
+  {"id": "449574270", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/449574270/original.jpeg", "file": "inat449574270.jpeg", "page": "https://www.inaturalist.org/observations/251273830", "license": "CC0", "note": "a weathered cone, some years down"},
+  {"id": "161584746", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/161584746/original.jpeg", "file": "inat161584746.jpeg", "page": "https://www.inaturalist.org/observations/97191385", "license": "CC0", "note": "open scales from inside"}
+ ],
+ "marks": {
+  "o1": {"photo": "449574270", "L": [638, 1225], "R": [798, 1229], "T": [715, 1252], "A1": [671, 1245], "A2": [763, 1246], "U": [719, 1208], "D": [719, 1177], "DL": [678, 1204], "DR": [759, 1202]},
+  "o2": {"photo": "449574270", "L": [516, 1130], "R": [656, 1188], "T": [575, 1182], "A1": [533, 1160], "A2": [621, 1186], "U": [577, 1140], "D": [600, 1109], "DL": [557, 1121], "DR": [635, 1149]},
+  "o3": {"photo": "449574270", "L": [762, 1156], "R": [887, 1149], "T": [825, 1177], "A1": [787, 1170], "A2": [866, 1174], "U": [825, 1142], "D": [806, 1105], "DL": [779, 1130], "DR": [854, 1124]},
+  "o4": {"photo": "449574270", "L": [548, 1290], "R": [710, 1290], "T": [632, 1299], "A1": [588, 1296], "A2": [678, 1297], "U": [632, 1269], "D": [625, 1243], "DL": [591, 1258], "DR": [674, 1265]},
+  "a": {"photo": "139863648", "half": true, "L": [530, 671], "R": [712, 835], "T": [633, 741], "A1": [577, 696], "A2": [680, 778], "U": [592, 772], "UL": [548, 742], "UR": [638, 818]},
+  "b": {"photo": "139863648", "half": true, "L": [489, 864], "R": [677, 1068], "T": [602, 958], "A1": [543, 905], "A2": [650, 1002], "U": [558, 990], "UL": [512, 953], "UR": [612, 1048]},
+  "c": {"photo": "139863648", "half": true, "L": [346, 668], "R": [536, 811], "T": [456, 707], "A1": [400, 671], "A2": [500, 760], "U": [401, 729], "UL": [360, 715], "UR": [460, 786]},
+  "d": {"photo": "139863648", "half": true, "L": [268, 856], "R": [490, 1039], "T": [385, 925], "A1": [322, 884], "A2": [442, 987], "U": [334, 966], "UL": [285, 912], "UR": [392, 1022]},
+  "e": {"photo": "139863648", "half": true, "L": [733, 675], "R": [866, 846], "T": [815, 738], "A1": [767, 692], "A2": [848, 788], "U": [788, 773], "UL": [752, 738], "UR": [830, 828]},
+  "f": {"photo": "139863648", "half": true, "L": [862, 648], "R": [996, 812], "T": [943, 714], "A1": [905, 672], "A2": [976, 765], "U": [922, 758], "UL": [886, 705], "UR": [958, 797]},
+  "g": {"photo": "177091321", "half": true, "L": [862, 851], "R": [1029, 869], "T": [938, 864], "A1": [895, 860], "A2": [990, 866], "U": [958, 812], "UL": [902, 822], "UR": [1006, 838]},
+  "h": {"photo": "177091321", "half": true, "L": [833, 950], "R": [997, 953], "T": [915, 964], "A1": [868, 960], "A2": [958, 959], "U": [908, 918], "UL": [863, 928], "UR": [958, 932]},
+  "i": {"photo": "177091321", "half": true, "L": [939, 993], "R": [1079, 990], "T": [1010, 995], "A1": [970, 995], "A2": [1050, 996], "U": [1022, 960], "UL": [970, 965], "UR": [1058, 974]},
+  "j": {"photo": "177091321", "half": true, "L": [937, 1197], "R": [1085, 1180], "T": [1010, 1172], "A1": [966, 1181], "A2": [1054, 1171], "U": [1018, 1146], "UL": [958, 1162], "UR": [1062, 1152]},
+  "y1": {"photo": "177079509", "L": [723, 739], "R": [780, 731], "T": [758, 747], "A1": [737, 746], "A2": [771, 740], "D": [751, 721], "DL": [736, 728], "DR": [767, 723], "U": [751, 731]},
+  "y2": {"photo": "177079509", "L": [772, 799], "R": [833, 809], "T": [814, 818], "A1": [795, 811], "A2": [828, 817], "D": [802, 786], "DL": [787, 791], "DR": [821, 794], "U": [809, 798]},
+  "y3": {"photo": "177079509", "L": [746, 831], "R": [815, 821], "T": [780, 839], "A1": [765, 838], "A2": [799, 831], "D": [780, 811], "DL": [763, 820], "DR": [799, 813], "U": [785, 821]},
+  "y4": {"photo": "177079509", "L": [733, 861], "R": [799, 849], "T": [770, 868], "A1": [750, 867], "A2": [787, 860], "D": [765, 842], "DL": [749, 850], "DR": [784, 844], "U": [765, 852]},
+  "y5": {"photo": "177079509", "L": [727, 894], "R": [773, 876], "T": [750, 899], "A1": [737, 898], "A2": [764, 889], "D": [750, 872], "DL": [739, 882], "DR": [763, 873], "U": [750, 883]},
+  "in1": {"photo": "161584746", "L": [1153, 457], "R": [1262, 487], "T": [1223, 434], "A1": [1185, 442], "A2": [1250, 455], "F1": [1198, 519], "F2": [1238, 519]},
+  "in2": {"photo": "161584746", "L": [1337, 614], "R": [1352, 712], "T": [1392, 656], "A1": [1372, 626], "A2": [1387, 690], "F1": [1308, 642], "F2": [1316, 690]},
+  "wood": {"photo": "139863648", "quad": [[424, 890], [476, 884], [506, 1000], [448, 1006]]}
+ },
+ "old_tongues": [{"photo": "449574270", "quad": [[726, 1257], [778, 1257], [780, 1296], [724, 1296]]}], "tongues": [{"photo": "139863648", "quad": [[424, 890], [476, 884], [506, 1000], [448, 1006]]}, {"photo": "139863648", "quad": [[650, 700], [716, 690], [716, 772], [668, 770]]}],
+ "outline": {"keel": 0.36, "round": 2.2, "under": 1.5},
+ "tones": {
+  "ripe": {"calm": 0.15, "shield": [154, 104, 66], "tongue": [92, 63, 47], "inner": [140, 92, 58], "bark": [100, 68, 48]},
+  "old": {"calm": 0.35, "shield": [118, 104, 89], "tongue": [78, 69, 60], "inner": [92, 74, 58]},
+  "young": {"calm": 0.25, "shield": [92, 94, 52]}
+ },
+ "cells": {
+  "ripe": {"kind": "shield", "tone": "ripe", "at": [0, 1, 2, 3, 4, 5, 6, 7], "marks": ["a", "g", "b", "h", "e", "i", "f", "j"]},
+  "old": {"kind": "shield", "tone": "old", "at": [8, 9, 10, 11], "marks": ["o1", "o2", "o3", "o4"]},
+  "ripe_in": {"kind": "inner", "tone": "ripe", "at": [12, 13, 14], "marks": ["in1", "in2"]},
+  "old_in": {"kind": "inner", "tone": "old", "at": [15], "marks": ["in1"]},
+  "young": {"kind": "young", "tone": "young", "at": [16, 17, 18, 19, 20], "marks": ["y1", "y2", "y3"]},
+  "bark": {"kind": "bark", "tone": "ripe", "at": [23], "marks": ["wood"]}
+ },
+ "wears": {"shield": "ripe", "inner": "ripe_in", "bark": "bark", "spine": "bark"},
+ "scale": {"width": 20.5, "high": 15, "reach": 24, "thick": 4.2, "bulge": 1.9, "back": 1.6, "lean": [[0, 0.5, 1], [50, 48, 50]], "corner": 0.56, "droop": 0.45, "soft": 0.5, "boss": [2.7, 1.1], "ridge": 0.4, "wrinkle": 0.022, "lip": 0.6, "fleck": 0.22, "rough": [0.6, 0.82],
+  "spine": {"light": 0.35, "long": 2.8, "wide": 2.4, "back": 0.95, "blade": true}},
+ "forms": {
+  "ripe_a": {"state": "open", "seed": 3, "crowd": [3.2, 1.4], "length": 92, "radius": 23, "scales": 98, "belly": 0.34, "full": 0.7, "ends": [0.7, 0.56], "open": [[0, 0.12, 0.45, 0.8, 0.92, 1], [96, 86, 78, 60, 42, 16]], "core": 4.4, "heart": 13, "stalk": [5, 3], "crook": 4, "lop": 6, "loose": 4},
+  "ripe_b": {"state": "open", "seed": 8, "crowd": [3.2, 1.4], "length": 82, "radius": 22, "scales": 94, "belly": 0.36, "full": 0.68, "ends": [0.7, 0.56], "open": [[0, 0.12, 0.45, 0.8, 0.92, 1], [84, 74, 64, 48, 32, 10]], "core": 4.4, "heart": 13, "stalk": [5, 3], "crook": -5, "lop": 9, "loose": 4},
+  "old": {"state": "open", "seed": 21, "crowd": [3.0, 1.4], "length": 88, "radius": 22, "scales": 98, "belly": 0.36, "full": 0.7, "ends": [0.7, 0.56], "open": [[0, 0.12, 0.45, 0.8, 0.92, 1], [104, 96, 88, 70, 48, 20]], "core": 4.6, "heart": 12.5, "stalk": [5, 3], "crook": 5, "lop": 8, "loose": 7, "lost": 0.07, "chip": 0.1, "blunt": 0.5, "wears": {"shield": "old", "inner": "old_in"}},
+  "young": {"state": "closed", "seed": 5, "length": 76, "radius": 18, "scales": 84, "belly": 0.4, "full": 0.66, "ends": [0.55, 0.42], "core": 4, "stalk": [6, 3.4], "crook": 5, "wears": {"shield": "young"}}
+ },
+ "far": {"far": ["ripe_a", 24], "far_old": ["old", 26], "far_young": ["young", 28]}
+}

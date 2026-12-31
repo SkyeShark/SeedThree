@@ -8,6 +8,7 @@
 // profile and needle-spray cards crowded along the outer part of each twig. See docs/morphology.md.
 
 import { levelsUpTo, shootControls } from './broadleaf-controls.js';
+import { coneControls, seatsOn } from './cone-controls.js';
 
 // Ends of boughs with six to eight tufts, every needle at its real size (scripts/texture/compose_needles.py): place in the atlas,
 // width / length, length (m), the share of it that is needles
@@ -17,6 +18,21 @@ const BOUGHS = [
   [[0.04102, 0.00488, 0.4585, 0.49512], 0.8512, 0.874, 0.231], [[0.55029, 0.00488, 0.94971, 0.49512], 0.8147, 0.796, 0.212],
 ].map(([uv, widthRatio, length, cover]) => ({ uv, widthRatio, size: length / SIZE, cover }));
 
+// Its cones (scripts/make_cones.py ponderosa): 9 to 13 cm, egg-shaped, a small prickle on every scale. They sit at the ring below a year's shoot, where the
+// brush of needles begins, one to three together, turned a little back toward the trunk; most have opened, some are greying since last year. In
+// summer the new ones are green and closed. The places on the four pictures: a point on the pictured wood and one farther out on the same shoot.
+const RIPE_CONES = {
+  mesh: 'ponderosa_cones.glb', forms: { ripe_a: 4, ripe_b: 3, old: 2 }, light: { ripe_a: 'ripe_a_light', ripe_b: 'ripe_b_light', old: 'old_light' }, far: { '*': 'far', old: 'far_old' },
+  maxCount: 112, together: [5, 4, 2], gather: { n: [0, 2], within: 0.6 }, lean: [84, 118], weight: 0.34, scale: 1.18, scaleVar: 0.15, tiltVar: 5, outside: 0.75, high: 0.08,
+  seats: seatsOn(BOUGHS, [
+    [[0.199, 0.636, 0.15, 0.672], [0.226, 0.622, 0.209, 0.65], [0.294, 0.686, 0.338, 0.734], [0.216, 0.75, 0.191, 0.787], [0.261, 0.744, 0.266, 0.781], [0.25, 0.794, 0.236, 0.838], [0.284, 0.784, 0.3, 0.822]],
+    [[0.694, 0.634, 0.656, 0.678], [0.791, 0.675, 0.822, 0.728], [0.757, 0.75, 0.762, 0.781], [0.728, 0.784, 0.706, 0.834], [0.789, 0.794, 0.806, 0.834]],
+    [[0.188, 0.12, 0.147, 0.139], [0.292, 0.145, 0.316, 0.188], [0.194, 0.214, 0.166, 0.25], [0.292, 0.255, 0.312, 0.294], [0.216, 0.272, 0.194, 0.319], [0.249, 0.3, 0.231, 0.344]],
+    [[0.8, 0.134, 0.831, 0.18], [0.719, 0.162, 0.691, 0.197], [0.744, 0.219, 0.75, 0.262], [0.772, 0.253, 0.791, 0.297], [0.713, 0.262, 0.688, 0.306]],
+  ]),
+};
+const YOUNG_CONES = { forms: { young: 1 }, light: { young: 'young_light' }, far: { '*': 'far_young' }, scale: 1.05, lean: [70, 104], weight: 0.16 };
+
 export const pine = {
   name: 'Ponderosa Pine',
   latin: 'Pinus ponderosa',
@@ -24,7 +40,8 @@ export const pine = {
   leaf: 'ponderosa_tufts_albedo.png', // whole tufts of needles
   biome: 'temperate',
   tileWorldSize: 1.5, // metres of real bark the tile covers
-  controls: levelsUpTo(3, shootControls),
+  controls: [...levelsUpTo(3, shootControls), ...coneControls(RIPE_CONES, YOUNG_CONES)],
+  fruit: RIPE_CONES,
   foliage: {
     mode: 'leaves',
     clustersPerBranch: 3, clusterSize: 1.1, clusterSizeVar: 0.3, clusterQuads: 2,

@@ -3,6 +3,7 @@
 // living bark climbing it along the spiral of the grain, limbs that still live where they stand on the strip, clothed in foxtails of short dark needles, and
 // round them the bleached spikes of the others. The skeleton is Weber-Penn; core/deadwood.js weathers it. The Age dial leads from the one to the other.
 import { levelsUpTo, shootControls } from './broadleaf-controls.js';
+import { coneControls, seatsOn } from './cone-controls.js';
 
 // Foxtails: whole shoots clothed in needles for ten years back (scripts/texture/compose_needles.py): place in the atlas, width / length, length (m), the
 // share of it that is needles
@@ -13,6 +14,21 @@ const FOXTAILS = [
   [[0.07959, 0.00488, 0.41992, 0.49512], 0.694, 0.587, 0.248],
   [[0.61865, 0.00488, 0.88086, 0.49512], 0.5349, 0.675, 0.229],
 ].map(([uv, widthRatio, length, cover]) => ({ uv, widthRatio, size: length / SIZE, cover }));
+
+// Its cones (scripts/make_cones.py bristlecone): 7 to 9 cm, every scale with a long fine bristle, dried resin on many. One or two stand off just behind the end
+// of a shoot; deep purple and closed in their second summer, red-brown and open in autumn. The places on the four pictures: a point on the
+// pictured wood and one farther out on the same shoot.
+const RIPE_CONES = {
+  mesh: 'bristlecone_cones.glb', forms: { ripe_a: 4, ripe_b: 4, old: 1 }, light: { ripe_a: 'ripe_a_light', ripe_b: 'ripe_b_light', old: 'old_light' }, far: { '*': 'far', old: 'far_old' },
+  maxCount: 64, together: [5, 4], lean: [66, 104], weight: 0.34, scale: 1, scaleVar: 0.14, tiltVar: 5, outside: 0.7, high: 0.1,
+  seats: seatsOn(FOXTAILS, [
+    [[0.242, 0.941, 0.239, 0.978], [0.341, 0.828, 0.369, 0.859], [0.164, 0.706, 0.147, 0.741], [0.25, 0.866, 0.245, 0.906]],
+    [[0.709, 0.938, 0.694, 0.978], [0.856, 0.688, 0.887, 0.716], [0.738, 0.875, 0.725, 0.912]],
+    [[0.306, 0.444, 0.326, 0.481], [0.378, 0.353, 0.4, 0.391], [0.195, 0.319, 0.177, 0.347], [0.168, 0.159, 0.149, 0.195], [0.275, 0.387, 0.294, 0.425]],
+    [[0.781, 0.441, 0.786, 0.481], [0.659, 0.372, 0.637, 0.406], [0.841, 0.216, 0.861, 0.25], [0.772, 0.375, 0.776, 0.416]],
+  ]),
+};
+const YOUNG_CONES = { forms: { young: 1 }, light: { young: 'young_light' }, far: { '*': 'far_young' }, scale: 0.95, weight: 0.14 };
 
 const lerp = (a, b, t) => a + (b - a) * t, AGE = 0.75;
 /**
@@ -55,8 +71,9 @@ export const bristleconePine = {
   controls: [
     { key: 'age', name: 'Age: young to ancient', min: 0, max: 1, step: 0.05, get: (s) => s.age, set: (s, v) => { s.age = v; } },
     wear('bark', 'Living bark (x)', 2.5), wear('top', 'Living up the tree (x)', 1.6), wear('twist', 'Spiral of the grain (x)', 3), wear('flutes', 'Ridges of the trunk (x)', 1.8), wear('crooked', 'Crooked dead wood (x)', 1.8),
-    ...levelsUpTo(3, shootControls),
+    ...levelsUpTo(3, shootControls), ...coneControls(RIPE_CONES, YOUNG_CONES),
   ],
+  fruit: RIPE_CONES,
   foliage: {
     mode: 'leaves',
     clustersPerBranch: 3, clusterSize: 0.7, clusterSizeVar: 0.3, clusterQuads: 2,

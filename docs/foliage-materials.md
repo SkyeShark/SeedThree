@@ -758,6 +758,22 @@ tamarisk are built this way:
   (`--hue 92 --pull 0.6 --sat 0.9 --gain 0.88`). Then `derive-translucency`
   again, and the fruit/flower rects re-zeroed.
 
+## Cones that sit on the shoots (`fruit.seats`)
+
+A pine's leaves are pictures of whole bough ends, so the wood a cone grows on is pictured too. `fruit.seats` gives for every picture the places on that wood where a cone
+can sit, `[u, v, du, dv]`: the point, and which way the shoot runs there. (They are read off the needle sheet; a sheet drawn anew needs them read again.)
+
+- **Where they go.** `planSeats` (`core/fruit.js`) draws places from all cards of the near level and ranks them by how well they are seen from outside (`outside`: the leaf
+  cards between a place and somebody on the ground, on that side of the trunk, are counted), by height (`high`) and by chance. `together` holds the shares of one, two, three
+  at a place; `gather` lets a bough end fill up and leaves the next bare.
+- **How they stand.** `lean` is the angle to the shoot (more than 90 points back toward the trunk), `weight` how far their own weight turns them down. They keep clear of the
+  wood, of the ground and of one another, stand out of the card they sit on, and sway with it.
+- **Forms.** `forms` mixes several shapes of one file by the seed. On the near level the `fine` best seen cones (24) are drawn in full, the others as their light twins
+  (`light`); the middle level keeps every cone as a light body of some 36 triangles (`far`), so none vanishes at the switch; the far level has none.
+- **On bare wood.** `wood: { radius, every, share, form }` puts a share of them on old limbs in one form: a loblolly's empty grey cones.
+- **The cones themselves** are grown by `scripts/make_cones.py` from a recipe per species: scale after scale at 137.5 degrees, open or closed, their surfaces from scales marked in free
+  photographs with the light taken out, their relief built in millimetres. No Blender, no graphics card, about a minute each.
+
 ## Dome normals in other engines
 
 The canopy look depends on the exported dome-bent normals (every card shades by

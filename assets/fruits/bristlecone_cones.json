@@ -1,0 +1,104 @@
+{
+  "asset": "bristlecone_cones",
+  "species": "Pinus longaeva",
+  "source": "scripts/make_cones.py bristlecone: scales grown on a spiral, their surface from CC0 and public domain photographs (scripts/texture/recipes/bristlecone_cones.json)",
+  "forms": {
+    "ripe_a": {
+      "triangles": 638,
+      "dimensionsMeters": [
+        0.065,
+        0.086,
+        0.0663
+      ]
+    },
+    "ripe_b": {
+      "triangles": 561,
+      "dimensionsMeters": [
+        0.0634,
+        0.072,
+        0.0591
+      ]
+    },
+    "old": {
+      "triangles": 604,
+      "dimensionsMeters": [
+        0.0646,
+        0.0896,
+        0.063
+      ]
+    },
+    "young": {
+      "triangles": 546,
+      "dimensionsMeters": [
+        0.0437,
+        0.0782,
+        0.0432
+      ]
+    },
+    "ripe_a_light": {
+      "triangles": 290,
+      "dimensionsMeters": [
+        0.065,
+        0.0846,
+        0.0641
+      ]
+    },
+    "ripe_b_light": {
+      "triangles": 261,
+      "dimensionsMeters": [
+        0.0626,
+        0.0721,
+        0.0614
+      ]
+    },
+    "old_light": {
+      "triangles": 275,
+      "dimensionsMeters": [
+        0.0618,
+        0.0881,
+        0.0632
+      ]
+    },
+    "young_light": {
+      "triangles": 350,
+      "dimensionsMeters": [
+        0.0431,
+        0.0772,
+        0.046
+      ]
+    },
+    "far": {
+      "triangles": 36,
+      "dimensionsMeters": [
+        0.0535,
+        0.081,
+        0.0463
+      ]
+    },
+    "far_old": {
+      "triangles": 36,
+      "dimensionsMeters": [
+        0.0542,
+        0.079,
+        0.047
+      ]
+    },
+    "far_young": {
+      "triangles": 36,
+      "dimensionsMeters": [
+        0.0305,
+        0.0776,
+        0.0264
+      ]
+    }
+  },
+  "maps": [
+    "base_color",
+    "normal",
+    "roughness"
+  ],
+  "mapSize": [
+    1024,
+    512
+  ]
+}

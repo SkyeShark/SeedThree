@@ -1,0 +1,44 @@
+{
+ "name": "douglas_fir_cones", "species": "Pseudotsuga menziesii", "seed": 23,
+ "photos": [
+  {"id": "734636110", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/734636110/original.jpg", "file": "inat734636110.jpg", "page": "https://www.inaturalist.org/observations/400342858", "license": "CC0", "note": "a ripe cone hanging among its needles, in even light: thin round scales, a three-pointed bract on each"},
+  {"id": "92170654", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/92170654/original.jpg", "file": "inat92170654.jpg", "page": "https://www.inaturalist.org/observations/57765789", "license": "CC0", "note": "an old cone in the sun, its bracts broken off: bare scales"}
+ ],
+ "marks": {
+  "a": {"photo": "92170654", "L": [706, 1014], "R": [911, 981], "T": [800, 1050], "A1": [746, 1034], "A2": [862, 1018], "D": [813, 972], "DL": [752, 1006], "DR": [868, 968], "U": [806, 1012]},
+  "b": {"photo": "92170654", "L": [624, 953], "R": [848, 908], "T": [700, 980], "A1": [648, 973], "A2": [781, 934], "D": [738, 878], "DL": [672, 922], "DR": [800, 886], "U": [722, 930]},
+  "c": {"photo": "92170654", "L": [742, 1253], "R": [887, 1219], "T": [806, 1284], "A1": [767, 1271], "A2": [854, 1259], "D": [830, 1212], "DL": [778, 1232], "DR": [866, 1208], "U": [812, 1248]},
+  "d": {"photo": "92170654", "L": [671, 1187], "R": [846, 1140], "T": [735, 1215], "A1": [696, 1204], "A2": [796, 1186], "D": [776, 1113], "DL": [708, 1148], "DR": [818, 1118], "U": [752, 1168]},
+  "e": {"photo": "734636110", "half": true, "L": [506, 1118], "R": [766, 1056], "T": [648, 1179], "A1": [560, 1196], "A2": [706, 1129], "U": [640, 1100], "UL": [560, 1120], "UR": [704, 1072]},
+  "f": {"photo": "734636110", "half": true, "L": [716, 1262], "R": [892, 1165], "T": [815, 1277], "A1": [760, 1290], "A2": [866, 1236], "U": [800, 1200], "UL": [762, 1232], "UR": [850, 1178]},
+  "in1": {"photo": "734636110", "L": [563, 1028], "R": [735, 1040], "T": [640, 1035], "A1": [600, 1034], "A2": [690, 1038], "F1": [660, 965], "F2": [724, 940]},
+  "strap": {"photo": "734636110", "quad": [[565, 1118], [628, 1118], [626, 1052], [566, 1052]]},
+  "wood": {"photo": "734636110", "quad": [[640, 1050], [740, 1046], [700, 1110], [648, 1140]]}
+ },
+ "tongues": [{"photo": "734636110", "quad": [[640, 1050], [740, 1046], [700, 1110], [648, 1140]]}],
+ "outline": {"keel": 0.45, "round": 2.2, "under": 1.6},
+ "tones": {
+  "ripe": {"calm": 0.3, "shield": [130, 88, 65], "tongue": [104, 66, 46], "inner": [130, 86, 56], "bark": [100, 68, 48], "strap": [156, 98, 58]},
+  "old": {"calm": 0.2, "shield": [108, 90, 74], "tongue": [84, 68, 56], "inner": [112, 88, 66], "strap": [118, 94, 72]},
+  "young": {"calm": 0.55, "shield": [106, 116, 62], "strap": [168, 162, 84]}
+ },
+ "cells": {
+  "ripe": {"kind": "young", "tone": "ripe", "at": [0, 1, 2, 3, 4, 5, 6], "marks": ["e", "a", "f", "b", "c", "d"]},
+  "old": {"kind": "young", "tone": "old", "at": [8, 9, 10, 11], "marks": ["a", "b", "c", "d"]},
+  "young": {"kind": "young", "tone": "young", "at": [16, 17, 18, 19], "marks": ["a", "b", "c", "d"]},
+  "strap": {"kind": "strap", "tone": "ripe", "at": [20], "marks": ["strap"]},
+  "old_strap": {"kind": "strap", "tone": "old", "at": [21], "marks": ["strap"]},
+  "young_strap": {"kind": "strap", "tone": "young", "at": [22], "marks": ["strap"]},
+  "bark": {"kind": "bark", "tone": "ripe", "at": [23], "marks": ["wood"]}
+ },
+ "wears": {"shield": "ripe", "bract": "strap", "bark": "bark"},
+ "scale": {"shell": true, "width": 23, "high": 14, "reach": 15, "thick": 1.2, "bulge": 1.8, "back": 3.0, "cup": 1.2, "lean": [[0, 1], [26, 30]], "corner": 0.6, "boss": [0.1, 0.0], "ridge": 0.0, "wrinkle": 0.02, "lip": 0.35, "fleck": 0.12, "groove": 0.6, "rough": [0.7, 0.8],
+  "bract": {"wide": 5.4, "strap": 9.5, "tooth": 5, "awn": 9.5, "lift": 0.9}},
+ "forms": {
+  "ripe_a": {"state": "open", "seed": 4, "crowd": [2.4, 1.4], "heart": 5.5, "length": 74, "radius": 13, "scales": 50, "belly": 0.36, "full": 0.7, "ends": [0.76, 0.5], "open": [[0, 0.12, 0.45, 0.8, 1], [62, 46, 35, 24, 10]], "core": 3.2, "to": 0.8, "stalk": [7, 2.4], "crook": 4, "lop": 4, "loose": 4},
+  "ripe_b": {"state": "open", "seed": 12, "crowd": [2.4, 1.4], "heart": 5.5, "length": 62, "radius": 13, "scales": 46, "belly": 0.36, "full": 0.7, "ends": [0.76, 0.5], "open": [[0, 0.12, 0.45, 0.8, 1], [80, 62, 48, 32, 14]], "core": 3.2, "to": 0.8, "stalk": [8, 2.4], "crook": -4, "lop": 6, "loose": 5},
+  "old": {"state": "open", "seed": 27, "crowd": [2.4, 1.4], "heart": 5.5, "length": 70, "radius": 13, "scales": 48, "belly": 0.36, "full": 0.7, "ends": [0.76, 0.5], "open": [[0, 0.12, 0.45, 0.8, 1], [90, 74, 58, 40, 16]], "core": 3.2, "to": 0.8, "stalk": [7, 2.4], "crook": 5, "lop": 7, "loose": 7, "lost": 0.05, "chip": 0.15, "bracts": 0.7, "bare": 0.35, "wears": {"shield": "old", "bract": "old_strap"}},
+  "young": {"state": "closed", "seed": 7, "length": 60, "radius": 12, "scales": 46, "belly": 0.42, "full": 0.6, "ends": [0.6, 0.5], "core": 3, "stalk": [7, 2.2], "crook": 3, "bracts": 1.0, "wears": {"shield": "young", "bract": "young_strap"}}
+ },
+ "far": {"far": ["ripe_a", 24], "far_old": ["old", 26], "far_young": ["young", 28]}
+}
