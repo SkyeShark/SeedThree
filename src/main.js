@@ -1070,6 +1070,23 @@ async function main() {
     // a species switch — the grove is otherwise frozen (never rebuilt on edits).
     if (forestPendingBillboard) { forestPendingBillboard = false; updateForest(tree); }
     updateStatsFromCurrent();
+    buildAhead(tree);
+  }
+
+  // What stands hidden so far, the plant's farther levels and the grove's far pictures, has its pipelines built ahead, one after another and beside the
+  // page: at the first move away from a tree nine of them used to be built at once, and the picture stood still for four seconds.
+  async function buildAhead(tree) {
+    const hidden = [...tree.levels.map((l) => l.object), ...(forestData?.bbSet ?? [])], meshes = [];
+    for (const o of hidden) o.traverse((m) => { if (m.isMesh) meshes.push(m); });
+    for (const mesh of meshes) {
+      await new Promise((r) => setTimeout(r, 40)); // (a frame or two between them)
+      if (currentTree !== tree || rebuilding) return;
+      const target = renderer.getRenderTarget(), outputs = renderer.getMRT(), was = [mesh.visible, mesh.frustumCulled]; let built;
+      mesh.visible = true; mesh.frustumCulled = false; renderer.setRenderTarget(scenePass.renderTarget); renderer.setMRT(scenePass.getMRT());
+      try { built = renderer.compileAsync(mesh, camera, scene); } // (it looks at once what there is to build; the building itself goes on beside the frames)
+      finally { [mesh.visible, mesh.frustumCulled] = was; renderer.setRenderTarget(target); renderer.setMRT(outputs); }
+      await built.catch((e) => console.warn('[SeedThree] a pipeline could not be built ahead (it is built at the first look):', e));
+    }
   }
 
   // Fit the camera to a freshly-built tree — each species has a wildly different
