@@ -15,7 +15,7 @@
 // impostor stays as it is.
 
 import { zipSync, strToU8 } from 'three/addons/libs/fflate.module.js';
-import { atlasPNGs, exportGLB, impostorFields, switchDistances } from './export-glb.js';
+import { atlasPNGs, exportedLevels, exportGLB, impostorFields, switchDistances } from './export-glb.js';
 import { engineMaterials } from './engine-materials.js';
 import { bakeImpostor, calibrateImpostorCoverage, calibrateImpostorTone, impostorOf } from './impostor.js';
 import { frameList } from './impostor-layout.js';
@@ -50,7 +50,7 @@ export async function exportEnginePack({ renderer, group, name, frameSize = 128,
   try {
     // At the switch as dense as the level it takes over from in the file, and as bright under the scene's light. Never
     // thinner than the plant itself, though (minGain): that would cut holes through trunks and boughs.
-    const rung = levels.filter(({ object: { userData: u } }) => !u.isImpostor && !u.hiddenInApp && !u.appOnly).at(-1).object;
+    const rung = exportedLevels(group).filter(({ object }) => !object.userData.isImpostor).at(-1).object;
     const at = { rung, tree: group, distance, scene, minGain: 1 };
     await calibrateImpostorCoverage(renderer, far, at);
     if (scene) await calibrateImpostorTone(renderer, far, at);
@@ -93,8 +93,7 @@ export async function packFiles({ group, far, name }) {
  *           (i, j) at j * grid + i: what `layout` says, to check a shader against
  */
 export function packJSON(h, group, name) {
-  const nodes = group.levels.filter((l) => !l.object.userData?.appOnly).map((l) => l.object.name)
-    .sort((a, b) => /\d+$/.exec(a)[0] - /\d+$/.exec(b)[0]);
+  const nodes = exportedLevels(group).map((l) => l.name);
   return {
     format: 'seedthree-impostor', ...impostorFields(h, switchDistances(group)),
     model: `${name}.glb`, albedo: `${name}_impostor_albedo.png`, normalDepth: `${name}_impostor_normal_depth.png`, nodes,

@@ -109,14 +109,13 @@ test('the PNG writer keeps every byte, also the colours under alpha 0, and leave
   assert.deepEqual(opaque.data, data);
 });
 
-test('switch distances: in the order of the names, a level the app never draws with an empty range', () => {
+test('switch distances: of the levels the app shows, near to far', () => {
   const level = (n, distance, flags = {}) => ({ distance, object: { name: `Tree_LOD${n}`, userData: flags } });
   assert.deepEqual(switchDistances({ levels: [level(0, 0), level(1, 35), level(2, 70), level(3, 120)] }), [0, 35, 70, 120]);
-  // the weeping willow: its card level parked out of reach, the impostor sorted before it
-  assert.deepEqual(switchDistances({ levels: [level(0, 0), level(1, 51), level(3, 215), level(2, 1e7, { hiddenInApp: true })] }), [0, 51, 215, 215]);
-  // the mobile ladder: its near level is LOD2, and its own two are not exported
-  assert.deepEqual(switchDistances({ levels: [level(2, 0), level(3, 35, { appOnly: true }), level(4, 70, { appOnly: true }), level(5, 120),
-    level(0, 1e7, { hiddenInApp: true }), level(1, 1e7, { hiddenInApp: true })] }), [0, 0, 0, 120]);
+  // the weeping willow: its card level parked out of reach
+  assert.deepEqual(switchDistances({ levels: [level(0, 0), level(1, 51), level(3, 215), level(2, 1e7, { hiddenInApp: true })] }), [0, 51, 215]);
+  // a phone's plant without its full level
+  assert.deepEqual(switchDistances({ levels: [level(1, 0), level(2, 35), level(3, 120), level(0, 1e7, { hiddenInApp: true })] }), [0, 35, 120]);
 });
 
 test('the layout in the JSON is the one the bake used: every view, and the three around any direction', () => {

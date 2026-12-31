@@ -24,6 +24,7 @@ import { makeCactusSkinMaterial } from './cactus-material.js';
 import { cactusExports } from './cactus-export.js';
 import { buildFruits, hangFruit, planFruit, placeFruit } from './fruit.js';
 import { woodPieces } from './on-wood.js';
+import { PHONE_NEAR, setLodDistances, trianglesOf } from './lod-distances.js';
 import {
   layoutCrown, buildCrownGeometry, buildFrondCardFoliage, mergeIndexedGeometries, FROND_LOD_SPECS, FROND_DEFAULTS,
 } from './frond-builder.js';
@@ -38,8 +39,8 @@ const jointsOf = (stems, rung) => {
 
 // Branch/trunk mesh-quality slider: the DEFAULT position, used as the
 // normalization anchor everywhere the slider is consumed. At the default the
-// tuned budgets hold (Joshua mobile near ≈ 10k); slider = 1 is the rich state
-// (≈ 13k, 12-sided undecimated tubes). Shared with the UI + headless API.
+// tuned budgets hold; slider = 1 is the rich state (12-sided undecimated
+// tubes). Shared with the UI + headless API.
 export const MESHQ_DEFAULT = 0.8;
 
 // Foliage/card groups own their InstancedMesh buffers. Their materials are
@@ -182,17 +183,15 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
   const taperOf = leafPlan && !agave ? shootTaper(terminalStems, stems, species.foliage) : null;
   const coverOf = species.thatchBark ? (species.foliage === false ? () => 0 : skirtCover(terminalStems, stems, species.foliage)) : null;
 
-  // LOD sliders wired to the rosette/cactus path (regular, non-mobile):
+  // LOD sliders wired to the rosette/cactus path:
   //  • lod1/lod2Density → per-LOD LEAF density (Joshua/yucca) and SPINE density
   //    (saguaro), MULTIPLYING the defaults so density=1 keeps the current look.
   //  • lod1/lod2Dist → switch distances. (budget%/prune don't apply — no branch cards.)
   // The mesh-quality slider is a BRANCH/TRUNK dial ONLY (user call): it never
   // touches the leaves. It's normalized around MESHQ_DEFAULT so the default
-  // position reproduces the tuned look (mobile near ≈ 10k) and slider = 1 buys
-  // richer tubes (mobile near ≈ 13k: 12-sided, undecimated).
+  // position reproduces the tuned look and slider = 1 buys richer tubes.
   const q = Math.max(0.3, lodOpts.meshQuality ?? MESHQ_DEFAULT);
   const qn = Math.min(1.25, q / MESHQ_DEFAULT); // 1 at the default position
-  const d0 = lodOpts.lod0Density ?? 1; // mobile-near leaf density dial (mobile perf only)
   const d1 = lodOpts.lod1Density ?? 1, d2 = lodOpts.lod2Density ?? 1;
   const rs = (base) => Math.max(4, Math.round(base * qn)); // per-LOD tube (branch/trunk) radial detail — the slider's domain
   // Ring decimation (ringMaxSpacing/ringKeepAngle → buildMergedMesh) is the
@@ -230,58 +229,17 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
     ];
   if (species.cactus) levels.forEach((lv, i) => { lv.cactusRung = i; });
 
-  // MOBILE PERFORMANCE TARGET: park the full-detail cone levels (LOD0/LOD1 stay built
-  // as the billboard-bake source + what the dials edit, but never render) and promote
-  // a lighter "mobile near" LOD2 — MEDIUM cone/rib detail + a fuller bottom-up-thinned
-  // skirt — to the near view, then the billboard. Far fewer tris up close while still
-  // reading as the plant. applyLodMobile() parks the hiddenInApp levels + sets LOD2→
-  // near (distance 0) and BB→billboardDist. (The forest instances are already
-  // billboards, so the hero's cone draw-calls are the only near cost — acceptable.)
-  if (lodOpts.mobileTarget) {
-    levels[0].hiddenInApp = true;
-    levels[1].hiddenInApp = true;
-    if (shrub) {
-      // SHRUB MOBILE LADDER: same levers as the desktop shrub rungs, pushed
-      // harder — and NEVER above the native sides (the rosette ladder's fixed
-      // nearSides=8 exceeded a 6-sided shrub LOD0: heavier "reduced" rungs).
-      levels[2].radialSegs = Math.min(rs(5), nativeSides);
-      levels[2].rosetteDensity = 0.6 * d0;
-      Object.assign(levels[2], ring(0.5, 18));
-      levels.push({ name: 'LOD3', distance: lodOpts.lod1Dist ?? 35, appOnly: true, radialSegs: Math.min(rs(4), nativeSides), rosetteDensity: 0.35 * d1, ...ring(0.9, 26) });
-      levels.push({ name: 'LOD4', distance: lodOpts.lod2Dist ?? 70, appOnly: true, radialSegs: 4, rosetteDensity: 0.2 * d2, ...ring(1.3, 34) });
-    } else if (species.cactus) {
-      // CACTUS MOBILE LADDER: the near rung is the desktop's middle one; far off the ribs are only shaded (cactus-body.js).
-      levels[2].cactusRung = 1;
-      levels.push({ name: 'LOD3', distance: lodOpts.lod1Dist ?? 35, appOnly: true, cactusRung: 2 });
-      levels.push({ name: 'LOD4', distance: lodOpts.lod2Dist ?? 70, appOnly: true, cactusRung: 3 });
-    } else {
-      // ROSETTE MOBILE LADDER — PERFORMANCE FIRST. This ladder exists for a
-      // triangle budget (near ≈ 10k, then real steps): the near rung draws
-      // most of the middle rung's leaves; the thatch texture on the arms closes
-      // what shows between them. The mobile-only "LOD0 rosette density" dial thins
-      // heads and skirts together.
-      levels[2].leafDetail = 1; levels[2].rosetteDensity = 0.62 * d0;
-      // Tube quality rides the branch/trunk slider ALONE:
-      // default (MESHQ_DEFAULT) → 8 sides + ring decimation ≈ 10.8k near rung
-      // (6 sides still read faceted on the sky-lined top branches — user
-      // report; "10k is fine if it looks good"); slider 1 → 12 sides, no
-      // decimation ≈ 13.6k; below default it leans out toward 4 sides AND the
-      // ring ramp thins the horizontal rings. ringMaxSpacing must be EXPLICITLY
-      // zeroed at high quality — the desktop LOD2 base entry it inherits from
-      // carries 0.6.
-      const nearSides = q >= MESHQ_DEFAULT
-        ? Math.round(8 + ((q - MESHQ_DEFAULT) / (1 - MESHQ_DEFAULT)) * 4)
-        : Math.max(4, Math.round(4 + ((q - 0.3) / (MESHQ_DEFAULT - 0.3)) * 4));
-      levels[2].radialSegs = nearSides;
-      Object.assign(levels[2], ring(0.45, 15));
-      if (q >= 0.95) levels[2].ringMaxSpacing = 0;
-      // Both far rungs draw the far leaves, one triangle each, LOD4 half as many again (wider in return): opaque and
-      // in the same places as the near ones, so nothing jumps at a switch.
-      // LOD3's tube gets NO reduction (user call): trunk and arms MATCH the near rung's sides, no ring decimation.
-      levels.push({ name: 'LOD3', distance: lodOpts.lod1Dist ?? 35, appOnly: true, radialSegs: nearSides, leafDetail: 2, rosetteDensity: 0.62 * d1 });
-      levels.push({ name: 'LOD4', distance: lodOpts.lod2Dist ?? 70, appOnly: true, radialSegs: 5, ringMaxSpacing: 1.2, ringKeepAngle: 35, leafDetail: 2, rosetteDensity: 0.36 * d2 });
-    }
-  }
+  // THE PHONE (lodOpts.mobileTarget) leaves out the full plant where it is over the limit; LOD1 stands nearest there (lod-distances.js) and is grown for it: a shrub's keeps every leaf, as bent as
+  // there is room for, a rosette's is LOD0 again with fewer leaves.
+  const phoneNear = lodOpts.phoneNear ?? PHONE_NEAR;
+  let leafCount = 0; // (of LOD0, and of every level that thins none)
+  const fitPhone = (level) => {
+    level.userData.folGroup?.traverse((m) => { if (m.isInstancedMesh) leafCount += m.count; });
+    const whole = trianglesOf(level); if (!lodOpts.mobileTarget || whole <= phoneNear) return;
+    level.userData.hiddenInApp = true;
+    if (shrub) Object.assign(levels[1], { radialSegs: Math.min(rs(nativeSides > 6 ? 5 : 4), nativeSides), ...ring(0.35, 14), room: phoneNear });
+    else if (!species.cactus) Object.assign(levels[1], levels[0], { name: 'LOD1', rosetteDensity: d1 * Math.max(0.2, 1 - (whole - phoneNear) / Math.max(1, trianglesOf(level.userData.folGroup))) });
+  };
 
   // REUSE: when the SAME rosette species is already on screen, we rewrite the
   // existing meshes' buffers IN PLACE (same LOD, same level Groups, same bark
@@ -298,18 +256,13 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
   let fruitPlan = null; // fruit that seeks the outside: planned on LOD0, drawn on each near rung (fruit.js)
   let skyInside = null; // how much sky its leaves leave open, place by place (inner-light.js)
   for (const [i, lv] of levels.entries()) {
-    // Match the reused level by NAME, not array index: applyLodMobile SORTS reuse.levels
-    // by distance (and the billboard is interleaved into the array), so reuse.levels[i]
-    // no longer lines up with build-order levels[i]. Index-based reuse scrambled the
-    // hiddenInApp/appOnly flags + geometry across the wrong level Groups — the
-    // nondeterministic mobile-LOD breakage. Name-matching is order-independent.
+    // (by name: setLodDistances sorts reuse.levels by distance, and the far picture stands among them)
     const level = (reuse && reuse.levels.find((l) => l.object.userData?.lodName === lv.name)?.object) || new Group();
     if (!level.userData.lodName) { level.name = `${speciesSlug}_${lv.name}`; level.userData.lodName = lv.name; }
-    level.userData.hiddenInApp = !!lv.hiddenInApp; // mobile: parked by applyLodMobile (set even on reuse so toggling works)
-    level.userData.appOnly = !!lv.appOnly;         // LOD3/LOD4 mobile extras — not exported to GLB
+    level.userData.hiddenInApp = false; // (true for a full plant that is too heavy for a phone: fitPhone)
 
     if (cactusPlan) {
-      drawCactusLevel(level, cactusPlan, lv.cactusRung, `${species.name}:${seed}`, assets);
+      drawCactusLevel(level, cactusPlan, lv.cactusRung, `${species.name}:${seed}`, assets); if (i === 0) fitPhone(level);
       if (!reuse) lod.addLevel(level, lv.distance, 0.05);
       stats.push({ name: lv.name, distance: lv.distance, leafInstances: 0 });
       continue;
@@ -339,10 +292,18 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
       level.userData.barkMesh = branches;
     }
 
+    // Flower heads: where they are more than there is room for, those deep in the shrub are drawn a step simpler (blooms.js).
+    const drawHeads = (room) => {
+      const kept = level.userData.bloomMesh ?? null, heads = buildBlooms(headPlan, assets.blooms, assets.bloomMat, Math.min(2, i), kept, Math.max(12000, room - trianglesOf(level) + trianglesOf(kept)));
+      if (heads && !kept) { heads.name = `${level.name}_blooms`; level.userData.bloomMesh = heads; }
+      if (heads) stand(level, heads);
+    };
+    if (headPlan && lv.room) drawHeads(lv.room - 2 * leafCount); // (a phone's nearest level: the leaves, two triangles each at the least, come after them and take what is left)
+
     let leafInstances = 0;
     if (fernPlan && (lv.rosetteDensity ?? 1) > 0) {
       removeTransientGroup(level, 'folGroup');
-      const fern = buildFern(fernPlan, assets.clusterMat, { detail: lodOpts.mobileTarget ? [0, 1, 1][i] ?? 2 : i, density: Math.min(1, (lv.rosetteDensity ?? 1) / (shrub && i === 2 && !lodOpts.mobileTarget ? 0.9 : 1)), center: assets.clusterCenter });
+      const fern = buildFern(fernPlan, assets.clusterMat, { detail: i, density: Math.min(1, (lv.rosetteDensity ?? 1) / (i === 2 ? 0.9 : 1)), center: assets.clusterCenter });
       fern.name = `${level.name}_leaves`; level.add(fern); level.userData.folGroup = fern; leafInstances += fern.userData.leafCount;
     } else if (species.foliageType === 'sprayClusters' && assets.clusterMat && species.foliage !== false && (lv.rosetteDensity ?? 1) > 0) {
       // SHRUB foliage: the authored leaf-spray sheet placed by leaf-cards'
@@ -361,10 +322,14 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
       const sprays = species.foliage.clustersPerBranch ?? 2, fullCount = sprays > 0 ? Math.max(1, Math.round(sprays * size * size)) : 0; // (a small plant and a large one stand equally dense: their crowns' surface goes with the square of their size)
       // foliage.farther { keep: [middle, far], grow: [middle, far] }: twigs with leaves at life size are many, and at the first switch such a leaf is
       // a pixel wide; there a share of them, so much larger, covers as much.
-      const far = i > 0 && i < 3 && !lodOpts.mobileTarget ? species.foliage.farther : null, grow = far?.grow?.[i - 1] ?? 1;
+      const far = i > 0 && !lv.room ? species.foliage.farther : null, grow = far?.grow?.[i - 1] ?? 1;
       const sprayKeep = Math.max(1, Math.round(fullCount * sprayDensity)) / fullCount * (far?.keep?.[i - 1] ?? 1);   // the rung's budget
       const bent = species.foliage.blade?.far, cfg = { ...species.foliage, mode: 'clusters', clustersPerBranch: fullCount, bladeFlat: lv.name !== 'LOD0' && !bent };
       if (bent && i > 0) cfg.blade = { ...species.foliage.blade, rows: bent[Math.min(i, bent.length) - 1] }; // (blade.far: rows of the middle and the far level; without it they lie flat)
+      if (lv.room && cfg.blade && !bent) { // the nearest level of a phone: every leaf as bent as the limit allows, four triangles a row
+        const rows = Math.min(cfg.blade.rows ?? 2, Math.floor((lv.room - trianglesOf(level)) / 4 / Math.max(1, leafCount)));
+        if (rows > 0) Object.assign(cfg, { bladeFlat: false, blade: { ...cfg.blade, rows } });
+      }
       // Anchor sprays on the SAME decimated stem view the tube mesher renders
       // at this level: reduced LODs pull rings onto the gnarl's mean curve, and
       // cards anchored to the raw skeleton hover beside the smoothed twigs.
@@ -422,11 +387,7 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
       removeTransientGroup(level, 'folGroup');
     }
 
-    if (headPlan) {
-      const kept = level.userData.bloomMesh ?? null, heads = buildBlooms(headPlan, assets.blooms, assets.bloomMat, Math.min(2, i), kept);
-      if (heads && !kept) { heads.name = `${level.name}_blooms`; level.userData.bloomMesh = heads; }
-      if (heads) stand(level, heads);
-    }
+    if (headPlan && !lv.room) drawHeads([130000, 65000][i] ?? Infinity);
 
     // Fruiting shrubs share the same real GLB fruit path as orchard trees. Keep
     // fruit on the two nearest LODs, thin it at LOD1, and rebuild it as a
@@ -458,10 +419,12 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
       }
     }
 
+    if (i === 0) fitPhone(level);
     if (!reuse) lod.addLevel(level, lv.distance, 0.05);
     stats.push({ name: lv.name, distance: lv.distance, leafInstances });
   }
 
+  setLodDistances(lod, { lod1Dist: lodOpts.lod1Dist ?? 35, lod2Dist: lodOpts.lod2Dist ?? 80 });
   lod.position.y = -(species.plantSink ?? 0.2);
   lod.userData = {
     species: species.name, seed,
@@ -546,15 +509,11 @@ function buildFrondTree(species, seed, assets, lodOpts) {
     { name: 'LOD1', distance: lodOpts.lod1Dist ?? 35, radialSegs: rs(8), ...ring(0.35, 12), spec: { ...FROND_LOD_SPECS.LOD1, leafletKeep: FROND_LOD_SPECS.LOD1.leafletKeep * d1 } },
     { name: 'LOD2', distance: lodOpts.lod2Dist ?? 70, radialSegs: rs(6), ...ring(0.6, 18), spec: { ...FROND_LOD_SPECS.LOD2, leafletKeep: FROND_LOD_SPECS.LOD2.leafletKeep * d2 }, cards: { keepFraction: d2 } },
   ];
-  if (lodOpts.mobileTarget) {
-    // Mobile ladder: park the mesh LODs (bake source + what the dials edit),
-    // promote the frond-card LOD2 to the near view, then two cheaper card rungs.
-    levels[0].hiddenInApp = true;
-    levels[1].hiddenInApp = true;
-    levels[2].cards = { keepFraction: 1 };
-    levels.push({ name: 'LOD3', distance: lodOpts.lod1Dist ?? 35, appOnly: true, radialSegs: rs(6), ...ring(0.8, 22), spec: { ...FROND_LOD_SPECS.LOD2, leafletKeep: 0.2 * d1 }, cards: { keepFraction: d1, skipDead: true } });
-    levels.push({ name: 'LOD4', distance: lodOpts.lod2Dist ?? 70, appOnly: true, radialSegs: 5, ringMaxSpacing: 1.6, ringKeepAngle: 35, spec: { ...FROND_LOD_SPECS.LOD2, leafletKeep: 0.12 * d2, bunches: false }, cards: { keepFraction: 0.6 * d2, skipDead: true, bunches: false } });
-  }
+  // A phone leaves out the full palm where that is over its limit; LOD1 stands nearest there (lod-distances.js), its leaflets folded and its dates modelled like the full one's.
+  const fitPhone = (level) => {
+    if (!lodOpts.mobileTarget || trianglesOf(level) <= (lodOpts.phoneNear ?? PHONE_NEAR)) return;
+    level.userData.hiddenInApp = true; Object.assign(levels[1], { near: true, radialSegs: levels[0].radialSegs, ringMaxSpacing: levels[0].ringMaxSpacing, ringKeepAngle: levels[0].ringKeepAngle, spec: { ...levels[1].spec, fold: true, widthMul: 1.1 } });
+  };
 
   const lod = new LOD();
   lod.name = `${species.name} (seed ${seed})`;
@@ -564,8 +523,6 @@ function buildFrondTree(species, seed, assets, lodOpts) {
     const level = new Group();
     level.name = `${speciesSlug}_${lv.name}`;
     level.userData.lodName = lv.name;
-    level.userData.hiddenInApp = !!lv.hiddenInApp;
-    level.userData.appOnly = !!lv.appOnly;
     const meshParams = {
       ...ind.params, radialSegs: lv.radialSegs,
       ...(lv.ringMaxSpacing ? { ringMaxSpacing: lv.ringMaxSpacing, ringKeepAngle: lv.ringKeepAngle } : {}),
@@ -574,7 +531,7 @@ function buildFrondTree(species, seed, assets, lodOpts) {
     const useCards = !!(cards && lv.cards && layout);
     // LOD0 hangs MODELLED date bunches (species.foliage.bunchMesh, a hand-built GLB loaded as the fruit asset) from the
     // stalk ends in place of the crossed bunch cards; the lighter rungs keep the cards.
-    const meshBunches = lv.name === 'LOD0' && !useCards && !!(species.foliage?.bunchMesh && assets.fruitGeo && assets.fruitMat)
+    const meshBunches = (lv.name === 'LOD0' || lv.near) && !useCards && !!(species.foliage?.bunchMesh && assets.fruitGeo && assets.fruitMat)
       && (layout?.bunches.length ?? 0) > 0;
     let crown = null;
     // Card rungs still mesh the fruit stalks (peduncles) as bark tubes — the
@@ -626,11 +583,12 @@ function buildFrondTree(species, seed, assets, lodOpts) {
       const bunchMesh = hangFruit(assets.fruitGeo, assets.fruitMat, hangs);
       if (bunchMesh) { level.add(bunchMesh); level.userData.fruitMesh = bunchMesh; }
     }
-    if (lv.name === 'LOD0') leaflets0 = leafInstances;
+    if (lv.name === 'LOD0') { leaflets0 = leafInstances; fitPhone(level); }
     lod.addLevel(level, lv.distance, 0.05);
     stats.push({ name: lv.name, distance: lv.distance, leafInstances });
   }
 
+  setLodDistances(lod, { lod1Dist: lodOpts.lod1Dist ?? 35, lod2Dist: lodOpts.lod2Dist ?? 70 });
   lod.position.y = -(species.plantSink ?? 0.15);
   lod.userData = {
     species: species.name, seed,
@@ -951,7 +909,7 @@ function lodLevels(species, opts = {}) {
       prune: species.preserveLod2Tips ? 0 : (opts.lod2Prune ?? 0.35),
       // Twig tubes keep just base and tip, dead straight along their chord: the
       // line the foliage-only cards picture their leaves along, so the leaves hug
-      // the twig, as on the mobile near rung. A twig here is under a pixel across;
+      // the twig. A twig here is under a pixel across;
       // its rings were most of the rung's wood. (Curtain feeders keep their curve:
       // the willow's sheets follow it.)
       ...(willowCurtains ? {} : { terminalRingStride: 4 }),
@@ -967,9 +925,8 @@ function lodLevels(species, opts = {}) {
     },
   ];
   if (willowCurtains) {
-    // Desktop LOD1 deliberately keeps individual curved vine cards. Grouping a
-    // feeder's whole curtain begins only at desktop LOD2, which is promoted to
-    // the visible near/LOD0 rung by the mobile-performance ladder below.
+    // LOD1 deliberately keeps individual curved vine cards. Grouping a feeder's
+    // whole curtain begins only at LOD2.
     const lod1Segments = Math.max(6, Math.min(f.segments ?? 12, 7));
     const lod1VineKeep = Math.max(0, Math.min(1, opts.lod1Density ?? 1));
     Object.assign(base[1], {
@@ -989,7 +946,7 @@ function lodLevels(species, opts = {}) {
       cardLevel: maxL,
       prune: 0,
       // foliage.groupedCardsInApp false: the app never draws this rung, LOD1's vines hold until the impostor. It is
-      // still built: the forest's willow cards and the mobile ladder's near rung come from it.
+      // still built: the forest's willow cards come from it.
       ...(f.groupedCardsInApp === false ? { hiddenInApp: true } : {}),
       cards: {
         growScale: 1, keepFraction: keep2,
@@ -1000,144 +957,6 @@ function lodLevels(species, opts = {}) {
       },
     });
   }
-  if (!opts.mobileTarget) return base;
-  // MOBILE PERFORMANCE TARGET: keep the FULL desktop ladder intact — LOD0 (mesh)
-  // and LOD1 (mesh) are still built exactly the same (they're the bake source and
-  // what Shape/Foliage/Advanced edit), but flagged hiddenInApp so the app never
-  // renders them. LOD2's baked cards become the visible near LOD (distance 0).
-  // Then two cheaper card levels (appOnly — not exported) are appended. The whole
-  // point of the LOD1/LOD2 sliders in mobile mode is to tune THESE two extras, so
-  // they retarget cleanly across ALL four attributes (distance/budget/density/
-  // prune) and the visible near LOD is DECOUPLED from them:
-  //   near LOD (app-labelled LOD0) = fixed reference model (not slider-driven)
-  //   'LOD1 …' sliders → extra card LOD #1 (internal LOD3, app-labelled LOD1)
-  //   'LOD2 …' sliders → extra card LOD #2 (internal LOD4, app-labelled LOD2)
-  //   'Billboard at (m)' → the billboard (unchanged)
-  // (Rosette species build their own mobile ladder in buildDichotomousTree.)
-  base[0].hiddenInApp = true;
-  base[1].hiddenInApp = true;
-  // MOBILE LADDER = a nested representation curve. The promoted near rung keeps
-  // every terminal card and a cheap terminal skeleton. Mid/far retain the same
-  // card grammar while taking stable card/tube subsets, so nothing reappears or
-  // jumps to a different attachment as distance increases. The calibrated target
-  // is ~100→55→30%, matching Willow's separately authored bowed-sheet ladder.
-  const guideLevel = species.guideLevel ?? (species.terminalStemsAreGuides ? maxL : null);
-  // cardLevel roots a card; keepTwigs selects the foliage-only bake so retained
-  // tubes never get doubled by a photographed tube on the same card.
-  const rung = (name, dist, cardLevel, keepTwigs, radialScale, ringStride, keep, prune) => ({
-    name, distance: dist, prune, cardLevel, keepTwigs,
-    radialScale: Math.max(0.15, Math.min(1, radialScale * q)), // × Twig/skeleton quality
-    ringStride,
-    appOnly: name === 'LOD3' || name === 'LOD4',
-    foliage: clusters, budgetFrac: 0, // explicit steps, no solver
-    // A lone flat LIMB card is the whole canopy where it stands and vanishes
-    // edge-on — cross it like the billboard. Twig cards overlap; keep them single.
-    cards: {
-      growScale: growFor(1), keepFraction: keep,
-      crossed: cardLevel < maxL || !!species.crossedLod2Cards,
-      stableKeep: true,
-    },
-  });
-  if (willowCurtains) {
-    const willowRung = (name, dist, radialScale, ringStride, keep, crossed, cardGrid = null) => ({
-      ...rung(name, dist, maxL, true, radialScale, ringStride, keep, 0),
-      cards: {
-        growScale: 1, keepFraction: keep, crossed, stableKeep: true,
-        gravityAligned: true, floorMin: f.floorMin ?? 0.28,
-        ...(cardGrid ? { cardGrid } : {}),
-      },
-    });
-    // The promoted mobile near view keeps both gravity-aligned sheet views.
-    // Thin feeder groups first while keeping crossed depth, then remove the
-    // side view at the next rung. Changing one visual axis per transition avoids
-    // the old sequence where every side plane vanished at once and the following
-    // rung immediately opened unrelated spatial holes.
-    Object.assign(
-      base[2],
-      willowRung('LOD2', 0, 0.6, 2, 1, true),
-      {
-        appOnly: false, hiddenInApp: false,
-        terminalSides: 3, terminalRingStride: 4,
-      },
-    );
-    const groupedFeederKeep = Math.max(0, Math.min(
-      1, f.groupedCardFeederKeepFraction ?? 0.70,
-    ));
-    // First mobile reduction preserves every feeder and spends its savings on
-    // the sheet grid. Coverage changes only when the farther rung takes the
-    // stable 80% subset, avoiding a density hole immediately after mobile-near.
-    const midKeep = Math.min(1, opts.lod1Density ?? 1);
-    base.push(Object.assign(
-      willowRung(
-        'LOD3', opts.lod1Dist ?? 35, 0.5, 3,
-        midKeep, true, { cols: 4, rows: 5 },
-      ),
-      // Keep terminal feeder tubes monotonic too: without these overrides the
-      // farther rung accidentally gained rings over mobile-near LOD2.
-      { terminalSides: 3, terminalRingStride: 5 },
-    ));
-    // The far rung keeps the same stable feeder subset at its default, but uses
-    // one bowed view per feeder. Its density control thins within the exact same
-    // ranking, so custom values remain nested and cannot reshuffle the crown.
-    const farKeep = Math.min(
-      midKeep,
-      groupedFeederKeep * Math.min(1, opts.lod2Density ?? 1),
-    );
-    base.push(Object.assign(
-      willowRung(
-        'LOD4', opts.lod2Dist ?? 70, 0.4, 4,
-        farKeep, false, { cols: 4, rows: 5 },
-      ),
-      { terminalSides: 3, terminalRingStride: 6 },
-    ));
-    return base;
-  }
-  const guideCards = guideLevel === maxL;
-  const density1 = Math.max(0, Math.min(1, opts.lod1Density ?? 1));
-  const density2 = Math.max(0, Math.min(1, opts.lod2Density ?? 1));
-  // Near (effective LOD0, dist 0) is the full mobile reference. Pruning here and
-  // restoring roots at LOD3 made foliage appear as distance increased, so every
-  // terminal card and tube survives this rung.
-  Object.assign(
-    base[2],
-    rung('LOD2', 0, maxL, true, 0.6, 2, 1, 0),
-    {
-      appOnly: false, hiddenInApp: false,
-      terminalSides: 3, terminalRingStride: 4,
-      meshTerminalKeepFraction: 1,
-    },
-  );
-  // Ordinary broadleaves spend the mid reduction on terminal tube count while
-  // retaining every foliage card. Guide-only Sycamore has no terminal tubes, so
-  // its equivalent saving is a stable half-card subset.
-  const midCardKeep = (guideCards ? 0.5 : 1) * density1;
-  const midTubeKeep = guideCards ? 1 : Math.min(midCardKeep, 0.4 * density1);
-  base.push(Object.assign(
-    rung('LOD3', opts.lod1Dist ?? 35, maxL, true, 0.5, 3, midCardKeep, 0),
-    {
-      terminalSides: 3, terminalRingStride: 4,
-      meshTerminalKeepFraction: midTubeKeep,
-    },
-  ));
-  // Far keeps nested card/tube subsets. Sycamore reduces its guide cards to 18%
-  // and coarsens the real scaffold; ordinary species keep 40% cards / 20% tubes.
-  const farCardKeep = Math.min(
-    midCardKeep,
-    (guideCards ? 0.18 : 0.4) * density2,
-  );
-  const farTubeKeep = guideCards
-    ? 1 : Math.min(midTubeKeep, farCardKeep, 0.2 * density2);
-  base.push(Object.assign(
-    rung(
-      'LOD4', opts.lod2Dist ?? 70, maxL, true,
-      guideCards ? 0.4 : 0.5, guideCards ? 4 : 3,
-      farCardKeep, 0,
-    ),
-    {
-      terminalSides: 3, terminalRingStride: 4,
-      meshTerminalKeepFraction: farTubeKeep,
-    },
-  ));
   return base;
 }
 
@@ -1204,13 +1023,13 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
     }
     return roots.filter((stem) => keep.has(stem));
   };
-  for (const [i, lv] of lodLevels(species, lodOpts).entries()) {
-    const level = new Group();
+  let ladder = lodLevels(species, lodOpts);
+  for (let i = 0; i < ladder.length; i++) {
+    const lv = ladder[i], level = new Group();
     // _LOD-suffix naming: Unity/Unreal auto-detect these on import.
     level.name = `${speciesSlug}_${lv.name}`;
     level.userData.lodName = lv.name;
-    level.userData.hiddenInApp = !!lv.hiddenInApp; // mobile: mesh LODs kept but never rendered
-    level.userData.appOnly = !!lv.appOnly;         // mobile: extra card LODs, not exported
+    level.userData.hiddenInApp = !!lv.hiddenInApp; // (built, but never drawn by the app)
     if (lv.cardLevel != null) level.userData.cardLevel = lv.cardLevel; // which branch level collapsed to cards (debug/inspect)
 
     // Baked branch cards replace terminal twig foliage; unless the level keeps
@@ -1219,13 +1038,10 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
     // every level (LOD via density) — the card bake assumes the leaf grammar.
     const useCards = !!(lv.cards && lodOpts.branchCards && leavesOn) && species.foliageType !== 'rosette';
     if (lv.cards) level.userData.cardKeepFraction = lv.cards.keepFraction ?? 1;
-    if (lv.meshTerminalKeepFraction != null) {
-      level.userData.meshTerminalKeepFraction = lv.meshTerminalKeepFraction;
-    }
     // Which branch level roots this level's cards. Default = the deepest (per-twig
-    // cards). Mobile LODs step it UP the tree (lv.cardLevel) so each card is a whole
+    // cards). A rung may step it UP the tree (lv.cardLevel) so each card is a whole
     // LIMB baked to a billboard — and every stem at/below that level is DELETED here,
-    // so the collapsed limbs leave no floating cylinders behind (the mobile bug).
+    // so the collapsed limbs leave no floating cylinders behind.
     const cardLevel = useCards ? Math.min(maxLevel, lv.cardLevel ?? maxLevel) : maxLevel;
     let meshStems = (useCards && !lv.keepTwigs) ? stems.filter((s) => s.level < cardLevel || s.bare === 1) : stems;
     // The stems that ROOT a card at this level (terminals when cardLevel===maxLevel).
@@ -1288,16 +1104,6 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
     if (useCards) {
       // Random Bernoulli thinning can remove every curtain from one crown sector.
       // Guide species instead retain evenly spaced siblings on every feeder, then
-    // Mobile card rungs thin terminal tubes independently of their foliage cards.
-    // Both use stableStemSubset's one identity ranking, so every far tube remains
-    // represented by a surviving card and no attachment reshuffles between rungs.
-    const meshTerminalKeep = Math.max(0, Math.min(1, lv.meshTerminalKeepFraction ?? 1));
-    if (useCards && meshTerminalKeep < 1) {
-      const terminalKeep = new Set(stableStemSubset(
-        meshStems.filter((stem) => stem.level === maxLevel), meshTerminalKeep,
-      ));
-      meshStems = meshStems.filter((stem) => stem.level !== maxLevel || terminalKeep.has(stem));
-    }
       // disable buildCardFoliage's second random keep pass. Willow opts into the
       // exact stable-ID path inside buildCardFoliage instead.
       let cardOpts = lv.cards;
@@ -1433,7 +1239,7 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
     if (lv.leafKeep != null && foliage?.isInstancedMesh && lv.budgetFrac && total0 > 0 && leafTris > 0) {
       const woodAt = estimateBranchTriangles(meshStems, {
         tileWorldSize: species.tileWorldSize ?? 1.5, tileThin: species.tileThin, radialScale: lv.radialScale, ringStride: lv.ringStride,
-        terminalSides: lv.terminalSides, terminalRingStride: lv.terminalRingStride, joints: jointsOf(stems, i), foot: Math.min(i, 2),
+        terminalRingStride: lv.terminalRingStride, joints: jointsOf(stems, i), foot: Math.min(i, 2),
       });
       const budget = total0 * lv.budgetFrac - woodAt - (folTris - leafTris);
       // With the twig cards baked (the app's LOD2 set), a twig whose leaves the
@@ -1484,7 +1290,6 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
       tileWorldSize: species.tileWorldSize ?? 1.5, tileThin: species.tileThin,
       radialScale: lv.radialScale,
       ringStride: lv.ringStride,
-      terminalSides: lv.terminalSides,      // mobile near: twigs as 3-sided prisms
       terminalRingStride: lv.terminalRingStride,
       joints: jointsOf(stems, i),       // how limbs grow out of each other (branch-mesh.js)
       foot: Math.min(i, 2),             // how finely the trunk's foot is drawn
@@ -1546,6 +1351,13 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
     if (i === 0) total0 = geoTris(geo) + folTris; // budget reference for LOD1+
     if (headPlan) { const blooms = buildBlooms(headPlan, assets.blooms, assets.bloomMat, Math.min(2, i)); if (blooms?.visible) { blooms.name = `${level.name}_blooms`; level.add(blooms); } } // (beside the budget: a head has fewer triangles on each rung of itself)
 
+    // A phone leaves out the full tree where it is over the limit (lod-distances.js): LOD1 stands nearest there, grown for that limit with every twig on it, and LOD2 follows from the first switch on.
+    const near = lodOpts.phoneNear ?? PHONE_NEAR;
+    if (i === 0 && lodOpts.mobileTarget && trianglesOf(level) > near) {
+      level.userData.hiddenInApp = true;
+      ladder = lodLevels(species, { ...lodOpts, lod1Dist: 0, lod2Dist: lodOpts.lod1Dist ?? 35, lod1Pct: Math.min(100, (100 * near) / total0) });
+    }
+
     lod.addLevel(level, lv.distance, 0.05); // 5% hysteresis against boundary flicker
     levelStats.push({ name: lv.name, distance: lv.distance, leafInstances });
   }
@@ -1553,6 +1365,7 @@ export function buildTree(species, seed, assets = {}, lodOpts = {}, reuse = null
   // Plant the trunk base (local origin) into the ground. Anchoring at the origin
   // (not the bbox min) avoids a drooping low limb lifting the whole tree off the
   // terrain. A small sink guarantees contact with the flat central ground.
+  setLodDistances(lod, { lod1Dist: lodOpts.lod1Dist ?? 35, lod2Dist: lodOpts.lod2Dist ?? 70 });
   lod.position.y = -(species.plantSink ?? 0.2);
 
   lod.userData = {

@@ -51,7 +51,7 @@ class DiffuseTransmissionExtension {
  *   maxMip         the deepest mip level to read (two texels a view); deeper ones would mix views
  *   center, radius the sphere every view frames, in the node's space (metres, y up): a view spans 2 x radius each way
  *   distances      metres from the viewer from which each _LODn node shows, in the order of their numbers; the last is the
- *                  impostor's. A level with the next one's distance is never drawn (the app keeps it as geometry only).
+ *                  impostor's. There are as many as the app shows: mostly four, three where it leaves one out (exportedLevels).
  *   coverGain      a factor on the coverage at the switch, so that the impostor is as dense as the level it takes over from:
  *                  over 1 the part-covered texels thicken, under 1 clumps of texels drop out; it eases to 1, LOD0's density,
  *                  by 1.25 x that distance
@@ -110,14 +110,16 @@ export function atlasPNGs(h) {
   return ATLASES.get(h);
 }
 
-/** The metres from which each exported level shows, in _LODn order (impostorFields, distances). */
-export function switchDistances(lod) {
-  const levels = lod.levels.filter((l) => !l.object.userData?.appOnly)
-    .map((l) => ({ n: +/_LOD(\d+)$/.exec(l.object.name)?.[1], at: l.distance, parked: !!l.object.userData?.hiddenInApp }))
-    .sort((a, b) => a.n - b.n);
-  for (let i = levels.length - 2; i >= 0; i--) if (levels[i].parked) levels[i].at = levels[i + 1].at;
-  return levels.map((l) => l.at);
+/**
+ * The levels of a plant that are exported, near to far: those the app shows, [{ object, name, at }], `name` numbered from _LOD0, `at` the metres from which it shows. (A phone's plant may go without its full
+ * level, a weeping willow without its sheets: lod-distances.js.)
+ */
+export function exportedLevels(lod) {
+  return lod.levels.filter((l) => !l.object.userData?.hiddenInApp).sort((a, b) => a.distance - b.distance)
+    .map((l, i) => ({ object: l.object, name: l.object.name.replace(/_LOD\d+$/, '') + `_LOD${i}`, at: l.distance }));
 }
+/** The metres from which each of them shows (impostorFields, distances). */
+export const switchDistances = (lod) => exportedLevels(lod).map((l) => l.at);
 
 // A PNG file into the .glb as it is (the exporter's own textures pass through a 2D canvas: png.js); `texture` gives the
 // sampler. Returns the texture's index.
@@ -365,14 +367,9 @@ function buildExportTree(lodRoot, far, plainOf) {
   // one group per pile and export exactly as before.
   const mergeByMaterial = !!lodRoot.userData?.exportMergePiles;
 
-  for (const level of lodRoot.levels) {
-    const src = level.object;
-    // Mobile Performance Target adds app-only extra card LODs (LOD3/LOD4) purely
-    // for in-app rendering; the export stays the standard LOD0/LOD1/LOD2/billboard
-    // set (the hidden mesh LODs are the real geometry and DO export).
-    if (src.userData?.appOnly) continue;
+  for (const { object: src, name: level } of exportedLevels(lodRoot)) {
     const lg = new Group();
-    lg.name = src.name;
+    lg.name = level;
     lg.visible = true;
 
     // The far LOD is a shader impostor: export its glTF fallback instead (two
@@ -410,8 +407,8 @@ function buildExportTree(lodRoot, far, plainOf) {
         geo.computeBoundingBox();
         bendNormals(geo, 0.85, geo.boundingBox.getCenter(new Vector3()).setY(geo.boundingBox.min.y - 0.5));
       }
-      const out = new Mesh(geo, asExported(mesh, src.name));
-      out.name = mesh.name || `${src.name}_branches${written.length > 2 ? `_${i}` : ''}`;
+      const out = new Mesh(geo, asExported(mesh, level));
+      out.name = mesh.name.replace(src.name, level) || `${level}_branches${written.length > 2 ? `_${i}` : ''}`;
       out.snow = snow;
       lg.add(out);
     }
@@ -439,7 +436,7 @@ function buildExportTree(lodRoot, far, plainOf) {
           merged = mergeGeometries([merged, back], false);
           disposables.push(back, merged);
         }
-        return { geo: merged, material: asExported(im, src.name) };
+        return { geo: merged, material: asExported(im, level) };
       });
       let grouped = piles;
       if (mergeByMaterial) {
@@ -459,7 +456,7 @@ function buildExportTree(lodRoot, far, plainOf) {
       disposables.push(geo);
       const leaves = new Mesh(geo, grouped.map((p) => p.material));
       // fruit alone (a palm's modelled date bunches beside its merged frond mesh, already `_leaves`) exports as `_fruit`
-      leaves.name = `${src.name}_${instanced.every((im) => im.name === 'fruit') ? 'fruit' : 'leaves'}`;
+      leaves.name = `${level}_${instanced.every((im) => im.name === 'fruit') ? 'fruit' : 'leaves'}`;
       leaves.snow = seatsOf(instanced);
       lg.add(leaves);
     }
@@ -504,7 +501,7 @@ export async function exportGLB(object3d, { far = null, plainOf = null } = {}) {
   return exporter.parseAsync(object3d, {
     binary: true,
     // Include LOD-hidden levels: the tree is a THREE.LOD whose non-current
-    // levels have visible=false, but the export wants the full _LOD0.._LOD3 set
+    // levels have visible=false, but the export wants them all, _LOD0 and on
     // (Unity/Unreal auto-detect the suffix convention).
     onlyVisible: false,
   });

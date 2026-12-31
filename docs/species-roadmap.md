@@ -91,5 +91,5 @@ palm done (frond builder) → fan palm (palmate placer).
 
 Each Tier-1/2 species: 1 bark set + 1-2 leaf/blade cards via the Codex
 `$imagegen → scripts/texture/` pipeline, a preset file, and a HUD/LOD sanity
-pass (the mobile ladders are generator-level, so new presets inherit them for
-free).
+pass (the phone's levels come from the generator, so new presets inherit them
+for free).

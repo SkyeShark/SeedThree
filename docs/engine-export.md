@@ -155,7 +155,7 @@ JSON alike):
 | `layout`, `grid`, `frameSize` | `"hemi-octahedral"`, views a side, texels a view |
 | `maxMip` | the deepest mip level to read |
 | `center`, `radius` | the sphere every view frames, in the plant's frame, metres |
-| `distances` | metres from the camera from which each `_LODn` shows, in the order of their numbers (one may be missing); the last is the impostor's. Two equal ones: the first of them is never drawn |
+| `distances` | metres from the camera from which each `_LODn` shows, in the order of their numbers; the last is the impostor's. As many as the plant shows: mostly four, three where it leaves one out (a weeping willow, a plant exported with *Mobile performance target* on) |
 | `coverGain` | what its coverage is multiplied by at its switch, so that it is as dense there as the level it takes over from; eases to 1 by 1.25 x that distance. In the pack 1 or more: the partly covered texels thicken. In the app's own .glb also less, and then whole clumps of 4 x 4 texels drop out |
 | `roughness`, `farRoughness` | at mip level 0, and from level 3 on, where a texel averages the normals of many leaves; in between linear in their squares |
 | `transmission` | linear RGB; x the atlas' A it is the colour of the light through a leaf |

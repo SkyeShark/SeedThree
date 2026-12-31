@@ -30,7 +30,7 @@
 //      two crossed cards made from the +z and +x views plus the whole atlas
 //      (exportFallback).
 //
-// WebGPU path: renderer.setRenderTarget + renderAsync + readRenderTargetPixelsAsync.
+// WebGPU path: renderer.setRenderTarget + render + readRenderTargetPixelsAsync.
 // The impostor's frames render into one atlas target through per-frame
 // viewports (autoClear off, one clear per channel), so each channel is one
 // readback. Rows leave every bake BOTTOM-first, three's flipY convention, which
@@ -81,7 +81,7 @@ async function probeReadbackRowOrder(renderer) {
   renderer.setClearColor(0x000000, 0);
   const rt = new RenderTarget(8, 8);
   renderer.setRenderTarget(rt);
-  await renderer.renderAsync(scene, cam);
+  renderer.render(scene, cam);
   const px = await renderer.readRenderTargetPixelsAsync(rt, 0, 0, 8, 8);
   renderer.setRenderTarget(prevRT);
   renderer.setClearColor(prevColor, prevAlpha);
@@ -113,7 +113,7 @@ async function probeViewportRows(renderer) {
     renderer.clear();
     renderer.autoClear = false;
     rt.viewport.set(0, 0, 8, 4);
-    await renderer.renderAsync(scene, cam);
+    renderer.render(scene, cam);
     const px = new Uint8Array(await renderer.readRenderTargetPixelsAsync(rt, 0, 0, 8, 8));
     if (!flipped) flipRows(px, 8, 8);
     viewportFromTop = px[(7 * 8) * 4 + 3] > 128; // the top row (bottom-first: row 7) is covered
@@ -260,7 +260,7 @@ export async function bakeGroupToTextures(renderer, sourceRoot, views, opts = {}
       for (const ch of ['albedo', 'normal', 'rough', 'trans']) {
         setChannel(ch);
         renderer.setRenderTarget(rt);
-        await renderer.renderAsync(scene, view.camera);
+        renderer.render(scene, view.camera);
         const pixels = await renderer.readRenderTargetPixelsAsync(rt, 0, 0, drawn, drawn);
         channels[ch] = opts.rawPixels
           ? { levels: processPixels(pixels, size, ch === 'albedo', flip, undefined, how), srgb: ch === 'albedo' }
@@ -537,7 +537,7 @@ export async function bakeImpostorAtlas(renderer, sourceRoot, opts = {}) {
         cam.up.set(fr.basis.up[0], fr.basis.up[1], fr.basis.up[2]);
         cam.lookAt(center);
         cam.updateMatrixWorld();
-        await renderer.renderAsync(scene, cam);
+        renderer.render(scene, cam);
         opts.onProgress?.(++step, total);
         if (opts.yield && step % 24 === 0) {
           renderer.autoClear = prev.autoClear; // the host's own frame clears as usual
@@ -841,6 +841,9 @@ export function disposeBillboard(group) {
   impostorOf(group)?.dispose();
 }
 
+/** How many lines high the picture is that the levels are matched for: the renderer's own, but no fewer than a small screen has (without a page a renderer stands on a canvas of a few pixels). */
+const linesOf = (renderer, o) => o.canvasHeight ?? Math.max(720, renderer.getDrawingBufferSize(new Vector2()).y);
+
 /**
  * Match the impostor's density to the rung it replaces, at the switch. The views
  * hold LOD0 at about the switch's scale, but LOD2 does not always look like LOD0
@@ -864,7 +867,7 @@ async function measureImpostorCoverage(renderer, group, o) {
   if (!h || !o?.rung || !o?.tree || !(o.distance > 0)) return null;
   const { rung, tree, distance } = o;
   const fov = o.fov ?? 50;
-  const canvasH = o.canvasHeight ?? renderer.getDrawingBufferSize(new Vector2()).y;
+  const canvasH = linesOf(renderer, o);
   tree.updateMatrixWorld(true);
   const pos = new Vector3(), quat = new Quaternion(), scl = new Vector3();
   tree.matrixWorld.decompose(pos, quat, scl);
@@ -913,12 +916,12 @@ async function measureImpostorCoverage(renderer, group, o) {
       cam.lookAt(C);
       cam.updateMatrixWorld();
       renderer.setRenderTarget(rt);
-      await renderer.renderAsync(probeRung, cam);
+      renderer.render(probeRung, cam);
       const a1 = await renderer.readRenderTargetPixelsAsync(rt, 0, 0, size, size);
       for (let i = 0; i < size * size * 4; i += 4) if (byShare) rungPx += a1[i] / 255; else if (a1[i] >= 112) rungPx++; // >= 2 of 4 samples
       mesh.material = probe;
       renderer.setRenderTarget(rt);
-      await renderer.renderAsync(group, cam);
+      renderer.render(group, cam);
       mesh.material = lit;
       const a2 = await renderer.readRenderTargetPixelsAsync(rt, 0, 0, size, size);
       // a pixel keeps its texel where coverage x gain beats a uniform threshold: its expected
@@ -1204,7 +1207,7 @@ async function measureTone(renderer, o) {
   const t0 = now();
   const { C, R, distance, scene, reference, subject, was } = o;
   const fov = o.fov ?? 50;
-  const canvasH = o.canvasHeight ?? renderer.getDrawingBufferSize(new Vector2()).y;
+  const canvasH = linesOf(renderer, o);
   const half = Math.atan((1.05 * R) / distance);
   const size = Math.max(32, Math.min(512, Math.round((canvasH * Math.tan(half)) / Math.tan((fov * Math.PI) / 360))));
   const cam = new PerspectiveCamera((2 * half * 180) / Math.PI, 1, Math.max(0.05, distance - 2 * R), distance + 2 * R);
@@ -1257,7 +1260,7 @@ async function measureTone(renderer, o) {
       setToneKnots(o.tone, TONE_KNOTS.map(() => 0));
       try { renderer.render(sc, cam); } finally { setToneKnots(o.tone, keep); }
     } else {
-      await renderer.renderAsync(sc, cam);
+      renderer.render(sc, cam);
     }
     sc.remove(obj);
     sums[key][di] = lumSum(await renderer.readRenderTargetPixelsAsync(target, 0, 0, size, size), isHalf);
@@ -1378,7 +1381,7 @@ async function measureCardCoverage(renderer, o) {
   const sphere = new Box3().setFromObject(lod0).getBoundingSphere(new Sphere());
   const C = sphere.center, R = sphere.radius;
   const fov = o.fov ?? 50;
-  const canvasH = o.canvasHeight ?? renderer.getDrawingBufferSize(new Vector2()).y;
+  const canvasH = linesOf(renderer, o);
   const half = Math.atan((1.05 * R) / distance);
   const size = Math.max(32, Math.min(512, Math.round((canvasH * Math.tan(half)) / Math.tan((fov * Math.PI) / 360))));
   const cam = new PerspectiveCamera((2 * half * 180) / Math.PI, 1, Math.max(0.05, distance - 2 * R), distance + 2 * R);
@@ -1399,7 +1402,7 @@ async function measureCardCoverage(renderer, o) {
       cam.lookAt(C); cam.updateMatrixWorld();
       plain.add(obj);
       renderer.setRenderTarget(rt);
-      await renderer.renderAsync(plain, cam);
+      renderer.render(plain, cam);
       plain.remove(obj);
       const px = await renderer.readRenderTargetPixelsAsync(rt, 0, 0, size, size);
       let s = 0;

@@ -86,12 +86,20 @@ export function bloomSnowSeats(plan, blooms) {
   return new Float32Array(out);
 }
 
+/** Where the heads need more triangles than there is room for, those deepest in the plant are drawn a step simpler, as many as it takes. */
+function fitRoom(all, shape, room, simpler) {
+  const count = (g) => (g.index ?? g.attributes.position).count / 3; let sum = all.reduce((n, b) => n + count(shape(b, 0)), 0); if (sum <= room) return;
+  const at = (b) => new Vector3().setFromMatrixPosition(b.matrix), mid = all.reduce((m, b) => m.add(at(b)), new Vector3()).divideScalar(all.length);
+  for (const { b } of all.map((b) => ({ b, out: at(b).distanceToSquared(mid) })).sort((x, y) => x.out - y.out)) { if (sum <= room) break; sum -= count(shape(b, 0)) - count(shape(b, 1)); simpler.add(b); }
+}
+
 /** One rung of all pieces as a mesh; null if there are none (and nothing to reuse). */
-export function buildBlooms(plan, blooms, material, rung = 0, reuse = null) {
+export function buildBlooms(plan, blooms, material, rung = 0, reuse = null, room = Infinity) {
   const all = [...(plan?.values() ?? [])];
   if (!all.length) { if (reuse) reuse.visible = false; return reuse; }
   let verts = 0, idx = 0;
-  const pieceOf = (b) => b.piece ?? blooms[b.name], shape = (b) => { const { lods } = pieceOf(b); return lods[Math.min(lods.length - 1, rung + (b.coarser ?? 0))]; };
+  const simpler = new Set(), pieceOf = (b) => b.piece ?? blooms[b.name], shape = (b, more = simpler.has(b) ? 1 : 0) => { const { lods } = pieceOf(b); return lods[Math.min(lods.length - 1, rung + (b.coarser ?? 0) + more)]; };
+  if (room < Infinity) fitRoom(all, shape, room, simpler);
   for (const b of all) { const g = shape(b); verts += g.attributes.position.count; idx += g.index ? g.index.count : g.attributes.position.count; }
   const pos = new Float32Array(verts * 3), nrm = new Float32Array(verts * 3), uvs = new Float32Array(verts * 2), wind = new Float32Array(verts), centre = new Float32Array(verts * 3), own = new Float32Array(verts), index = verts > 65535 ? new Uint32Array(idx) : new Uint16Array(idx);
   const p = new Vector3(), n = new Vector3(), turn = new Quaternion(), at = new Vector3(), size = new Vector3();

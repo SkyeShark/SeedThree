@@ -166,9 +166,8 @@ per card, never by thinning fronds or leaflets: one folded segment per leaflet
 oldest ~10 % of fronds, flat cards on the dead skirt, 6-ring dead rachises.
 Default crowns land at 65–82k over seeds 1–40 (tested, the card bunches); the
 modelled bunches add ~2.1k each (~10k for the default five) and the boots ~1.2k (LOD0 ~81k in the app); the full-dial dead
-skirt (40 fronds) adds ~13k and can exceed the budget (cultivated palms are usually trimmed). Mobile ladder: LOD0/LOD1 parked, cards as the
-near rung, then card rungs without the skirt (LOD3) and with a stable 60 %
-frond subset (LOD4).
+skirt (40 fronds) adds ~13k and can exceed the budget (cultivated palms are usually trimmed). On a phone LOD1 stands nearest, with
+folded leaflets and the modelled bunches (~47k).
 
 ## 5. Materials and the GLB export
 

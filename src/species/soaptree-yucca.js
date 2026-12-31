@@ -58,7 +58,7 @@ export const soaptreeYucca = {
   advancedControls: [
     { ...dial('leavesPerHead'), max: 700 },
     { ...dial('headLength') },
-    { ...dial('skirtDensity'), max: 500 },
+    { ...dial('skirtDensity'), max: 700 },
     { ...dial('skirtReach') },
     { key: 'skirtFoot', name: 'Bare foot (share of height)', min: 0, max: 0.9, step: 0.05, get: (s) => s.foliage.skirtFoot, set: (s, v) => { s.foliage.skirtFoot = v; } },
     { key: 'threads', name: 'Threads on a leaf', min: 0, max: 6, step: 0.25, get: (s) => s.foliage.threads.each, set: (s, v) => { s.foliage.threads.each = v; } },

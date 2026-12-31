@@ -53,7 +53,7 @@ import {
   cameraPosition, cameraWorldMatrix, cameraProjectionMatrix, cameraViewMatrix,
   modelWorldMatrix, modelWorldMatrixInverse, positionGeometry,
   abs, max, min, clamp, mix, normalize, cross, dot, length, log2, exp2, floor,
-  select, dFdx, dFdy, sin, cos, atan, fract, smoothstep, luminance,
+  select, dFdx, dFdy, sin, cos, fract, smoothstep, luminance,
   screenCoordinate, hash, uint, sqrt,
   positionPrevious, step,
 } from 'three/tsl';
@@ -270,8 +270,9 @@ export function makeImpostorMaterial(tex, p) {
     const aP = attribute('aImpParams', 'vec4');
     const col0 = modelWorldMatrix.element(0).xyz;
     const mScale = length(col0);
-    const yaw = atan(col0.z.negate(), col0.x).add(aP.x);
-    const cY = cos(yaw), sY = sin(yaw);
+    // the tree's own turn (aP.x) on top of its object's, which is read off the matrix as a cosine and a sine: the atan of a zero may be anything
+    const flat = length(col0.xz).max(1e-6), c0 = col0.x.div(flat), s0 = col0.z.negate().div(flat), c1 = cos(aP.x), s1 = sin(aP.x);
+    const cY = c0.mul(c1).sub(s0.mul(s1)), sY = s0.mul(c1).add(c0.mul(s1));
     const base = modelWorldMatrix.mul(vec4(aO.xyz, 1)).xyz;
     const s = aO.w.mul(mScale);
     // bands: the tree's share of the sparse band, its widening, its dissolve

@@ -121,7 +121,7 @@ One shadow map over the whole grove (148 m, 4096 pixels) has a grain of 3.6 cm a
 bias cast none on each other: the twigs inside a closed box hedge stood in full sun. So the app's sun carries a second map (`CloseShadowNode`, set as `sun.shadow.shadowNode`), laid
 round the place the camera looks at and as wide as the eye is far from it. Its grain stays about a pixel of the picture, its bias a few of its grains (6 mm from two metres), whatever
 the distance; over its outer seventh it goes over into the wide map, it moves by whole grains, so that no edge crawls, and past some 35 m, where it would be no finer, it is not drawn.
-The phone keeps the wide map alone. The tone of the twig cards and of the far picture is measured under the shadow they are seen in (`fit`, in `syncToneLights`).
+On a phone both maps have 2048 pixels: together half of what one of 4096 costs, and the leaves keep their shadows on one another. The tone of the twig cards and of the far picture is measured under the shadow they are seen in (`fit`, in `syncToneLights`).
 
 In a scene of your own: `sun.shadow.shadowNode = new CloseShadowNode(sun, (at) => { at.copy(controls.target); return camera.position.distanceTo(at); })`: the function writes the
 place looked at and says how far the eye is from it.
@@ -323,7 +323,7 @@ a channel render into one target through per-view viewports, then one readback p
 switch's scale, but the rung the impostor replaces does not look like LOD0 there: at the switch,
 app lens, the white oak's LOD2 covers 0.69 of LOD0's pixels, the Douglas fir's 0.54, the
 creosote's 0.94, the red maple's 0.56, the pine's 0.69. So after every bake the app renders the
-last rung the viewer sees (LOD2, or the mobile ladder's LOD4) and the impostor from six cameras at
+last rung the viewer sees (LOD2) and the impostor from six cameras at
 the switch distance (four round the horizon at 10°, one at 40°, one at 70°), at the viewer's fov
 and pixel density: the pixels the rung at least half covers (4× MSAA, its alpha cut drawn as
 coverage only) against the impostor's covered share summed over its pixels (its alpha before the
@@ -445,8 +445,8 @@ fine streaks: the curtains gather at their feeders, where the vines of neighbour
 interleave. Neither more vines a sheet, a darker shadow on it, a finer mip, an alpha dither nor a
 second pair turned 45° closed it (the coverage match thinned each denser variant back), so the
 app draws no grouped-sheet rung for the willow (`foliage.groupedCardsInApp: false`: the rung is
-built and kept out of range, `HIDE_DIST`): LOD1's vines hold until the impostor, baked from LOD0,
-which keeps the veil. The forest's willows and the mobile ladder still draw the sheets. At the
+built and kept out of range, `setLodDistances`): LOD1's vines hold until the impostor, baked from LOD0,
+which keeps the veil. The forest's willows still draw the sheets. At the
 impostor's switch LOD1's vines are under a pixel, their cover a haze over every pixel they cross,
 two thirds of the impostor's in total; matched to that, the impostor thinned in clumps and the
 veil turned to holes, so the willow's impostor never thins (`impostorMinGain: 1`). LOD1 →
@@ -589,7 +589,7 @@ under their alpha cut, while its twig cards keep theirs.)
 - **memory**: 24 MiB of atlas per species (two 1536² RGBA8 chains) against the crossed cards'
   44.7 MB; a page with three species loaded in turn tracked 499 MB of GPU textures against 667 MB
   with the crossed cards;
-- **triangles**: the far rung 4 → 2 for all 20 species, desktop and mobile ladders; every other
+- **triangles**: the far rung 4 → 2 for all 20 species; every other
   rung unchanged (never higher);
 - **frame time** (GPU, median of three runs; white oak / Douglas fir / creosote scenes): grove walk
   0.73 / 0.62 / 0.59 → 0.57 / 0.58 / 0.56 ms, RTS view 0.64 / 0.66 / 0.67 → 0.57 / 0.57 / 0.58 ms,

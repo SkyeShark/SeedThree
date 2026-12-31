@@ -11,7 +11,8 @@
     "dev": "vite",
     "build": "vite build",
     "test": "node --test",
-    "preview": "vite preview --port 5390"
+    "preview": "vite preview --port 5390",
+    "plant": "node scripts/plant.mjs"
   },
   "dependencies": {
     "lil-gui": "^0.21.0",

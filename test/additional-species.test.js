@@ -357,20 +357,6 @@ test('willow ends real wood at feeders and builds dense curved foliage directly'
   assert.equal(Math.min(...uv), 0);
   assert.equal(Math.max(...uv), 1);
 
-  const mobile = generate({ species: 'weepingWillow', seed: 1, lod: { mobileTarget: true } });
-  const far = mobile.group.levels.find((level) => level.object.userData.lodName === 'LOD4')?.object;
-  assert.equal(far?.userData.cardLevel, 2);
-  const mobileWoodTris = ['LOD2', 'LOD3', 'LOD4'].map((lodName) => {
-    const level = mobile.group.levels.find((entry) => entry.object.userData.lodName === lodName)?.object;
-    const wood = level?.children.find((object) => object.isMesh && object.name !== 'willow-curtains');
-    assert.ok(wood?.geometry, `${lodName} wood`);
-    return (wood.geometry.index?.count ?? wood.geometry.attributes.position.count) / 3;
-  });
-  assert.ok(
-    mobileWoodTris[0] > mobileWoodTris[1]
-      && mobileWoodTris[1] > mobileWoodTris[2],
-    `mobile willow wood must decrease at every rung: ${mobileWoodTris.join(' > ')}`,
-  );
   const resized = generate({ species: 'weepingWillow', seed: 1, controls: { leafSizeVar: 1 } });
   assert.equal(resized.shaped.foliage.sizeVar, 0);
 });
@@ -491,7 +477,7 @@ test('willow sheet LOD thinning is exact, deterministic, and nested', () => {
   const coarse = build(1, 'willow-sheet-coarse', { crossed: true, cardGrid: { cols: 4, rows: 5 } });
   const mid = build(0.55, 'willow-sheet-mid');
   const repeat = build(0.55, 'different-rng-must-not-reshuffle');
-  const tuned = build(weepingWillow.foliage.groupedCardFeederKeepFraction, 'willow-sheet-tuned');
+  const tuned = build(0.8, 'willow-sheet-tuned');
   const far = build(0.30, 'willow-sheet-far');
   const midRoots = roots(mid);
   const repeatRoots = roots(repeat);
@@ -517,7 +503,6 @@ test('willow delays and envelope-corrects grouped proxy rungs', () => {
   assert.equal(weepingWillow.foliage.groupedCardHorizontalScale, 0.95);
   assert.equal(weepingWillow.foliage.groupedCardVerticalScale, 1.2);
   assert.equal(weepingWillow.foliage.groupedCardVineKeepFraction, 0.5);
-  assert.equal(weepingWillow.foliage.groupedCardFeederKeepFraction, 0.8);
 });
 
 test('dogwood limbs stand in crosses of four at a node, boughs and shoots in opposite pairs', () => {

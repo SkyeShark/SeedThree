@@ -57,8 +57,7 @@ rosette**. (Tip closure shape is irrelevant since it's covered.)
   stems near it; leaves that would meet another branch lean aside.
 - **Rungs.** The near rung draws every leaf, a farther one an even share of the
   SAME leaves, wider in return, down to one triangle each: nothing moves at a
-  switch. One merged mesh per rung, opaque, one material, one draw call. The
-  phone ladder uses the same rungs.
+  switch. One merged mesh per rung, opaque, one material, one draw call.
 - **Atlas** `assets/leaves/joshua_blade_*.png`: 16 columns, one leaf each in its
   own coordinates (u across, v from base to tip): 0-5 living, 6-10 freshly dead,
   11-15 weathered. No alpha: the mesh cuts the outline. Cut from CC0 photographs
@@ -151,7 +150,6 @@ they change over:
 | LOD0 | 6 points a rib, a ring every 20 cm, closer in a bend | along each rib a ribbon over the crest and two standing out from it |
 | LOD1 | 4 points a rib, every 42 cm | one over the crest, one standing out |
 | LOD2 | 2 points a rib, flatter, every 90 cm, the ribs' shade from the material | one standing out |
-| far phone rung | ten sides, ribs only shaded | none |
 
 The spines (`buildAreoleRows`) are not single cards but continuous ribbons that
 wear the picture of a whole row of areoles, young and old, from outside and in

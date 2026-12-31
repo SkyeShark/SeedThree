@@ -132,6 +132,19 @@ export function keepFruitForms(geometry, scene, first) {
   FORMS.set(geometry, forms);
   return geometry;
 }
+
+/**
+ * A species' fruit, cones or bunch of dates out of its .glb, as three's GLTFLoader reads one, for buildTree: { fruitGeo, fruitMat }, and the pictures by the
+ * names the bakes know them by. A bunch keeps its own origin, the top of its rachis (`hangLength`: how far it hangs below); fruit hangs from its stalk's tip.
+ */
+export function fruitFromModel(species, { scene }) {
+  scene.updateMatrixWorld(true); let src = null; scene.traverse((o) => { if (o.isMesh && !src) src = o; }); if (!src) return {};
+  let fruitGeo = src.geometry.clone().applyMatrix4(src.matrixWorld);
+  if (species.fruit?.mesh) fruitGeo = keepFruitForms(prepareFruitGeometry(fruitGeo), scene, src);
+  else { fruitGeo.computeBoundingBox(); fruitGeo.computeBoundingSphere(); fruitGeo.userData.hangLength = -fruitGeo.boundingBox.min.y; }
+  const { map = null, normalMap = null, roughnessMap = null } = src.material ?? {};
+  return { fruitGeo, fruitMat: makeFruitMaterial(src.material), fruitTexture: map, fruitNormal: normalMap, fruitRoughness: roughnessMap };
+}
 const formOf = (geometry, form) => FORMS.get(geometry)?.[form] ?? geometry;
 
 // A build's own copy of the fruit: the per-instance attributes live on it, and it wears the skin asked for (cfg.skin).

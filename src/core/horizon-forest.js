@@ -46,7 +46,7 @@ import { Rng } from './rng.js';
 // "Show forest bands": the near (LOD2) trees turn red (the impostors and the shell colour themselves)
 const nearDebug = uniform(0);
 
-/** The last mesh rung a viewer sees before the far LOD (LOD2 desktop, LOD4 mobile). */
+/** The last mesh rung a viewer sees before the far LOD (LOD2, LOD1 of a plant that has no other). */
 export function lastMeshRung(tree) {
   const shown = tree.levels.filter((l) => !l.object.userData.isBillboard && !l.object.userData.hiddenInApp)
     .sort((a, b) => a.distance - b.distance);

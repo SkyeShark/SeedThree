@@ -8,7 +8,8 @@ a tree grown here is identical to one grown in the UI.
 It is **purely additive**: nothing in the app is modified and the Vite bundle
 never imports it. It is **runtime-agnostic** — Node and Deno, unchanged.
 
-Entry point: [`src/api/seedthree.js`](./seedthree.js).
+Entry point: [`src/api/seedthree.js`](./seedthree.js). From the command line the same code answers to
+`node scripts/plant.mjs` (list, describe, stats, look, levels, export; `help` shows it all).
 
 **Proven end-to-end:** a textured white oak + saguaro grown through this API were
 rendered by eidoverse's Deno WebGPU engine (`eido.py render --probe`) — see
@@ -95,20 +96,51 @@ scene.add(object);
 
 ---
 
+## The whole plant in one call
+
+`createFullTree()` grows what the app shows: leaves, wood, flowers and fruit in their materials, the twig cards
+pictured from the plant's own twigs, the octahedral far picture, each level matched in cover and brightness to the
+one it takes over from, and the app's own distances. It needs a live `WebGPURenderer`:
+
+```js
+const { group, assets, distances, stats } = await st.createFullTree({
+    renderer, scene,            // initialised; the scene's lights set the brightness of the far levels
+    species: 'hydrangea', seed: 7, controls: {},
+    loadTexture,                // (path, { srgb }) => Promise<Texture>
+    loadModel,                  // (path) => Promise<{ scene }>: GLTFLoader's answer; apples, berries, cones, dates, some flowers
+    assetsDir: '../SeedThree/assets', sunLight: sun,
+});
+scene.add(group);               // a THREE.LOD; three.js switches its levels with the camera
+```
+
+Stop your render loop while it runs (it draws into its own targets), and give `assets` back for the next seed of the
+same species: then nothing is loaded twice. `phone: true` grows it for phones: a plant whose full level is over 50,000
+triangles goes without it, and LOD1 stands nearest, made to that limit out of the same leaves (`lod.phoneNear` moves
+it in `generate()` and `createTree()`, with `lod.mobileTarget: true`).
+
+Shadows on leaves want a fine shadow map near by. The app's `CloseShadowNode` keeps one round the place you look at,
+beside the wide one:
+
+```js
+sun.shadow.shadowNode = new st.CloseShadowNode(sun, (at) => { at.copy(controls.target); return camera.position.distanceTo(at); });
+```
+
+---
+
 ## Two tiers
 
 | | needs | gives |
 |---|---|---|
 | **Geometry** — `generate()` | nothing (Node or Deno, no GPU) | a `THREE.LOD` of the FULL plant — canopy, rosettes, spines — over placeholder materials; stats **identical to the app** |
-| **Textured** — `createTree({ loadTexture })` | a live THREE device (e.g. inside an eidoverse scene) | the app's real bark/leaf/rosette/spine materials from the species' PBR maps |
+| **Textured** — `createTree({ loadTexture, loadModel })` | a live THREE device (e.g. inside an eidoverse scene) | the app's real bark/leaf/rosette/spine materials from the species' PBR maps; with `loadModel` its modelled fruit and flowers too |
 
 Headless `generate()` self-supplies **placeholder 1×1 textures** through the real
 material factories, so the whole plant grows and headless stats/bounds match the
 app exactly (bare `{}` used to grow a leafless skeleton — misleading numbers).
 Pass `placeholders: false` for a branches-only skeleton. The GPU-baked far-LODs
 (branch cards, the impostor) render-to-texture and are skipped by `generate()`;
-real-geometry LOD0/1/2 are always present. With a renderer, `bakeImpostorLevel()`
-adds the far LOD (below).
+real-geometry LOD0/1/2 are always present. With a renderer, `createFullTree()`
+makes them all, or `bakeImpostorLevel()` adds the far LOD alone (below).
 
 The textured tier gives the leaf / frond / spine maps **coverage-preserving mips**
 (`core/coverage-mips.js`, the `textures` folder of `describe()`): each level keeps
@@ -150,9 +182,8 @@ the sun (`stats.tone`; without a scene the tone stays 1). A second call replaces
 first impostor. `exportGLB()` writes the far LOD as two crossed cards (the
 impostor's own +z and +x views).
 
-*Not yet run under eidoverse's Deno engine*; run in the browser (WebGPU, headless
-Chrome) on `generate()`'s placeholder materials and the app's renderer: bake,
-calibration, LOD chain and `exportGLB()`.
+It runs in the browser and in Deno with three's own renderer
+(`scripts/plant/studio.mjs` does all of it); *not yet run under eidoverse's engine*.
 
 ## A forest to the horizon
 
@@ -207,8 +238,9 @@ await Deno.writeTextFile('tree.seedthree.json', JSON.stringify(preset, null, 2))
 ## GLB export (geometry)
 
 Materials are swapped to plain standard materials so the GLB opens anywhere (the
-TSL/textured look is a live-render feature). Node resolves the exporter itself;
-Deno's import map has no bare specifier for it, so pass the class:
+TSL/textured look is a live-render feature). It holds the levels the app shows,
+numbered from `_LOD0`. Node resolves the exporter itself; a Deno import map
+without `three/addons/` has no name for it, so pass the class:
 
 ```js
 // Node:
@@ -223,11 +255,12 @@ await Deno.writeFile('tree.glb', new Uint8Array(buf));
 
 With a renderer, `exportEnginePack()` writes what the app's *Download engine pack* does: the
 textured `.glb` with its impostor, the impostor's two atlases as PNG, its numbers as JSON, and
-a folder per engine (what is in it and how to draw it: [`docs/engine-export.md`](../../docs/engine-export.md)).
+a folder per engine, three.js and Unreal (what is in it and how to draw it:
+[`docs/engine-export.md`](../../docs/engine-export.md)). Give it a plant of `createFullTree()`.
 
 ```js
 const { files, zip, name } = await st.exportEnginePack({
-    renderer, group: res.group, assets: res.assets, // from createTree(); stop your render loop meanwhile
+    renderer, group: res.group, assets: res.assets, // from createFullTree(); stop your render loop meanwhile
     name: 'White_Oak', frameSize: 128,              // 256: a 4096 atlas
 });
 files['White_Oak.glb'];                             // Uint8Array, by path in the pack; zip holds them all
@@ -235,7 +268,8 @@ files['White_Oak.glb'];                             // Uint8Array, by path in th
 
 It bakes an impostor of its own (16 x 16 views) and needs a tree that stands in a lit scene, or
 `scene`, to match its brightness. The engine folders are read from this repository's `engines/`
-(by Vite in a built app, from disk in Node and Deno). *Not yet run under eidoverse's Deno engine.*
+(by Vite in a built app, from disk in Node and Deno). On the command line:
+`node scripts/plant.mjs export whiteOak --as engine`.
 
 ---
 
@@ -245,14 +279,16 @@ It bakes an impostor of its own (16 x 16 views) and needs a tree that stands in 
 |---|---|
 | `describe(species?, folder?)` | **text menu** — start here (progressive disclosure) |
 | `generate({species,seed,controls,lod,assets,placeholders})` | `{ group, stats, preset, shaped }` |
-| `createTree({…,loadTexture,assetsDir,sunLight,level,coverageMips})` | `{ object, group, stats, assets }` (async) |
+| `createTree({…,loadTexture,loadModel,assetsDir,sunLight,level,coverageMips})` | `{ object, group, stats, assets }` (async) |
+| `createFullTree({renderer,scene,species,seed,controls,loadTexture,loadModel,assetsDir,sunLight,phone,farPicture,cardSize,assets})` | `{ group, object, stats, assets, distances, farStats }` — **the plant as the app shows it**, every level (async; needs a renderer) |
 | `setWind({strength,speed})` | current wind values |
+| `CloseShadowNode` | the app's fine shadow map round the place one looks at |
 | `listSpecies()` | species descriptors (JSON) |
 | `getSchema(key)` | full knob vocabulary (JSON) |
 | `defaultControls(key)` | default control object |
 | `skeleton({species,seed,controls})` | stem/tip counts (no meshing) |
 | `placeholderAssets(key,{sunLight})` | placeholder material bag |
-| `buildAssets({species,loadTexture,assetsDir,sunLight,coverageMips})` | textured material bag (async) |
+| `buildAssets({species,loadTexture,loadModel,assetsDir,sunLight,coverageMips})` | textured material bag (async) |
 | `bakeImpostorLevel({renderer,group,assets,grid,frameSize,distance})` | `{ level, stats }` — adds the far LOD (async; needs a renderer) |
 | `buildHorizonForest({renderer,mix,seed,loadTexture,assetsDir,sampler,bands,extent,nearMax,groundTextures})` | `{ forest, far, shell, scatter, field, canopy, grids, timings, dispose }` (async; needs a renderer) |
 | `makeHorizonSampler(seed)`, `horizonGrids(sampler)`, `scatterForest({...})`, `canopyField(...)`, `bandState(d,rank)` | forest planning, no GPU |
@@ -265,3 +301,5 @@ It bakes an impostor of its own (16 x 16 views) and needs a tree that stands in 
 
 The `loadTexture` contract is `(path, { srgb }) => Promise<THREE.Texture|null>`;
 return `null` for a missing optional map (the material factories handle it).
+`loadModel` is `(path) => Promise<{ scene }>`, as `GLTFLoader.loadAsync` answers; without
+it fruit and modelled flowers stay away.

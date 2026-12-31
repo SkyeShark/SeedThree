@@ -17,14 +17,14 @@ export function shrubControls(r = {}) {
 
 export function shrubAdvancedControls(r = {}) {
   return [
-    { key: 'forkSpread', name: 'Fork spread (°)', ...range(r, 'forkSpread', 10, 45, 1), get: (s) => s.params.forkSpread ?? 25, set: (s, v) => { s.params.forkSpread = v; } },
+    { key: 'forkSpread', name: 'Fork spread (°)', ...range(r, 'forkSpread', 10, 50, 1), get: (s) => s.params.forkSpread ?? 25, set: (s, v) => { s.params.forkSpread = v; } },
     { key: 'gnarliness', name: 'Gnarliness', ...range(r, 'gnarliness', 0, 28, 1), get: (s) => s.params.gnarliness ?? 9, set: (s, v) => { s.params.gnarliness = v; } },
     ...(r.armFalloff === false ? [] : [{ key: 'armFalloff', name: 'Segment falloff / gen', ...range(r, 'armFalloff', 0.6, 1, 0.02), get: (s) => s.params.armFalloff ?? 0.85, set: (s, v) => { s.params.armFalloff = v; } }]), // (false: a rod that runs on and only sends out side shoots has none)
     { key: 'firstForkHeight', name: 'First fork height (m)', ...range(r, 'firstForkHeight', 0.02, 1.4, 0.01), get: (s) => s.params.firstForkHeight, set: (s, v) => { s.params.firstForkHeight = v; } },
     { key: 'rootCrownRadius', name: 'Root crown radius (m)', ...range(r, 'rootCrownRadius', 0, 0.4, 0.01), get: (s) => s.params.rootCrownRadius ?? 0, set: (s, v) => { s.params.rootCrownRadius = v; } },
-    { key: 'trunkFlare', name: 'Stem base flare', ...range(r, 'trunkFlare', 1, 2, 0.05), get: (s) => s.params.trunkFlare ?? 1.2, set: (s, v) => { s.params.trunkFlare = v; } },
+    { key: 'trunkFlare', name: 'Stem base flare', ...range(r, 'trunkFlare', 0, 2, 0.05), get: (s) => s.params.trunkFlare ?? 1.2, set: (s, v) => { s.params.trunkFlare = v; } },
     { key: 'startFrac', name: 'Foliage start', ...range(r, 'startFrac', 0, 0.6, 0.02), get: (s) => s.foliage.startFrac ?? 0.15, set: (s, v) => { s.foliage.startFrac = v; } },
-    { key: 'parentSprays', name: 'Inner sprays', ...range(r, 'parentSprays', 0, 1, 0.05), get: (s) => s.foliage.parentSprays ?? 0.5, set: (s, v) => { s.foliage.parentSprays = v; } },
+    { key: 'parentSprays', name: 'Inner sprays', ...range(r, 'parentSprays', 0, 1.5, 0.05), get: (s) => s.foliage.parentSprays ?? 0.5, set: (s, v) => { s.foliage.parentSprays = v; } },
     ...varietyControls(r),
   ];
 }

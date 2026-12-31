@@ -35,7 +35,10 @@ import {
   buildTree, makeBarkMaterial, makeThatchBarkMaterial, individualizePalm, barkLayersFor,
 } from '../core/tree.js';
 import { makeFoliageMaterial } from '../core/leaf-cards.js';
-import { makeAtlasFruitGeometry, makeAtlasFruitGeometryLow } from '../core/fruit.js';
+import { fruitFromModel, makeAtlasFruitGeometry, makeAtlasFruitGeometryLow } from '../core/fruit.js';
+import { bakeCardSets } from '../core/branch-cards.js';
+import { bakeFrondCards } from '../core/frond-builder.js';
+import { lodDistances, openingDistance, OUT_OF_SIGHT, PHONE_NEAR } from '../core/lod-distances.js';
 import { makeRosetteMaterial } from '../core/agave-leaves.js';
 import { prepareBlooms, grownBlooms } from '../core/blooms.js';
 import { makeCactusSkinMaterial, makeAreoleMaterial } from '../core/cactus-material.js';
@@ -76,12 +79,13 @@ const speciesOrThrow = (key) => {
 // ---- introspection --------------------------------------------------------
 
 /** One-line descriptor per species — the menu an agent picks from. */
+const generatorOf = (sp) => ({ fronds: 'dichotomous-trunk+fronds', rosette: 'dichotomous-lsystem', sprayClusters: 'dichotomous-lsystem' }[sp.foliageType] ?? 'weber-penn');
+
 export function listSpecies() {
   return Object.entries(SPECIES).map(([key, sp]) => ({
     key, name: sp.name, latin: sp.latin ?? null, biome: sp.biome ?? null,
     foliageType: sp.foliageType ?? 'leaves', cactus: !!sp.cactus,
-    generator: sp.foliageType === 'fronds' ? 'dichotomous-trunk+fronds'
-      : (sp.foliageType === 'rosette' || sp.foliageType === 'sprayClusters') ? 'dichotomous-lsystem' : 'weber-penn',
+    generator: generatorOf(sp),
   }));
 }
 
@@ -138,11 +142,9 @@ function globalKnobs(sp) {
 export const LOD_OPTIONS = [
   // Branch/trunk quality (rosette cones are OFF this dial): sides AND ring
   // density of the tubes. Default 0.8 is the normalization anchor (tree.js
-  // MESHQ_DEFAULT): mobile near ≈ 10k; 1 ≈ 13k; below default the ring
-  // decimation ramps up on every level including the hero LOD0.
+  // MESHQ_DEFAULT); below it the ring decimation ramps up on every level
+  // including the hero LOD0.
   { key: 'meshQuality', name: 'Branch/trunk quality', min: 0.3, max: 1, step: 0.05, default: 0.8 },
-  // Mobile perf + rosette species only: thins the NEAR rung's crowns + skirt.
-  { key: 'lod0Density', name: 'LOD0 rosette density', min: 0.2, max: 1, step: 0.05, default: 1 },
   { key: 'lod1Dist', name: 'LOD1 at (m)', min: 5, max: 80, step: 1, default: 35 },
   { key: 'lod2Dist', name: 'LOD2 at (m)', min: 15, max: 150, step: 1, default: 70 },
   { key: 'billboardDist', name: 'Billboard at (m)', min: 30, max: 300, step: 1, default: 120 },
@@ -152,7 +154,9 @@ export const LOD_OPTIONS = [
   { key: 'lod2Density', name: 'LOD2 density', min: 0.2, max: 1, step: 0.05, default: 1 },
   { key: 'lod1Prune', name: 'LOD1 prune', min: 0, max: 0.85, step: 0.05, default: 0, temperateOnly: true },
   { key: 'lod2Prune', name: 'LOD2 prune', min: 0, max: 0.85, step: 0.05, default: 0.35, temperateOnly: true },
+  // For phones: a plant whose LOD0 has more than `phoneNear` triangles goes without it; LOD1 stands nearest, grown to that limit out of the same leaves, and LOD2 follows from lod1Dist.
   { key: 'mobileTarget', name: 'Mobile performance target', type: 'bool', default: false },
+  { key: 'phoneNear', name: 'Mobile: triangles at most', min: 10000, max: 120000, step: 5000, default: PHONE_NEAR },
 ];
 
 // How the TEXTURED tier prepares the species' maps before upload (buildAssets /
@@ -250,17 +254,12 @@ export async function buildHorizonForest({ renderer, mix = DEFAULT_FOREST_MIX, s
  */
 export function getSchema(speciesKey) {
   const sp = speciesOrThrow(speciesKey);
-  // Palms (fronds) use the same flat advanced-dial list as the rosette path.
-  const rosette = sp.foliageType === 'rosette' || sp.foliageType === 'fronds';
   const shape = (sp.controls ?? []).map((e) => knob(e, sp, 'shape'));
 
-  let advanced;
-  if (rosette) {
-    advanced = (sp.advancedControls ?? []).map((e) => knob(e, sp, 'advanced'));
-  } else {
-    // Temperate: per-level dials written into controls.paramOverrides[key][level].
+  const advanced = (sp.advancedControls ?? []).map((e) => knob(e, sp, 'advanced')); // (a species' own; all that shrubs, rosettes, palms and ferns have)
+  if (generatorOf(sp) === 'weber-penn') {
+    // Trees: per-level dials written into controls.paramOverrides[key][level].
     const levels = sp.params?.levels ?? 3;
-    advanced = [];
     for (const m of ADVANCED_LEVEL_PARAMS) {
       const lo = m.trunk ? 0 : 1;
       for (let lvl = lo; lvl <= levels - 1; lvl++) {
@@ -282,9 +281,9 @@ export function getSchema(speciesKey) {
   return {
     species: speciesKey, name: sp.name, latin: sp.latin ?? null, biome: sp.biome ?? null,
     foliageType: sp.foliageType ?? 'leaves', cactus: !!sp.cactus,
-    generator: sp.foliageType === 'fronds' ? 'dichotomous-trunk+fronds' : rosette ? 'dichotomous-lsystem' : 'weber-penn',
+    generator: generatorOf(sp),
     shape, advanced, global: globalKnobs(sp),
-    lod: LOD_OPTIONS.filter((o) => !o.temperateOnly || !rosette),
+    lod: LOD_OPTIONS.filter((o) => !o.temperateOnly || generatorOf(sp) === 'weber-penn'),
     textures: TEXTURE_OPTIONS,
     impostor: IMPOSTOR_OPTIONS,
     forest: FOREST_OPTIONS,
@@ -352,7 +351,9 @@ export function describe(speciesKey = null, folder = null) {
                 + "  const f = await buildHorizonForest({ renderer, mix: 'conifer', seed: 1, loadTexture, bands: { sparseKeep: 0.3 } })\n"
                 + '  scene.add(f.forest.group, f.far); every frame: f.forest.update(camera)\n'
                 + 'Planning without a GPU: makeHorizonSampler(seed), horizonGrids(sampler), scatterForest({...}), canopyField(...)'
-              : '';
+              : folder === 'shape' && schema.generator === 'weber-penn' && knobs.some((k) => k.key === 'height')
+                ? '\nThe height is the trunk\'s; limbs may rise above it, on an oak or a fig by a third: stats.summary.heightMeters says how high the grown plant is.'
+                : '';
     return [`${schema.name} — ${folder} (${knobs.length} dials):`, ...knobs.map(fmtKnob)].join('\n') + hint;
   }
   const counts = Object.entries(folders).map(([n, arr]) => `${n} (${arr.length})`).join(' · ');
@@ -409,7 +410,7 @@ export function statsOf(group) {
       name: lv.object.userData?.lodName ?? lv.object.name ?? `L${perLod.length}`,
       distance: lv.distance ?? 0, meshes, instances,
       triangles: Math.round(triangles), verts,
-      appOnly: !!lv.object.userData?.appOnly, hiddenInApp: !!lv.object.userData?.hiddenInApp,
+      hiddenInApp: !!lv.object.userData?.hiddenInApp,
     });
   }
   let box = null, size = null;
@@ -604,8 +605,8 @@ async function loadMaps(loadTexture, dir, sub, file, extraLinear = []) {
  * @param {object} o
  * @param {string} o.species
  * @param {(path:string, opts:{srgb:boolean}) => Promise<Texture|null>} o.loadTexture
- * @param {(path:string) => Promise<GLTF>} [o.loadModel]  reads a .glb as three's GLTFLoader does; with it a Joshua tree
- *        carries its flower and fruit clusters
+ * @param {(path:string) => Promise<GLTF>} [o.loadModel]  reads a .glb as three's GLTFLoader does; with it apple trees bear apples, pines
+ *        cones, a palm its dates and a Joshua tree its clusters of flowers and fruit (without it they grow without)
  * @param {string} [o.assetsDir='assets']  root of the SeedThree assets/ tree
  * @param {object} [o.sunLight]            optional THREE light (cactus spine self-shadow)
  * @param {boolean} [o.coverageMips=true]  coverage-preserving foliage mips (see TEXTURE_OPTIONS);
@@ -644,6 +645,8 @@ export async function buildAssets({ species, loadTexture, loadModel = null, asse
     const model = await loadModel(`${assetsDir}/fruits/${sp.bloomMesh}`).catch(() => null);
     if (model) Object.assign(assets, prepareBlooms(model));
   }
+  const fruit = sp.fruit?.mesh ?? sp.foliage?.bunchMesh; // apples, berries, cones, dates
+  if (fruit && loadModel) { const model = await loadModel(`${assetsDir}/fruits/${fruit}`).catch(() => null); if (model) Object.assign(assets, fruitFromModel(sp, model)); }
   if (sp.bloomStalks) { // flower stalks that grow here (flower-stalk.js) over one picture of their parts
     const map = (name, srgb) => loadTexture(`${assetsDir}/leaves/${sp.bloomStalks.map}_${name}.png`, { srgb }).catch(() => null);
     Object.assign(assets, grownBlooms(sp.bloomStalks, { albedo: await map('albedo', true), normal: await map('normal', false), orm: await map('orm', false) }));
@@ -673,6 +676,28 @@ export async function createTree({ species, seed = 1, controls = {}, lod = {}, l
   }
   res.assets = assets;
   return res;
+}
+
+/**
+ * A plant as the app shows it, every level made: leaves and wood, the twig cards pictured from its own twigs, and the octahedral far picture, each matched in
+ * cover and brightness to the level it takes over from, at the app's own distances. What exportGLB() and exportEnginePack() want to be given.
+ * It needs a live renderer and, for the brightness, the scene the plant will stand in (its lights are read). Stop your render loop while it runs.
+ * @param {object} o  as for createTree(), and:
+ * @param {object} o.renderer  a WebGPURenderer, initialised
+ * @param {THREE.Scene} [o.scene]
+ * @param {boolean} [o.phone=false]  for phones: without the full level where that is over 50,000 triangles (LOD1 stands nearest then, grown for that limit out of the same leaves)
+ * @param {boolean} [o.farPicture=true]  @param {number} [o.cardSize=512]  pixels a side of a twig's picture
+ * @param {object} [o.assets]  from an earlier call: another seed of the same species needs no loading
+ * @returns {Promise<{ group: THREE.LOD, object: THREE.LOD, stats: object, assets: object, distances: object, farStats: object|null }>}
+ */
+export async function createFullTree({ renderer, scene = null, species, seed = 1, controls = {}, loadTexture, loadModel = null, assetsDir = 'assets', sunLight = null, phone = false, farPicture = true, cardSize = 512, assets = null } = {}) {
+  if (!renderer) throw new Error('[seedthree] createFullTree needs a renderer (it pictures twigs and the far level); createTree() goes without');
+  const sp = speciesOrThrow(species), bag = assets ?? await buildAssets({ species, loadTexture, loadModel, assetsDir, sunLight }), { group: first, shaped } = generate({ species, seed, controls, assets: bag });
+  const distances = lodDistances(sp, openingDistance(new Box3().setFromObject(first.levels[0].object).getSize(new Vector3())));
+  const branchCards = sp.foliageType === 'rosette' || !shaped.foliage ? null : sp.foliageType === 'fronds' ? await bakeFrondCards(renderer, shaped, bag, { size: Math.max(512, cardSize) }) : await bakeCardSets(renderer, shaped, bag, { size: cardSize });
+  const res = generate({ species, seed, controls, assets: bag, lod: { ...distances, mobileTarget: phone, ...(branchCards ? { branchCards } : {}) } }), { group } = res;
+  const farStats = farPicture ? (await bakeImpostorLevel({ renderer, group, assets: bag, distance: distances.billboardDist, scene })).stats : null;
+  return { ...res, object: group, assets: bag, distances, farStats };
 }
 
 /**
@@ -716,7 +741,7 @@ export async function bakeImpostorLevel({ renderer, group, assets = null, grid, 
   const rung = (before.length ? before : shown)[(before.length ? before : shown).length - 1].object;
   // the card rung's coverage against LOD0's at its own switch first, so the impostor's density is matched to the rung
   // as it draws
-  const lod2At = geomLevels.find((l) => l.object.userData?.lodName === 'LOD2')?.distance;
+  const lod2 = geomLevels.find((l) => l.object.userData?.lodName === 'LOD2')?.distance, lod2At = lod2 >= OUT_OF_SIGHT ? distance / 2 : lod2; // (never drawn by the app: its cards still show in a forest)
   const cardCover = lod2At > 0 ? await calibrateCardCoverage(renderer, { tree: group, distance: lod2At }) : null;
   const calibration = await calibrateImpostorCoverage(renderer, level, { rung, tree: group, distance, minGain: sp?.impostorMinGain });
   // and the lit tones under the scene's light: the card rung's against LOD0's leaves at its own switch, then the

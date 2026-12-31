@@ -487,6 +487,18 @@ export async function bakeBranchCards(renderer, species, assets, opts = {}) {
 }
 
 /**
+ * All the twig pictures a tree's farther levels wear, desktop and phone alike, for buildTree's `lodOpts.branchCards`: { byLevel, variants, centerUniform },
+ * `byLevel` keyed `level:content` as tree.js asks for them. One set of its thinnest twigs, leaves alone (their wood is drawn). A willow's holds a whole feeder's curtain, from two
+ * sides. null: a plant without leaves on twigs, or a bake that did not give every set (half a ladder would mix two kinds of cards).
+ */
+export async function bakeCardSets(renderer, species, assets, { size = 512, variants = 3 } = {}) {
+  if (!species.foliage || (species.foliage.leavesPerBranch ?? 1) <= 0) return null;
+  const level = (species.params.levels ?? 3) - 1, curtains = species.foliage.mode === 'willowCurtains', crossed = curtains || !!species.crossedLod2Cards;
+  const set = await bakeBranchCards(renderer, species, assets, { size, variants, cardLevel: level, foliageOnly: true, crossViews: crossed, noFlutter: crossed, gravityAligned: curtains }); // (crossed pairs do not flutter: it tears them)
+  return set ? { byLevel: new Map([[`${level}:fol`, set]]), variants: set.variants, centerUniform: set.centerUniform } : null;
+}
+
+/**
  * The box of a twig's cards, corner by corner. (Box3.setFromObject turns each pile's own box with the twig and takes the box of
  * that: a twig filled a sixth of its picture, and every card in the grove was three times as large as what it shows.)
  */

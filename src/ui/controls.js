@@ -161,11 +161,9 @@ export function buildGUI(opts) {
 
   const proxy = { species: state.speciesKey, ...state.controls };
 
-  // Mobile-target availability + LOD-slider semantics live here so they react
-  // to species changes. Rosettes have their own mobile ladders; controls that
-  // only feed temperate branch cards or deliberately spineless cactus rungs are
-  // hidden rather than left as inert knobs.
-  let cMobile, cMeshQ, cLod0Den, cLod1Pct, cLod2Pct, cLod1Den, cLod2Den, cLod1Prn, cLod2Prn, cCardRes, cCardVariants;
+  // Which LOD dials a species answers to: controls that only feed the trees' twig
+  // cards or a cactus' spineless levels are hidden rather than left as inert knobs.
+  let cMobile, cMeshQ, cPhone, cLod1Pct, cLod2Pct, cLod1Den, cLod2Den, cLod1Prn, cLod2Prn, cCardRes, cCardVariants;
   function applyMobileUI() {
     if (!cMobile) return;
     const sp = speciesMap[state.speciesKey];
@@ -173,39 +171,25 @@ export function buildGUI(opts) {
     const isFronds = sp?.foliageType === 'fronds'; // palms: frond builder, baked frond cards
     const isCactus = isRosette && !!sp?.cactus;   // saguaro: spines, fluted ribs
     const isWillow = sp?.foliage?.mode === 'willowCurtains';
-    cMobile.show(true);                            // mobile target works on both generator paths
-    const m = !!optState?.mobileTarget;           // mobile ladder (temperate cards OR rosette lighter-cone near)
-    // ROSETTE path (Joshua/yucca/saguaro): budget% and prune don't apply (no branch
-    // cards / no twig skeleton to prune), so hide them; density → rosette/spine
-    // density, quality → cone/rib detail. Temperate path keeps its card/budget dials.
-    cLod1Pct.show(!m && !isRosette && !isFronds); cLod2Pct.show(!m && !isRosette && !isFronds);
-    cLod1Prn.show(!m && !isRosette && !isWillow && !isFronds);
-    cLod2Prn.show(!m && !isRosette && !isWillow && !isFronds && !sp?.preserveLod2Tips);
+    const isTree = !isRosette && !isFronds && sp?.foliageType !== 'sprayClusters'; // grown by Weber-Penn, with twig cards
+    cPhone.show(!!optState?.mobileTarget);
+    // Budgets and pruning are for trees; on the others density thins leaves or spines,
+    // and quality is the tubes'.
+    cLod1Pct.show(isTree); cLod2Pct.show(isTree);
+    cLod1Prn.show(isTree && !isWillow);
+    cLod2Prn.show(isTree && !isWillow && !sp?.preserveLod2Tips);
     // This dial owns structural tubes only. Cactus rib counts and spine density
     // are species controls; here it only changes lengthwise ring density below
     // the tuned default. Rosette cones are fixed per-LOD on purpose.
     cMeshQ.name(isCactus ? 'Column / arm ring density'
-      : isRosette ? 'Branch / trunk quality'
-      : m ? 'Twig / skeleton quality' : 'Branch / trunk quality');
-    // LOD0 rosette density exists only where the mobile NEAR rung does — the
-    // desktop hero always renders full crowns.
-    cLod0Den.show(m && isRosette && !isCactus);
-    const denLabel = isCactus ? 'spine density' : isRosette ? 'rosette density' : isFronds ? 'frond density' : m ? 'card density' : 'foliage density';
-    // Desktop cactus LOD2 intentionally has no ribs/crest anchors and therefore
-    // no spines. In mobile mode LOD1 is parked, while the promoted near rung
-    // consumes lod2Density. Expose only the density dial that reaches a visible
-    // spine mesh in each mode.
-    cLod1Den.show(!isCactus || !m);
-    cLod2Den.show(!isCactus || m);
+      : 'Branch / trunk quality');
+    const denLabel = isCactus ? 'spine density' : isRosette ? 'rosette density' : isFronds ? 'frond density' : 'foliage density';
+    // A cactus' LOD2 has no ribs or crest anchors, and so no spines.
+    cLod2Den.show(!isCactus);
     cLod1Den.name(`LOD1 ${denLabel}`);
-    cLod2Den.name(isCactus && m ? 'Near spine density' : `LOD2 ${denLabel}`);
-    cLod1Prn.name(m ? 'LOD1 twig prune' : 'LOD1 branch prune');
-    cLod2Prn.name(m ? 'LOD2 twig prune' : 'LOD2 branch prune');
-    // Temperate trees bake cards in desktop and mobile modes. A non-cactus
-    // rosette only bakes terminal-arm cards in mobile mode; cactus never does.
-    const usesCardBakes = !isRosette || (m && !isCactus && sp?.foliage !== false);
-    cCardRes?.show(usesCardBakes);
-    cCardVariants?.show(usesCardBakes);
+    cLod2Den.name(`LOD2 ${denLabel}`);
+    cCardRes?.show(isTree || isFronds); // (the others wear real leaves and spines at every level: no cards are baked)
+    cCardVariants?.show(isTree);
   }
 
   gui.add(proxy, 'species', speciesNames).name('Species').onChange((key) => {
@@ -216,7 +200,7 @@ export function buildGUI(opts) {
     buildParamControls(); // rebuild sliders for this species' branching type
     buildAdvancedControls();
     buildLeafBarkControls();
-    applyMobileUI(); // hide the mobile toggle on desert species
+    applyMobileUI(); // (each species its own dials)
   });
 
   gui.add(proxy, 'seed', 1, 9999, 1).name('Seed').onChange((v) => { state.controls.seed = v; onChange(); }).listen();
@@ -244,32 +228,27 @@ export function buildGUI(opts) {
   }
   buildParamControls();
 
-  // Advanced dials. Temperate species get raw per-level Weber-Penn params;
-  // rosette/dichotomous (L-system) species get their generator's flat params
-  // from the preset's `advancedControls` array. Hidden only if a species defines
-  // neither.
+  // Advanced dials: the preset's own `advancedControls`, and for trees the raw
+  // per-level Weber-Penn params. Hidden only if a species has neither.
   const advanced = gui.addFolder('Advanced: branch levels');
   function buildAdvancedControls() {
     advanced.controllers.slice().forEach((ct) => ct.destroy());
     const sp = speciesMap[state.speciesKey];
-    // Palms (fronds) share the flat dial list: trunk L-system + frond builder.
-    const isRosette = sp.foliageType === 'rosette' || sp.foliageType === 'fronds';
-    const advList = sp.advancedControls;
-    advanced.domElement.style.display = (isRosette && !advList?.length) ? 'none' : '';
-    if (advanced.title) advanced.title(sp.foliageType === 'fronds' ? 'Advanced: trunk & fronds' : isRosette ? 'Advanced: L-system' : 'Advanced: branch levels');
-    if (isRosette) {
-      // Flat dichotomous-generator params (fork angle/thickness, candelabra set,
-      // trunk flare, anti-intersection, …). Same {get,set} pattern as Shape dials.
-      for (const d of advList ?? []) {
-        if (proxy[d.key] === undefined) proxy[d.key] = d.get(sp); // guard: lil-gui add() needs a defined value
-        const ct = d.dropdown
-          ? advanced.add(proxy, d.key, d.dropdown)
-          : advanced.add(proxy, d.key, d.min, d.max, d.step);
-        if (!ct) continue; // lil-gui returns undefined for a non-primitive value — skip rather than crash
-        ct.name(d.name).onChange((v) => { state.controls[d.key] = v; onChange(); });
-      }
-      return;
+    // Trees have a dial per branch level; all others the flat dials of their own generator.
+    const flat = ['rosette', 'fronds', 'sprayClusters'].includes(sp.foliageType);
+    const advList = sp.advancedControls ?? [];
+    advanced.domElement.style.display = (flat && !advList.length) ? 'none' : '';
+    if (advanced.title) advanced.title(sp.foliageType === 'fronds' ? 'Advanced: trunk & fronds' : flat ? 'Advanced' : 'Advanced: branch levels');
+    // Same {get,set} pattern as the Shape dials.
+    for (const d of advList) {
+      if (proxy[d.key] === undefined) proxy[d.key] = d.get(sp); // guard: lil-gui add() needs a defined value
+      const ct = d.dropdown
+        ? advanced.add(proxy, d.key, d.dropdown)
+        : advanced.add(proxy, d.key, d.min, d.max, d.step);
+      if (!ct) continue; // lil-gui returns undefined for a non-primitive value — skip rather than crash
+      ct.name(d.name).onChange((v) => { state.controls[d.key] = v; onChange(); });
     }
+    if (flat) return;
     const levels = sp.params?.levels ?? 3;
     const po = (state.controls.paramOverrides ||= {});
     for (const m of ADVANCED_LEVEL_PARAMS) {
@@ -362,14 +341,12 @@ export function buildGUI(opts) {
       'LOD2 — baked cards': 2,
       'LOD3 — impostor': 3,
     }).name('Preview level').onChange(() => onOpt('preview'));
-    // Mobile target keeps the full mesh ladder built but hidden and promotes a
-    // cheaper near rung. Temperate trees use branch cards; rosettes use their
-    // dedicated cone/card or rib/spine ladder.
+    // Mobile target: a plant whose LOD0 is over the limit goes without it, and LOD1
+    // stands nearest, grown to that limit out of the same leaves (lod-distances.js).
     cMobile = opt.add(optState, 'mobileTarget').name('Mobile performance target')
       .onChange(() => { applyMobileUI(); onOpt('rebuild'); });
     cMeshQ = opt.add(optState, 'meshQuality', 0.3, 1, 0.05).name('LOD0 mesh quality').onChange(() => onOpt('rebuild'));
-    // Mobile-perf-only (rosette species): thins the NEAR rung's crowns + skirt.
-    cLod0Den = opt.add(optState, 'lod0Density', 0.2, 1, 0.05).name('LOD0 rosette density').onChange(() => onOpt('rebuild'));
+    cPhone = opt.add(optState, 'phoneNear', 10000, 120000, 5000).name('Mobile: triangles at most').onChange(() => onOpt('rebuild'));
     opt.add(optState, 'lod1Dist', 5, 80, 1).name('LOD1 at (m)').onChange(() => onOpt('dist'));
     opt.add(optState, 'lod2Dist', 15, 150, 1).name('LOD2 at (m)').onChange(() => onOpt('dist'));
     opt.add(optState, 'billboardDist', 30, 300, 1).name('Billboard at (m)').onChange(() => onOpt('dist'));
@@ -444,7 +421,7 @@ export function buildGUI(opts) {
     buildParamControls();
     buildAdvancedControls();
     buildLeafBarkControls();
-    applyMobileUI(); // hide the mobile toggle on desert species
+    applyMobileUI(); // (each species its own dials)
     gui.controllersRecursive().forEach((c) => c.updateDisplay());
     onLoadRebuild?.(); // main.js: biome + build for the loaded state (no controls reset)
   }

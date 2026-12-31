@@ -212,3 +212,8 @@ test('a camera\'s matching tone: the part of the light the tone does not scale s
   // nothing that scales (all of it standing): the ratio, as before
   assert.ok(near(matchTone(10, 1, 12, 1, 1, 12).r, 10 / 12));
 });
+
+test('the shader asks for no angle of the plant\'s turn: the atan of a zero may be anything, and on some devices an unturned plant showed its back', async () => {
+  const { readFile } = await import('node:fs/promises');
+  assert.ok(!/\batan2?\(/.test(await readFile(new URL('../src/core/impostor-material.js', import.meta.url), 'utf8')));
+});

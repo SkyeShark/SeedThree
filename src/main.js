@@ -2,10 +2,11 @@ import * as THREE from 'three/webgpu';
 import './core/instancing.js'; // one shader program per material, not per instanced mesh (before any mesh is drawn)
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { prepareFruitGeometry, keepFruitForms, makeFruitMaterial, makeAtlasFruitGeometry, makeAtlasFruitGeometryLow } from './core/fruit.js';
+import { fruitFromModel, makeAtlasFruitGeometry, makeAtlasFruitGeometryLow } from './core/fruit.js';
 import { fruitUrl } from './core/fruit-assets.js';
 import { buildTree, makeBarkMaterial, makeThatchBarkMaterial, forestBarkMaterial, barkLayersFor, MESHQ_DEFAULT } from './core/tree.js';
 import { CloseShadowNode } from './core/close-shadow.js';
+import { lodDistances, setLodDistances, PHONE_NEAR } from './core/lod-distances.js';
 import { makeFoliageMaterial } from './core/leaf-cards.js';
 import { bakeFrondCards } from './core/frond-builder.js';
 import { makeRosetteMaterial } from './core/agave-leaves.js';
@@ -18,7 +19,7 @@ import { bakeImpostor, bakeSamples, createImpostor, disposeBillboard, impostorOf
 import { IMPOSTOR_DEFAULTS } from './core/impostor-layout.js';
 import { applyFoliageAssetMips, applyCoverageMips } from './core/coverage-mips.js';
 import { serializeSource } from './core/bake-transfer.js';
-import { bakeBranchCards, disposeBranchCards, forestCardMaterial } from './core/branch-cards.js';
+import { bakeCardSets, disposeBranchCards, forestCardMaterial } from './core/branch-cards.js';
 import { makeHorizonSampler, horizonHazeFactor, HORIZON_TERRAIN } from './core/horizon-terrain.js';
 import { FOREST_BANDS } from './core/forest-scatter.js';
 import { applyCanopyShell, floorShadeAttribute } from './core/canopy-shell.js';
@@ -223,26 +224,7 @@ async function loadSpeciesAssets(species, sunLight = null) {
   const fruitMesh = species.fruit?.mesh ?? species.foliage?.bunchMesh;
   if (fruitMesh) {
     try {
-      const gltf = await new GLTFLoader().loadAsync(fruitUrl(fruitMesh));
-      gltf.scene.updateMatrixWorld(true);
-      let src = null;
-      gltf.scene.traverse((o) => { if (o.isMesh && !src) src = o; });
-      if (src) {
-        const geo = src.geometry.clone();
-        geo.applyMatrix4(src.matrixWorld); // bake node transforms (rescale op)
-        if (species.fruit?.mesh) assets.fruitGeo = keepFruitForms(prepareFruitGeometry(geo), gltf.scene, src);
-        else {
-          geo.computeBoundingBox(); geo.computeBoundingSphere();
-          geo.userData.hangLength = -geo.boundingBox.min.y;
-          assets.fruitGeo = geo;
-        }
-        assets.fruitMat = makeFruitMaterial(src.material);
-        // Loose texture keys for the off-thread billboard bake (serializeSource
-        // ships assets.* textures by key; the worker rebuilds the material).
-        assets.fruitTexture = src.material?.map ?? null;
-        assets.fruitNormal = src.material?.normalMap ?? null;
-        assets.fruitRoughness = src.material?.roughnessMap ?? null;
-      }
+      Object.assign(assets, fruitFromModel(species, await new GLTFLoader().loadAsync(fruitUrl(fruitMesh)))); // (its pictures too, by name: the off-thread far-picture bake ships them so)
     } catch (e) {
       console.warn('[SeedThree] fruit mesh failed to load (tree renders fruitless):', e);
       renewIfOutdated();
@@ -358,8 +340,8 @@ async function main() {
   // instanced trees self-shadow with the real map (4096² keeps the hero crisp).
   Object.assign(sunLight.shadow.camera, { left: -74, right: 74, top: 76, bottom: -30, near: 1, far: 340 });
   sunLight.shadow.camera.updateProjectionMatrix();
-  // ... and a fine map round the place the camera looks at, for the leaves, stalks and flowers one comes close to (the phone keeps the wide one alone)
-  sunLight.shadow.shadowNode = new CloseShadowNode(sunLight, (at) => { at.copy(controls.target); return optState.mobileTarget ? 0 : camera.position.distanceTo(at); });
+  // ... and a fine map round the place the camera looks at, for the leaves, stalks and flowers one comes close to (on a phone both have 2048 pixels: rebuild)
+  sunLight.shadow.shadowNode = new CloseShadowNode(sunLight, (at) => { at.copy(controls.target); return camera.position.distanceTo(at); });
   sunLight.target.position.set(0, 7, 0);
   scene.add(sunLight);
   scene.add(sunLight.target);
@@ -694,8 +676,8 @@ async function main() {
   // Optimization panel: LOD preview/forcing, switch distances, billboard bake.
   // Defaults keep the stock camera framing (~29m) inside LOD0 hero quality.
   const optState = {
-    preview: 'auto', meshQuality: MESHQ_DEFAULT, // branch/trunk dial — default ≈ 10k mobile near, 1.0 ≈ 13k
-    lod0Density: 1,                   // mobile-near rosette density (rosette species, mobile perf only)
+    preview: 'auto', meshQuality: MESHQ_DEFAULT, // branch/trunk dial
+    phoneNear: PHONE_NEAR,            // mobile: the full plant is left out where it has more triangles than this
     lod1Dist: 35, lod2Dist: 70, billboardDist: 120,
     lod1Pct: 50, lod2Pct: 15,         // triangle budgets as % of LOD0 (solved for)
     lod1Density: 1, lod1Prune: 0,     // look dials (budget compensates)
@@ -703,7 +685,7 @@ async function main() {
     cardRes: 512, cardVariants: 3,
     // far impostor: views per side of the hemi-octahedral grid, texels per view
     impostorGrid: IMPOSTOR_DEFAULTS.grid, impostorFrame: IMPOSTOR_DEFAULTS.frameSize,
-    mobileTarget: false, // card-first LOD ladder (LOD2 baked cards → LOD0 + 2 cheaper LODs)
+    mobileTarget: false, // the full plant left out where it is too heavy for a phone (lod-distances.js)
   };
   let currentTree = null;
   let needsRebuild = false;
@@ -711,41 +693,14 @@ async function main() {
   let lastChangeAt = 0;
   const requestRebuild = () => { needsRebuild = true; lastChangeAt = performance.now(); };
 
-  // Mobile Performance Target LOD wiring. The full-detail mesh LODs (hiddenInApp)
-  // are parked at an unreachable distance so THREE.LOD never selects them — they
-  // stay built (bake source + what the shape/foliage dials edit) but never render.
-  // The baked-card LOD2 becomes the visible near LOD (distance 0); the two extra
-  // card LODs (LOD3/LOD4) and the billboard sit beyond it. The Optimization
-  // distance sliders retarget by name: LOD1→LOD3, LOD2→LOD4, Billboard→BB. No-op
-  // (returns) in desktop mode, so the normal LOD distance logic is untouched.
-  const HIDE_DIST = 1e7;
-  // A tree is a "mobile tree" only if it was actually BUILT with a mobile ladder
-  // (hidden mesh LODs). Both paths build one under mobileTarget — the card ladder
-  // (temperate) and the rosette/cactus ladder — and
-  // both park LOD0/LOD1 as hiddenInApp. Gating on that flag keeps applyLodMobile
-  // off trees built BEFORE the toggle flipped (they rebuild into the ladder next).
-  const isMobileTree = (tree) => !!tree?.levels?.some((l) => l.object.userData.hiddenInApp);
-  function applyLodMobile(tree) {
-    if (!tree || !optState.mobileTarget || !isMobileTree(tree)) return;
-    for (const l of tree.levels) {
-      const nm = l.object.userData.lodName;
-      if (l.object.userData.hiddenInApp) l.distance = HIDE_DIST; // LOD0/LOD1 mesh: never shown
-      else if (nm === 'LOD2') l.distance = 0;                    // near card LOD (new effective LOD0)
-      else if (nm === 'LOD3') l.distance = optState.lod1Dist;    // extra card #1
-      else if (nm === 'LOD4') l.distance = optState.lod2Dist;    // extra card #2
-      else if (nm === 'BB') l.distance = optState.billboardDist;
-    }
-    tree.levels.sort((a, b) => a.distance - b.distance); // THREE.LOD selects assuming ascending order
-  }
-
   // Baked branch cards, cached per (species, leaf params, levels) — built from a
   // FIXED exemplar seed inside bakeBranchCards, so reseeding reuses the cache.
   const cardCache = new Map();
   async function ensureBranchCards(species, shaped) {
-    if (species.foliageType === 'rosette') return null; // real leaves (or spines) at every rung, the phone's too
+    if (species.foliageType === 'rosette') return null; // real leaves (or spines) at every level
     if (species.foliageType === 'fronds') {
       // Palms: one straightened exemplar frond per variant baked to a card, then
-      // placed as curved V-ribbons (LOD2 desktop; the near + far mobile rungs).
+      // placed as curved V-ribbons (LOD2).
       if (!shaped.foliage) return null;
       const bakeShape = JSON.stringify({ foliage: shaped.foliage });
       const key = `${species.name}|fronds|${bakeShape}|${optState.cardRes}`;
@@ -770,66 +725,20 @@ async function main() {
       return cards;
     }
     if (!shaped.foliage || (shaped.foliage.leavesPerBranch ?? 1) <= 0) return null;
-    // Mobile bakes EXTRA whole-limb card sets (its LOD3/LOD4 collapse limbs into
-    // cards), so the toggle keys its own cache entry.
     const bakeShape = JSON.stringify({ params: shaped.params, foliage: shaped.foliage, guideLevel: shaped.guideLevel ?? null, terminalStemsAreGuides: !!shaped.terminalStemsAreGuides, fruit: shaped.fruit?.seats ? null : shaped.fruit ?? null }); // (seated cones hang on the cards, not in them)
-    const key = `${species.name}|${bakeShape}|${optState.cardRes}|${optState.cardVariants}|${optState.mobileTarget ? 'm' : 'd'}`;
+    const key = `${species.name}|${bakeShape}|${optState.cardRes}|${optState.cardVariants}`;
     let cards = cardCache.get(key);
     if (cards) return cards;
     const assets = assetCache.get(species.name);
-    // Card sets to bake, keyed `level:content` (mirrors the rungs in tree.js
-    // lodLevels). Desktop and mobile share one foliage-only terminal set; nested
-    // stable subsets and progressively cheaper real tubes build the mobile curve.
-    const maxLevel = (shaped.params.levels ?? 3) - 1;
-    const willowCurtains = shaped.foliage?.mode === 'willowCurtains';
-    // Willow has one reusable foliage-only set per real terminal feeder. Each
-    // bake contains all of that feeder's direct curved vines, and every ladder
-    // rung merely chooses front+side or front-only placement.
-    const jobs = willowCurtains
-      ? [{ level: maxLevel, foliageOnly: true, gravityAligned: true, crossViews: true, noFlutter: true }]
-      : [{
-        level: maxLevel,
-        foliageOnly: true,
-        crossViews: !!shaped.crossedLod2Cards,
-        noFlutter: !!shaped.crossedLod2Cards,
-      }];
     baking = true; // the bake re-targets the renderer — pause the main loop
-    const byLevel = new Map();
     try {
-      for (const job of jobs) {
-        const jobKey = `${job.level}:${job.foliageOnly ? 'fol' : 'full'}`;
-        if (byLevel.has(jobKey)) continue; // clamped levels can collide on tiny trees
-        const set = await bakeBranchCards(renderer, shaped, assets, {
-          size: optState.cardRes, variants: optState.cardVariants,
-          cardLevel: job.level, foliageOnly: job.foliageOnly,
-          // Limb-level sets place as crossed pairs — no flutter (it tears the
-          // pair), and bake a REAL side view so the two cards agree at the seam
-          // (single-view twins showed gaps where branches cross the other plane).
-          noFlutter: job.noFlutter ?? job.level < maxLevel,
-          crossViews: job.crossViews ?? job.level < maxLevel,
-          gravityAligned: !!job.gravityAligned,
-        });
-        if (set) byLevel.set(jobKey, set);
-      }
+      cards = await bakeCardSets(renderer, shaped, assets, { size: optState.cardRes, variants: optState.cardVariants });
     } catch (e) {
       console.error('[SeedThree] branch card bake failed:', e);
     } finally {
       baking = false;
     }
-    // A partial mobile bake is unsafe: per-level lookup fallbacks can make the
-    // facade and a byLevel entry refer to the same geometry through different
-    // wrapper identities, defeating repeat-placement clone tracking. Require
-    // every exact requested set; otherwise dispose what succeeded and use the
-    // renderer-free cluster fallback for the whole ladder.
-    const expectedKeys = new Set(jobs.map((job) => `${job.level}:${job.foliageOnly ? 'fol' : 'full'}`));
-    if ([...expectedKeys].some((jobKey) => !byLevel.has(jobKey))) {
-      if (byLevel.size) disposeBranchCards({ byLevel });
-      return null;
-    }
-    const near = byLevel.get(`${maxLevel}:fol`);
-    // Facade: byLevel drives the LOD builder; variants/centerUniform alias the
-    // near per-twig set for the forest rebinner + billboard bake (back-compat).
-    cards = { byLevel, variants: near.variants, centerUniform: near.centerUniform };
+    if (!cards) return null; // (the levels fall back to clusters of leaves)
     cardCache.set(key, cards);
     if (cardCache.size > 6) { // keep VRAM bounded when params churn
       const [oldKey, old] = cardCache.entries().next().value;
@@ -910,9 +819,10 @@ async function main() {
       const reuse = (currentTree && species.foliageType === 'rosette'
         && currentTree.userData?.species === species.name
         && currentTree.userData?.mobileBuilt === optState.mobileTarget) ? currentTree : null; // toggling mobile changes LOD distances → fresh build
+      sunLight.shadow.mapSize.setScalar(optState.mobileTarget ? 2048 : 4096); // (with the fine map of 2048 a phone fills half as many pixels as it would for one wide map of 4096)
       const { group } = buildTree(shaped, state.controls.seed, assets, {
         lod1Dist: optState.lod1Dist, lod2Dist: optState.lod2Dist, meshQuality: optState.meshQuality,
-        lod0Density: optState.lod0Density,
+        phoneNear: optState.phoneNear,
         lod1Pct: optState.lod1Pct, lod2Pct: optState.lod2Pct,
         lod1Density: optState.lod1Density, lod1Prune: optState.lod1Prune,
         lod2Density: optState.lod2Density, lod2Prune: optState.lod2Prune,
@@ -924,7 +834,6 @@ async function main() {
       if (currentTree && currentTree !== group) { scene.remove(currentTree); disposeTree(currentTree, groveBillboard); }
       currentTree = group;
       if (!group.parent) scene.add(group);
-      applyLodMobile(group); // mobile: park hidden mesh LODs, retarget card-LOD distances
       // Grove = the species' default tree, built ONCE per selection; hero edits
       // (settings/seed) never touch it. Frozen until you switch species.
       if (speciesChanged) {
@@ -964,20 +873,16 @@ async function main() {
   };
   function updateStats(species, group) {
     const u = group.userData;
-    // Show only the levels the app actually RENDERS. Mobile Target parks the full
-    // mesh LODs off-screen (hiddenInApp) — skip those, and renumber the visible
-    // levels 0,1,2… by draw order so the HUD reads LOD0/LOD1/LOD2 even though the
-    // near one is internally the baked-card LOD2. The billboard stays 'BB'.
+    // Show only the levels the app renders (a phone may go without LOD0: lod-distances.js).
     const visible = group.levels
       .filter((l) => !l.object.userData.hiddenInApp)
       .slice()
       .sort((a, b) => a.distance - b.distance);
     const tri = (l) => countTriangles(l.object);
     const ref = visible.length ? tri(visible[0]) : 1;
-    let n = 0;
     const lodLine = visible.map((l, i) => {
       const isBB = l.object.userData.isBillboard || l.object.userData.lodName === 'BB';
-      const nm = isBB ? 'BB' : `LOD${n++}`;
+      const nm = isBB ? 'BB' : l.object.userData.lodName;
       const c = tri(l);
       const pct = i === 0 ? '' : ` (${Math.max(1, Math.round((100 * c) / ref))}%)`;
       const d = l.distance ? ` @${Math.round(l.distance)}m` : '';
@@ -1027,10 +932,7 @@ async function main() {
       // gargantuan leaves. The billboard must be WYSIWYG with the hero, and the
       // off-thread worker makes the extra geometry cost a non-issue.
       const geomLevels = tree.levels.filter((l) => !l.object.userData.isBillboard);
-      // Pin the bake source to the TRUE full-detail mesh BY NAME. applyLodMobile
-      // sorts levels by distance and parks LOD0 at 1e7, so in mobile mode index 0
-      // is the near CARD rung — baking cards-of-cards gave the billboard giant
-      // flat leaves. The desktop-max mesh always exists (hiddenInApp, still built).
+      // The far picture is taken from the full plant, by its name: the levels are sorted by distance, and a phone's may stand out of sight.
       const source = (geomLevels.find((l) => l.object.userData.lodName === 'LOD0') ?? geomLevels[0]).object;
       const species = SPECIES[state.speciesKey];
       const assets = assetCache.get(species.name);
@@ -1067,7 +969,7 @@ async function main() {
       const h = impostorOf(bb);
       if (h) h.bakeWallMs = performance.now() - t0; // serialize + bake + transfer + upload prep (rigs read it)
       // Density at the switch: match the impostor's coverage to the last rung the viewer
-      // sees before it (LOD2, or the mobile ladder's LOD4), at the switch distance.
+      // sees before it, at the switch distance.
       const shown = tree.levels.filter((l) => !l.object.userData.isBillboard && !l.object.userData.hiddenInApp)
         .sort((a, b) => a.distance - b.distance);
       const last = shown[shown.length - 1]?.object;
@@ -1114,7 +1016,7 @@ async function main() {
     // bake, HUD, slider, and later same-species rebuilds share one source of truth.
     const bbDist = optState.billboardDist;
     tree.addLevel(bb, bbDist, 0.05);
-    applyLodMobile(tree); // mobile: re-park hidden LODs + set BB to billboardDist after the new level shuffles the order
+    setLodDistances(tree, optState); // (the new level among the others, in order of distance)
     billboardDirty = false; // impostor now matches the current plant
     // Fold the freshly-baked billboard into the grove ONLY on the first bake after
     // a species switch — the grove is otherwise frozen (never rebuilt on edits).
@@ -1167,24 +1069,8 @@ async function main() {
     // A first load/species switch establishes species-scaled defaults in both
     // desktop and mobile modes. Subsequent same-species edits still preserve the
     // user's absolute sliders because frameCameraToTree is not called for them.
-    const mult = SPECIES[state.speciesKey]?.lodDistanceMultipliers
-      ?? { lod1: 1.5, lod2: 3.0, billboard: 5.5 };
-    optState.lod1Dist = Math.round(baseDist * mult.lod1);
-    optState.lod2Dist = Math.max(optState.lod1Dist + 5, Math.round(baseDist * mult.lod2));
-    optState.billboardDist = Math.max(
-      optState.lod2Dist + 10, Math.round(baseDist * mult.billboard),
-    );
-    if (optState.mobileTarget && isMobileTree(tree)) {
-      applyLodMobile(tree);
-    } else {
-      for (const lv of tree.levels) {
-        const name = lv.object.userData.lodName;
-        if (name === 'LOD1') lv.distance = optState.lod1Dist;
-        else if (name === 'LOD2') lv.distance = lv.object.userData.hiddenInApp ? HIDE_DIST : optState.lod2Dist;
-        else if (name === 'BB') lv.distance = optState.billboardDist;
-      }
-      tree.levels.sort((a, b) => a.distance - b.distance); // a rung the app never draws (HIDE_DIST) sorts last
-    }
+    Object.assign(optState, lodDistances(SPECIES[state.speciesKey], baseDist));
+    setLodDistances(tree, optState);
     syncFromState();
     controls.update();
   }
@@ -1314,7 +1200,7 @@ async function main() {
     for (const child of lod2.children) {
       if (child.isMesh && !child.isInstancedMesh) {
         // ONLY the bark skeleton gets a forest twin. "Any plain Mesh" also
-        // caught the cactus SPINE mesh (the mobile near rung keeps spines):
+        // caught the cactus SPINE mesh:
         // the last mesh won the `branches` bucket — the grove rebinned as
         // floating spines — while the bark twin sat orphaned at the origin
         // with identity instance matrices (the phantom saguaro at the scene
@@ -1663,19 +1549,7 @@ async function main() {
       // Keep switch distances monotonic, then write them into the live LOD.
       optState.lod2Dist = Math.max(optState.lod2Dist, optState.lod1Dist + 5);
       optState.billboardDist = Math.max(optState.billboardDist, optState.lod2Dist + 10);
-      if (optState.mobileTarget && isMobileTree(currentTree)) {
-        // Retarget (keep-names): LOD1→extra card #1 (LOD3), LOD2→extra card #2
-        // (LOD4), Billboard→BB. The near card LOD (LOD2) stays fixed at 0.
-        applyLodMobile(currentTree);
-      } else {
-        for (const l of currentTree.levels) {
-          const nm = l.object.userData.lodName;
-          if (nm === 'LOD1') l.distance = optState.lod1Dist;
-          else if (nm === 'LOD2') l.distance = l.object.userData.hiddenInApp ? HIDE_DIST : optState.lod2Dist;
-          else if (nm === 'BB') l.distance = optState.billboardDist;
-        }
-        currentTree.levels.sort((a, b) => a.distance - b.distance);
-      }
+      setLodDistances(currentTree, optState);
       syncFromState(); // reflect any clamping back into the sliders
       updateStatsFromCurrent();
     }
@@ -1863,12 +1737,9 @@ async function main() {
         camera.updateMatrixWorld();
         currentTree.update(camera);
       } else {
-        // Force the Nth VISIBLE level, sorted by distance and skipping the hidden mesh
-        // LODs that mobile parks off-screen — so the dropdown's LOD0/1/2/BB map to the
-        // SAME levels the HUD renumbers, never a parked high-poly LOD or the wrong
-        // billboard (the mobile preview-selector bug).
+        // The level of that name; one the app does not draw (hiddenInApp) gives way to its neighbour in order of distance.
         const vis = currentTree.levels.filter((l) => !l.object.userData.hiddenInApp).sort((a, b) => a.distance - b.distance);
-        const idx = Math.min(optState.preview, vis.length - 1);
+        const named = vis.findIndex((l) => (l.object.userData.isBillboard ? 3 : +l.object.userData.lodName.slice(3)) === optState.preview), idx = named < 0 ? Math.min(optState.preview, vis.length - 1) : named;
         currentTree.levels.forEach((l) => { l.object.visible = false; });
         if (vis[idx]) vis[idx].object.visible = true;
       }

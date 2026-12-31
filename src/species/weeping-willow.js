@@ -73,7 +73,6 @@ export const weepingWillow = {
     // does not double-darken the canopy, then thin feeder groups—not random
     // pixels—on mobile rungs.
     groupedCardVineKeepFraction: 0.50,
-    groupedCardFeederKeepFraction: 0.80,
     lateralVariation: 0.34, tailPull: 1.6,
     segments: 12,
     floor: 0.42, floorVariation: 0.08, floorWave: 0.10,
