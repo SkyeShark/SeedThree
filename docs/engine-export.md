@@ -222,8 +222,8 @@ it in a Unity editor, so it is not in the pack.
 Custom nodes. It makes the pack's files into one static mesh with every level of the .glb, the last of them the impostor, and into
 its materials and textures. It needs Unreal Engine 5.7, the first that lets a script connect the depth an impostor writes.
 
-Seen in Unreal 5.9.0, in a new project as the editor sets one up (with Substrate), without a window and with Windows' software
-renderer:
+Seen in Unreal 5.9.0, in a new project as the editor sets one up (with Substrate), without a window, with Windows' software renderer
+and, where it says so, on a graphics card:
 
 - The script makes a mayapple in seven seconds and an oak in four to five minutes (on five busy cores). Run again it brings the
   plant up to date. Both go without an error. The mesh has the levels and screen sizes, and the materials have the numbers and
@@ -239,12 +239,21 @@ renderer:
   the camera and behind the plant; only the pine's is 1.4 times as bright with the sun behind it.
 - Beside three.js, with the same view, sun and sky: at their switches the meshes of those four share 0.94 to 0.98 of their outline.
   The sunlit side is 0.85 to 1.15 times as bright on the oak, 0.89 to 1.26 times on the pine, 0.72 to 0.98 times on the saguaro.
-- What does not fit: without Lumen nothing keeps the sky from the inside of a crown, and the shade of oak and pine was 1.3 to 1.8
-  times as bright as in three.js, whose light has that built in. And the golden rim that a cactus's spines have against the sun is
-  nearly missing: Unreal's light through foliage is a broad, weaker lobe.
+- On a graphics card (a laptop's RTX 5090, Direct3D 12), without Lumen: 216 tulip poplars, white oaks, paper birches and
+  rhododendrons, each in the level its distance asks for, and 11,955 impostors of the three trees as foliage instances on the hills
+  round them, filmed by Movie Render Queue while the camera draws back from the first tree for ten seconds. In 600 pictures no change
+  of level stands out from the movement, measured in 576 fields of each. The sun reaches as much of the oak's trunk as with the
+  software renderer.
+- With Lumen on that card, by its software ray tracing, one oak from five sides: the shade inside its crown is about half as bright as
+  without, on the mesh and on the impostor. The impostor's sunlit leaves are as bright as the mesh's, its shade 0.57 to 0.90 times,
+  the whole plant 0.91 to 0.98 times, and the sun reaches as much of its trunk.
+- What does not fit: where neither Lumen nor the sky light's own shadows keep the sky from the inside of a crown, the shade of oak and
+  pine was 1.3 to 1.8 times as bright as in three.js, whose light has that built in. Those shadows come from distance fields and end
+  200 metres from the camera: crowns beyond stand lighter than those before. And the golden rim that a cactus's spines have against
+  the sun is nearly missing: Unreal's light through foliage is a broad, weaker lobe.
 
-**Not seen yet**: the same on a graphics card; with Lumen, which the software renderer does not survive; in 5.7 and 5.8, though every
-name that the script uses is on Epic's pages of the Python API for both; in VR, on phones, in hardware ray tracing.
+**Not seen yet**: other plants than that oak with Lumen, or a whole stand; how fast it runs in a game; 5.7 and 5.8, though every name
+that the script uses is on Epic's pages of the Python API for both; VR, phones, hardware ray tracing.
 
 What else it was checked against:
 
