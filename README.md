@@ -16,14 +16,14 @@ A fully procedural tree and plant generator: pick a species, tune its parameters
 ![SeedThree: a Joshua tree in flower and fruit in the desert, with the live control panel](docs/media/hero_desert.jpg)
 ![Eight of the species: white oak, flowering dogwood in bloom, pawpaw, American beech, Douglas fir, ponderosa pine, a saguaro against the light and a Joshua tree in fruit](docs/media/gallery.jpg)
 
-> **Status: `v0.2.0-alpha`.** Seventy-eight plants and the first mushroom, full LOD + export pipeline, and a living scene are in — but it's early and rough in places. Expect sharp edges.
+> **Status: `v0.2.0-alpha`.** Seventy-eight plants and the first mushrooms, full LOD + export pipeline, and a living scene are in — but it's early and rough in places. Expect sharp edges.
 
 ## What's in it
 
 - **Seventy-eight plants across two biomes, and mushrooms**
   - *Temperate:* White Oak · Northern Red Oak · Red Maple · Box Elder · Silver Maple · Norway Maple · Sycamore Maple · Small-leaved Lime · Common Lime · English Oak · Horse Chestnut · London Plane · European Ash · Walnut · Black Walnut · Tulip Poplar · Sweetgum · American Beech · Ponderosa Pine · Loblolly Pine · Douglas Fir · Cultivated Apple · Sweet Cherry · Black Cherry · Paper Birch · Quaking Aspen · American Sycamore · Flowering Dogwood · Eastern Redbud · Pawpaw · Sassafras · American Persimmon · American Holly · Princess Tree · Weeping Willow · Coppiced Common Hornbeam · Common Juniper · Bilberry · European Red Raspberry · Northern Spicebush · Wineberry · Multiflora Rose · Wild Hydrangea · Mountain Laurel · Bigleaf Hydrangea · Common Rhododendron · Common Lilac · Shrub Rose · Common Box · Chinese Hibiscus · Christmas Fern · New York Fern · Sensitive Fern · Hay-scented Fern · Maidenhair Fern · Mayapple · Jack-in-the-Pulpit · Common Milkweed · Virginia Creeper · Poison Ivy
   - *Desert:* Bristlecone Pine · Joshua Tree · Soaptree Yucca · Mojave Yucca · Century Plant (Agave) · Saguaro · Organ Pipe Cactus · Ocotillo · Creosote Bush · Blackbrush · Big Sagebrush · Date Palm · Pomegranate · Common Fig · Olive · Athel Tamarisk · Oleander · True Lavender
-  - *Mushrooms:* Fly Agaric (red, orange, and the yellow form of eastern North America)
+  - *Mushrooms:* Fly Agaric (red, orange, and the yellow form of eastern North America) · Turkey Tail (four colours, on logs, stumps and dead trunks)
 - **Mushrooms that grow.** One dial from the closed button to the old cap whose margin turns up; how many, scattered, in a ring or in tufts, each of its own age; on the ground, a log, a stump or a dead trunk, whatever the species really grows from — see [`docs/mushrooms.md`](docs/mushrooms.md).
 - **Palm fronds.** A pinnate frond builder (curved, drooping rachis + V-folded leaflet cards in several planes) on the dichotomous trunk — see [`docs/frond-builder.md`](docs/frond-builder.md).
 - **Two generators.** A [Weber–Penn](https://courses.cs.duke.edu/fall02/cps124/resources/p119-weber.pdf) parametric model for broadleaves & conifers, and a from-scratch dichotomous [L-system](https://en.wikipedia.org/wiki/L-system) for the desert plants and the shrubs — succulents (the Joshua tree's leaf-clad arms, the saguaro's ribbed body) and multi-stem shrubs (root-crown stem splay, spray-card foliage).

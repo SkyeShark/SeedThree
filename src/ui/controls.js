@@ -209,15 +209,18 @@ export function buildGUI(opts) {
   // Species-defined controls: rebuilt whenever the species changes so each
   // plant exposes sliders for ITS OWN branching type.
   const shape = gui.addFolder('Shape & Foliage');
+  // A dial that does something only while another one stands somewhere (`only: { growsFrom: [1] }`, the height of a stump) is seen only then.
+  const fits = new Map(), fit = () => { for (const [ct, only] of fits) ct.show(Object.entries(only).every(([key, values]) => values.includes(Number(proxy[key])))); };
   function buildParamControls() {
-    shape.controllers.slice().forEach((ct) => ct.destroy());
+    shape.controllers.slice().forEach((ct) => ct.destroy()); fits.clear();
     const sp = speciesMap[state.speciesKey];
     for (const d of sp.controls ?? []) {
       const ct = d.dropdown
         ? shape.add(proxy, d.key, d.dropdown)
         : shape.add(proxy, d.key, d.min, d.max, d.step);
-      ct.name(d.name).onChange((v) => { state.controls[d.key] = v; onChange(); });
+      ct.name(d.name).onChange((v) => { state.controls[d.key] = v; onChange(); fit(); }); if (d.only) fits.set(ct, d.only);
     }
+    fit();
     // foliage:false species (currently saguaro) build neither leaf cards nor
     // rosettes, so a Show-leaves toggle cannot affect their separately-built
     // spine system.
@@ -246,9 +249,9 @@ export function buildGUI(opts) {
         ? advanced.add(proxy, d.key, d.dropdown)
         : advanced.add(proxy, d.key, d.min, d.max, d.step);
       if (!ct) continue; // lil-gui returns undefined for a non-primitive value — skip rather than crash
-      ct.name(d.name).onChange((v) => { state.controls[d.key] = v; onChange(); });
+      ct.name(d.name).onChange((v) => { state.controls[d.key] = v; onChange(); }); if (d.only) fits.set(ct, d.only);
     }
-    if (flat) return;
+    fit(); if (flat) return;
     const levels = sp.params?.levels ?? 3;
     const po = (state.controls.paramOverrides ||= {});
     for (const m of ADVANCED_LEVEL_PARAMS) {

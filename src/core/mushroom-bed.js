@@ -24,6 +24,7 @@ export const BED = {
   spread: 0.45,             // how far from the middle (the ring's radius)
   room: 0.07,               // how much room each looks for
   tuft: [3, 6],             // how many come up together in a tuft (on wood: in one place)
+  pack: 0.42,               // how far apart those of a tuft stand, against that room
   tufts: 0,                 // on wood: the share of the places where several come up together
   twigs: 4,                 // dead twigs on the ground
   long: 1.3, thick: 0.12,   // a log's length and its radius
@@ -49,7 +50,7 @@ export function generateBed(params, rng) {
     for (let k = 0; k < 12; k++) { const at = way.look(r), free = taken.reduce((m, t) => Math.min(m, t.p.distanceTo(at.p) - t.wide - wide), 0.5) - (at.less ?? 0) * c.room; if (free > most) { most = free; best = at; } }
     taken.push({ p: best.p, wide }); const late = r.next();
     for (let j = 0; j < size && made < many; j++, made++) {
-      const q = hash('body', i, j), first = j === 0, a = j * 2.39996 + r.next(), off = first && size > 1 ? 0.15 : Math.sqrt(j / size), at = size > 1 ? way.beside(best, Math.cos(a) * off * c.room * 0.42, Math.sin(a) * off * c.room * 0.42) : best;
+      const q = hash('body', i, j), first = j === 0, a = j * 2.39996 + r.next(), off = first && size > 1 ? 0.15 : Math.sqrt(j / size), at = size > 1 ? way.beside(best, Math.cos(a) * off * c.room * c.pack, Math.sin(a) * off * c.room * c.pack) : best;
       const aim = size > 1 && !first ? at.p.clone().sub(best.p).multiplyScalar(0.7) : null; if (aim) aim.y = 0; // (those of a tuft lean apart)
       spots.push(Object.assign(makeStem({ points: [at.p.clone().addScaledVector(at.n, -0.01), at.p.clone()], radii: [0.002, 0.002] }, 3, 3, 0, 0, p), { terminal: true, unseen: true, winds: [0, 0], spot: { p: at.p, n: at.n, key: `${key}:${i}:${j}`, late: clamp(late * 0.7 + (first ? 0 : 0.15 + 0.45 * q.next())), size: first ? 1 : lerp(0.62, 1, q.next()), aim } }));
     }

@@ -1,0 +1,43 @@
+{"name": "forest_litter", "sheet": [1024, 1024], "grid": [4, 4],
+ "photos": [
+  {"id": "LeafSet030", "url": "https://ambientcg.com/get?file=LeafSet030_2K-JPG.zip", "file": "LeafSet030_2K-JPG.zip", "page": "https://ambientcg.com/a/LeafSet030", "license": "CC0", "mm": 640, "note": "dead leaves of northern red oak"},
+  {"id": "LeafSet012", "url": "https://ambientcg.com/get?file=LeafSet012_2K-JPG.zip", "file": "LeafSet012_2K-JPG.zip", "page": "https://ambientcg.com/a/LeafSet012", "license": "CC0", "mm": 420, "note": "dead leaves of an oak with round lobes"},
+  {"id": "LeafSet011", "url": "https://ambientcg.com/get?file=LeafSet011_2K-JPG.zip", "file": "LeafSet011_2K-JPG.zip", "page": "https://ambientcg.com/a/LeafSet011", "license": "CC0", "mm": 200, "note": "dead leaves of hornbeam"}
+ ],
+ "pieces": [
+  {"scan": "LeafSet030", "leaf": 0, "through": 0.3},
+  {"scan": "LeafSet030", "leaf": 1, "through": 0.3},
+  {"scan": "LeafSet030", "leaf": 2, "through": 0.3},
+  {"scan": "LeafSet030", "leaf": 4, "through": 0.3},
+  {"scan": "LeafSet030", "leaf": 5, "through": 0.3},
+  {"scan": "LeafSet030", "leaf": 6, "through": 0.3},
+  {"scan": "LeafSet030", "leaf": 9, "through": 0.3},
+  {"scan": "LeafSet030", "leaf": 12, "through": 0.3},
+  {"scan": "LeafSet012", "leaf": 0, "through": 0.3},
+  {"scan": "LeafSet012", "leaf": 1, "through": 0.3},
+  {"scan": "LeafSet012", "leaf": 2, "through": 0.3},
+  {"scan": "LeafSet012", "leaf": 3, "through": 0.3},
+  {"scan": "LeafSet011", "leaf": 0, "through": 0.3},
+  {"scan": "LeafSet011", "leaf": 1, "through": 0.3},
+  {"scan": "LeafSet011", "leaf": 2, "through": 0.3},
+  {"scan": "LeafSet011", "leaf": 3, "through": 0.3}
+ ],
+ "cells": [
+  {"uv": [0.0, 0.75, 0.25, 1.0], "mm": [153.5, 153.5]},
+  {"uv": [0.25, 0.75, 0.5, 1.0], "mm": [156.0, 156.0]},
+  {"uv": [0.5, 0.75, 0.75, 1.0], "mm": [151.0, 151.0]},
+  {"uv": [0.75, 0.75, 1.0, 1.0], "mm": [156.4, 156.4]},
+  {"uv": [0.0, 0.5, 0.25, 0.75], "mm": [159.2, 159.2]},
+  {"uv": [0.25, 0.5, 0.5, 0.75], "mm": [164.8, 164.8]},
+  {"uv": [0.5, 0.5, 0.75, 0.75], "mm": [162.7, 162.7]},
+  {"uv": [0.75, 0.5, 1.0, 0.75], "mm": [139.7, 139.7]},
+  {"uv": [0.0, 0.25, 0.25, 0.5], "mm": [135.4, 135.4]},
+  {"uv": [0.25, 0.25, 0.5, 0.5], "mm": [134.5, 134.5]},
+  {"uv": [0.5, 0.25, 0.75, 0.5], "mm": [137.1, 137.1]},
+  {"uv": [0.75, 0.25, 1.0, 0.5], "mm": [137.6, 137.6]},
+  {"uv": [0.0, 0.0, 0.25, 0.25], "mm": [101.7, 101.7]},
+  {"uv": [0.25, 0.0, 0.5, 0.25], "mm": [105.4, 105.4]},
+  {"uv": [0.5, 0.0, 0.75, 0.25], "mm": [105.2, 105.2]},
+  {"uv": [0.75, 0.0, 1.0, 0.25], "mm": [76.1, 76.1]}
+ ]
+}

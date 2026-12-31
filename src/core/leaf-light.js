@@ -95,7 +95,7 @@ const mirroredSkyOfMany = (from, N, V) => {
 
 /** The sky mirrored by a surface in the round, a petal, a fruit. `open`: the share of the sky it sees at all. */
 export function mirrorSky(mat, open = null) {
-  relight(mat, { indirect: (b) => { const from = around(mat, b); if (from) b.context.reflectedLight.indirectSpecular.addAssign(mirroredSky(from, normalView, positionViewDirection, null, open)); } });
+  relight(mat, { indirect: (b) => { const from = around(mat, b); if (from) b.context.reflectedLight.indirectSpecular.addAssign(mirroredSky(open ? { sky: lowDown(from.sky, open), ground: from.ground } : from, normalView, positionViewDirection, null, open)); } });
 }
 
 // Light spreads inside a leaf: what comes through it follows its blade, not the relief of its veins, and no ridge of that relief catches a sun that stands behind the blade.
@@ -107,11 +107,28 @@ const onThisSide = (blade, L) => smoothstep(-0.12, 0.12, dot(blade, L));
  * glow alone, which shows only where one looks into the lamp, a flower seen from behind was brown.
  * @param through T, a colour
  */
-export function letThrough(mat, through) {
+export function letThrough(mat, through, open = null) {
   relight(mat, {
     direct: (input, b, own) => { own(); input.reflectedLight.directDiffuse.addAssign(input.lightColor.mul(dot(normalViewGeometry.mul(faceDirection), input.lightDirection).negate().clamp(0, 1)).mul(through).div(Math.PI)); },
-    indirect: (b) => { const from = around(mat, b); if (from) b.context.reflectedLight.indirectDiffuse.addAssign(mix(from.sky, from.ground, dot(normalView, upInView()).mul(0.5).add(0.5)).mul(through)); },
+    indirect: (b) => { const from = around(mat, b); if (from) b.context.reflectedLight.indirectDiffuse.addAssign(mix(open ? lowDown(from.sky, open) : from.sky, from.ground, dot(normalView, upInView()).mul(0.5).add(0.5)).mul(through)); },
   });
+}
+
+/**
+ * What stands under its own cap, or deep among its neighbours, sees of the sky only the part low down, and that is the palest: so much of its colour the sky's light has lost there. (With all its blue a white
+ * stalk in the shade had the very colour of the sky behind it, and its cap seemed to float.) open: how much of the sky it sees, 0..1
+ */
+export function lowSky(mat, open) {
+  relight(mat, { indirect: (b) => { const E = b.context.irradiance; E.assign(lowDown(E, open)); } });
+}
+const lowDown = (light, open) => mix(light, vec3(luminance(light)).mul(vec3(1.05, 1, 0.92)), smoothstep(0, 0.6, open.oneMinus()).mul(0.85));
+
+/**
+ * Thick flesh, a mushroom's: of a sun on its far side a little comes through, the red of it best, though the body's own shadow lies on this side. So white gills over a green lawn glow warm.
+ * much: the share that passes a cap (0.05 to 0.1)
+ */
+export function throughFlesh(mat, much) {
+  relight(mat, { direct: (input, b, own) => { own(); const sun = openSun(input); if (sun) input.reflectedLight.directDiffuse.addAssign(sun.mul(dot(normalViewGeometry.mul(faceDirection), input.lightDirection).negate().clamp(0, 1)).mul(diffuseColor.rgb).mul(vec3(1.25, 0.95, 0.6)).mul(much / Math.PI)); } });
 }
 
 /** the sun's light before any shadow (a lamp beside the tree lights no crown through) */
@@ -123,9 +140,9 @@ const FROM_LEAVES = TYPICAL.map((r, i) => (GLOW * (r + WAX + TRANSMIT[i] * 0.45)
 const DEEP = 0.5; // of the sky's light, what still reaches the middle of a crown: past the ground, from leaf to leaf, under the lowest boughs
 const PALE = 0.45; // The sky is palest low down, and that is the part of it a trunk under a crown still sees: so much of its colour the sky's light has lost there.
 
-/** Wood among leaves: of the sky it sees what they leave open (inner-light.js, the second number of `aWind`; none there: all of it), and in the place of the rest it stands in their own light. `sky`: where that number lies elsewhere (api/plant.js). */
-export function woodInLeaves(mat, sky = Fn((_, builder) => (builder.geometry.getAttribute('aWind')?.itemSize === 2 ? attribute('aWind', 'vec2').y : float(1)))()) {
-  const shed = sky.mul(1 - DEEP).add(DEEP); mat.aoNode = mat.aoNode ? mat.aoNode.mul(shed) : shed;
+/** Wood among leaves: of the sky it sees what they leave open (inner-light.js, the second number of `aWind`; none there: all of it), and in the place of the rest it stands in their own light. `sky`: where that number lies elsewhere (api/plant.js). `pictured`: 1 while the far picture is taken, which holds the bark's own colour: its shade it gets where it stands. */
+export function woodInLeaves(mat, sky = Fn((_, builder) => (builder.geometry.getAttribute('aWind')?.itemSize === 2 ? attribute('aWind', 'vec2').y : float(1)))(), pictured = null) {
+  const dim = sky.mul(1 - DEEP).add(DEEP), shed = pictured ? mix(dim, 1, pictured) : dim; mat.aoNode = mat.aoNode ? mat.aoNode.mul(shed) : shed;
   relight(mat, { direct: (input, b, own) => { own(); const sun = openSun(input); if (sun) input.reflectedLight.directDiffuse.addAssign(sun.mul(diffuseColor.rgb).mul(vec3(...FROM_LEAVES)).mul(sky.oneMinus())); },
     indirect: (b) => { const E = b.context.irradiance; E.assign(mix(E, vec3(luminance(E)), smoothstep(0, 0.4, sky.oneMinus()).mul(PALE))); } });
   return mat;

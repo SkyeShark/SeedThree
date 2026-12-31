@@ -44,6 +44,8 @@ import { prepareBlooms, grownBlooms } from '../core/blooms.js';
 import { makeCactusSkinMaterial, makeAreoleMaterial } from '../core/cactus-material.js';
 import { generateSkeleton } from '../core/weber-penn.js';
 import { generateDichotomous } from '../core/dichotomous.js';
+import { generateClimber } from '../core/climber.js';
+import { generateBed } from '../core/mushroom-bed.js';
 import { applyFoliageAssetMips } from '../core/coverage-mips.js';
 import { bakeImpostor, bakeSamples, impostorOf, lightThroughColour, meanFoliageRoughness, calibrateImpostorCoverage, calibrateImpostorTone, calibrateCardTone, calibrateCardCoverage } from '../core/impostor.js';
 import { IMPOSTOR_DEFAULTS, IMPOSTOR_GRIDS, IMPOSTOR_FRAME_SIZES, atlasBytes } from '../core/impostor-layout.js';
@@ -79,7 +81,7 @@ const speciesOrThrow = (key) => {
 // ---- introspection --------------------------------------------------------
 
 /** One-line descriptor per species — the menu an agent picks from. */
-const generatorOf = (sp) => ({ fronds: 'dichotomous-trunk+fronds', rosette: 'dichotomous-lsystem', sprayClusters: 'dichotomous-lsystem' }[sp.foliageType] ?? 'weber-penn');
+const generatorOf = (sp) => (sp.params?.bed ? 'mushroom-bed' : sp.params?.climb ? 'climber' : null) ?? ({ fronds: 'dichotomous-trunk+fronds', rosette: 'dichotomous-lsystem', sprayClusters: 'dichotomous-lsystem' }[sp.foliageType] ?? 'weber-penn');
 
 export function listSpecies() {
   return Object.entries(SPECIES).map(([key, sp]) => ({
@@ -93,6 +95,7 @@ function knob(entry, sp, group) {
   const k = { key: entry.key, name: entry.name, group, default: entry.get(sp) };
   if (entry.dropdown) k.options = entry.dropdown;
   else { k.min = entry.min; k.max = entry.max; k.step = entry.step; }
+  if (entry.only) k.only = entry.only; // (it does something only while another dial stands at one of these)
   return k;
 }
 
@@ -302,12 +305,13 @@ export function defaultControls(speciesKey) {
 // exactly like clicking a section header in the UI. This keeps an agent's first
 // contact to one decision instead of eighty.
 
+const onlyWhile = (k) => (k.only ? `; only while ${Object.entries(k.only).map(([key, values]) => `${key} is ${values.join(' or ')}`).join(' and ')}` : '');
 const fmtKnob = (k) => {
   const id = k.key ?? k.path;
   if (k.options) return `  ${id} — ${k.name}; one of {${Object.entries(k.options).map(([n, v]) => `${n}:${v}`).join(', ')}} (default ${k.default})`;
   if (k.type === 'bool') return `  ${id} — ${k.name}; true|false (default ${k.default})`;
   if (k.type === 'color') return `  ${id} — ${k.name}; hex color (default 0x${(k.default ?? 0xffffff).toString(16)})`;
-  return `  ${id} — ${k.name}; ${k.min}..${k.max} step ${k.step} (default ${k.default})`;
+  return `  ${id} — ${k.name}; ${k.min}..${k.max} step ${k.step} (default ${k.default})${onlyWhile(k)}`;
 };
 
 /**
@@ -455,6 +459,10 @@ export function skeleton({ species, seed = 1, controls = {} } = {}) {
     const skParams = { ...shaped.params, tipClearance: (shaped.foliage?.leafLen ?? 0.5) * 0.9 };
     const { stems, terminalStems } = generateDichotomous(skParams, new Rng(`${sp.name}:${seed}`));
     return { generator: 'dichotomous-lsystem', stems: stems.length, terminals: (terminalStems || []).length };
+  }
+  if (sp.foliageType === 'sprayClusters') { // shrubs, herbs, ferns, vines and mushrooms, each by its own
+    const grow = shaped.params.bed ? generateBed : shaped.params.climb ? generateClimber : generateDichotomous, { stems, terminalStems } = grow(shaped.params, new Rng(`${sp.name}:${seed}`));
+    return { generator: shaped.params.bed ? 'mushroom-bed' : shaped.params.climb ? 'climber' : 'dichotomous-lsystem', stems: stems.length, terminals: terminalStems.length };
   }
   const { stems, tips } = generateSkeleton(shaped.params, new Rng(`${sp.name}:${seed}`));
   const byLevel = {};

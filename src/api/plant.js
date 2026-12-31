@@ -319,7 +319,7 @@ function petals(from) {
   const through = color.mul(part.b).mul(open);
   mat.thicknessColorNode = through;
   leafLight.shineThrough(mat, { ambient: 0, distortion: 0.4, power: 3, scale: 0.12 }, null);
-  leafLight.letThrough(mat, through.mul(0.6)); leafLight.mirrorSky(mat, open);
+  leafLight.letThrough(mat, through.mul(0.6), open); leafLight.mirrorSky(mat, open); leafLight.lowSky(mat, open); if (from.extras.flesh) leafLight.throughFlesh(mat, from.extras.flesh);
   if (from.cut) { mat.alphaTest = from.cut; mat.opacityNode = texture(map).a; }
   return mat;
 }

@@ -27,6 +27,7 @@ export const christmasFern = {
   bark: 'hornbeam_branch_albedo.png', barkTint: 0x8a6a4c,
   leaf: 'christmas_fern_leaflets_albedo.png',
   biome: 'temperate',
+  groundTexture: 'forest_floor_albedo.png', // (the app sets it on the floor of a wood)
   tileWorldSize: 0.2,
   plantSink: 0.012,
   foliageType: 'sprayClusters',

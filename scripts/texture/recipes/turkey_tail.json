@@ -1,0 +1,29 @@
+{"name": "turkey_tail", "species": "Trametes versicolor", "sheet": [1024, 1024], "palette": ["normal", "orm"],
+ "photos": [
+  {"id": "93747336", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/93747336/original.jpg", "file": "turkey_tail_inat93747336.jpg", "page": "https://www.inaturalist.org/photos/93747336", "license": "CC0", "note": "slate blue fans with a white margin, from above"},
+  {"id": "753862759", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/753862759/original.jpg", "file": "turkey_tail_inat753862759.jpg", "page": "https://www.inaturalist.org/photos/753862759", "license": "CC0", "note": "grey fans with rust-red rings"},
+  {"id": "58342569", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/58342569/original.jpg", "file": "turkey_tail_inat58342569.jpg", "page": "https://www.inaturalist.org/photos/58342569", "license": "CC0", "note": "brown fans with a broad white margin"},
+  {"id": "178260260", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/178260260/original.jpg", "file": "turkey_tail_inat178260260.jpg", "page": "https://www.inaturalist.org/photos/178260260", "license": "CC0", "note": "an ochre fan with black rings"},
+  {"id": "453097639", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/453097639/original.jpg", "file": "turkey_tail_inat453097639.jpg", "page": "https://www.inaturalist.org/photos/453097639", "license": "CC0", "note": "the pores of the underside"},
+  {"id": "TreeEnd003", "url": "https://ambientcg.com/get?file=TreeEnd003_2K-JPG.zip", "file": "TreeEnd003_2K-JPG.zip", "page": "https://ambientcg.com/a/TreeEnd003", "license": "CC0", "note": "the sawn end of a trunk, scanned"},
+  {"id": "TreeEnd002", "url": "https://ambientcg.com/get?file=TreeEnd002_2K-JPG.zip", "file": "TreeEnd002_2K-JPG.zip", "page": "https://ambientcg.com/a/TreeEnd002", "license": "CC0", "note": "the sawn end of a trunk, scanned"}
+ ],
+ "pieces": [
+  {"part": "back", "of": "slate", "photo": "93747336", "slot": [0, 0, 512, 256], "mm": [100, 50], "centre": [900, 575], "outline": [[482, 640], [484, 690], [486, 760], [494, 840], [522, 915], [576, 968], [652, 1002], [770, 1030], [900, 1028], [996, 992], [1094, 928], [1172, 854], [1222, 766], [1290, 698], [1310, 630]], "even": 0.5, "fibres": {"mm": 0.12, "wide": 0.35, "share": 0.2}, "grain": {"mm": 0.04, "wide": 0.8}, "rough": 0.86, "through": [0, 0.12]},
+  {"part": "back", "of": "rust", "photo": "753862759", "slot": [512, 0, 512, 256], "mm": [100, 50], "centre": [690, 372], "outline": [[404, 640], [404, 720], [408, 788], [482, 804], [600, 813], [750, 816], [880, 815], [976, 802], [1036, 780], [1050, 720]], "even": 0.5, "fibres": {"mm": 0.12, "wide": 0.35, "share": 0.2}, "grain": {"mm": 0.04, "wide": 0.8}, "rough": 0.86, "through": [0, 0.12]},
+  {"part": "back", "of": "brown", "photo": "58342569", "slot": [0, 256, 512, 256], "mm": [100, 50], "centre": [690, 1372], "outline": [[371, 1400], [372, 1440], [383, 1486], [416, 1543], [486, 1573], [517, 1634], [565, 1682], [642, 1716], [700, 1723], [777, 1706], [844, 1643], [882, 1576], [896, 1500], [902, 1456]], "even": 0.5, "fibres": {"mm": 0.12, "wide": 0.35, "share": 0.2}, "grain": {"mm": 0.04, "wide": 0.8}, "rough": 0.86, "through": [0, 0.12]},
+  {"part": "back", "of": "ochre", "photo": "178260260", "slot": [512, 256, 512, 256], "mm": [100, 50], "centre": [1010, -60], "from": 0.44, "outline": [[50, 1130], [84, 1246], [186, 1382], [334, 1450], [500, 1470], [640, 1440], [900, 1422], [1200, 1412], [1396, 1420], [1550, 1384], [1722, 1288], [1838, 1122], [1872, 1030]], "even": 0.5, "fibres": {"mm": 0.12, "wide": 0.35, "share": 0.2}, "grain": {"mm": 0.04, "wide": 0.8}, "rough": 0.86, "through": [0, 0.12]},
+  {"part": "under", "of": "all", "photo": "453097639", "slot": [0, 512, 512, 256], "mm": [100, 50], "centre": [1100, 1060], "outline": [[450, 1000], [500, 905], [636, 772], [830, 664], [1000, 616], [1200, 620], [1390, 636], [1586, 752], [1740, 866], [1748, 920], [1690, 985]], "odd": 14, "grow": 2, "even": 0.8, "colour": [226, 214, 190], "grain": {"mm": 0.05, "wide": 0.5}, "rough": 0.8, "through": [0, 0.12]},
+  {"part": "end", "of": "all", "scan": "TreeEnd003", "slot": [512, 512, 512, 512], "mm": [240, 240], "grey": 0.35, "colour": [150, 124, 92], "steep": 1.0},
+  {"part": "end", "of": "all", "scan": "TreeEnd002", "slot": [0, 768, 256, 256], "mm": [240, 240], "grey": 0.3, "colour": [142, 122, 90], "steep": 1.0}
+ ],
+ "cells": [
+  {"part": "back", "of": "slate", "uv": [0.0, 0.75, 0.5, 1.0], "mm": [100, 50]},
+  {"part": "back", "of": "rust", "uv": [0.5, 0.75, 1.0, 1.0], "mm": [100, 50]},
+  {"part": "back", "of": "brown", "uv": [0.0, 0.5, 0.5, 0.75], "mm": [100, 50]},
+  {"part": "back", "of": "ochre", "uv": [0.5, 0.5, 1.0, 0.75], "mm": [100, 50]},
+  {"part": "under", "of": "all", "uv": [0.0, 0.25, 0.5, 0.5], "mm": [100, 50]},
+  {"part": "end", "of": "all", "uv": [0.5, 0.0, 1.0, 0.5], "mm": [240, 240]},
+  {"part": "end", "of": "all", "uv": [0.0, 0.0, 0.25, 0.25], "mm": [240, 240]}
+ ]
+}

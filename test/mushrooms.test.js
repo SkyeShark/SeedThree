@@ -47,9 +47,9 @@ for (const key of MUSHROOMS) {
   });
 
   test(`${key}: its dials move it`, () => {
-    const now = (controls) => { const o = level(grow(key, 3, controls), 0), blooms = part(o, 'blooms'), b = new Box3().setFromObject(blooms); return { tall: b.max.y, corners: blooms.geometry.attributes.position.count }; };
+    const now = (controls) => { const o = level(grow(key, 3, controls), 0), g = part(o, 'blooms').geometry, P = g.attributes.position, I = g.index, [x, y, z] = [0, 1, 2].map(() => new Vector3()); let skin = 0; for (let i = 0; i < I.count; i += 3) { x.fromBufferAttribute(P, I.getX(i)); y.fromBufferAttribute(P, I.getX(i + 1)).sub(x); z.fromBufferAttribute(P, I.getX(i + 2)).sub(x); skin += y.cross(z).length() / 2; } return { skin, corners: P.count }; }; // (square metres of them)
     const young = now({ growth: 0.1, mixedAges: 0 }), old = now({ growth: 0.95, mixedAges: 0 }), few = now({ amount: 2 }), many = now({ amount: 12 }), small = now({ headSize: 0.6, mixedAges: 0 }), large = now({ headSize: 1.4, mixedAges: 0 });
-    assert.ok(old.tall > young.tall * 1.1, `${young.tall} m to ${old.tall} m`); assert.ok(many.corners > few.corners * 2.5); assert.ok(large.tall > small.tall * 1.1);
+    assert.ok(old.skin > young.skin * 1.5, `${young.skin} to ${old.skin} square metres`); assert.ok(many.corners > few.corners * 2.5); assert.ok(large.skin > small.skin * 1.5);
   });
 
   test(`${key}: more of them leave the first ones where they are`, () => {
@@ -62,4 +62,26 @@ test('a ring stands round its middle, a tuft close together', () => {
   const at = (stand, spread) => places('flyAgaric', 2, { on: 'ground', stand, amount: 18, spread }).map((s) => s.p), ring = at('ring', 1.2).map((p) => Math.hypot(p.x, p.z));
   assert.ok(Math.min(...ring) > 0.95 && Math.max(...ring) < 1.45, `${Math.min(...ring)} to ${Math.max(...ring)}`);
   const near = (pts) => pts.map((p) => Math.min(...pts.filter((q) => q !== p).map((q) => q.distanceTo(p)))).reduce((a, b) => a + b, 0) / pts.length; assert.ok(near(at('tufts', 1.2)) < near(at('scattered', 1.2)) * 0.6);
+});
+
+test('no cap has come off its stalk: at every age, seed and rung the stalk ends inside the cap, and the gills begin at it', () => {
+  for (const key of MUSHROOMS) {
+    const spec = SPECIES[key].bloomStalks, b = { ...BODY, ...spec.head }; if (b.kind !== 'cap') continue; const map = { pieces: spec.pieces, colours: spec.colours }, within = (q, u, v) => u >= q.uv[0] - 1e-6 && u <= q.uv[2] + 1e-6 && v >= q.uv[1] - 1e-6 && v <= q.uv[3] + 1e-6;
+    for (let age = 0; age <= 1.001; age += 0.1) for (const seed of ['a', 'b', 'c', 'd', 'e', 'f']) {
+      const k = { seed, age: Math.min(1, age), size: 1, n: UP, colour: 0 }, m = planCap(k, b), piece = growMushroom(k, b, map);
+      for (const [rung, g] of piece.lods.entries()) {
+        const P = g.attributes.position, U = g.attributes.uv, along = (i) => new Vector3().fromBufferAttribute(P, i).multiplyScalar(1000).sub(m.O), stalk = Object.values(spec.pieces.stalk).flat(), under = Object.values(spec.pieces.under).flat(); let top = -Infinity, inner = Infinity, low = Infinity;
+        for (let i = 0; i < P.count; i++) { const p = along(i), h = p.dot(m.axis), r = p.addScaledVector(m.axis, -h).length(), u = U.getX(i), v = U.getY(i); if (stalk.some((q) => within(q, u, v)) && r < 2.5 * m.thin) top = Math.max(top, h); else if (under.some((q) => within(q, u, v)) && r < inner) { inner = r; low = h; } }
+        assert.ok(top > -m.depth, `${key} ${seed} at ${age.toFixed(1)}, rung ${rung}: its stalk ends ${(-m.depth - top).toFixed(1)} mm below the cap`);
+        if (inner < Infinity) { assert.ok(inner < 1.25 * m.thin, `${key} ${seed} at ${age.toFixed(1)}, rung ${rung}: a gap of ${(inner - m.thin).toFixed(1)} mm round the stalk`); assert.ok(top > low - 0.5, `${key} ${seed} at ${age.toFixed(1)}, rung ${rung}: the gills begin ${(low - top).toFixed(1)} mm above the stalk`); }
+      }
+    }
+  }
+});
+
+test('the dead leaves lie on the ground, and no stalk comes up through one', () => {
+  for (const key of MUSHROOMS) for (const seed of [1, 2, 3, 8]) {
+    const group = grow(key, seed, {}), leaves = part(level(group, 0), 'leaves'); if (!leaves || SPECIES[key].foliage.kind !== 'litter') continue; const P = leaves.geometry.attributes.position, box = new Box3().setFromBufferAttribute(P); assert.ok(box.min.y > 0 && box.max.y < 0.09, `${key} ${seed}: ${box.min.y} to ${box.max.y}`);
+    const A = leaves.geometry.attributes.aAnchorPos, feet = places(key, seed, {}).filter((s) => s.p.y < 0.02).map((s) => s.p); for (let i = 0; i < A.count; i += 30) for (const f of feet) assert.ok(Math.hypot(A.getX(i) - f.x, A.getZ(i) - f.z) > 0.02, `${key} ${seed}`);
+  }
 });

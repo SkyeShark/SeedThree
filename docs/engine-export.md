@@ -226,10 +226,20 @@ renderer:
 
 - The script makes a plant in a few seconds, and run again it brings it up to date, both without an error. The mesh has the levels
   and screen sizes, and the materials have the numbers and pictures, that the pack says.
-- Both materials compile, and the levels and the impostor are drawn with their light and their shadow.
+- Both materials compile.
+- The levels change at the pack's distances: five hundredths before each one Unreal draws the nearer level, five hundredths after it
+  the next, on a mayapple, a hydrangea and an oak.
+- The impostor stands on the mesh it stands for: on oak and hydrangea they share 0.89 to 0.97 of their outline, from four sides, from
+  above, and in copies that are turned, leaning or doubled. Its shadow on the ground is the mesh's, by virtual shadow maps and by
+  ordinary ones. It works in foliage instances.
+- Beside three.js, with the same view, sun and sky: the meshes share 0.94 to 0.97 of their outline, and the oak's sunlit side is 0.85
+  to 1.15 times as bright. At the switch the impostor is 0.84 to 0.95 times as bright as the level before it on the oak (0.86 to 1.01
+  in three.js), 0.80 to 1.14 times on the hydrangea (0.87 to 0.90).
+- What does not fit: without Lumen nothing keeps the sky from the inside of a crown, and the oak's shade was 1.4 to 1.8 times as
+  bright as in three.js, whose light has that built in.
 
-**Not seen yet**: the same on a graphics card; in 5.7 and 5.8, though every name that the script uses is on Epic's pages of the
-Python API for both; in VR, on phones, in hardware ray tracing.
+**Not seen yet**: the same on a graphics card; with Lumen, which the software renderer does not survive; in 5.7 and 5.8, though every
+name that the script uses is on Epic's pages of the Python API for both; in VR, on phones, in hardware ray tracing.
 
 What else it was checked against:
 
@@ -259,7 +269,7 @@ screen sizes. Of two materials, `M_SeedThree_Plant` and `M_SeedThree_Impostor`, 
 
 Unreal's glTF importer swaps y and z. The impostor's numbers stay in the file's frame, and its material knows where the file's axes
 point; the script compares each import with the file, and takes another way of turning it if that is what fits. What a crown's leaves
-throw on each other (`crownGlow`) is left to Unreal's own light: Lumen bounces it.
+throw on each other (`crownGlow`), and how much of the sky they keep from each other, is left to Unreal's own light, to Lumen.
 
 ## Godot
 

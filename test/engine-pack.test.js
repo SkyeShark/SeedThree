@@ -225,6 +225,11 @@ test('a material in plain glTF: the drawn tint and cut, relief in glTF\'s sense,
   // its tone: the mean in the material's colour, the rest beside it
   const { cosines, values } = twig.userData.tone, middle = values.slice(1).reduce((s, v, i) => s + ((cosines[i + 1] - cosines[i]) * (v + values[i])) / 4, 0);
   assert.ok(values.every((v, i) => Math.abs(v * twig.color.r - knots[i]) < 1e-3) && Math.abs(middle - 1) < 1e-3);
+
+  // twigs of needles are drawn by their share, without an alpha test (by-share.js): their picture keeps its gaps all the same
+  const needles = new MeshStandardMaterial({ map: tex([90, 120, 60, 40]), alphaTest: 0 });
+  Object.assign(needles.userData, { drawnAlphaTest: 0.35, cardCover: { value: 2 }, byShare: {} });
+  assert.equal(engineMaterials()(needles, 'Pine').userData.pictures.baseColor.pixels().data[3], 40);
 });
 
 test('leaves far away: at each mip level its own cut leaves as much leaf as there is up close', () => {

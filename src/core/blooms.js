@@ -12,7 +12,7 @@
 
 import { Mesh, BufferGeometry, BufferAttribute, MeshSSSNodeMaterial, Vector3, Quaternion, Vector2, DoubleSide, FrontSide } from 'three/webgpu';
 import { attribute, texture, float, vec3, varying, mix, fract, floor } from 'three/tsl';
-import { shineThrough, letThrough, mirrorSky } from './leaf-light.js';
+import { shineThrough, letThrough, mirrorSky, lowSky, throughFlesh } from './leaf-light.js';
 import { applyCoverageMipSet } from './coverage-mips.js';
 import { barkWindPosition, instancedBarkWindPosition } from './wind.js';
 
@@ -63,10 +63,10 @@ export function makeBloomMaterial(assets, { instanced = false } = {}) {
     const own = texture(assets.bloomRoughness); mat.aoNode = own.r.mul(shade.mul(0.6).add(0.4));
     const petal = texture(assets.bloomTexture).rgb.mul(own.b).mul(shade); mat.thicknessColorNode = petal;
     shineThrough(mat, { ambient: 0, distortion: 0.4, power: 3, scale: 0.12 }, null); // (petals and fruit in the round: normals of their own; the haze about the sun behind a petal)
-    letThrough(mat, petal.mul(0.6)); mirrorSky(mat, shade);
+    letThrough(mat, petal.mul(0.6), shade); mirrorSky(mat, shade); lowSky(mat, shade); const { flesh } = assets.blooms?.grown ?? {}; if (flesh) throughFlesh(mat, flesh);
   }
   if (assets.bloomCut && assets.bloomTexture) { mat.alphaTest = assets.bloomCut; mat.opacityNode = texture(assets.bloomTexture).a; }
-  Object.defineProperty(mat.userData, 'drawn', { value: { petals: !!(assets.bloomRoughness && assets.bloomTexture) } }); // (for a web page: web-glb.js)
+  Object.defineProperty(mat.userData, 'drawn', { value: { petals: !!(assets.bloomRoughness && assets.bloomTexture), flesh: assets.blooms?.grown?.flesh } }); // (for a web page: web-glb.js)
   mat.metalnessNode = float(0);
   mat.positionNode = instanced ? instancedBarkWindPosition() : barkWindPosition();
   if (!instanced) mat.userData.groveTwin = () => makeBloomMaterial(assets, { instanced: true });

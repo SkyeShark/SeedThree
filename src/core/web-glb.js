@@ -27,7 +27,7 @@
 //   _JOIN, _DEAD, _COVER   (vertex, on wood) aJoin, aDead and aCover: the bough's bark on a limb, bare wood, the skirt of dead leaves (bark-layers.js)
 // A material's extras say what glTF can't: engine-materials.js lists them, and here
 //   leaf    (api/plant.js foliage)  center (the crown's dome is round it), many, card, sheet, vary, underside, edge, pair, solids, domed
-//   petals  true on flowers
+//   petals  true on flowers; flesh: how much of a sun behind it comes through a mushroom's (leaf-light.js throughFlesh)
 //   wood    { foot, layers, skirt, pictures }: how far the plant's own zero lies below the ground (m); what bark-layers.js draws over the one tile of
 //           bark, a species' own numbers; under a skirt { greenTint, dryness } of its leaves; and the pictures that takes, by their names there
 
@@ -126,7 +126,7 @@ export function webGLB(name, encode = null) {
         const { x, y, z } = drawn.center.value; // (the app's light takes it as a place in the world, where the plant stands `sink` lower: so it is one of the pack's own, as it is)
         extras.leaf = { center: [round(x), round(y), round(z)], ...(drawn.many && { many: true }), ...(drawn.card && { card: true }), ...(drawn.sheet && { sheet: true }), ...(drawn.vary && { vary: drawn.vary }), ...(drawn.underside && { underside: drawn.underside }), ...(drawn.edge && { edge: drawn.edge }), ...(drawn.pair && { pair: true }), ...(drawn.solids && { solids: true }), ...(drawn.domed && { domed: true }) };
       }
-    } else if (drawn.petals) extras.petals = true;
+    } else if (drawn.petals) { extras.petals = true; if (drawn.flesh) extras.flesh = drawn.flesh; }
     else if (/_bark|bare_wood/.test(plain.name)) {
       const { barkLayers: layers, deadMaps, skirt } = source.userData, maps = Object.entries(skirt?.maps ?? (layers && deadMaps) ?? {}).filter(([, map]) => map);
       const relief = (map) => ({ ...is(map), pixels: () => { const p = readTexturePixels(map); return { ...p, data: p.data.map((v, i) => (i % 4 === 1 ? 255 - v : v)) }; } }); // (glTF's green points up the picture: engine-materials.js)

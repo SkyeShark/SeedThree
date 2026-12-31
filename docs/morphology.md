@@ -548,6 +548,12 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
 - **Foot:** three or four shaggy collars above the bulb. **Gills** white, crowded, free of the stalk; the margin finely grooved.
 - **Signature:** red ball, white flakes. Drawn in the round (`src/core/mushrooms.js`); skins, warts and gills from photographs: `fly_agaric_*`.
 
+### 64. Turkey Tail — *Trametes versicolor*
+- **Form:** on dead broadleaved wood, a log, a stump, a trunk still standing (*Grows from*), in rows and rosettes one above the other, dozens to hundreds: **thin leathery fans of 3–8 cm**, velvety, their margin wavy.
+- **Rings:** each one a stretch of growth, in slate blue, grey and rust, brown, or ochre and black (*Colour*), the margin white to cream while it grows. A young one is a knob, then shows only the inner rings.
+- **Beneath:** white to cream, with pores as fine as needle pricks.
+- **Signature:** a striped fan, level, whatever way the wood turns. Brackets: `src/core/shelf-fungi.js`; fans, pores and the sawn ends of the wood: `turkey_tail_*`.
+
 ### 14. Prickly Pear — *Opuntia* (bonus)
 - **Form:** Low spreading shrubby **clump of flattened oval paddle pads (cladodes) chained edge-to-edge**, essentially no woody trunk. Genus 3–20 ft tall × 3–15 ft wide. *O. engelmannii* dense clumps to 3.5 m; *O. humifusa* ground mat ~6–12 in.
 - **Growth:** **Chain-of-pads:** new pads bud from areoles along the **upper edge of older pads at varying angles** → branching chain (each pad a node). Params: from an old pad's top/edge areoles spawn 1–4 child pads, each rotated ±30–60° in/out of plane to fill volume; terminal *engelmannii* pads orient E–W to sun; pads pile/lean, mounding; oldest basal pads semi-woody. Pad sizes 10–40 cm × to 23 cm × ~2 cm.

@@ -8,6 +8,7 @@ A mushroom here is no model but a piece of growth: every one is worked out from 
 | [`src/core/mushroom-bed.js`](../src/core/mushroom-bed.js) | what they grow from (the ground, a fallen log, a stump, a dead standing trunk) and where on it each stands |
 | [`src/core/mushrooms.js`](../src/core/mushrooms.js) | a cap on its stalk, at any age, with its veil, warts and collars; and the group: who is how old, how large, who makes room for whom |
 | [`src/core/shelf-fungi.js`](../src/core/shelf-fungi.js) | a bracket that stands out from wood |
+| [`src/core/litter.js`](../src/core/litter.js) | last year's leaves round about, each a curled sheet of its own (sixteen scanned ones: `forest_litter_*`) |
 | [`src/species/mushroom-controls.js`](../src/species/mushroom-controls.js) | the dials all of them share |
 | [`scripts/texture/mushroom_skins.py`](../scripts/texture/mushroom_skins.py) | cuts their skins from photographs |
 
@@ -30,6 +31,8 @@ growth: [ // [age, skin from the middle to the margin (mm), how far it has turne
 - **shape** above 1: level on top and steep at the margin; below 1: a cone. **knob**: a hump in the middle, below 0 a hollow.
 - `veil` lies between margin and stalk until it `tears`, then hangs on the stalk as a ring. `warts` are as many and as large on the old cap as on the button, only farther apart. `collars` run round the foot.
 - `gills` 0.3: they turn up before the stalk and leave it free; 1: they reach it at their full height.
+- What keeps it from looking turned on a lathe: `dents` and `uneven` for the cap, `crooked` and `shreds` for the stalk, `crumbs` along the margin, `soil` pushed up round the foot.
+- `bloomStalks.flesh`: so much of a sun behind it comes through a cap (0.05 to 0.1). Without it white gills over a green lawn are green.
 
 In a group everybody has an age of its own (*Mixed ages*); who is not up yet is not there. Caps never grow into one another: their stalks lean apart.
 
@@ -47,7 +50,10 @@ A **bracket** has rows of its own: `[age, how far it stands out (mm), how wide o
 | `tuft`, `tufts` | how many come up together; on wood, the share of the places where several do |
 | `thick`, `long`, `high`, `tall` | the wood's radius, a log's length, a stump's height, a trunk's |
 | `sides`, `face`, `from`, `to` | where on the wood they grow |
+| `pack` | how close together those of a tuft stand |
 | `stubs`, `twigs` | broken limbs on the wood, dead twigs on the ground |
+
+`foliage.kind: 'litter'` lays dead leaves round them (`litter`: how many), beside the stalks and never under one.
 
 The wood wears `species.bark`, the bark of any tree in the library. The places are found one after the other, so more mushrooms never move the first ones. A preset offers only the places its species
 really grows from (`mushroomControls({ from: ['log', 'stump'] })`, the usual one first).
@@ -58,7 +64,7 @@ really grows from (`mushroomControls({ from: ['log', 'stump'] })`, the usual one
    growth off. Look at relatives' marks: many species look alike.
 2. **Skins.** A recipe like [`fly_agaric.json`](../scripts/texture/recipes/fly_agaric.json): an ellipse round the cap's margin and how far the skin has turned there (`seen`: 88 for half a ball), and the
    tool lays the photograph out along the skin; a `sector` for gills behind a stalk; two edges for the stalk. What is not skin, a wart, a needle, a glare, is found by its colour and filled from the skin
-   beside it. Warts, scales and drops do not belong into the skin: they are geometry, so that they can drift apart. Relief is in millimetres: gills are found as lines, never read off brightness.
+   beside it. A bracket is a `fan`: the middle its rings run round, and the margin it grows at. A log's sawn end is a scan (`scan`). Warts, scales and drops do not belong into the skin: they are geometry, so that they can drift apart. Relief is in millimetres: gills are found as lines, never read off brightness.
 3. **Growth.** Measure widths and heights in photographs of each age (a finger is 16 to 20 mm wide, a pine needle of a known species has its length) and write the rows.
 4. **The preset**: like [`fly-agaric.js`](../src/species/fly-agaric.js), with `mushroomControls` and what is this species' own: its colours, how many warts, how many drops.
 5. **Look** at every age from 0 to 1 beside a photograph of that age, from above, from the side, from below; at eight seeds; at a group from standing height.

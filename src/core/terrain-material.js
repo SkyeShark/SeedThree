@@ -259,9 +259,9 @@ export function buildTerrainMaterial(opts) {
   // Desert gravel samples at the MARCHED uv (parallaxed like the rock); temperate
   // grass stays at the flat uv. Marched samples need explicit gradients.
   const gUv = opts.groundParallax ? pUV : uv();
-  // The picture shows ninety centimetres of lawn and is laid on four metres wide, so that one does not see it repeat across the meadow. Where one kneels in the grass it is read once more at
-  // its true size, lighter and darker by patches as the large one is there.
-  const kneeling = opts.groundParallax ? null : positionView.z.negate().smoothstep(3, 13).oneMinus().toVar(), LIFE = 4.5;
+  // The picture is laid on four metres wide, so that one does not see it repeat across the meadow, but shows less in life (`groundMetres`: a lawn's ninety centimetres, a metre and a half of a wood's
+  // floor). Where one kneels on it it is read once more at its true size, lighter and darker by patches as the large one is there.
+  const kneeling = opts.groundParallax ? null : positionView.z.negate().smoothstep(3, 13).oneMinus().toVar(), LIFE = 4 / (opts.groundMetres ?? 0.89);
   const close = grassAlbedo && kneeling && texture(grassAlbedo, gUv.mul(LIFE)).rgb.mul(texture(grassAlbedo, gUv).bias(5).rgb.div(texture(grassAlbedo, vec2(0.5)).level(10).rgb).clamp(0.6, 1.6));
   const grassCol = grassAlbedo
     ? (opts.groundParallax ? texture(grassAlbedo, gUv).grad(gX, gY) : vec4(mix(texture(grassAlbedo, gUv).rgb, close, kneeling), 1))

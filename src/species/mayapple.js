@@ -21,6 +21,7 @@ export const mayapple = {
   bark: 'green_stalk_albedo.png',
   leaf: 'mayapple_atlas_albedo.png',
   biome: 'temperate',
+  groundTexture: 'forest_floor_albedo.png', // (the app sets it on the floor of a wood)
   tileWorldSize: 0.2,
   plantSink: 0.01,
   foliageType: 'sprayClusters',

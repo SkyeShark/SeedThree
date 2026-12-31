@@ -7,9 +7,10 @@ camera, lit by your level; and its materials and textures.
 It needs Unreal Engine 5.7 or newer, with Substrate or without.
 
 It was run in Unreal 5.9.0, in a new project as the editor sets one up, without a window and with Windows' software renderer: the
-script makes the plant and brings it up to date, both materials compile, and the levels and the impostor are drawn with their light
-and their shadow. **Nobody has used it on a graphics card yet, nor in 5.7 and 5.8**; for these the calls of the script were checked
-against Epic's pages of the Python API.
+script makes the plant and brings it up to date, both materials compile, the levels change where they should, and the impostor
+stands where the plant stands, with its light and its shadow, also turned, leaning, at another size and as foliage instances.
+**Nobody has used it on a graphics card yet, nor with Lumen, nor in 5.7 and 5.8**; for these two the calls of the script were
+checked against Epic's pages of the Python API.
 
 ## Make the plant
 
@@ -36,13 +37,14 @@ As a commandlet (`-run=pythonscript`) it does not work: that has no tools for st
 - The plant asks where the sun stands: that is the directional light with *Atmosphere Sun Light* on. Twig cards and impostor shade
   themselves less than the leaves they picture, and how much less depends on it.
 - Leaves are lit by Unreal's *Two Sided Foliage*, which sends light through a leaf by a rule of its own. Three rows of numbers at
-  the top of the script bring it near to SeedThree's light: by the formulas of both, a crown comes out a few hundredths darker,
-  and parts of it a tenth to a fifth brighter or darker. The plant's materials have them as `OneLeaf` and `ManyLeaves`, the
-  impostor's as `Leaves`.
-- The impostor of a cactus or a Joshua tree may show brighter than the level before it, most under a high sun: a sixth to a third
-  in the drawings mentioned above. `Tone0` and `Tone1` in its material instance turn it down.
-- What sunlit leaves throw on their neighbours is left to Unreal, whose Lumen lets light bounce by itself. Without Lumen a crown
-  lacks it, a tenth of its light, and a seventh in its shade.
+  the top of the script bring it near to SeedThree's light: the sunlit side of an oak came out 0.85 to 1.15 times as bright as in
+  the app. The plant's materials have them as `OneLeaf` and `ManyLeaves`, the impostor's as `Leaves`.
+- How much of the sky a crown keeps from its own inside, and what its sunlit leaves throw on the others, is left to Lumen. Without
+  Lumen the sky light reaches every leaf unhindered: the shade in an oak was then 1.4 to 1.8 times as bright as in the app. A
+  weaker sky light helps.
+- At its switch the impostor was 0.8 to 1.15 times as bright as the level before it, on an oak and a hydrangea. That of a cactus
+  or a Joshua tree may show brighter still, a sixth to a third, most under a high sun. `Tone0` and `Tone1` in its material
+  instance turn it up or down.
 - The impostor turns toward the camera by World Position Offset. It is on unless you change it: leave *Evaluate World Position
   Offset* on and *World Position Offset Disable Distance* at 0, on the plants and in a foliage type.
 - Virtual shadow maps draw anew in every frame whatever a material moves, and the impostor's turns it toward the one who looks.

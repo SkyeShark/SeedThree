@@ -18,6 +18,11 @@ The recipe: "name", "species", "sheet": [width, height] in texels, "photos" as i
     sector        [from, to]: only this part of it is used (degrees, from right over down), there and back again all round: an underside whose other half is behind the stalk
     from          the share of the radius that a stalk covers: what lies within goes on with the tone it has there
     rim           beyond this share of the radius the margin's tone goes on outward (0.97)
+  a fan           a bracket seen from above, laid out as half a disc: every ring of its growth lies as far out as it grew
+    centre        [x, y]: the middle that its rings run round: where it is fixed, or behind it
+    outline       [[x, y], ...]: the margin it grows at, from one side to the other, without the sides where it was cut or ran into a neighbour; from: the share of the way out where the picture begins
+  a scan          the sawn end of a trunk, with the relief that was measured: a zip of colour, normal, roughness and opacity
+    scan          its id among the photos; its outline is brought to a circle, bark and all
   a strip         a stalk or what else goes round
     a, b          its two edges in the photograph, from its foot up; it is taken for a round body seen from the side and laid out flat
     half          true: `a` is the line down its middle, for a hand or a leaf hides the other side: a quarter of the way round, not half
@@ -36,13 +41,15 @@ The recipe: "name", "species", "sheet": [width, height] in texels, "photos" as i
     gills         { mm, wide, share }: dark lines between them, found as lines: how deep they are drawn, how wide (mm)
     fibres        the same for the threads of a stalk (light lines)
     grain         { mm, wide }: a fine unevenness
+    strands       { mm, wide, long }: the same, drawn out along a stalk
     furrows       { n, from, mm }: grooves round the margin of a cap, from this share of the way out
   rough, through  roughness; how much light passes: a number, or [in the middle, at the margin]
+  patchy          how much its gloss differs from place to place
 
 Needs Python 3 with numpy, opencv-python and pillow.
 """
 import site; site.ENABLE_USER_SITE = True; site.addsitedir(site.getusersitepackages())
-import json, os, sys
+import json, os, sys, zipfile
 import cv2
 import numpy as np
 from PIL import Image, ImageOps
@@ -109,12 +116,13 @@ def finish(r, lg, far, own, mm, seed, W, H, w, h):
     for key, dark in (('gills', True), ('fibres', False)):
         q = r.get(key)
         if q: v = lines(tone, max(1.0, q['wide'] * px * 0.4), q.get('share', 0.2), dark); height += (-1 if dark else 1) * q['mm'] * v; shut = np.maximum(shut, v if dark else 0)
+    if 'strands' in r: g = r['strands']; height += g['mm'] * noise(rng, H, W, g['wide'] * px * 0.4, g['long'] * px * 0.4)
     if 'grain' in r: g = r['grain']; height += g['mm'] * noise(rng, H, W, g['wide'] * px * 0.5, g['wide'] * px * 0.5)
     if 'furrows' in r:
         q = r['furrows']; y, x = np.mgrid[0:H, 0:W]; a = np.arctan2(y - H / 2, x - W / 2) + 0.05 * noise(rng, H, W, W * 0.05, W * 0.05); height -= q['mm'] * smooth(q['from'], 1, far) * (0.5 + 0.5 * np.cos(a * q['n'])) ** 2
     grade = lambda v: (v[0] + (v[1] - v[0]) * smooth(0.2, 1, far)) if isinstance(v, list) else np.full((H, W), v, np.float32)
     down = lambda a: cv2.resize(a.astype(np.float32), (w, h), interpolation=cv2.INTER_AREA); H1 = down(height); dy, dx = np.gradient(H1); n = np.stack([-dx * w / mm[0], dy * h / mm[1], np.ones_like(dx)], -1)
-    return down(col), n / np.linalg.norm(n, axis=-1, keepdims=True), down(1 - 0.45 * shut), down(np.clip(grade(r.get('rough', 0.6)) + 0.03 * noise(rng, H, W, W * 0.02, W * 0.02), 0.04, 1)), down(grade(r.get('through', 0.0)))
+    return down(col), n / np.linalg.norm(n, axis=-1, keepdims=True), down(1 - 0.45 * shut), down(np.clip(grade(r.get('rough', 0.6)) + 0.03 * noise(rng, H, W, W * 0.02, W * 0.02) + r.get('patchy', 0) * noise(rng, H, W, W * 0.07, W * 0.07), 0.04, 1)), down(grade(r.get('through', 0.0)))
 
 
 def disc(r, src, w, h, seed):
@@ -143,6 +151,25 @@ def strip(r, src, w, h, seed):
     lg = skin(r, col, own, W * 0.3, others); print(f"  {r['part']:6} {r.get('of', 'all'):8} {1 / step * SS:4.1f} pixels of the photograph a texel"); return finish(r, lg, v, own, r['mm'], seed, W, H, w, h)
 
 
+def fan(r, src, w, h, seed):
+    W, H = w * SS, h * SS; x, y = np.meshgrid((np.arange(W) + 0.5) / W * 2 - 1, 1 - (np.arange(H) + 0.5) / H); far = np.minimum(np.hypot(x, y) / 0.985, 1); e = np.arctan2(x, y) / np.pi + 0.5; line = curve(r['outline']); c = np.float64(r['centre']); inner = r.get('from', 0)
+    way = np.unwrap(np.arctan2(line[:, 1] - c[1], line[:, 0] - c[0])); way = (way - way[0]) / (way[-1] - way[0]); way = np.maximum.accumulate(way); margin = np.stack([np.interp(e, way, line[:, k]) for k in (0, 1)], -1); out = (inner + (1 - inner) * far)[..., None]; col, step = look(photo(src), c + (margin - c) * out); bins = np.linspace(0, 1, 97); which = np.clip(np.digitize(far, bins) - 1, 0, 95)
+    def own(f): # its rings
+        m = np.bincount(which.ravel(), minlength=96); p = np.stack([np.bincount(which.ravel(), weights=f[..., k].ravel(), minlength=96) / np.maximum(m, 1) for k in range(3)], -1); p = cv2.GaussianBlur(p.astype(np.float32), (1, 0), sigmaX=0.01, sigmaY=1.0, borderType=cv2.BORDER_REPLICATE); return np.stack([np.interp(far, (bins[:-1] + bins[1:]) / 2, p[:, k]) for k in range(3)], -1).astype(np.float32)
+    lg = skin(r, col, own, W * 0.12, [lambda f: f[:, ::-1]]); print(f"  {r['part']:6} {r.get('of', 'all'):8} {1 / step * SS:4.1f} pixels of the photograph a texel"); return finish(r, lg, far, own, r['mm'], seed, W, H, w, h)
+
+
+def scan(r, src, w, h, seed):
+    z = zipfile.ZipFile(fetch(src)); read = lambda what: np.asarray(Image.open(z.open(next(n for n in z.namelist() if what in n and n.lower().endswith(('.jpg', '.png'))))).convert('RGB'), np.float32) / 255
+    col, normal, rough, mask = lin(read('_Color')).astype(np.float32), read('_NormalGL') * 2 - 1, read('_Roughness')[..., 0], (read('_Opacity')[..., 0] > 0.5).astype(np.uint8); n, lab_, stat, mid = cv2.connectedComponentsWithStats(mask); k = 1 + int(stat[1:, 4].argmax()); there = lab_ == k; cx, cy = mid[k]
+    yy, xx = np.nonzero(there); a, d = np.arctan2(yy - cy, xx - cx), np.hypot(xx - cx, yy - cy); bins = 180; reach = np.zeros(bins); np.maximum.at(reach, ((a / (2 * np.pi) + 0.5) * bins).astype(int) % bins, d); reach = np.convolve(np.concatenate([reach[-6:], reach, reach[:6]]), np.ones(7) / 7, 'same')[6:-6] * r.get('within', 0.97)
+    W, H = w * SS, h * SS; x, y = np.meshgrid((np.arange(W) + 0.5) / W * 2 - 1, (np.arange(H) + 0.5) / H * 2 - 1); g, far = np.arctan2(y, x), np.minimum(np.hypot(x, y) / 0.985, 1); R = np.interp((g / (2 * np.pi) + 0.5) * bins - 0.5, np.arange(-1, bins + 1), np.concatenate([reach[-1:], reach, reach[:1]])); mx, my = (cx + far * R * np.cos(g)).astype(np.float32), (cy + far * R * np.sin(g)).astype(np.float32); step = R.mean() * 2 / W
+    at = lambda m: cv2.resize(cv2.remap(cv2.GaussianBlur(m.astype(np.float32), (0, 0), max(0.3, 0.45 * step)), mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT), (w, h), interpolation=cv2.INTER_AREA); c = at(col)
+    if 'colour' in r: c = c * (lin(np.array(r['colour'], float) / 255) / c.reshape(-1, 3).mean(0)).astype(np.float32)
+    if r.get('grey'): L = (c @ np.float32([0.2126, 0.7152, 0.0722]))[..., None]; c = c + (L * np.float32([1.03, 1, 0.95]) - c) * r['grey'] # (what sun and rain leave of the colour of old wood)
+    nn = at(normal); nn = np.stack([nn[..., 0] * r.get('steep', 1), nn[..., 1] * r.get('steep', 1), np.maximum(nn[..., 2], 0.05)], -1); print(f"  {r['part']:6} {r.get('of', 'all'):8} {step * SS:4.1f} pixels of the scan a texel"); return c, nn / np.linalg.norm(nn, axis=-1, keepdims=True), np.ones((h, w), np.float32), np.clip(at(rough), 0.3, 1), np.zeros((h, w), np.float32)
+
+
 def patch(r, src, w, h, seed):
     W, H = w * SS, h * SS; x0, y0, x1, y1 = r['box']; u, v = np.meshgrid((np.arange(W) + 0.5) / W, (np.arange(H) + 0.5) / H); col, step = look(photo(src), np.stack([x0 + (x1 - x0) * u, y0 + (y1 - y0) * v], -1)); own = lambda f: np.broadcast_to(f.mean((0, 1)), f.shape).astype(np.float32)
     others = [(lambda d: lambda f: np.roll(f, (int(d * H), int(-0.6 * d * W)), (0, 1)))(d) for d in (0.13, -0.17, 0.29, -0.37, 0.48)]
@@ -153,7 +180,7 @@ def main():
     file = sys.argv[1]; recipe = json.load(open(file, encoding='utf-8')); W, H = recipe['sheet']; src = {p['id']: p for p in recipe['photos']}; cells = []
     rgb, normal, orm = np.zeros((H, W, 3), np.float32) + 0.2, np.zeros((H, W, 3), np.float32) + np.float32([0, 0, 1]), np.zeros((H, W, 3), np.float32) + np.float32([1, 0.8, 0])
     for i, r in enumerate(recipe['pieces']):
-        x, y, w, h = r['slot']; box = np.s_[y:y + h, x:x + w]; col, n, open_, rough, thin = (disc if 'ellipse' in r else strip if 'a' in r else patch)(r, src[r['photo']], w, h, 911 * (i + 1)); rgb[box], normal[box], orm[box] = col, n, np.stack([open_, rough, thin], -1)
+        x, y, w, h = r['slot']; box = np.s_[y:y + h, x:x + w]; col, n, open_, rough, thin = (disc if 'ellipse' in r else fan if 'outline' in r else scan if 'scan' in r else strip if 'a' in r else patch)(r, src[r.get('scan') or r['photo']], w, h, 911 * (i + 1)); rgb[box], normal[box], orm[box] = col, n, np.stack([open_, rough, thin], -1)
         g = r.get('gutter', 2 if 'a' in r or 'box' in r else 0); cells.append({'part': r['part'], 'of': r.get('of', 'all'), 'uv': [round(v, 5) for v in ((x + g) / W, 1 - (y + h - g) / H, (x + w - g) / W, 1 - (y + g) / H)], 'mm': r['mm']}); print(f"      mean sRGB {np.round(srgb(col.mean((0, 1))) * 255).astype(int).tolist()}  uv {cells[-1]['uv']}")
     byte = lambda a: np.clip(np.round(a * 255), 0, 255).astype(np.uint8); stem = os.path.join(LEAVES, recipe['name']); maps = [('albedo', byte(srgb(rgb))), ('normal', byte(normal * 0.5 + 0.5)), ('orm', byte(orm))]; few = recipe.get('palette', ['normal', 'orm'])
     for k, a in maps: save(f'{stem}_{k}.png', a, k != 'albedo') if k in few else Image.fromarray(a).save(f'{stem}_{k}.png', optimize=True)

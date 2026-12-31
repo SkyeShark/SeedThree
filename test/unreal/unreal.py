@@ -357,7 +357,7 @@ def meshes_of(data, folder):
             parts.append(part)
         mesh = put(class_of('StaticMesh')(), f'{folder}/{gltf["meshes"][node["mesh"]]["name"]}')
         build = class_of('MeshBuildSettings')()
-        build._values.update(recompute_normals=True, recompute_tangents=False, generate_lightmap_u_vs=True, use_full_precision_u_vs=False)
+        build._values.update(recompute_normals=True, recompute_tangents=False, generate_lightmap_u_vs=True, use_full_precision_u_vs=False, distance_field_resolution_scale=1.0)
         mesh._levels, mesh._nanite, mesh._collision, mesh._auto = [{'parts': parts, 'build': build, 'screen': 1.0}], True, True, True
         mesh._values['static_materials'] = []
         for index in slots:

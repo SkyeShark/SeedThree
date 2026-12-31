@@ -22,8 +22,9 @@ test('no dial of a shrub is dead: at one of its two ends the plant is another', 
     assert.equal(new Set(dials.map((d) => d.key)).size, dials.length, `${species}: a dial is there twice`);
     for (const d of dials) {
       if (NEEDS_FRUIT.has(d.key)) continue;
+      const under = d.only ? Object.fromEntries(Object.entries(d.only).map(([key, values]) => [key, values[0]])) : UNDER[d.key]; // (it does something only then)
       const now = d.get(S), ends = (d.dropdown ? Object.values(d.dropdown) : [d.max, d.min]).filter((v) => v !== now);
-      assert.ok(ends.some((v) => grown({ ...UNDER[d.key], [d.key]: v }) !== (UNDER[d.key] ? grown(UNDER[d.key]) : plain)), `${species}: "${d.name}" changes nothing`);
+      assert.ok(ends.some((v) => grown({ ...under, [d.key]: v }) !== (under ? grown(under) : plain)), `${species}: "${d.name}" changes nothing`);
     }
   }
 });

@@ -354,12 +354,15 @@ async function main() {
   // openLight): as much sky light as before in the sky's own colour, and from below the ground's colour under sun and sky,
   // a fifth of it lying in the plant's own shadow. The plants know nothing of it: they take the light they are given.
   let openLight = null;
+  // Other ground than a lawn's (species.groundTexture): how wide its picture is in life (m), how much grass grows on it, against a meadow's, and what it throws back up.
+  const FLOORS = { forest_floor: { metres: 1.5, grass: 0.14, light: 0x6b533c } }; let floorLight = null;
   // The sun's strength by its height. In the meadow a third more: on a clear day it gives some seven times the sky's light, and leaves, which
   // throw back no more than real ones do, looked as if the sky were overcast. (The desert's light is set by its own sky and sand.)
   const sunPower = () => (2.2 + 1.1 * Math.min(1, Math.max(0, sunState.el / 60))) * (openLight ? 1 : 1.35);
   const luminance = (c) => c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722;
   const lightFromScene = () => {
     skyLight.color.set(MEADOW_SKY); skyLight.groundColor.set(MEADOW_GROUND);
+    if (floorLight != null) skyLight.groundColor.set(floorLight);
     if (!openLight) { skyLight.color.multiplyScalar(MEADOW_FILL); skyLight.groundColor.multiplyScalar(MEADOW_FILL); return; }
     skyLight.color.copy(openLight.sky).multiplyScalar(luminance(skyLight.color) / luminance(openLight.sky));
     const sun = sunLight.intensity * Math.sin(sunState.el * Math.PI / 180) * 0.8 / skyLight.intensity;
@@ -528,6 +531,7 @@ async function main() {
     // The ground and rock follow the biome unless the species names its own (a desert species left on the meadow
     // defaults drew its desert sky and scrub over grass).
     const groundBase = (species.groundTexture ?? (isDesert ? 'desert_ground_albedo.png' : 'grass_albedo.png')).replace('_albedo.png', '');
+    const floor = FLOORS[groundBase]; floorLight = floor?.light ?? null;
     const rockBase = (species.rockTexture ?? (isDesert ? 'desert_rock_albedo.png' : 'rock_albedo.png')).replace('_albedo.png', '');
     // Base ground + base rock (albedo/normal/roughness) — must exist per species.
     const [groundTexture, groundNormal, groundRoughness, rockTexture, rockNormal, rockRoughness] = await Promise.all([
@@ -568,7 +572,7 @@ async function main() {
       const { albedoArray, normalArray } = await buildTerrainArrays(layers);
       terrainMaterial = buildTerrainMaterial({
         albedoArray, normalArray, layerCount: layers.length,
-        grassAlbedo: groundTexture, grassNormal: groundNormal, blendBrush,
+        grassAlbedo: groundTexture, grassNormal: groundNormal, groundMetres: floor?.metres, blendBrush,
         groundHeight, groundParallax: isDesert, // desert gravel floor parallaxes too
         sunDir: sunDirectionUniform, // POM self-shadow marches toward this (tracks the sun)
         // per-material push: [desert_rock chunky, sandstone soft, caliche cracks,
@@ -630,7 +634,7 @@ async function main() {
     }
     if (!isDesert) {
       // a short sward of real blades (grass.js: authored geometry, the blades' maps from grass_blade.py)
-      const grass = buildGrass({ sampler, seed: state.controls.seed, flatRadius: 15, maps: await loadGrassBladeMaps() });
+      const grass = buildGrass({ sampler, seed: state.controls.seed, flatRadius: 15, maps: await loadGrassBladeMaps(), ...(floor && { count: Math.round(16000 * floor.grass) }) });
       if (grass) group.add(grass);
     } else {
       // Desert scrub in place of grass: sagebrush / blackbrush / creosote alpha

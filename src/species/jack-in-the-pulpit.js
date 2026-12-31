@@ -65,6 +65,7 @@ export const jackInThePulpit = {
   bark: 'jack_in_the_pulpit_stalk_albedo.png',
   leaf: 'jack_in_the_pulpit_leaves_albedo.png',
   biome: 'temperate',
+  groundTexture: 'forest_floor_albedo.png', // (the app sets it on the floor of a wood)
   tileWorldSize: 0.05,
   plantSink: 0.006,
   foliageType: 'sprayClusters',

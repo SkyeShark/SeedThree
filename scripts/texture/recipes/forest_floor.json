@@ -1,0 +1,33 @@
+{
+ "name": "forest_floor",
+ "metres": 1.5,
+ "size": 2048,
+ "flat": 0.7,
+ "maps": {
+  "albedo": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_leaves_04/forest_leaves_04_diff_2k.jpg",
+   "file": "forest_leaves_04_diff_2k.jpg"
+  },
+  "normal": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_leaves_04/forest_leaves_04_nor_gl_2k.jpg",
+   "file": "forest_leaves_04_nor_2k.jpg"
+  },
+  "roughness": {
+   "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/forest_leaves_04/forest_leaves_04_rough_2k.jpg",
+   "file": "forest_leaves_04_rough_2k.jpg"
+  }
+ },
+ "photos": [
+  {
+   "id": "forest_leaves_04",
+   "page": "https://polyhaven.com/a/forest_leaves_04",
+   "license": "CC0",
+   "note": "dead leaves, needles and twigs under trees, scanned"
+  }
+ ],
+ "colour": [
+  114,
+  88,
+  63
+ ]
+}

@@ -34,7 +34,7 @@ const filledPixels = (map, chain, baked) => (texture) => {
 
 /** Base colour, the leaves' tint in it (leaf-cards.js). */
 function colorPicture(m, { data, width, height }) {
-  const cut = (m.alphaTest || m.userData.coverageCut) > 0, tint = m.userData.drawn?.tint;
+  const cut = (m.alphaTest || m.userData.drawnAlphaTest || m.userData.coverageCut) > 0, tint = m.userData.drawn?.tint; // (what is drawn by its share has no alpha test)
   if (tint) {
     const { base: k, toward: { value: t }, amount: { value: a } } = tint, light = Math.max(0.08, luminance(t.r, t.g, t.b));
     for (let i = 0; i < data.length; i += 4) {

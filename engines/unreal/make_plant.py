@@ -96,6 +96,9 @@ def make_plant(pack):
         distances = [at for at, _ in levels[1:]] + plant['distances'][-1:]
         sizes = [radius / (at * scale * math.tan(math.radians(25))) for at in distances]
         MESHES.set_lod_screen_sizes(mesh, [max(1.0, 2 * sizes[0])] + sizes)  # (the nearest level's own is never asked for)
+        build = MESHES.get_lod_build_settings(mesh, 0)
+        build.distance_field_resolution_scale = 1  # (the shape of the plant for Lumen and for the shade of a sky, from its nearest level)
+        MESHES.set_lod_build_settings(mesh, 0, build)
         ASSETS.delete_directory(f'{folder}/import')
         ASSETS.save_directory(CONTENT)
     unreal.log(f'SeedThree: made {path} with {len(meshes)} levels of detail')
@@ -237,13 +240,14 @@ def imported(path, folder, kind, count=1):
 def import_level(mesh, materials):
     """An imported level as the plant needs it: with the normals of the file, which are the crown's and not the leaves' own, and with our
     materials."""
-    nanite = MESHES.get_nanite_settings(mesh)
-    nanite.enabled = False  # (it would replace the levels of detail)
-    MESHES.set_nanite_settings(mesh, nanite)
     build = MESHES.get_lod_build_settings(mesh, 0)
     build.recompute_normals, build.recompute_tangents, build.generate_lightmap_u_vs = False, True, False
     build.use_full_precision_u_vs = True  # (bark runs up a tall trunk in thirty tiles: half precision would shift it by a centimetre)
+    build.distance_field_resolution_scale = 0  # (none yet: Unreal would build it anew at every step. The finished plant gets one)
     MESHES.set_lod_build_settings(mesh, 0, build)
+    nanite = MESHES.get_nanite_settings(mesh)
+    nanite.enabled = False  # (it would replace the levels of detail)
+    MESHES.set_nanite_settings(mesh, nanite)
 
     def plain(text):
         return re.sub(r'\W', '_', str(text))
@@ -508,12 +512,14 @@ def tone_numbers(tone):
 
 def impostor_numbers(plant, axes, scale):
     """The numbers of an impostor, its lengths and axes in the mesh's space."""
+    many = 'crownGlow' in plant  # (that marks a crown of common leaves. They lean every way, which spreads its glint also where a texel holds one)
     return {
         'Centre': tuple(scale * sum(axes[i][k] * plant['center'][i] for i in range(3)) for k in range(3)), 'Size': scale * plant['radius'],
         'AxisX': axes[0], 'AxisY': axes[1], 'AxisZ': axes[2],
         'Views': (plant['grid'], plant['frameSize'], plant['maxMip']), 'Limbs': {None: 0, True: 1, 'bare': 2}[plant.get('limbs')],
-        'Switch': (plant['distances'][-1], plant['coverGain'], 0), 'Roughness': (plant['roughness'], plant['farRoughness'], 0),
-        'Transmission': tuple(plant['transmission']), 'Leaves': MANY_LEAVES if 'crownGlow' in plant else OWN_LIGHT,  # (as the file marks them)
+        'Switch': (plant['distances'][-1], plant['coverGain'], 0),
+        'Roughness': (plant['farRoughness' if many else 'roughness'], plant['farRoughness'], 0),
+        'Transmission': tuple(plant['transmission']), 'Leaves': MANY_LEAVES if many else OWN_LIGHT,
         'ShadowFloor': plant.get('shadowFloor', 0), **tone_numbers(plant['tone'])}
 
 

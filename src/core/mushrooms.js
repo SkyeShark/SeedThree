@@ -37,10 +37,15 @@ export const BODY = {
   veil: null,             // { tears: the age at which it does, at: where on the stalk it stays (share of its height), long, wide: how far it hangs and stands out (mm), wave }
   warts: null,            // { n, size: [from, to] (mm across), high (mm), washed: the share that rain has taken }
   collars: null,          // { n, high, wide }: what is left of the outer veil round the foot: so many shaggy rings, how far apart and how far out (mm)
+  crumbs: 0,              // crumbs of the outer veil along the margin of a cap that is not old yet
+  shreds: null,           // { n, size: [from, to] (mm wide), from, to }: shreds of skin that stand off the stalk, between these shares of its height
+  soil: 0,                // how far out the soil lies round the foot that has pushed through it (mm)
   narrow: 1.6,            // the foot has narrowed to the stalk after so many times its radius
   waist: 0,               // the stalk is thinner in its middle by this share (below 0: a belly)
   tilt: 9, lean: 8,       // how far a cap is tilted, how far a stalk leans (degrees)
   uneven: 0.05, wavy: 0.05, // how far a cap is from round; how far the margin of an old one goes up and down (shares of its radius)
+  dents: 0.016,           // humps and dents in its skin (share of its length)
+  crooked: 0.05,          // how far the stalk is from round (share of its radius)
   sunk: 9,                // how deep the foot stands in the ground (mm)
 };
 
@@ -85,12 +90,15 @@ export function planCap(k, b) {
   const stem = (t) => { const o = 1 - t; return new Vector3().addScaledVector(P[0], o * o * o).addScaledVector(P[1], 3 * o * o * t).addScaledVector(P[2], 3 * o * t * t).addScaledVector(P[3], t * t * t).addScaledVector(bow, Math.sin(Math.PI * t) * Math.sin(TAU * t + own[10] * 3)); };
   const x = new Vector3().crossVectors(axis, Math.abs(axis.x) < 0.8 ? new Vector3(1, 0, 0) : new Vector3(0, 0, 1)).normalize(), y = new Vector3().crossVectors(x, axis), O = end.clone().addScaledVector(axis, depth * 0.94);
   const old = smooth(0.62, 1, k.age), swing = (a, w) => w.reduce((s, [m, e, p]) => s + m * Math.cos(e * a - p * TAU), 0), lop = [[0.55, 1, own[11]], [0.5, 2, own[12]], [0.35, 3, own[13]]], wave = [[0.7, 2, own[14]], [0.6, 3, own[15]], [0.35, 5, own[16]]], up = b.wavy * lerp(0.25, 1, old) * open * g.arc;
+  const lumps = new Rng(`skin:${k.seed}`), humps = Array.from({ length: 8 }, (_, i) => { const way = lumps.range(0, TAU), many = lerp(2.5, 13, (i / 7) ** 1.4) * lumps.range(0.8, 1.25); return [Math.cos(way) * many, Math.sin(way) * many, lumps.range(0, TAU), 1.7 / (1.2 + many * 0.55)]; }), wells = [0, 1, 2].map(() => lumps.range(0, TAU));
+  const dent = (s, a) => { const u = s * Math.cos(a), v = s * Math.sin(a); let h = 0; for (const [p, q, t, m] of humps) h += m * Math.sin(p * u + q * v + t); return h * b.dents * g.arc * lerp(0.45, 1, open) * (1 - 0.6 * smooth(0.9, 1, s)); };
   /** a point of the cap: from its middle out (s), round it (a), so deep below its skin */
-  const cap = (s, a, below = 0) => { const [cr, cy, ct] = line(s), wide = Math.max(cr - Math.sin(ct) * below, below ? thin * 0.9 : 0) * (1 + b.uneven * swing(a, lop) * smooth(0, 0.7, s) * lerp(0.4, 1, open)); return O.clone().addScaledVector(x, Math.cos(a) * wide).addScaledVector(y, Math.sin(a) * wide).addScaledVector(axis, cy - Math.cos(ct) * below + up * swing(a, wave) * s ** 3); };
+  const cap = (s, a, deep = 0) => { const below = deep - dent(s, a), [cr, cy, ct] = line(s), wide = Math.max(cr - Math.sin(ct) * below, deep ? thin * 0.9 : 0) * (1 + b.uneven * swing(a, lop) * smooth(0, 0.7, s) * lerp(0.4, 1, open)); return O.clone().addScaledVector(x, Math.cos(a) * wide).addScaledVector(y, Math.sin(a) * wide).addScaledVector(axis, cy - Math.cos(ct) * below + up * swing(a, wave) * s ** 3); };
   const thick = (s) => 0.35 * z + depth * Math.max(0, 1 - s ** 2.6) ** 0.72 * lerp(b.gills, 1, smooth(0.1, 0.42, s)); // (flesh and gills at the middle, nearly nothing at the margin; free gills turn up before the stalk)
   const narrow = clamp((b.narrow * broad + b.sunk) / (high + b.sunk), 0.08, 0.8), level = b.sunk / (high + b.sunk), girth = (t) => lerp(broad, thin, smooth(narrow * 0.25, narrow, t) * lerp(0.86, 1, t)) * (1 - b.waist * Math.sin(Math.PI * smooth(narrow * 0.6, 1, t))) * (1 - 0.3 * (1 - smooth(0, level + 0.35 * narrow, t)) ** 1.6);
   const across = new Vector3().crossVectors(n, axis); if (across.length() < 0.08) across.copy(x); else across.normalize(); // (square to the bow of the stalk)
-  return { k, b, g, z, own, across, level, high, thin, broad, depth, open, line, stem, x, y, axis, O, cap, thick, girth, narrow, old, wide: Math.max(...even(12).map((s) => line(s)[0])), end };
+  const round = (t, a) => girth(t) * (1 + b.crooked * (Math.sin(2 * a + wells[0] + 1.6 * t) + 0.55 * Math.sin(3 * a + wells[1] - 2.3 * t) + 0.4 * Math.sin(7 * a + wells[2]))); // (never a pipe)
+  return { k, b, g, z, own, across, level, round, high, thin, broad, depth, open, line, stem, x, y, axis, O, cap, thick, girth, narrow, old, wide: Math.max(...even(12).map((s) => line(s)[0])), end };
 }
 
 /** The rows of points round the cap, at these shares of the way out. */
@@ -105,15 +113,28 @@ function drawCap(k, b, map, rung) {
   sheet(S, rings(m, C, sides), skin, (i, j) => disc(C[i], (j / sides) * TAU), (i) => lerp(1, 0.9, C[i] ** 4), -1);
   // its underside, from the margin in to the stalk; of a shut one there is none to be seen
   if (m.g.turn < 128) {
-    const near = clamp((m.thin * 0.8) / m.g.arc, 0.02, 0.5), U = [...[[1, 0.93, 0.8, 0.62, 0.42], [1, 0.82, 0.5], [1]][rung].filter((s) => s > near + 0.08), near], first = m.line(1)[0], under = of('under', k.age > 0.9 ? 'old' : 'all'), dark = lerp(0.42, 0.8, open), rows = rings(m, U, sides, m.thick);
+    const near = clamp((m.thin * 0.8) / m.g.arc, 0.02, 0.5), U = [...[[1, 0.93, 0.8, 0.62, 0.42], [1, 0.82, 0.5], [1]][rung].filter((s) => s > near + 0.08), near], first = m.line(1)[0], under = of('under', k.age > 0.9 ? 'old' : 'all'), dark = lerp(0.36, 0.5, open), rows = rings(m, U, sides, m.thick);
     const centre = m.O, reach = (p) => clamp(new Vector3().subVectors(p, centre).addScaledVector(m.axis, -new Vector3().subVectors(p, centre).dot(m.axis)).length() / Math.max(first, 1));
     sheet(S, rows, under, (i, j, p) => { const d = Math.min(1, reach(p)), a = (j / sides) * TAU + spin; return [0.5 + 0.496 * d * Math.cos(a), 0.5 + 0.496 * d * Math.sin(a)]; }, (i) => lerp(dark + 0.2, dark, 1 - U[i]), -1);
   }
   // the stalk: its strip goes round it there and back
   const strip = of('stalk', k.age > 0.8 ? 'old' : 'all'), round = Math.max(rung === 2 ? 3 : 5, Math.round([12, 7, 4][rung] * clamp(Math.sqrt(m.thin / 7), 0.55, 1.4))), T = [[0, 0.25, 0.55, 1, 1.35, 1.9, 2.8], [0, 0.6, 1.2, 2.2], [0, 1.3]][rung].map((t) => t * m.narrow * 0.8).filter((t) => t < 0.86); T.push(...[[0.62, 0.86, 1], [0.7, 1], [1]][rung].filter((t) => t > T.at(-1) + 0.05));
   const frame = (t) => { const p = m.stem(t), d = m.stem(Math.min(1, t + 0.02)).sub(m.stem(Math.max(0, t - 0.02))).normalize(), u = m.across.clone().addScaledVector(d, -m.across.dot(d)).normalize(); return { p, d, u, w: new Vector3().crossVectors(d, u) }; }, about = (f, r, a, up = 0) => f.p.clone().addScaledVector(f.u, Math.cos(a) * r).addScaledVector(f.w, Math.sin(a) * r).addScaledVector(f.d, up);
-  const stalk = T.map((t) => { const f = frame(t), r = m.girth(t); return even(round).map((e) => about(f, r, e * TAU + spin)); }); stalk.push(stalk.at(-1).map((p) => p.clone().addScaledVector(m.axis, m.depth * 0.8))); T.push(1); // (on into the cap, past the gills that turn up before it)
-  sheet(S, stalk, strip, (i, j) => [there((2 * j) / round), T[i]], (i) => lerp(0.8, 0.6, smooth(0.6, 1, T[i]) * open) * lerp(0.4, 1, smooth(m.level * 0.8, m.level + 0.12, T[i])), -1); // (dark where it comes out of the ground)
+  const stalk = T.map((t) => { const f = frame(t); return even(round).map((e) => { const a = e * TAU + spin; return about(f, m.round(t, a), a); }); }); stalk.push(stalk.at(-1).map((p) => p.clone().addScaledVector(m.axis, m.depth * 0.8))); T.push(1); // (on into the cap, past the gills that turn up before it)
+  sheet(S, stalk, strip, (i, j) => [there((2 * j) / round), T[i]], (i) => lerp(0.85, 0.34, smooth(0.5, 1, T[i]) * open) * lerp(0.45, 1, smooth(m.level * 0.8, m.level + 0.12, T[i])), -1); // (dark where it comes out of the ground, and under the cap, where little of the sky is seen)
+  // shreds of its skin that stand off it
+  if (b.shreds && rung < 2 && m.high > 25 * z) {
+    const rnd = new Rng(`shreds:${k.seed}`), q = b.shreds; for (let i = 0; i < q.n; i++) {
+      const [jt, ja, js, jo, jl] = Array.from({ length: 5 }, () => rnd.next()), t = lerp(q.from, q.to, jt ** 1.3), a = ja * TAU, w = lerp(q.size[0], q.size[1], js ** 1.5) * z * 0.5, f = frame(t), r = m.round(t, a); if (rung && js < 0.55) continue;
+      const half = Math.min(1.1, w / r), long = w * lerp(0.7, 1.5, jl), off = lerp(0.5, 1.9, jo) * z, down = jl < 0.35 ? -1 : 1, C = rung ? [-1, 1] : [-1, -0.2, 1];
+      sheet(S, [0, 1].map((h) => C.map((e) => about(f, m.round(t, a + e * half) + (h ? off * (1 - 0.35 * e * e) : -0.1), a + e * half * (h ? 0.72 : 1), down * h * long * (1 - 0.3 * Math.abs(e))))), of('veil'), (h, j) => [0.5 + 0.3 * C[j], 0.2 + 0.5 * jt + 0.2 * h], (h) => (h ? 0.85 : 0.5), down, false);
+    }
+  }
+  // the soil it has pushed up
+  if (b.soil && rung < 2 && Q.soil) {
+    const rnd = new Rng(`soil:${k.seed}`), w = b.soil * lerp(0.75, 1.25, rnd.next()) * Math.min(1.3, z), n = rung ? 9 : 18, p = [0, 1, 2, 3].map(() => rnd.range(0, TAU)), lump = (e, i) => 1 + 0.34 * Math.sin(e * TAU * 2 + p[i]) + 0.26 * Math.sin(e * TAU * 5 + p[(i + 1) % 4]) + 0.16 * Math.sin(e * TAU * 9 + p[(i + 2) % 4]), foot = m.stem(m.level), up = w * 0.32;
+    sheet(S, (rung ? [0, 1] : [0, 0.35, 0.7, 1]).map((o, i) => even(n).map((e) => { const a = e * TAU, r = m.girth(m.level) * 0.94 + w * o * lump(e, i % 4); return new Vector3(foot.x + Math.cos(a) * r, foot.y + (o < 1 ? up * (1 - o) ** 1.3 * lump(e, (i + 2) % 4) : -2.5), foot.z + Math.sin(a) * r); })), of('soil'), (i, j, p) => [there(p.x / of('soil').mm[0]), there(p.z / of('soil').mm[1])], (i) => lerp(0.45, 0.95, i / (rung ? 1 : 3)), 1);
+  }
   // what is left of the outer veil: shaggy rings round the foot
   if (b.collars && rung < 2) for (let c = 0; c < b.collars.n; c++) {
     const at = clamp((b.sunk + (1.05 + c * b.collars.high) * m.broad) / (m.high + b.sunk)), f = frame(at), r = m.girth(at), out = b.collars.wide * z * lerp(1, 0.55, c / b.collars.n), n = rung ? 7 : 14, ragged = (j, o) => { const a = ((j % n) / n) * TAU; return Math.max(0.12, 0.72 + 0.42 * Math.sin(a * 2 + c * 2.1 + m.own[19] * 6) + 0.34 * Math.sin((j % n) * 2.4 + c * 5 + o)); }, slope = (j) => m.broad * 0.13 * Math.sin(((j % n) / n) * TAU + c * 2.6 + m.own[19] * 9); if (at > 0.5) break;
@@ -124,22 +145,27 @@ function drawCap(k, b, map, rung) {
     const f = frame(0.93), edge = rings(m, [0.985], sides, (s) => m.thick(s))[0], at = edge.map((p) => { const d = p.clone().sub(f.p), a = Math.atan2(d.dot(f.w), d.dot(f.u)); return about(f, m.girth(0.93) * 0.98, a, -0.12 * m.wide); });
     sheet(S, [edge, edge.map((p, j) => p.clone().lerp(at[j], 0.5).addScaledVector(m.axis, -0.05 * m.wide)), at], of('veil'), (i, j) => [there(j / sides * 6), 1 - i / 2], 0.6, -1);
   } else if (v && k.age >= v.tears) {
-    const f = frame(clamp(v.at + lerp(-0.04, 0.04, m.own[20]))), r = m.girth(v.at), n = [30, 13, 6][rung], hang = v.long * z * lerp(0.8, 1.2, m.own[21]) * lerp(1, 0.86, m.old), wide = v.wide * z * lerp(1, 0.5, m.old), W = rung ? [0, 1] : [0, 0.3, 0.68, 1], ruffle = (a) => Math.sin(a * 5 + m.own[22] * TAU) * 0.5 + Math.sin(a * 8 + m.own[23] * TAU) * 0.4 + Math.sin(a * 2 + m.own[21] * TAU) * 0.4;
-    sheet(S, W.map((w) => even(n).map((e) => { const a = e * TAU, q = ruffle(a); return about(f, r * 1.01 + wide * Math.sin(w * Math.PI * 0.62) * (1 + 1.6 * v.wave * q * w), a, -hang * w ** 1.25 * (1 + 0.5 * v.wave * ruffle(a + 1.3) * w)); })), of('veil'), (i, j) => [there(j / n * 6), 1 - W[i]], 0.7, 1);
+    const f = frame(clamp(v.at + lerp(-0.04, 0.04, m.own[20]))), r = m.girth(v.at), n = [30, 13, 6][rung], hang = v.long * z * lerp(0.8, 1.2, m.own[21]) * lerp(1, 0.86, m.old), wide = v.wide * z * lerp(1, 0.5, m.old), W = rung ? [0, 1] : [0, 0.3, 0.68, 1], ruffle = (a) => Math.sin(a * 5 + m.own[22] * TAU) * 0.5 + Math.sin(a * 8 + m.own[23] * TAU) * 0.4 + Math.sin(a * 2 + m.own[21] * TAU) * 0.4, tear = (a) => [0.13, 0.47, 0.71].reduce((s, o, i) => { const d = Math.abs(((a / TAU + o * (0.7 + m.own[20 + i]) + 2) % 1) - 0.5); return Math.max(s, (1 - smooth(0.02, 0.11, d)) * [0.75, 0.5, 0.35][i]); }, 0); // (torn up in two or three places)
+    sheet(S, W.map((w) => even(n).map((e) => { const a = e * TAU, q = ruffle(a); return about(f, r * 1.01 + wide * Math.sin(w * Math.PI * 0.62) * (1 + 1.6 * v.wave * q * w), a, -hang * w ** 1.25 * (1 + 0.6 * v.wave * ruffle(a + 1.3) * w) * (1 - tear(a) * w)); })), of('veil'), (i, j) => [there(j / n * 6), 1 - W[i]], (i) => lerp(0.36, 0.5, W[i]), 1);
   }
   // the warts: as many and as large as on the button, now farther apart
   const w = b.warts; if (w && Q.wart) {
     const rnd = new Rng(`warts:${k.seed}`), hue = map.colours?.[k.colour], dots = Q.wart[w.of?.[hue]] ?? Q.wart.all ?? Object.values(Q.wart)[0], many = Math.round(w.n * lerp(0.8, 1.2, m.own[16])), washed = w.washed ?? 0, small = clamp(z, 0.4, 1.3);
     for (let i = 0; i < many; i++) {
-      const [jr, ja, js, jh, jt, jw, jp, je] = Array.from({ length: 8 }, () => rnd.next()), s = clamp(Math.sqrt((i + 0.5 + (jr - 0.5) * 0.9) / many) * 0.965), a = i * GOLDEN + (ja - 0.5) * 0.5, across = lerp(w.size[0], w.size[1], js ** 1.3) * 0.5 * small * lerp(1, 0.6, s ** 4) * lerp(1.35, 1, smooth(0, 0.4, k.age)); if (jw < washed + 0.25 * m.old * washed) continue; if (rung === 2 && js < 0.35) continue;
+      const [jr, ja, js, jh, jt, jw, jp, je] = Array.from({ length: 8 }, () => rnd.next()), s = clamp(Math.sqrt((i + 0.5 + (jr - 0.5) * 0.9) / many) * 0.965), a = i * GOLDEN + (ja - 0.5) * 0.5, across = lerp(w.size[0], w.size[1], js ** 1.4) * 0.5 * small * lerp(0.72, 1.08, smooth(0.05, 0.42, s)) * lerp(1, 0.55, smooth(0.72, 1, s)) * lerp(1.35, 1, smooth(0, 0.4, k.age)); if (jw < washed + 0.25 * m.old * washed) continue; if (rung === 2 && js < 0.35) continue;
       const p = m.cap(s, a), e = 0.02, N = m.cap(Math.min(1, s + e), a).sub(m.cap(Math.max(0, s - e), a)).cross(m.cap(s, a + 0.06).sub(m.cap(s, a - 0.06))); if (s < 0.03) N.copy(m.axis).negate(); N.normalize().negate();
-      const ux = new Vector3().crossVectors(N, Math.abs(N.y) < 0.9 ? UP : new Vector3(1, 0, 0)).normalize(), uz = new Vector3().crossVectors(N, ux), plate = !rung && js > 0.3, n = rung ? (rung === 1 ? 4 : 3) : 5 + (plate && jt > 0.5 ? 1 : 0), up = w.high * small * lerp(0.7, 1.25, jh) * Math.min(1, (2 * across) / (0.6 * w.size[1])) * (rung === 2 ? 0.6 : 1), turnBy = jt * TAU, grow = rung ? 1.12 : 1, dot = dots[Math.floor(jp * dots.length * 0.999)], pu = 0.5 + 0.12 * (jp - 0.5), pv = 0.5 + 0.12 * (je - 0.5), rim = [], top = []; // (a torn flake with an edge; from some steps on a low hump)
+      const ux = new Vector3().crossVectors(N, Math.abs(N.y) < 0.9 ? UP : new Vector3(1, 0, 0)).normalize(), uz = new Vector3().crossVectors(N, ux), plate = !rung && js > 0.5, n = rung ? (rung === 1 ? 4 : 3) : plate ? (js > 0.78 ? 8 : 6) : 5, up = w.high * small * lerp(0.7, 1.25, jh) * Math.min(1, (2 * across) / (0.6 * w.size[1])) * (rung === 2 ? 0.6 : 1), turnBy = jt * TAU, grow = rung ? 1.12 : 1, dot = dots[Math.floor(jp * dots.length * 0.999)], pu = 0.5 + 0.12 * (jp - 0.5), pv = 0.5 + 0.12 * (je - 0.5), rim = [], top = []; // (a torn flake with an edge; from some steps on a low hump)
       for (let c = 0; c < n; c++) {
-        const g = ((c + 0.55 * Math.sin(c * 2.6 + je * 9)) / n) * TAU + turnBy, l = across * grow * (0.74 + 0.5 * Math.abs(Math.sin(c * 1.9 + jp * 9))), d = ux.clone().multiplyScalar(Math.cos(g)).addScaledVector(uz, Math.sin(g)), at = (e) => [pu + 0.42 * e * Math.cos(g), pv + 0.42 * e * Math.sin(g)];
-        rim.push(corner(S, p.clone().addScaledVector(d, l).addScaledVector(N, -0.3), N.clone().multiplyScalar(plate ? 0.25 : 0.75).add(d), dot, ...at(1), plate ? 0.7 : 0.88)); if (plate) top.push(corner(S, p.clone().addScaledVector(d, l * 0.86).addScaledVector(N, up * (0.8 + 0.4 * Math.abs(Math.sin(c * 2.3 + jh * 7)))), N.clone().addScaledVector(d, 0.35), dot, ...at(0.86), 1));
+        const g = ((c + 0.3 * Math.sin(c * 2.6 + je * 9)) / n) * TAU + turnBy, l = across * grow * (1 + 0.24 * Math.sin(2 * g + jp * 9) + 0.15 * Math.sin(3 * g + je * 9) + 0.1 * Math.sin(5 * g + jh * 9)), d = ux.clone().multiplyScalar(Math.cos(g)).addScaledVector(uz, Math.sin(g)), at = (e) => [pu + 0.42 * e * Math.cos(g), pv + 0.42 * e * Math.sin(g)];
+        rim.push(corner(S, p.clone().addScaledVector(d, l).addScaledVector(N, -0.3), N.clone().multiplyScalar(plate ? 0.25 : 0.75).add(d), dot, ...at(1), plate ? 0.5 : 0.8)); if (plate) top.push(corner(S, p.clone().addScaledVector(d, l * 0.82).addScaledVector(N, up * (0.72 + 0.5 * Math.abs(Math.sin(c * 2.3 + jh * 7)))), N.clone().addScaledVector(d, 0.35), dot, ...at(0.86), 1));
       }
       if (plate) for (let c = 0; c < n; c++) { const e = (c + 1) % n; S.tri(rim[c], rim[e], top[c]); S.tri(rim[e], top[e], top[c]); }
       const heart = corner(S, p.clone().addScaledVector(N, up * (plate ? 0.92 : 1)).addScaledVector(ux, (jh - 0.5) * across * 0.5), N, dot, pu, pv, 1), edge = plate ? top : rim; for (let c = 0; c < n; c++) S.tri(edge[c], edge[(c + 1) % n], heart);
+    }
+    // crumbs of the veil along the margin
+    if (b.crumbs && rung < 2) for (let i = 0, many = Math.round(b.crumbs * (rung ? 0.45 : 1) * (1 - 0.75 * m.old)); i < many; i++) {
+      const [ja, js, jw, jt] = Array.from({ length: 4 }, () => rnd.next()), a = ((i + ja) / many) * TAU, s = lerp(0.95, 1, js), w1 = lerp(0.6, 1.9, jw ** 1.8) * small * (rung ? 1.4 : 1), p = m.cap(s, a), N = m.cap(Math.min(1, s + 0.02), a).sub(m.cap(s - 0.02, a)).cross(m.cap(s, a + 0.06).sub(m.cap(s, a - 0.06))).normalize().negate(), x = new Vector3().crossVectors(N, UP).normalize(), y = new Vector3().crossVectors(N, x), dot = dots[Math.floor(jt * dots.length * 0.999)];
+      const rim = [0, 1, 2, 3].slice(0, rung ? 3 : 4).map((c, _, l) => { const g = (c / l.length) * TAU + jt * 6, d = x.clone().multiplyScalar(Math.cos(g)).addScaledVector(y, Math.sin(g)); return corner(S, p.clone().addScaledVector(d, w1 * (0.8 + 0.5 * Math.abs(Math.sin(c * 2 + ja * 9)))).addScaledVector(N, -0.2), N.clone().multiplyScalar(0.6).add(d), dot, 0.5 + 0.3 * Math.cos(g), 0.5 + 0.3 * Math.sin(g), 0.75); }), top = corner(S, p.clone().addScaledVector(N, w1 * 0.8), N, dot, 0.5, 0.5, 1); for (let c = 0; c < rim.length; c++) S.tri(rim[c], rim[(c + 1) % rim.length], top);
     }
   }
   return { S, m };

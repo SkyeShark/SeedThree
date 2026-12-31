@@ -129,7 +129,7 @@ test('the script makes of a pack what its files say: the levels, their numbers, 
     const slots = mesh.properties.static_materials.map((slot) => slot.material_interface);
     for (const [i, level] of levels.entries()) {
       assert.deepEqual(mesh.levels[i].parts.map((part) => slots[part.slot]), level.parts.map((part) => `${here}/${json.materials[part.material].name}`), `materials of level ${i}`);
-      assert.deepEqual([mesh.levels[i].build.recompute_normals, mesh.levels[i].build.recompute_tangents, mesh.levels[i].build.use_full_precision_u_vs, mesh.levels[i].build.generate_lightmap_u_vs], [false, true, true, false]);
+      assert.deepEqual([mesh.levels[i].build.recompute_normals, mesh.levels[i].build.recompute_tangents, mesh.levels[i].build.use_full_precision_u_vs, mesh.levels[i].build.generate_lightmap_u_vs, mesh.levels[i].build.distance_field_resolution_scale], [false, true, true, false, i ? 0 : 1]);
       for (const [k, { attributes: a, indices, material }] of level.parts.entries()) {
         const part = mesh.levels[i].parts[k], share = 'byShare' in (json.materials[material].extras ?? {}); assert.deepEqual([part.vertices, part.corners], [count(a.POSITION), count(indices)]);
         for (const { vertex, P, N, UV, C } of part.some) {
@@ -152,7 +152,7 @@ test('the script makes of a pack what its files say: the levels, their numbers, 
     assert.equal(impostor.parent, '/Game/SeedThree/M_SeedThree_Impostor');
     for (const [key, value] of Object.entries({
       Centre: center, Size: r, AxisX: [1, 0, 0], AxisY: [0, 0, 1], AxisZ: [0, 1, 0], Views: [plant.grid, plant.frameSize, plant.maxMip], Limbs: { undefined: 0, true: 1, bare: 2 }[plant.limbs],
-      Switch: [plant.distances.at(-1), plant.coverGain, 0], Roughness: [plant.roughness, plant.farRoughness, 0], Transmission: plant.transmission, Leaves: plant.crownGlow ? MANY_LEAVES : OWN_LIGHT, ShadowFloor: plant.shadowFloor ?? 0,
+      Switch: [plant.distances.at(-1), plant.coverGain, 0], Roughness: [plant.crownGlow ? plant.farRoughness : plant.roughness, plant.farRoughness, 0], Transmission: plant.transmission, Leaves: plant.crownGlow ? MANY_LEAVES : OWN_LIGHT, ShadowFloor: plant.shadowFloor ?? 0,
       ToneAt0: three(tone.cosines), ToneAt1: tone.cosines.slice(3), Tone0: three(tone.values), Tone1: tone.values.slice(3),
     })) near([n[key]].flat().slice(0, Array.isArray(value) ? 3 : 1), [value].flat(), 1e-4 * Math.max(1, Math.abs(r)), `${name} ${key}`);
     const set = (path) => { const { srgb, compression_settings: kind, flip_green_channel: flip, mip_gen_settings: mips } = assets[path].properties; return [srgb, kind, flip, mips]; }, AVERAGE = 'TMGS_SIMPLE_AVERAGE';

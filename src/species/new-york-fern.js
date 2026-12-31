@@ -34,6 +34,7 @@ export const newYorkFern = {
   bark: 'hornbeam_branch_albedo.png', barkTint: 0x5a4634,
   leaf: 'new_york_fern_leaflets_albedo.png',
   biome: 'temperate',
+  groundTexture: 'forest_floor_albedo.png', // (the app sets it on the floor of a wood)
   tileWorldSize: 0.2,
   plantSink: 0.02,
   foliageType: 'sprayClusters',

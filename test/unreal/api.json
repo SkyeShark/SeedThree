@@ -60,7 +60,7 @@
  "MaterialShadingModel": {"bases": ["EnumBase"], "values": ["MSM_DEFAULT_LIT", "MSM_TWO_SIDED_FOLIAGE"]},
  "MaterialVectorCoordTransform": {"bases": ["EnumBase"], "values": ["TRANSFORM_INSTANCE", "TRANSFORM_TANGENT", "TRANSFORM_WORLD"]},
  "MaterialVectorCoordTransformSource": {"bases": ["EnumBase"], "values": ["TRANSFORMSOURCE_INSTANCE", "TRANSFORMSOURCE_VIEW", "TRANSFORMSOURCE_WORLD"]},
- "MeshBuildSettings": {"bases": ["StructBase"], "properties": {"recompute_normals": "bool", "recompute_tangents": "bool", "generate_lightmap_u_vs": "bool", "use_full_precision_u_vs": "bool"}, "attributes": "all"},
+ "MeshBuildSettings": {"bases": ["StructBase"], "properties": {"distance_field_resolution_scale": "float", "recompute_normals": "bool", "recompute_tangents": "bool", "generate_lightmap_u_vs": "bool", "use_full_precision_u_vs": "bool"}, "attributes": "all"},
  "MeshNaniteSettings": {"bases": ["StructBase"], "properties": {"enabled": "bool"}, "attributes": "all"},
  "Object": {},
  "PixelDepthOffsetMode": {"bases": ["EnumBase"], "values": ["PDOM_LEGACY"]},

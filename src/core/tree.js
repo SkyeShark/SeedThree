@@ -14,6 +14,7 @@ import { planBlooms } from './yucca-blooms.js';
 import { planHeads, shootTips } from './flower-heads.js';
 import { generateClimber } from './climber.js';
 import { generateBed } from './mushroom-bed.js';
+import { planLitter, buildLitter } from './litter.js';
 import { weather, deadLayers } from './deadwood.js';
 import { bareWood, barkOnWood } from './bare-wood.js';
 import { planAgaveLeaves, buildAgaveLeaves, agaveSnowSeats, sizeOffsets } from './agave-leaves.js';
@@ -158,6 +159,9 @@ function drawCactusLevel(level, plan, rung, key, assets) {
   }
 }
 
+// What has its leaves worked out one by one, as sheets of their own: ferns, herbs, and the dead leaves that lie round mushrooms.
+const LOW = { fern: [planFern, buildFern], herb: [planHerb, buildHerb], litter: [planLitter, buildLitter] };
+
 // Dichotomous plants: one stochastic L-system skeleton (shared across LODs),
 // meshed as ONE merged tube per level (fewer rings at distance), each tip
 // capped by a rosette. No card baking — real geometry with density LOD.
@@ -181,7 +185,7 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
   // The flower heads of a shrub, grown from its own seed (flower-heads.js): planned once, each rung draws them with fewer triangles.
   const headPlan = species.foliageType === 'sprayClusters' && species.foliage !== false && assets.blooms?.grown?.head ? planHeads(terminalStems, stems, species.foliage, new Rng(`${species.name}:${seed}:blooms`), assets.blooms.grown) : null;
   // A fern: every frond and leaflet planned once (fern.js), each rung draws the same ones with fewer triangles. A herb likewise, every leaf a bent sheet of its own (herb-leaves.js).
-  const herb = species.foliage?.kind === 'herb', fernPlan = (herb || species.foliage?.kind === 'fern') && assets.clusterMat ? (herb ? planHerb : planFern)(terminalStems, { ...species.foliage, size, ground: species.plantSink ?? 0.2 }, new Rng(`${species.name}:${seed}:fronds`), stems) : null;
+  const [planLow, buildLow] = LOW[species.foliage?.kind] ?? [], fernPlan = planLow && assets.clusterMat ? planLow(terminalStems, { ...species.foliage, size, ground: species.plantSink ?? 0.2 }, new Rng(`${species.name}:${seed}:fronds`), stems) : null;
   const taperOf = leafPlan && !agave ? shootTaper(terminalStems, stems, species.foliage) : null;
   const coverOf = species.thatchBark ? (species.foliage === false ? () => 0 : skirtCover(terminalStems, stems, species.foliage)) : null;
 
@@ -305,7 +309,7 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
     let leafInstances = 0;
     if (fernPlan && (lv.rosetteDensity ?? 1) > 0) {
       removeTransientGroup(level, 'folGroup');
-      const fern = (herb ? buildHerb : buildFern)(fernPlan, assets.clusterMat, { view: (s) => stemFoliageView(s, meshParams), detail: lv.room ? 0 : i, density: Math.min(1, (lv.rosetteDensity ?? 1) / (i === 2 ? 0.9 : 1)), center: assets.clusterCenter });
+      const fern = buildLow(fernPlan, assets.clusterMat, { view: (s) => stemFoliageView(s, meshParams), detail: lv.room ? 0 : i, density: Math.min(1, (lv.rosetteDensity ?? 1) / (i === 2 ? 0.9 : 1)), center: assets.clusterCenter });
       fern.name = `${level.name}_leaves`; level.add(fern); level.userData.folGroup = fern; leafInstances += fern.userData.leafCount;
     } else if (species.foliageType === 'sprayClusters' && assets.clusterMat && species.foliage !== false && (lv.rosetteDensity ?? 1) > 0) {
       // SHRUB foliage: the authored leaf-spray sheet placed by leaf-cards'
@@ -608,7 +612,7 @@ function buildFrondTree(species, seed, assets, lodOpts) {
   return { group: lod, stems, tips: [] };
 }
 
-import { barkWindPosition, instancedBarkWindPosition, sunDirectionUniform } from './wind.js';
+import { barkWindPosition, instancedBarkWindPosition, sunDirectionUniform, inBake } from './wind.js';
 import { vec3, hash, normalWorld, instanceIndex, materialColor } from 'three/tsl';
 import { snowed } from './snow.js';
 import { woodInLeaves } from './leaf-light.js';
@@ -642,7 +646,7 @@ export function makeBarkMaterial(assets = {}) {
     // the card bake's twigs keep the plain tile: their bake frame has its own ground and up
     mat.userData.plainTwin = makeBarkMaterial({ ...assets, barkLayers: null });
   }
-  return woodInLeaves(mat);
+  return woodInLeaves(mat, undefined, inBake);
 }
 
 // The bark of a plant with a skirt (bark-layers.js thatchNodes). Falls back to plain bark if a map is missing.
@@ -676,7 +680,7 @@ export function forestBarkMaterial(srcMat) {
       map: srcMat.map, normalMap: srcMat.normalMap, roughnessMap: srcMat.roughnessMap,
       color: srcMat.color.clone(), roughness: srcMat.roughness, metalness: srcMat.metalness,
     });
-    mat.positionNode = instancedBarkWindPosition(); woodInLeaves(mat);
+    mat.positionNode = instancedBarkWindPosition(); woodInLeaves(mat, undefined, inBake);
   }
   if (srcMat.userData.barkLayers && srcMat.map) {
     // the hero's bark layers, each tree's noise offset by its instance
