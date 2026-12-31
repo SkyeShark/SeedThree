@@ -40,7 +40,7 @@ const FOLIAGE = {
   pictures: SPRAYS, leafUV: SPRAYS[0].uv, widthRatio: SPRAYS[0].widthRatio,
   clustersPerBranch: 16, farther: { keep: [0.6, 0.42], grow: [1.2, 1.4] }, clusterSize: SIZE, clusterSizeVar: 0.4, clusterQuads: 2,
   alphaTest: 0.42, tint: 0xffffff, many: true, // (a picture holds a hundred leaves)
-  transmit: [0.269, 0.292, 0.235],
+  transmit: [0.268, 0.292, 0.235],
   downAngle: 48, downAngleV: 22, downAngleEnd: 24, droop: -16, droopV: 10, startFrac: 0.05,
   parentSprays: 1, lengthScaled: 1, rotate: 137, // (its feet stay bare)
   plumeSeason: 3, plumeShare: 0.25, plumeHeight: 20, // (a few dry plumes of last year)

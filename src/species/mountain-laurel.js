@@ -3,7 +3,7 @@
 // pockets in which its stamens are caught.
 //
 // Every head grows from the plant's seed (core/flower-heads.js), from buds pleated like piped icing to brown capsules (the season dial). Leaf and bark are cut
-// from photographs (recipes/mountain_laurel_single.json, mountain_laurel_bark.json), the flowers wear measured colours (mountain_laurel_flowers.json).
+// from photographs (recipes/mountain_laurel_single.json, mountain_laurel_bark.json), its flowers are cut from others (mountain_laurel_flowers.json).
 import { shrubControls, shrubAdvancedControls } from './shrub-controls.js';
 import { flowerControls } from './flower-controls.js';
 

@@ -3,7 +3,7 @@
 //
 // How many petals is a dial: none bred into it and it is the wild dog rose, five petals round a ring of golden stamens; twice over and it is a
 // cabbage rose. Every flower grows from the plant's seed (core/flower-heads.js); wild ones set hips, green, then red (the season dial).
-// The leaf is put together from a photographed leaflet (recipes/rose_leaf.json); petals and hips wear measured colours (rose_flowers.json).
+// The leaf is put together from a photographed leaflet (recipes/rose_leaf.json); petals and hips are photographed too (rose_flowers.json).
 import { shrubControls, shrubAdvancedControls } from './shrub-controls.js';
 import { flowerControls } from './flower-controls.js';
 

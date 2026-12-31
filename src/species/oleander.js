@@ -2,7 +2,7 @@
 // leathery leaves in whorls of three, and all summer loose clusters of flowers at the ends of the shoots.
 //
 // Every cluster grows from the plant's seed (core/flower-heads.js): rolled buds, flowers like small propellers, and now and then a pair of long ribbed pods
-// (the season dial). The leaf is cut from a photograph (recipes/oleander_single.json), the flowers wear measured colours (oleander_flowers.json).
+// (the season dial). The leaf is cut from a photograph (recipes/oleander_single.json), so are the flowers (oleander_flowers.json).
 import { shrubControls, shrubAdvancedControls } from './shrub-controls.js';
 import { flowerControls } from './flower-controls.js';
 
