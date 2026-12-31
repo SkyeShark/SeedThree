@@ -326,9 +326,13 @@ app lens, the white oak's LOD2 covers 0.69 of LOD0's pixels, the Douglas fir's 0
 creosote's 0.94, the red maple's 0.56, the pine's 0.69. So after every bake the app renders the
 last rung the viewer sees (LOD2) and the impostor from six cameras at
 the switch distance (four round the horizon at 10°, one at 40°, one at 70°), at the viewer's fov
-and pixel density: the pixels the rung at least half covers (4× MSAA, its alpha cut drawn as
-coverage only) against the impostor's covered share summed over its pixels (its alpha before the
-test, which is what the test keeps on average). The gain is their ratio, within 0.5 to 1.5; it
+and pixel density: the share of each pixel that the rung covers, summed (4× MSAA, its alpha cut
+drawn as coverage only), against the impostor's covered share summed over its pixels (its alpha
+before the test, which is what the test keeps on average). To count every pixel the rung at least
+half covers as a whole one, as was done at first, made far pictures of fine foliage too dense, since
+few of its pixels are ever full: cover past the switch against before it, New York fern 1.26 and now
+1.07, oleander 1.18 and 1.08, date palm 1.15 and 1.08; crowns of broad leaves stay as they were
+(white oak 0.98). The gain is their ratio, within 0.5 to 1.5; it
 applies just past the switch and eases to 1 (LOD0's density) by 1.25× the switch distance, so the
 far crowns are LOD0's and only the switch is matched to the rung. The content stays LOD0's.
 Measured (125–150 ms per bake, on the main thread):

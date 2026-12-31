@@ -68,6 +68,7 @@ export const garlicMustard = {
   bark: 'garlic_mustard_stem_albedo.png', // its green skin and the straw it is in July side by side (scripts/texture/stem_skin.py)
   leaf: 'garlic_mustard_leaves_albedo.png',
   biome: 'temperate',
+  groundTexture: 'forest_floor_albedo.png', // (the app sets it on the floor of a wood)
   tileWorldSize: 0.05,
   plantSink: 0.008,
   foliageType: 'sprayClusters',

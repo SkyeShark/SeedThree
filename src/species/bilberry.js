@@ -1,18 +1,27 @@
-// Bilberry (Vaccinium myrtillus) — low, many-stemmed temperate ground-cover
-// shrub with dense foliage sprays and sparse real fruit beneath the canopy.
+// Bilberry (Vaccinium myrtillus): the low thicket of heaths and light, sour woods, from the ankle to the knee: many green, angular shoots close together,
+// small thin leaves of a bright, yellowish green along them, finely toothed, and single blue-black berries under these.
+//
+// The shoots on its cards are grown from one photographed leaf at life size (recipes/bilberry_single.json, bilberry_shoots.json).
 import { shrubControls, shrubAdvancedControls } from './shrub-controls.js';
+
+const SIZE = 0.094, SHOOTS = [ // (leaves of one to two and a half centimetres)
+  { uv: [0.12695, 0.50488, 0.37305, 0.99512], widthRatio: 0.502, size: 1, share: 1 }, { uv: [0.58838, 0.50488, 0.91113, 0.99512], widthRatio: 0.6582, size: 0.092 / SIZE, share: 1 },
+  { uv: [0.12891, 0.00488, 0.37061, 0.49512], widthRatio: 0.4931, size: 0.116 / SIZE, share: 1 }, { uv: [0.58887, 0.00488, 0.91113, 0.49512], widthRatio: 0.6575, size: 0.082 / SIZE, share: 1 },
+];
 
 export const bilberry = {
   name: 'Bilberry',
   latin: 'Vaccinium myrtillus',
   category: 'shrub',
   bark: 'bilberry_branch_albedo.png',
-  leaf: 'bilberry_albedo.png',
+  leaf: 'bilberry_atlas_albedo.png',
   biome: 'temperate',
+  groundTexture: 'forest_floor_albedo.png', // (the app sets it on the floor of a wood)
   tileWorldSize: 0.35,
   plantSink: 0.012,
   foliageType: 'sprayClusters',
-  controls: shrubControls({ stems: [3, 24], armLength: [0.06, 0.3], spraySize: [0.08, 0.3] }),
+  impostorSupersample: 2,
+  controls: shrubControls({ stems: [3, 24], armLength: [0.06, 0.3], sprayCount: [2, 16], spraySize: [0.05, 0.2] }),
   advancedControls: shrubAdvancedControls(),
   fruit: {
     mesh: 'bilberry_berry.glb',
@@ -20,30 +29,23 @@ export const bilberry = {
     chance: 1,
     startFrac: 0.72,
     maxCount: 40,
-    // Berries hang singly from the leaf axils of the leafy shoots, under the leaves. Those shoots are what the sprays
-    // picture, so the berries hang from points on the pictured twigs (sockets: u across the card, v up from its base;
-    // assets/leaves/bilberry_albedo.png) as well as from the real stems, and the ones open to view are kept (outside:
-    // that share of the choice, the rest chance), so they show on the shrub's surface without leaving their twigs.
+    // Berries hang singly from the lower leaf axils of the leafy shoots, under the leaves. Those shoots are what the cards
+    // picture, so the berries hang from points on the pictured twigs (sockets: u across the card, v up from its base)
+    // as well as from the real stems, and the ones open to view are kept (outside: that share of the choice, the rest
+    // chance), so they show on the shrub's surface without leaving their twigs.
     outside: 0.7,
-    sockets: [[0.5, 0.285], [0.271, 0.327], [0.718, 0.357], [0.537, 0.368], [0.441, 0.383], [0.626, 0.438],
-      [0.492, 0.441], [0.98, 0.456], [0.339, 0.478], [0.46, 0.518], [0.359, 0.566], [0.696, 0.57], [0.445, 0.634],
-      [0.24, 0.65], [0.366, 0.693], [0.679, 0.694], [0.594, 0.77], [0.807, 0.775]],
+    sockets: [[0.5, 0.16], [0.5, 0.24], [0.5, 0.33], [0.5, 0.42]],
   },
   foliage: {
-    clustersPerBranch: 3,
-    clusterSize: 0.17,
-    clusterSizeVar: 0.28,
-    clusterQuads: 2,
-    alphaTest: 0.44,
-    tint: 0xbcd794,
-    transmit: [0.383, 0.348, 0.046],
-    downAngle: 28,
-    downAngleV: 14,
-    droop: 12,
-    startFrac: 0.05,
+    transmit: [0.273, 0.339, 0.045], // the light through a leaf where it is brightest, over 0.7 (scripts/texture/leaf_optics.py)
+    pictures: SHOOTS, leafUV: SHOOTS[0].uv, widthRatio: SHOOTS[0].widthRatio,
+    clustersPerBranch: 7, clusterSize: SIZE, clusterSizeVar: 0.22, clusterQuads: 1,
+    alphaTest: 0.42, tint: 0xffffff,
+    downAngle: 36, downAngleV: 20, droop: 6, droopV: 8, startFrac: 0.05,
     parentSprays: 1,     // leaves all along the upper shoots, not only at their tips
     lengthScaled: 1,     // leaves in proportion to each shoot's length
     rotate: 137,
+    mergeExportPiles: true, // (one draw call for its four pictures in an exported file)
   },
   params: {
     // a low thicket: many green shoots rise close together from the creeping rhizome, upright, no two of an age, and fork at acute angles,

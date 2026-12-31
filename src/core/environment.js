@@ -9,7 +9,7 @@ import {
   MeshBasicMaterial, MeshStandardNodeMaterial, Color, BackSide, RepeatWrapping,
   Sprite, SpriteMaterial, CanvasTexture, AdditiveBlending, Vector3,
 } from 'three/webgpu';
-import { texture, uv, attribute, mix, normalMap, vec2, float } from 'three/tsl';
+import { texture, uv, attribute, mix, normalMap, positionView, vec2, vec4, float } from 'three/tsl';
 
 // ---- deterministic value noise -------------------------------------------
 function hash2(ix, iz, seed) {
@@ -54,7 +54,8 @@ function radialSprite(inner, outer, stops) {
 
 /**
  * @param {object} opts { groundTexture, groundNormal, groundRoughness, rockTexture,
- *   cloudTexture, sunDirection:Vector3, biome, seed, radius, flatRadius, hillHeight }
+ *   cloudTexture, sunDirection:Vector3, biome, seed, radius, flatRadius, hillHeight,
+ *   groundMetres: how wide the ground's picture is in life }
  */
 // Analytic terrain height/rockness — shared by the terrain mesh AND the
 // decoration scatter (grass/rocks placed on the hills, not just the flat disc).
@@ -237,7 +238,12 @@ export function buildEnvironment(opts = {}) {
     // and the visible grid dissolves (classic macro-variation trick).
     const macro = texture(rockT, uv().mul(0.11)).r.mul(0.8).add(0.58);
     rockCol = rockCol.mul(macro);
-    terrainMat.colorNode = mix(texture(grassT, uv()), rockCol, w);
+    // The ground's picture is laid on four metres wide, so that one does not see it repeat across the meadow, but shows
+    // less in life (`groundMetres`: a lawn's ninety centimetres, a metre and a half of a wood's floor). Where one kneels
+    // on it it is read once more at its true size, lighter and darker by patches as the large one is there.
+    const kneeling = isDesert ? null : positionView.z.negate().smoothstep(3, 13).oneMinus().toVar(), life = uv().mul(4 / (opts.groundMetres ?? 0.89));
+    const wide = texture(grassT, uv()), close = kneeling && texture(grassT, life).rgb.mul(texture(grassT, uv()).bias(5).rgb.div(texture(grassT, vec2(0.5)).level(10).rgb).clamp(0.6, 1.6));
+    terrainMat.colorNode = mix(kneeling ? vec4(mix(wide.rgb, close, kneeling), 1) : wide, rockCol, w);
     // Normals + roughness get the SAME 5-way variant blend — full independent
     // materials per rock variant, not one relief set wearing five colors.
     const gN = setup(opts.groundNormal), rN = setup(opts.rockNormal);
@@ -249,7 +255,8 @@ export function buildEnvironment(opts = {}) {
       if (rN3) rockNrm = mix(rockNrm, texture(rN3, rockUv), v2);
       if (rN4) rockNrm = mix(rockNrm, texture(rN4, rockUv), v3);
       if (rN5) rockNrm = mix(rockNrm, texture(rN5, rockUv), v4);
-      terrainMat.normalNode = normalMap(mix(texture(gN, uv()), rockNrm, w));
+      const groundNrm = kneeling ? mix(texture(gN, uv()), texture(gN, life), kneeling) : texture(gN, uv());
+      terrainMat.normalNode = normalMap(mix(groundNrm, rockNrm, w));
     } else if (gN) terrainMat.normalMap = gN;
     const rR = setup(opts.rockRoughness);
     if (rR) {

@@ -867,9 +867,10 @@ const linesOf = (renderer, o) => o.canvasHeight ?? Math.max(720, renderer.getDra
  * Match the impostor's density to the rung it replaces, at the switch. The views
  * hold LOD0 at about the switch's scale, but LOD2 does not always look like LOD0
  * there (the white oak's LOD2 covers ~0.7 of LOD0's pixels at its switch). So: from
- * `directions` cameras at `distance` (the app's fov and pixel density), count the
- * pixels the rung at least half covers (4x MSAA, its alpha cut drawn as coverage
- * only: the faint pixels of thin twigs count as the viewer sees them) and sum the
+ * `directions` cameras at `distance` (the app's fov and pixel density), sum how much
+ * of each pixel the rung covers (4x MSAA, its alpha cut drawn as coverage only; to
+ * count each half covered pixel as a whole one made the far picture of a fern a
+ * quarter too dense, for few of a fine leaf's pixels are ever full) and sum the
  * impostor's coverage over its pixels (a pixel keeps its texel where coverage x gain
  * beats a uniform threshold, so that sum is how many it keeps), then set uCoverGain
  * so the two match, and uNearDist to `distance`: the material applies the gain at
@@ -925,7 +926,6 @@ async function measureImpostorCoverage(renderer, group, o) {
   const prev = { rt: renderer.getRenderTarget(), color: renderer.getClearColor(new Color()), alpha: renderer.getClearAlpha() };
   let impostorPx = 0;
   let rungPx = 0;
-  const byShare = [...cuts.keys()].some((m) => m.userData.byShare); // (needles: a pixel counts by what they cover of it)
   try {
     renderer.setClearColor(0x000000, 0);
     // four cameras round the horizon, two raised ones
@@ -937,7 +937,7 @@ async function measureImpostorCoverage(renderer, group, o) {
       renderer.setRenderTarget(rt);
       renderer.render(probeRung, cam);
       const a1 = await renderer.readRenderTargetPixelsAsync(rt, 0, 0, size, size);
-      for (let i = 0; i < size * size * 4; i += 4) if (byShare) rungPx += a1[i] / 255; else if (a1[i] >= 112) rungPx++; // >= 2 of 4 samples
+      for (let i = 0; i < size * size * 4; i += 4) rungPx += a1[i] / 255;
       mesh.material = probe;
       renderer.setRenderTarget(rt);
       renderer.render(group, cam);

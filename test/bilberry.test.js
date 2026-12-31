@@ -22,7 +22,14 @@ test('bilberry is a registered, foliated dichotomous shrub', () => {
 
 test('bilberry owns complete bark, foliage, and binary fruit assets', () => {
   assertTextureSet('bark', 'bilberry_branch', ['albedo', 'normal', 'roughness']);
-  assertTextureSet('leaves', 'bilberry', ['albedo', 'normal', 'roughness', 'translucency']);
+  assertTextureSet('leaves', 'bilberry_atlas', ['albedo', 'normal', 'roughness', 'translucency']);
+  // its shoots are grown from a photographed leaf, at life size: leaves of one to three centimetres, on shoots of a finger's length
+  const { pictures, clusterSize } = bilberry.foliage, shoots = JSON.parse(readFileSync(fileURLToPath(new URL('../scripts/texture/recipes/bilberry_shoots.json', import.meta.url)), 'utf8'));
+  assert.equal(pictures.length, shoots.pieces.length);
+  for (const [i, p] of shoots.pieces.entries()) {
+    assert.ok(p.leaf * (1 - p.leaf_var) > 0.01 && p.leaf * (1 + p.leaf_var) < 0.034, `a leaf of ${p.leaf} m`);
+    const long = pictures[i].size * clusterSize; assert.ok(long > p.twig && long < p.twig + p.leaf * 1.6, `card ${i} is ${long} m long, its shoot ${p.twig} m and the last leaf`);
+  }
   const fruit = `${assets}fruits/bilberry_berry.glb`;
   assert.ok(existsSync(fruit));
   assert.equal(readFileSync(fruit).subarray(0, 4).toString('ascii'), 'glTF');

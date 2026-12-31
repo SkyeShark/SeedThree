@@ -33,7 +33,7 @@
   "pawpaw_single": { "plates": 1.4, "rough": 0.56, "reflects": [0.04, 0.084, 0.001] },
   "princess_tree_single": { "plates": 1.55, "rough": 0.74, "reflects": [0.048, 0.095, 0.004] },
   "weeping_willow_spray": { "plates": 1.75, "rough": 0.54, "reflects": [0.036, 0.075, 0.004] },
-  "bilberry": { "plates": 1.45, "rough": 0.55, "reflects": [0.048, 0.092, 0.003] },
+  "bilberry_atlas": { "plates": 1.4, "rough": 0.55, "reflects": [0.062, 0.108, 0.005] },
   "raspberry_leaf": { "plates": 1.8, "rough": 0.64, "reflects": [0.04, 0.084, 0.003] },
   "spicebush_atlas": { "plates": 1.35, "rough": 0.55, "reflects": [0.055, 0.105, 0.003] },
   "wineberry_leaf": { "plates": 1.8, "rough": 0.68, "reflects": [0.045, 0.092, 0.003] },

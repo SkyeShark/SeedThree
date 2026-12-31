@@ -600,7 +600,7 @@ async function main() {
     // forest (ensureHorizonForest), after the hero is built.
     const horizonOn = envState.horizon && !isDesert;
     const { group, fog, sampler, terrain, sky, openLight: light } = buildEnvironment({
-      groundTexture, groundNormal, groundRoughness, rockTexture, rockNormal, rockRoughness,
+      groundTexture, groundNormal, groundRoughness, groundMetres: floor?.metres, rockTexture, rockNormal, rockRoughness,
       rockTexture2, rockTexture3, rockNormal2, rockNormal3,
       rockTexture4, rockNormal4, rockTexture5, rockNormal5, blendBrush, terrainMaterial,
       sunDirection: sunDirWorld(), biome: species.biome ?? 'temperate', seed: state.controls.seed,

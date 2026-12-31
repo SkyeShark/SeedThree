@@ -14,6 +14,7 @@ A fully procedural tree and plant generator: pick a species, tune its parameters
 
 ![SeedThree: an eastern redbud in bloom, with the live control panel](docs/media/hero_temperate.jpg)
 ![SeedThree: a Joshua tree in flower and fruit in the desert, with the live control panel](docs/media/hero_desert.jpg)
+![All 105 species on one page, each as the app shows it: broadleaves, conifers, palms, desert plants, garden shrubs, climbers, wildflowers, ferns and mushrooms](docs/media/all_species.jpg)
 ![Eight of the species: white oak, flowering dogwood in bloom, pawpaw, American beech, Douglas fir, ponderosa pine, a saguaro against the light and a Joshua tree in fruit](docs/media/gallery.jpg)
 
 > **Status: `v0.3.0-alpha`.** Ninety-one plants and fourteen mushrooms, full LOD + export pipeline, and a living scene are in — but it's early and rough in places. Expect sharp edges.
@@ -82,7 +83,7 @@ Textures and audio ship in the repo, so a clone runs out of the box — you don'
 - **Barks from scans:** most trunks wear CC0 scans of bark with their relief as it was measured (Poly Haven, ambientCG; `scripts/texture/bark_from_scan.py`), some the CC0 photographs of their own species with the relief built in millimetres (`bark_from_photos.py`, `bark_relief.py`). `scripts/texture/recipes/*_bark.json` names every source and its size.
 - **Grown needle by needle:** the tufts of the ponderosa and the loblolly pine and the sprays of the Douglas fir, from the measures and colours of real ones (`scripts/texture/compose_needles.py`).
 - **Modelled in Blender:** the Joshua tree's flower and fruit clusters (`scripts/bake_joshua_panicles.py`), the saguaro's rows of areoles (`scripts/bake_saguaro_areoles.py`), its flowers, fruit and woodpecker holes (`scripts/bake_saguaro_blooms.py`).
-- **Textures from an image model** (the leaf cards of the common hornbeam, common juniper, bilberry, date palm and athel tamarisk) come from **OpenAI Codex CLI's `$imagegen`** (gpt-image-2). Scripts in `scripts/texture/` chroma-key the alpha, dilate, and derive normal/roughness/translucency maps.
+- **Textures from an image model** (the leaf cards of the common hornbeam, common juniper, date palm and athel tamarisk) come from **OpenAI Codex CLI's `$imagegen`** (gpt-image-2). Scripts in `scripts/texture/` chroma-key the alpha, dilate, and derive normal/roughness/translucency maps.
   - *Date palm:* leaflet sheets and date bunch are text-prompted `$imagegen` (the dead-leaflet sheet is an image edit of the generated live-leaflet sheet), packed by `compose-frond-atlas.mjs`; the trunk's leaf bases are CC0 photographs (`compose-palm-bark-atlas.mjs`); the rachis/peduncle strips are procedural.
   - *Athel tamarisk:* branchlet and flower cards are text-prompted `$imagegen`, packed into one atlas by `compose-leaf-atlas.mjs`.
   - No photographs were used as image inputs; the Wikimedia Commons photos cited in the species files were morphology reference only.

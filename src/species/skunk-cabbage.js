@@ -67,6 +67,7 @@ export const skunkCabbage = {
   bark: 'skunk_cabbage_stalk_albedo.png', // (nothing of its skeleton is seen: every leaf and hood comes out of the ground)
   leaf: 'skunk_cabbage_leaves_albedo.png',
   biome: 'temperate',
+  groundTexture: 'forest_floor_albedo.png', // (the app sets it on the floor of a wood)
   tileWorldSize: 0.08,
   plantSink: 0.01,
   foliageType: 'sprayClusters', woodless: true, // (no stem above the ground that a dial could make rounder)

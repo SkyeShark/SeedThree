@@ -53,8 +53,11 @@ export function drawBells(plan, map, rung) {
     const q = part === 'flower' ? P.crowd.all[0] : part === 'bud' ? P.strip.felt[0] : ripe, out = part === 'flower' ? 0.03 : 0.006, tall = k.height * 1000, wide = (k.radius + out) * 1000 * 0.72 * Math.sqrt(Math.min(1, most / n + 0.2)); barrel(S, q, axis(0).addScaledVector(Y, -out), axis(1).sub(axis(0)).normalize(), [[0, 0, 0], [tall * 0.36, wide, 0.4], [tall * 1.04, 0, 1]], 4, 0.4, 1, 0.84); return S.done();
   }
   const low = axis(0).setY(-0.012), T = [[0, 0.3, 0.62, 1], [0, 0.45, 1], [0, 1]][rung]; rod(S, P.strip.axis[0], [low, ...T.map(axis)], [1.05, ...T.map((t) => lerp(1, 0.42, t))].map((w) => w * k.thick), [6, 4, 3][rung], 0.9);
+  if (k.core && rung && count('flower') > 0.4 * n) { // (in full flower a panicle is closed within: between its outer bells one sees more of them, in their shade, and not the sky)
+    const tall = k.height * 1000, wide = k.radius * 1000 * k.core; barrel(S, P.crowd.all[0], axis(0), axis(1).sub(axis(0)).normalize(), [[tall * 0.03, wide * 0.55, 0], [tall * 0.36, wide, 0.4], [tall * 0.96, 0, 1]], 4, 0.4, 1, 0.66);
+  }
   for (const [i, u] of units.entries()) {
-    if (!u.part && !k.fruit) continue;
+    if (!u.part && !k.fruit || rung === 2 && k.core && u.part === 'flower' && u.rnd > 0.6) continue; // (high up, before a closed heart, three bells of five make the outline)
     // its frame: the way it goes, the way out of the panicle that stands square to that, and the way round
     const a = u.look, o = u.face.clone().setY(0); if (o.lengthSq() < 0.02) o.set(Math.cos(u.spin), 0, Math.sin(u.spin)); o.addScaledVector(a, -o.dot(a)).normalize(); const t = new Vector3().crossVectors(a, o), L = u.shade, z = (k.flower.long / LIFE) * u.size, foot = axis(u.node ?? clamp((u.at.y - k.stalk) / Math.max(1e-6, k.height) - 0.05));
     if (rung === 0) { const knee = foot.clone().lerp(u.at, 0.62).addScaledVector(Y, 0.3 * foot.distanceTo(u.at)); rod(S, P.strip.stalk[0], [foot, knee, u.at], [k.thick * 0.55, k.thick * 0.42, k.thick * 0.5], 3, L * 0.85); }

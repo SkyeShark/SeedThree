@@ -11,16 +11,16 @@ const LEAF = [0.2061, 0, 0.8018, 0.9922];
 const MIRROR = [LEAF[2], LEAF[1], LEAF[0], LEAF[3]];
 
 // The year: bells on bare wood, the summer's leaves with a few panicles of capsules, the bare winter tree with its brown ones. The dials for the panicles keep
-// their meaning in each: how many a summer's tree bears, and in April nearly every outer twig.
+// their meaning in each: how many a summer's tree bears, and in April every twig: then the whole crown is violet.
 const season = {
   key: 'season', name: 'Season', dropdown: { 'April: in flower': 0, Summer: 1, Winter: 2 },
   get: (s) => (s.foliage?.leavesPerBranch > 0 ? 1 : (s.foliage?.bloomStage ?? 1) < 0.8 ? 0 : 2),
   set: (s, v) => {
     if (Number(v) === 1 || !s.foliage) return; const f = s.foliage;
-    Object.assign(f, { leavesPerBranch: 0, ...(Number(v) ? { bloomStage: 1, bloomShare: Math.min(1, f.bloomShare * 1.4) } : { bloomStage: 0.44, bloomShare: Math.min(1, f.bloomShare * 8) }) });
+    Object.assign(f, { leavesPerBranch: 0, ...(Number(v) ? { bloomStage: 1, bloomShare: Math.min(1, f.bloomShare * 1.4) } : { bloomStage: 0.44, bloomShare: Math.min(1, f.bloomShare * 8.4) }) });
   },
 };
-const panicles = flowerControls({ twigs: 'Twigs with a panicle', fruit: 'Capsules set', bloomShare: [0, 0.4], tree: 3.8 }).filter((c) => c.key !== 'bloomStage');
+const panicles = flowerControls({ twigs: 'Twigs with a panicle', fruit: 'Capsules set', bloomShare: [0, 0.4], tree: 2.8 }).filter((c) => c.key !== 'bloomStage');
 const RANGES = { height: { min: 4, max: 20 }, branchDensity: { min: 5, max: 30 }, leafSize: { name: 'Leaf size, with its stalk (m)', min: 0.15, max: 0.6 }, leavesPerBranch: { max: 20 } };
 
 // The pieces of a panicle (recipes/princess_tree_flowers.json, printed by scripts/texture/flower_pieces.py): where each is in the picture, how large its card is (mm), where that is folded, where
@@ -65,9 +65,9 @@ export const princessTree = {
   tileWorldSize: 0.7, // metres of real bark the tile covers
   controls: [...broadleafControls.map((c) => ({ ...c, ...RANGES[c.key] })), ...panicles, season],
   bloomStalks: {
-    map: 'princess_tree_flowers', cut: 0.45, colours: ['violet'], pieces: PIECES, kinds: 16, upright: 0.8, close: 0.42, above: 3.8, high: 7,
-    head: {
-      form: 'cone', count: 40, tiers: 8, radius: 0.064, height: 0.35, widest: 0.14, foot: 0.9, tip: 0.32, stalk: 0.04, thick: 0.0032, tight: 0.55, jitter: 0.2, up: 0.1, hang: 0.76, order: 'foot',
+    map: 'princess_tree_flowers', cut: 0.45, colours: ['violet'], pieces: PIECES, kinds: 16, upright: 0.8, perTwig: 1.7, aside: 0.7, close: 0.4, above: 2.8, high: 5.5,
+    head: { // (a panicle of a hand's width and a foot and more in length; a shoot bears one at its end and often another below it)
+      form: 'cone', count: 42, tiers: 9, radius: 0.096, height: 0.44, core: 0.66, widest: 0.16, foot: 0.9, tip: 0.32, stalk: 0.04, thick: 0.0032, tight: 0.55, jitter: 0.2, up: 0.1, hang: 0.76, order: 'foot',
       flower: { long: 0.056, layers: [] }, fruit: { long: 0.036, wide: 0.026, nod: 0.15, rows: [[0, 0.3], [0.26, 0.9], [0.55, 0.96], [0.84, 0.52], [1, 0.03]] }, spread: 0.36, fruitSet: 0.55,
     },
   },

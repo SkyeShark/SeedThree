@@ -417,7 +417,7 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
 - **Foliage:** **the largest leaves of these woods: soft, broad hearts of 15–28 cm** (on young shoots twice that), entire, drawn out to a point, five pale main
   veins from the stalk, downy beneath; on stalks of a hand's length, in pairs, hanging. They come late, after the flowers, and fall green.
 - **Bark:** thin, grey-brown, set with pale corky dots, later in shallow, light cracks.
-- **Flowers:** April, on bare wood: **upright panicles of 25–40 cm at the twigs' ends, violet bells of 5–6 cm with paler lips, each out of a cup of golden felt**.
+- **Flowers:** April, on bare wood: **upright panicles of 25–50 cm at the twigs' ends and often one more below, so many that the whole crown is violet; bells of 5–6 cm with paler lips, each out of a cup of golden felt**.
   All winter the next year's buds stand ready, golden and as large as peas.
 - **Fruit:** pointed capsules of 3–4 cm, green and sticky in summer, then brown and split in two; the empty ones hang on for years.
 - **Signature:** violet bells in golden cups before a single leaf; and those leaves. (*Season*: April in flower, summer, winter.)

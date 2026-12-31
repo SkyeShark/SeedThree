@@ -1,0 +1,16 @@
+{
+ "name": "bilberry",
+ "species": "Vaccinium myrtillus",
+ "note": "this year's shoots of a bilberry with their leaves at life size, grown from one photographed leaf (bilberry_single.json): alternate, close together, small ones at the tip and at the foot",
+ "leaves": [{ "of": "bilberry_single", "stalk": 0.04 }],
+ "size": 2048,
+ "pieces": [
+  { "slot": [0, 0, 1024, 1024], "seed": 5, "arrangement": "alternate", "leaves": 9, "leaf": 0.0225, "leaf_var": 0.22, "twig": 0.078, "bare": 0.08, "crowd": 0.1, "kink": 0.022, "fan": [12, 9, 62] },
+  { "slot": [1024, 0, 1024, 1024], "seed": 8, "arrangement": "alternate", "leaves": 7, "leaf": 0.0245, "leaf_var": 0.2, "twig": 0.062, "bare": 0.06, "crowd": 0.1, "kink": 0.026, "fan": [10, 11, 66] },
+  { "slot": [0, 1024, 1024, 1024], "seed": 13, "arrangement": "alternate", "leaves": 11, "leaf": 0.021, "leaf_var": 0.24, "twig": 0.094, "bare": 0.1, "crowd": 0.05, "kink": 0.02, "fan": [12, 8, 58] },
+  { "slot": [1024, 1024, 1024, 1024], "seed": 21, "arrangement": "alternate", "leaves": 6, "leaf": 0.026, "leaf_var": 0.2, "twig": 0.052, "bare": 0.05, "crowd": 0.15, "kink": 0.028, "fan": [8, 13, 70] }
+ ],
+ "bend": { "arch": 20, "fold": 24, "twist": 24, "wave": 0.0, "turned": 0.05 },
+ "tone": { "vary": 0.2, "under": 1.35, "shade": 0.42, "mean": [0.074, 0.124, 0.0145], "even": 0.5 },
+ "twig": { "rgb": [0.1, 0.17, 0.045], "stalk_rgb": [0.13, 0.2, 0.05], "width": 0.0012 }
+}

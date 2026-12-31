@@ -1,0 +1,26 @@
+{
+ "name": "bilberry_single",
+ "species": "Vaccinium myrtillus",
+ "source": {
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/130973736/original.jpg",
+  "file": "bilberry_single_inat130973736.jpg",
+  "page": "https://www.inaturalist.org/observations/79939231",
+  "license": "CC0",
+  "note": "one leaf of a shoot in May, seen from the front and nearly flat: a pointed oval of thin, bright green, finely toothed all round, its net of veins standing out pale. Two brown marks on it are filled with its own skin. The picture carries the leaf's full colour, so the species' leaf tint stays white"
+ },
+ "green": {"h": [40, 140], "s_min": 0.3, "v_min": 0.25, "close": 3},
+ "grabcut": false,
+ "inner": 3.2,
+ "hull": [[659, 584], [672, 570], [688, 561], [716, 555], [742, 547], [775, 544], [802, 539], [818, 534], [850, 530], [880, 525], [905, 527], [938, 530], [966, 540], [1001, 549], [1030, 566], [1049, 580], [1068, 602], [1084, 625], [1093, 643], [1097, 675], [1097, 712], [1096, 742], [1094, 764], [1086, 775], [1078, 790], [1062, 790], [1042, 783], [1010, 777], [985, 779], [962, 778], [936, 772], [905, 762], [880, 753], [852, 743], [831, 725], [817, 707], [799, 692], [770, 675], [741, 655], [714, 637], [690, 625], [674, 603]],
+ "fg": [[760, 600], [880, 600], [960, 640], [1030, 690], [900, 700]],
+ "fill": [[[658, 584], [671, 571], [688, 562], [712, 557], [720, 600], [705, 628], [688, 620], [673, 602]]],
+ "base": [1088, 768],
+ "tip": [660, 585],
+ "clone": [[850, 670, 15, -4, 30], [836, 668, 12, -6, -26], [866, 668, 12, 4, -26], [947, 682, 9, 20, 16]],
+ "rim": 3,
+ "petiole": {"sample": [[1040, 737], [1060, 747]], "width": [0.03, 0.022], "curve": 0.0},
+ "grade": {"lum": 0.1, "hue": 88, "hue_pull": 0.35, "sat": 0.95},
+ "light": {"sigma": 0.12, "strength": 0.9, "chroma": 0.5},
+ "tint": "ffffff",
+ "card": {"size": 1024, "top": 0.012, "side": 0.03, "blade_bottom": 0.955, "petiole_end": 0.992}
+}
