@@ -438,6 +438,20 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
 - **Fruit:** crowded little clusters of ivory drupes of 4–5 mm that hang on all winter (*Clusters of berries*).
 - **Signature:** leaves of three; branches standing off a trunk that is not theirs. Every part of it burns the skin.
 
+### 97. Oriental Bittersweet — *Celastrus orbiculatus*
+- **Form:** a woody vine with nothing to hold on by: it **winds, always as a right-handed screw** (on the side that faces one it rises to the right), round young trees, fences and its own
+  kind. On a trunk of 7–12 cm an old stem of 2 cm takes 40–55 cm a round, on a post of 4 cm one of 1.5 cm 15–20 cm, a shoot of 3 mm only 5–6 cm; two of a kind in a rope run almost
+  lengthwise. **Two or three stems keep company and share the round**; the bark above each swells until it lies in a groove. Shoots of 0.5–2 m start up and out, bow and hang like
+  whips, their tips turned up, and wind round one another in the air. The oldest stems grow as thick as an arm (*Thickness of the oldest stem*). Built with four stems on a sapling of
+  7 cm and 3.6 m; on fences of rails or wire it goes up the posts and along the top; without a hold it makes thickets of its own canes, or lies over the ground in hoops.
+- **Bark:** shoots of the year green with pale warts; then smooth, grey-brown, with pale raised pores of 1 mm; from 1–2 cm on pale fields in long shallow diamonds between raised bands
+  of brown cork.
+- **Foliage:** alternate, light green, thin, finely blunt-toothed, 6–10 cm: **nearly round with a short sudden tip on the flowering side shoots, egg-shaped and long-pointed on the
+  climbing ones**. In October a clear, even yellow.
+- **Fruit:** in most axils of whole side shoots, one to five on a stalk of a centimetre: green balls of 5–6 mm in June, yellow and 8 mm in September; **in October each splits into three
+  boat-shaped yellow valves that bend back from a glossy scarlet heart**. The hearts hang on all winter, the valves go one by one. (*Season*; *Fruit* says how much of it.)
+- **Signature:** a rope round a strangled sapling; scarlet and yellow beads along bare whips.
+
 ### 55. Box Elder — *Acer negundo*
 - **Form:** 9–15 m, short-lived and crooked; river banks, wet meadows, wood edges. In the open **as wide as it is high, on a
   short trunk that parts at an eighth of the height into a handful of limbs like the ribs of a fan**; in the wood slender,

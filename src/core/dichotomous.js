@@ -432,7 +432,7 @@ export function decimatedStemView(stem, p) {
     _db.subVectors(pts[i + 1], pts[i]).normalize();
     bend += _da.angleTo(_db);
     const rDrift = Math.abs(stem.radii[i] - rKept) / Math.max(rKept, 1e-4);
-    if (bend >= keepAng || gap >= p.ringMaxSpacing || rDrift >= 0.12) {
+    if (bend >= keepAng || gap >= p.ringMaxSpacing || rDrift >= (p.ringKeepDrift ?? 0.12)) {
       keep.push(i); gap = 0; bend = 0; rKept = stem.radii[i];
     }
   }
@@ -491,7 +491,7 @@ function ringVertices(center, tangent, refDir, radius, seg, uvY, uScale, out, pr
   for (let j = 0; j <= seg; j++) {
     const a = (j / seg) * Math.PI * 2;
     const dir = new Vector3().copy(n).multiplyScalar(Math.cos(a)).addScaledVector(b, Math.sin(a));
-    const rr = waves ? radius * waves(a) : radius;
+    const rr = waves ? radius * waves(a, dir) : radius;
     out.pos.push(center.x + dir.x * rr, center.y + dir.y * rr, center.z + dir.z * rr);
     out.nrm.push(dir.x, dir.y, dir.z);
     // swapUV (barkGrainU): the bark image's grain runs along X, so put the
@@ -526,7 +526,10 @@ export function buildMergedMesh(stems, params, targetGeo = null) {
   p.radialSegs = Math.max(3, Math.round(Number.isFinite(p.radialSegs) ? p.radialSegs : 3)); // (a tube needs at least a triangle)
   const seg = p.radialSegs;
   const ringLen = seg + 1;
-  const out = { pos: [], nrm: [], uv: [], wind: [], center: [], idx: [], cover: [] };
+  // What a stem may bring along (twining.js): `sides`, how many it has on each rung; `rings`, how each rung thins its rings; `wear`(metres from its foot, 0..1 round it, from afar) -> [u, v, and of
+  // the skin it had before: u, v, how much of that is left]: its own columns of a bark picture that holds several skins side by side (the older one gives way along its plates, as a bough's bark does on its
+  // limb: bark-layers.js aJoin); `swell`(ring, way out) -> x its radius there: bark that has grown over a vine; `open`: its end is left open; `until`: the last rung that shows it.
+  const out = { pos: [], nrm: [], uv: [], wind: [], center: [], idx: [], cover: [], join: stems.some((s) => s.wear) && (p.rung ?? 0) < 2 ? [] : null }, moreOf = (stem) => (stem.sides ? stem.sides[p.rung ?? 0] / seg : stem.more);
   const joints = []; // softForks: [last ring of a stem, first ring of an arm]
   const P = out.pos;
   const dsq = (i, k) => { const a3 = i * 3, b3 = k * 3; const dx = P[a3] - P[b3], dy = P[a3 + 1] - P[b3 + 1], dz = P[a3 + 2] - P[b3 + 2]; return dx * dx + dy * dy + dz * dz; };
@@ -562,12 +565,12 @@ export function buildMergedMesh(stems, params, targetGeo = null) {
   // shaped), or the GAP exceeds ringMaxSpacing. Off (hero) when ringMaxSpacing
   // is unset/0 — the stem is used as-is, no copies made.
   const decimate = (p.ringMaxSpacing ?? 0) > 0;
-  const ringsOf = (stem) => (decimate ? decimatedStemView(stem, p) : stem);
+  const ringsOf = (stem) => (decimate ? decimatedStemView(stem, stem.rings ? { ...p, ...stem.rings[p.rung ?? 0] } : p) : stem);
 
   // Emit a stem's rings; return the base index of its FIRST and LAST ring so a
   // parent can stitch into the child's first, and children stitch into ours.
   function emitStem(stem, refDir0, vY0, tan0 = null) {
-    const sv = ringsOf(stem); // decimated view of points/radii/winds (or the stem itself)
+    const sv = ringsOf(stem), sides = moreOf(stem); // decimated view of points/radii/winds (or the stem itself)
     const { tangents } = framesFor(sv.points);
     // A CONTINUATION child (main axis / single F) shares the parent's END tangent for
     // its first ring, so that ring is bit-identical to the parent's LAST ring (same
@@ -597,7 +600,7 @@ export function buildMergedMesh(stems, params, targetGeo = null) {
       tileV = Math.max(0.02, (circRef / Math.max(1, ba.tilesAround)) * (ba.tileAspect ?? 1));
     } else {
       const wraps = circRef / p.tileWorldSize;
-      uScale = wraps >= 0.75 || stem.more ? Math.max(1, Math.round(wraps)) : wraps; // integer on stems, fractional only on thin twigs
+      uScale = wraps >= 0.75 || sides ? Math.max(1, Math.round(wraps)) : wraps; // integer on stems, fractional only on thin twigs
       tileV = Math.max(0.02, circRef / uScale);
     }
     let stemLen = 0; for (let i = 1; i < sv.points.length; i++) stemLen += sv.points[i].distanceTo(sv.points[i - 1]);
@@ -607,14 +610,17 @@ export function buildMergedMesh(stems, params, targetGeo = null) {
     for (let i = 0; i < sv.points.length; i++) {
       const base = out.pos.length / 3;
       if (i > 0) { const dl = sv.points[i].distanceTo(sv.points[i - 1]); vY += dl / tileV; arc += dl; }
-      const more = stem.more ?? (foot && sv.points[i].y < p.rootFluteHeight ? footSides : 1), corners = seg * more + 1;
-      ref = ringVertices(sv.points[i], tangents[i], ref, sv.radii[i] * (p.taperOf ? p.taperOf(stem, stemLen - arc) : 1), seg * more, vY, uScale, out, i > 0 ? tangents[i - 1] : null, p.barkGrainU, foot ? rootWaves(p, sv.points[i].y) : null);
+      const more = sides ?? (foot && sv.points[i].y < p.rootFluteHeight ? footSides : 1), corners = Math.round(seg * more) + 1;
+      ref = ringVertices(sv.points[i], tangents[i], ref, sv.radii[i] * (p.taperOf ? p.taperOf(stem, stemLen - arc) : 1), corners - 1, vY, uScale, out, i > 0 ? tangents[i - 1] : null, p.barkGrainU, stem.swell ? (a, way) => stem.swell(sv.points[i], way) : foot ? rootWaves(p, sv.points[i].y) : null);
+      for (let j = 0; (stem.wear || out.join) && j < corners; j++) {
+        const own = stem.wear?.(arc, j / (corners - 1), !out.join), at = out.uv.length - 2 * (corners - j); if (own) { out.uv[at] = own[0]; out.uv[at + 1] = own[1]; } out.join?.push(own?.[2] ?? 0, own?.[3] ?? 0, own?.[4] ?? 0);
+      }
       // wind weight per ring vertex
       for (let j = 0; j < corners; j++) out.wind[out.wind.length - corners + j] = sv.winds[i];
       if (p.coverOf) { const share = p.coverOf(stem, stemLen - arc); for (let j = 0; j < corners; j++) out.cover.push(share, j / (corners - 1), stemLen - arc); }
       if (stem.broken != null && i === sv.points.length - 1) for (let j = 0; j < corners; j++) { const g = (j / (corners - 1)) * Math.PI * 2 + stem.broken; out.pos[(base + j) * 3 + 1] += sv.radii[i] * (0.55 * Math.sin(g) + 0.34 * Math.sin(2 * g + 1.3) + 0.3 * Math.sin(5 * g + 0.7) + 0.2 * Math.sin(9 * g)); } // (a trunk that snapped: splinters, high on one side)
       rings.push(base);
-      if (i > 0) { if (more === before) stitch(rings[i - 1], base, seg * more); else stitchFoot(rings[i - 1], base, before); }
+      if (i > 0) { if (more === before) stitch(rings[i - 1], base, corners - 1); else stitchFoot(rings[i - 1], base, before); }
       before = more;
     }
     const lastBase = rings[rings.length - 1];
@@ -626,16 +632,16 @@ export function buildMergedMesh(stems, params, targetGeo = null) {
     for (const child of kids) {
       const isContinuation = child.level === stem.level;
       const childFirst = emitStem(child, ref, vY, isContinuation ? lastTan : null);
-      stitch(lastBase, childFirst.first);
+      if (moreOf(child) === sides) stitch(lastBase, childFirst.first); // (a stem that goes on with fewer sides begins in the last ring of the one before)
       if (p.softForks) joints.push([lastBase, childFirst.first]);
     }
     // ROUNDED CAP on terminal tips: close the open tube end with a short dome (no
     // hollow hole). On a twig thinner than a pencil one point does: forty triangles each were a third of a shrub.
-    if (kids.length === 0) {
+    if (kids.length === 0 && !stem.open) {
       const capR = sv.radii[sv.radii.length - 1] * (p.taperOf ? p.taperOf(stem, 0) : 1);
       const capC = sv.points[sv.points.length - 1];
       const capWind = sv.winds[sv.winds.length - 1];
-      const nDome = capR < 0.006 || stem.more ? 0 : 3, round = seg * (stem.more ?? 1); // (stem.more: a stem of so many times the sides, the trunk a climber stands on)
+      const nDome = capR < 0.006 || sides || stem.wear ? 0 : 3, round = Math.round(seg * (sides ?? 1)); // (stem.more: a stem of so many times the sides, the trunk a climber stands on)
       let prev = lastBase, capVY = vY;
       for (let s = 1; s <= nDome; s++) {
         const ang = (s / (nDome + 1)) * (Math.PI / 2);
@@ -643,7 +649,7 @@ export function buildMergedMesh(stems, params, targetGeo = null) {
         const base = out.pos.length / 3;
         capVY += (capR / (nDome + 1)) / tileV;
         ringVertices(dC, lastTan, ref, capR * Math.cos(ang), seg, capVY, uScale, out, null, p.barkGrainU);
-        for (let j = 0; j < ringLen; j++) out.wind[out.wind.length - ringLen + j] = capWind;
+        for (let j = 0; j < ringLen; j++) { out.wind[out.wind.length - ringLen + j] = capWind; out.join?.push(0, 0, 0); }
         if (p.coverOf) { const share = p.coverOf(stem, 0); for (let j = 0; j < ringLen; j++) out.cover.push(share, j / seg, -capR * Math.sin(ang)); }
         stitch(prev, base);
         prev = base;
@@ -659,7 +665,9 @@ export function buildMergedMesh(stems, params, targetGeo = null) {
       for (let j = 0; j <= round; j++) {
         out.pos.push(aC.x, aC.y, aC.z);
         out.nrm.push(lastTan.x, lastTan.y, lastTan.z);
-        if (p.barkGrainU) out.uv.push(apexVY, (j / round) * uScale);
+        const own = stem.wear?.(arc + capR * 0.5, j / round, !out.join); out.join?.push(own?.[2] ?? 0, own?.[3] ?? 0, own?.[4] ?? 0);
+        if (own) out.uv.push(own[0], own[1]);
+        else if (p.barkGrainU) out.uv.push(apexVY, (j / round) * uScale);
         else out.uv.push((j / round) * uScale, apexVY);
         out.wind.push(capWind);
         out.center.push(capC.x, capC.y, capC.z);
@@ -675,7 +683,7 @@ export function buildMergedMesh(stems, params, targetGeo = null) {
   const childSet = new Set();
   for (const s of stems) for (const c of s.children) childSet.add(c);
   for (const s of stems) {
-    if (childSet.has(s) || s.unseen || (s.fine && p.ringMaxSpacing > 0)) continue; // (a twig hidden in a clipped shrub; the farther levels leave out all of them: topiary.js)
+    if (childSet.has(s) || s.unseen || (s.fine && p.ringMaxSpacing > 0) || (p.rung ?? 0) > (s.until ?? 9)) continue; // (a twig hidden in a clipped shrub; the farther levels leave out all of them: topiary.js)
     const t0 = new Vector3().subVectors(s.points[1], s.points[0]).normalize();
     emitStem(s, perp(t0), 0);
   }
@@ -687,6 +695,7 @@ export function buildMergedMesh(stems, params, targetGeo = null) {
   g.setAttribute('aWind', new BufferAttribute(new Float32Array(out.wind), 1));
   g.setAttribute('aStemCenter', new BufferAttribute(new Float32Array(out.center), 3));
   if (p.coverOf) g.setAttribute('aCover', new BufferAttribute(new Float32Array(out.cover), 3));
+  if (out.join) g.setAttribute('aJoin', new BufferAttribute(new Float32Array(out.join), 3)); else if (targetGeo?.getAttribute('aJoin')) g.deleteAttribute('aJoin');
   g.setIndex(out.idx);
   g.computeVertexNormals();
   // Weld SHADING normals across coincident positions: fork joints (parent-last ring

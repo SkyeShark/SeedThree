@@ -1,0 +1,24 @@
+{
+ "name": "oriental_bittersweet_pointed",
+ "species": "Celastrus orbiculatus",
+ "source": {
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/441377792/original.jpeg",
+  "file": "oriental_bittersweet_inat441377792.jpeg",
+  "page": "https://www.inaturalist.org/observations/246828026",
+  "license": "CC0",
+  "note": "the same eighteen leaves: the third of the middle row, from a long climbing shoot, egg-shaped, its tip drawn out; a margin curled over beside the tip laid flat again"
+ },
+ "green": { "h": [62, 185], "s_min": 0.16, "v_min": 0.08, "close": 5 },
+ "fg": [[760, 620], [700, 800], [850, 800], [780, 900], [720, 700], [795, 560], [870, 740], [803, 528]],
+ "bg": [[680, 560], [880, 560], [650, 950], [880, 960], [720, 1020], [810, 1020], [838, 560]],
+ "base": [764, 1003],
+ "tip": [806, 515],
+ "fill": [[[801, 540], [806, 562], [814, 584], [826, 604], [838, 626], [820, 630], [800, 610], [796, 570]]],
+ "clone": [[812, 594, 20, -34, 26], [738, 800, 24, -8, 60], [716, 770, 18, -20, 60], [893, 742, 18, -34, 40]],
+ "rim": 2,
+ "card": { "size": 1024, "top": 0.012, "side": 0.03, "blade_bottom": 0.8, "petiole_end": 0.99 },
+ "petiole": { "sample": [[769, 960], [768, 972]], "width": [0.013, 0.013], "curve": 0.012, "gain": 1.1 },
+ "grade": { "lum": 0.11, "hue": 104, "hue_pull": 0.4, "sat": 0.9 },
+ "tint": "ffffff",
+ "light": { "sigma": 0.1, "strength": 0.95, "chroma": 0.7 }
+}

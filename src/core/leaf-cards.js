@@ -82,16 +82,22 @@ function makeLeafGeometry(quads = 2, topAnchored = false, uvRect = null, blade =
 
 // A leaf that is not flat: its halves stand up from the midrib by `fold` degrees, and it curves down by `curl` degrees from its
 // stalk to its tip, over `rows` rows. Seen edge-on it still shows a leaf where a flat card shows a line; four triangles a row.
-function bladeGeometry([u0, v0, u1, v1], { fold = 14, curl = 24, rows = 2 }) {
+// `kite`: only two triangles, that meet along the midrib: foot, tip and a corner to either side, so far up (share of its height). For
+// small leaves by the thousand; their picture leaves room for it round each (scripts/texture/leaf_seasons.py `kite`).
+function bladeGeometry([u0, v0, u1, v1], { fold = 14, curl = 24, rows = 2, kite = 0 }) {
   const f = (fold * Math.PI) / 180, bend = Math.max(1e-3, (curl * Math.PI) / 180), P = [], N = [], UV = [], I = [];
-  for (let r = 0; r <= rows; r++) {
-    const t = r / rows, a = bend * t, y = Math.sin(a) / bend, z = -(1 - Math.cos(a)) / bend, ny = Math.sin(a), nz = Math.cos(a);
-    for (const side of [-1, 0, 1]) {
+  const row = (t, sides) => {
+    const a = bend * t, y = Math.sin(a) / bend, z = -(1 - Math.cos(a)) / bend, ny = Math.sin(a), nz = Math.cos(a);
+    for (const side of sides) {
       const up = Math.abs(side) * 0.5 * Math.sin(f);
       P.push(side * 0.5 * Math.cos(f), y + up * ny, z + up * nz);
       N.push(-side * Math.sin(f), ny * Math.cos(side * f), nz * Math.cos(side * f));
       UV.push(u0 + (side * 0.5 + 0.5) * (u1 - u0), v0 + t * (v1 - v0));
     }
+  };
+  if (kite) { row(0, [0]); row(kite, [1]); row(1, [0]); row(kite, [-1]); I.push(0, 1, 2, 0, 2, 3); }
+  else for (let r = 0; r <= rows; r++) {
+    row(r / rows, [-1, 0, 1]);
     if (r) for (const c of [0, 1]) { const b = (r - 1) * 3 + c; I.push(b, b + 1, b + 4, b, b + 4, b + 3); }
   }
   const g = new BufferGeometry();
@@ -676,9 +682,9 @@ export function buildFoliage(terminalStems, cfg, stream, material, centerUniform
         }
       }
 
-      let s = c.size * (1 - c.taper * frac) * (1 + rng.vary(0, c.sizeVar)), wide = c.widthRatio;
+      let s = c.size * (1 - c.taper * frac) * (1 + rng.vary(0, c.sizeVar)) * (stem.grown ?? 1), wide = c.widthRatio; // (stem.grown: a leaf that has just unfolded, twining.js)
       if (pictures) {
-        const lot = rng.next(); if (i === 0) ownLot = lot; // (picturePer 'twig': all leaves of one twig wear the same picture, the leaflets of one leaf the same autumn)
+        const lot = rng.next(); if (i === 0) ownLot = stem.lot ?? lot; // (picturePer 'twig': all leaves of one twig wear the same picture, the leaflets of one leaf the same autumn)
         let k = 0, t = (c.picturePer === 'twig' ? ownLot : lot) * allShares; while (k < pictures.length - 1 && (t -= shares[k]) >= 0) k++;
         picture[idx] = k; s *= pictures[k].size ?? 1; wide = pictures[k].widthRatio ?? wide;
         if (rng.next() < 0.5) q.multiply(qb.setFromAxisAngle(Y, Math.PI)); // from its other side a card shows its picture mirrored

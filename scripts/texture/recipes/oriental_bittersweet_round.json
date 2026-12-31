@@ -1,0 +1,24 @@
+{
+ "name": "oriental_bittersweet_round",
+ "species": "Celastrus orbiculatus",
+ "source": {
+  "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/441377792/original.jpeg",
+  "file": "oriental_bittersweet_inat441377792.jpeg",
+  "page": "https://www.inaturalist.org/observations/246828026",
+  "license": "CC0",
+  "note": "eighteen leaves of one plant laid flat on a board and lit from the front: the fourth of the upper row, from a flowering side shoot, nearly round, finely blunt-toothed, broadest above its middle. Relief at --strength 1.8, roughness at --gloss 0.3. The picture carries the leaf's full colour, so the species' leaf tint stays white"
+ },
+ "green": { "h": [62, 175], "s_min": 0.2, "v_min": 0.12, "close": 5 },
+ "fg": [[1230, 200], [1350, 180], [1280, 350], [1200, 320], [1370, 300], [1278, 440], [1290, 130]],
+ "bg": [[1160, 130], [1410, 130], [1150, 420], [1400, 420], [1230, 480], [1330, 480], [1290, 90]],
+ "base": [1280, 476],
+ "tip": [1301, 111],
+ "inpaint": [[1365, 215, 6]],
+ "clone": [[1289, 121, 17, 26, 10], [1300, 358, 24, 34, -44], [1262, 372, 20, -30, 6], [1232, 285, 16, -26, 24]],
+ "rim": 2,
+ "card": { "size": 1024, "top": 0.012, "side": 0.03, "blade_bottom": 0.79, "petiole_end": 0.99 },
+ "petiole": { "sample": [[1278, 446], [1278, 452]], "width": [0.013, 0.013], "curve": 0.012, "gain": 1.25 },
+ "grade": { "lum": 0.11, "hue": 104, "hue_pull": 0.4, "sat": 0.9 },
+ "tint": "ffffff",
+ "light": { "sigma": 0.1, "strength": 0.95, "chroma": 0.7 }
+}

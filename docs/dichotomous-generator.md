@@ -264,3 +264,26 @@ A species with `params.climb` takes its skeleton from another generator and goes
 
 The leaves' seasons lie side by side in one atlas (`scripts/texture/leaf_seasons.py`), with the light that shines through them in their own colours; the season dial changes which columns
 the leaves wear.
+
+### Stems that wind (`src/core/twining.js`, `twining-ways.js`)
+
+`params.climb.ways: 'winds'` is the other way to climb, without pads and rootlets: round whatever there is. `twining-ways.js` says what that is (`on`): a young `tree` with limbs, a fence of
+`rails` or `wires`, a `thicket` of its own canes, the `ground`; each gives the poles, what of them is shown (`host: false`: nothing), and the plan of every stem.
+
+- **Poles.** Whatever bears a stem is a `Pole`: a line with a radius. A place on it is `s` metres from its foot and an angle round it. An older stem is a pole for the younger ones.
+- **Strands.** A stem is planned whole, as it will be once all has grown, in legs: `wind` round a pole, `across` through the air to the next, `free` into the open, `hoop` over the ground. How
+  steeply it winds follows from its thickness against the pole's (`steepness`, read off photographs); `hand` is 1 for a right-handed screw, -1 for a left-handed one, the same for all. Old
+  stems on one trunk share its `turn`, so that they keep side by side.
+- **Taut.** The middle of a stem lies its own radius off the skin. Where others lie there already it goes over them (`over`), and before and behind that bump it runs as straight as a
+  taut stem would (`taut`): a bridge of a few centimetres. Into living bark it sinks with the years (`bite`), and the trunk swells above it (`swell`, drawn by the wood mesh ring by ring).
+- **Bowing.** A free shoot is a beam: held at its foot, loaded by itself and its leaves, bent by its stiffness (`bow`, Newton's method on the angle of every piece). One that others wind round
+  bears more. Nothing hangs in a drawn arc.
+- **Growing.** `age` runs from 0 to 1. Each stem is born when its turn comes, lengthens at its tip and thickens behind it; each draws from a random stream of its own name (`Rng.own`), so a
+  dial changes what it says and nothing else, and what stands stays where it is.
+- **Leaves, flowers, fruit.** Leaves stand at counted places along the young wood; every place comes out as a terminal stem with its `axil` (`bare`: too old for a leaf; `leafless`: fallen).
+  What stands in the axils is planned from those (`bloomStalks.at: 'axils'`): `axil-fruit.js`.
+- **Bark.** Vine and support are one mesh with one picture: columns side by side (`skins`; made by `scripts/texture/bark_columns.py`), one for the tree's bark, one for weathered wood, and
+  the vine's own skins by age. A stem wears its column half round it and back; where one skin gives way to the next both are drawn and cross over along their relief (`wear`, `aJoin`).
+- **Levels.** Each stem says how many sides and rings it needs on each rung (`sides`, `rings`), and thin shoots among leaves are left out of the far one (`until`).
+
+The dials are the same for every such vine: `src/species/twiner-controls.js`. `test/twining.test.js` holds all of this to millimetres, on ten seeds and at both ends of every dial.

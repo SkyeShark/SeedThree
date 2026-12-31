@@ -289,7 +289,7 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
     // and remember the Mesh for next time. Where a species has a skirt, the bark under
     // it wears the thatch map (aCover), so gaps between the leaves show older leaves.
     const meshParams = {
-      ...species.params, radialSegs: lv.radialSegs,
+      ...species.params, radialSegs: lv.radialSegs, rung: i,
       // Ring decimation: the mesh-time lever that thins a stem along its LENGTH
       // (radialSegs only cuts girth — leaning on it alone squared the branches).
       ...(lv.ringMaxSpacing ? { ringMaxSpacing: lv.ringMaxSpacing, ringKeepAngle: lv.ringKeepAngle } : {}),
@@ -352,7 +352,7 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
       // at this level: reduced LODs pull rings onto the gnarl's mean curve, and
       // cards anchored to the raw skeleton hover beside the smoothed twigs.
       const anchorView = (s) => stemFoliageView(s, meshParams);
-      const fol = buildFoliage(terminalStems.map(anchorView), cfg, frng, assets.clusterMat, assets.clusterCenter);
+      const fol = buildFoliage(terminalStems.filter((s) => !s.leafless).map(anchorView), cfg, frng, assets.clusterMat, assets.clusterCenter);
       if (fol && sprayKeep < 1) keepSpraySubset(fol, sprayKeep);
       if (fol && grow !== 1) growLeaves(fol, grow);
       // parentSprays (0..1): sub-terminal parents also carry sprays — the

@@ -8,9 +8,12 @@
 // What comes out are the same stems as from dichotomous.js, so that wood, leaves, fruit, levels, wind, far pictures and files work as for every shrub.
 //
 // Units are metres. The surface has two coordinates: along (round the trunk, across the wall) and up; on the ground both lie in the plane, and up means outward.
+//
+// There is a second way: vines without pads or rootlets wind round what they find (`climb.ways: 'winds'`, twining.js).
 
 import { Vector3 } from 'three/webgpu';
 import { makeStem } from './dichotomous.js';
+import { generateTwiner } from './twining.js';
 
 const TAU = Math.PI * 2, RAD = Math.PI / 180, lerp = (a, b, t) => a + (b - a) * t, clamp = (t) => Math.max(0, Math.min(1, t));
 
@@ -45,7 +48,8 @@ function surfaceOf(c, rng) {
 
 /** @returns {{ stems, terminalStems, size }} as generateDichotomous; terminalStems are the leaf stalks. */
 export function generateClimber(params, rng) {
-  const c = { ...CLIMB, ...params.climb, leaf: { ...CLIMB.leaf, ...params.climb?.leaf } }, p = { ...params, radialSegs: params.radialSegs ?? 4 }, own = (v) => Math.max(0.3, 1 + rng.vary(0, v * (params.unlike ?? 1)));
+  if (params.climb?.ways === 'winds') return generateTwiner(params, rng); // (a vine that does not stick to what it climbs but goes round it: twining.js)
+  const c ={ ...CLIMB, ...params.climb, leaf: { ...CLIMB.leaf, ...params.climb?.leaf } }, p = { ...params, radialSegs: params.radialSegs ?? 4 }, own = (v) => Math.max(0.3, 1 + rng.vary(0, v * (params.unlike ?? 1)));
   const vary = params.plantVary ?? {}; c.height *= own(vary.size ?? 0); c.starts = Math.max(1, Math.round(c.starts * own(vary.stems ?? 0))); c.wander *= own(vary.splay ?? 0);
   const S = surfaceOf(c, rng), stems = [], terminalStems = [], ground = c.on === 'ground', make = (points, radii, level, wind, gain) => { const s = Object.assign(makeStem({ points, radii }, level, 3, wind, gain, p), { baseIsFork: true }); stems.push(s); return s; };
 

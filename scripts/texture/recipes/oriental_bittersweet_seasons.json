@@ -1,0 +1,14 @@
+{
+ "name": "oriental_bittersweet",
+ "species": "Celastrus orbiculatus",
+ "size": [2048, 512], "kite": 0.5,
+ "note": "two leaves, the round one of flowering side shoots and the pointed one of long climbing shoots, each in June, turning and clear yellow; the yellows measured on CC0 photographs 441375865 and 27742659 (iNaturalist)",
+ "columns": [
+  { "of": "oriental_bittersweet_round", "mean": [0.078, 0.146, 0.034], "light": [0.6, 1, 0.2] },
+  { "of": "oriental_bittersweet_pointed", "mean": [0.07, 0.137, 0.034], "light": [0.6, 1, 0.2] },
+  { "of": "oriental_bittersweet_round", "mean": [0.23, 0.235, 0.036], "light": [1, 0.95, 0.2], "second": [0.1, 0.16, 0.034], "patches": 0.45, "margin": 0.1, "seed": 11 },
+  { "of": "oriental_bittersweet_pointed", "mean": [0.24, 0.24, 0.036], "light": [1, 0.95, 0.2], "second": [0.1, 0.16, 0.034], "patches": 0.4, "margin": 0.1, "seed": 12 },
+  { "of": "oriental_bittersweet_round", "mean": [0.55, 0.4, 0.055], "light": [1, 0.8, 0.16], "second": [0.5, 0.31, 0.045], "patches": 0.3, "margin": 0.3, "veins": [0.6, 0.47, 0.12], "seed": 13 },
+  { "of": "oriental_bittersweet_pointed", "mean": [0.55, 0.41, 0.06], "light": [1, 0.8, 0.16], "second": [0.44, 0.38, 0.06], "patches": 0.3, "margin": 0.2, "veins": [0.6, 0.47, 0.12], "seed": 14 }
+ ]
+}

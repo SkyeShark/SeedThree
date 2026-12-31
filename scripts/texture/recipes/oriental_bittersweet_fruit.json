@@ -1,0 +1,23 @@
+{"name": "oriental_bittersweet_fruit", "species": "Celastrus orbiculatus", "sheet": [512, 256], "dense": 10.5, "cut": 0.42, "palette": true,
+ "photos": [
+  {"id": "441376349", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/441376349/original.jpeg", "file": "oriental_bittersweet_inat441376349.jpeg", "page": "https://www.inaturalist.org/observations/247162443", "license": "CC0", "note": "two fruits in October, their valves bent back from the scarlet hearts"},
+  {"id": "441377645", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/441377645/original.jpeg", "file": "oriental_bittersweet_inat441377645.jpeg", "page": "https://www.inaturalist.org/observations/246828026", "license": "CC0", "note": "yellow fruits that have not split yet, picked, on the back of a leaf"},
+  {"id": "699716784", "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/699716784/original.jpg", "file": "oriental_bittersweet_inat699716784.jpg", "page": "https://www.inaturalist.org/observations/382357443", "license": "CC0", "note": "green fruits in the axils in July"}
+ ],
+ "pieces": [
+  {"part": "heart", "of": "scarlet", "cell_mm": [11.5, 11.5], "mm": [11.5, 11.5], "photo": "441376349", "a": [[958, 918], [925, 938], [896, 966], [874, 1000], [868, 1035], [874, 1070], [894, 1096], [925, 1113]], "b": [[990, 918], [1016, 936], [1044, 966], [1062, 1000], [1071, 1035], [1066, 1075], [1046, 1104], [1000, 1122]], "blunt": 0.35, "round": true, "even": 1, "one_colour": 0.9, "inset": 0.06, "strange": 0, "clear": 0.35, "along": [[0, [160, 19, 14]], [0.5, [186, 26, 14]], [1, [170, 21, 14]]], "colour": [178, 24, 14], "rough": 0.26, "through": 0.1},
+  {"part": "ball", "of": "yellow", "cell_mm": [12, 12], "mm": [12, 12], "photo": "441377645", "a": [[762, 447], [735, 439], [705, 440], [670, 454], [642, 482], [628, 518]], "b": [[784, 610], [772, 624], [748, 640], [715, 646], [678, 636], [648, 606]], "blunt": 0.35, "round": true, "even": 1, "one_colour": 0.7, "inset": 0.06, "strange": 0, "clear": 0.4, "along": [[0, [198, 134, 34]], [0.5, [214, 146, 28]], [1, [204, 128, 26]]], "colour": [206, 138, 28], "rough": 0.36, "through": 0.1},
+  {"part": "ball", "of": "green", "cell_mm": [12, 12], "mm": [12, 12], "photo": "699716784", "a": [[650, 548], [628, 530], [614, 498], [614, 465], [628, 440], [648, 428]], "b": [[704, 548], [726, 526], [739, 495], [738, 462], [722, 438], [696, 426]], "blunt": 0.35, "round": true, "even": 1, "one_colour": 0.7, "inset": 0.06, "strange": 0, "clear": 0.55, "along": [[0, [110, 140, 50]], [0.5, [122, 152, 54]], [1, [128, 156, 62]]], "colour": [120, 150, 54], "rough": 0.42, "through": 0.12},
+  {"part": "valve", "of": "yellow", "photo": "441376349", "outline": [[985, 905], [1001, 888], [1018, 852], [1035, 815], [1062, 788], [1096, 770], [1130, 766], [1160, 771], [1186, 777], [1181, 800], [1167, 824], [1149, 852], [1130, 880], [1110, 900], [1084, 916], [1050, 931], [1020, 928], [1000, 920]], "foot": [985, 912], "tip": [1187, 778], "long_mm": 9.4, "colour": [214, 140, 26], "round": {"mm": 0.8, "share": 0.35, "dim": 0.08}, "light": 0.5, "gloss": 0.5, "through": 0.16, "inset_mm": 0.34},
+  {"part": "stalk", "of": "brown", "photo": "441376349", "line": [[952, 676], [968, 700], [982, 728], [989, 756], [990, 790], [988, 830], [982, 862]], "wide": 10, "cell_mm": [1.6, 9], "mm": [1.6, 9], "colour": [104, 78, 56], "rough": 0.85, "through": 0.02},
+  {"part": "stalk", "of": "green", "photo": "441377645", "line": [[842, 336], [870, 342], [900, 347], [930, 350], [958, 352]], "wide": 15, "cell_mm": [1.6, 9], "mm": [1.6, 9], "colour": [126, 148, 72], "rough": 0.6, "through": 0.06}
+ ],
+ "cells": [
+  {"part": "heart", "of": "scarlet", "mm": [11.5, 11.5], "uv": [0.68945, 0.51562, 0.92578, 0.98828]},
+  {"part": "ball", "of": "yellow", "mm": [12, 12], "uv": [0.00586, 0.49609, 0.25195, 0.98828]},
+  {"part": "ball", "of": "green", "mm": [12, 12], "uv": [0.26367, 0.49609, 0.50977, 0.98828]},
+  {"part": "valve", "of": "yellow", "mm": [7.593, 11.632], "mid": [0.5793, 0.3186], "foot": 0.778, "long": 9.4, "wide": 4.668, "uv": [0.52148, 0.51172, 0.67773, 0.98828]},
+  {"part": "stalk", "of": "brown", "mm": [1.6, 9], "uv": [0.9375, 0.62109, 0.9707, 0.98828]},
+  {"part": "stalk", "of": "green", "mm": [1.6, 9], "uv": [0.9375, 0.23047, 0.9707, 0.59766]}
+ ]
+}

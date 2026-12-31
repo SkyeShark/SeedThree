@@ -100,6 +100,7 @@ import { americanHolly } from './american-holly.js';
 import { princessTree } from './princess-tree.js';
 import { virginiaCreeper } from './virginia-creeper.js';
 import { poisonIvy } from './poison-ivy.js';
+import { orientalBittersweet } from './oriental-bittersweet.js';
 import { lavender } from './lavender.js';
 import { oleander } from './oleander.js';
 import { hibiscus } from './hibiscus.js';
@@ -171,6 +172,7 @@ export const SPECIES = {
   chickenOfTheWoods,
   virginiaCreeper,
   poisonIvy,
+  orientalBittersweet,
   hydrangea,
   rhododendron,
   lilac,

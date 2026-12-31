@@ -54,6 +54,7 @@
   "christmas_fern_leaflets": { "plates": 1.85, "rough": 0.44, "sheen": "green", "reflects": [0.03, 0.066, 0.004] },
   "virginia_creeper_seasons": { "plates": 1.45, "rough": 0.52 },
   "poison_ivy_seasons": { "plates": 1.45, "rough": 0.46 },
+  "oriental_bittersweet_seasons": { "plates": 1.4, "rough": 0.5, "reflects": [0.07, 0.124, 0.005] },
   "pomegranate_atlas": { "plates": 1.6, "rough": 0.44, "reflects": [0.035, 0.075, 0.001] },
   "fig_atlas": { "plates": 1.8, "rough": 0.72, "reflects": [0.04, 0.08, 0.003] },
   "california_fan_palm_leaf": { "plates": 2.2, "reflects": [0.122, 0.147, 0.058], "dry": [[0.25, 0.5625], [0.6875, 0.9375]] },

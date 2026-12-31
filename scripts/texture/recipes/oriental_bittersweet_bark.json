@@ -1,0 +1,55 @@
+{
+  "name": "oriental_bittersweet",
+  "species": "Celastrus orbiculatus",
+  "size": [1024, 1024],
+  "photos": {
+    "net": {
+      "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/357334480/original.jpeg", "file": "oriental_bittersweet_inat357334480.jpeg", "page": "https://www.inaturalist.org/observations/202338383", "license": "CC0",
+      "note": "an old stem in soft forest light in March: pale smooth skin in long diamonds between raised bands of brown cork"
+    },
+    "young": {
+      "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/28831521/original.jpg", "file": "oriental_bittersweet_inat28831521.jpg", "page": "https://www.inaturalist.org/observations/18822276", "license": "CC0",
+      "note": "a stem of a few years: smooth, grey-brown, with pale raised pores"
+    },
+    "shoot": {
+      "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/43579268/original.jpeg", "file": "oriental_bittersweet_inat43579268.jpeg", "page": "https://www.inaturalist.org/observations/27976529", "license": "CC0",
+      "note": "a shoot of the year at the end of June: green with small pale warts"
+    }
+  },
+  "columns": [
+    {
+      "wide": 256, "mm": 0.625,
+      "scan": { "library": "Poly Haven", "id": "japanese_camphor_bark", "resolution": "2k", "metres": [0.64, 0.64], "license": "CC0", "page": "https://polyhaven.com/a/japanese_camphor_bark",
+        "note": "fine shallow ridges, taken as 4 to 6 mm apart: the bark of a young ash or tulip tree" },
+      "from": 0.17, "closes": true,
+      "colour": { "white_balance": [138, 131, 119], "lum": 0.175, "vivid": 0.7, "even": { "metres": 0.12, "tone": 0.5, "tint": 0.7 } },
+      "gloss": { "mean": 0.86, "spread": 0.6 }
+    },
+    { "wide": 256, "mm": 0.625, "tile": { "name": "bristlecone_wood", "metres": 0.64 }, "from": 0.12, "colour": { "white_balance": [139, 133, 122], "lum": 0.2, "vivid": 0.8 } },
+    {
+      "wide": 256, "mm": 0.1953, "photo": "net", "thick_mm": 24,
+      "left": [[1001, 2], [1002, 60], [1004, 120], [1010, 180], [1013, 260], [1011, 330], [1012, 405]],
+      "right": [[1095, 2], [1097, 60], [1101, 120], [1105, 180], [1107, 260], [1106, 330], [1104, 405]],
+      "clone": [[1066, 321, 9, 0, -45], [1064, 344, 9, 0, -62]],
+      "colour": [131, 117, 98], "vivid": 0.5, "contrast": 0.85, "clear": 1, "patch_mm": 16, "seed": 2,
+      "forms": { "pores": [{ "dark": true, "wide": [0.7, 1.8], "high": [3, 11], "share": 0.3, "stand": 0.55, "slit": 0.3 }], "cracks": { "wide": 0.35, "share": 0.09, "deep": 0.22 } },
+      "gloss": { "mean": 0.78, "rough": 0.96 }
+    },
+    {
+      "wide": 128, "mm": 0.09375, "photo": "young", "thick_mm": 11,
+      "left": [[360, 803], [400, 778], [440, 742], [480, 718], [520, 694], [558, 668]],
+      "right": [[417, 875], [455, 850], [497, 826], [535, 802], [574, 788], [612, 768]],
+      "colour": [117, 103, 92], "vivid": 0.7, "clear": 1, "patch_mm": 5, "seed": 9,
+      "forms": { "pores": [{ "dark": false, "wide": [0.5, 1.2], "high": [0.6, 1.5], "share": 0.05, "stand": 0.16 }], "cracks": { "wide": 0.2, "share": 0.04, "deep": 0.04 } },
+      "gloss": { "mean": 0.62, "rough": 0.86 }
+    },
+    {
+      "wide": 128, "mm": 0.09375, "photo": "shoot", "thick_mm": 3.9,
+      "left": [[744, 219], [782, 278], [821, 337], [867, 410]],
+      "right": [[774, 200], [813, 259], [852, 318], [898, 391]],
+      "colour": [101, 121, 62], "clear": 0.8, "patch_mm": 4.2, "seed": 4,
+      "forms": { "pores": [{ "dark": false, "wide": [0.2, 0.55], "high": [0.35, 0.95], "share": 0.05, "stand": 0.08 }] },
+      "gloss": { "mean": 0.5, "rough": 0.7 }
+    }
+  ]
+}
