@@ -46,7 +46,7 @@ export const orientalBittersweet = {
   foliage: {
     pictures: YEAR[0].leaves, picturePer: 'twig', apart: true, leafUV: YEAR[0].leaves[0].uv, widthRatio: ROUND.wide,
     clustersPerBranch: 1, clusterSize: 0.1723, clusterSizeVar: 0.26, clusterQuads: 1,
-    blade: { fold: 11, curl: 34, kite: 0.5, far: [1, 1] }, farther: { keep: [1, 0.42], grow: [1, 1.46] },
+    blade: { fold: 11, curl: 34, kite: 0.5, far: [1, 1] }, farther: { keep: [1, 0.42], grow: [1, 1.46], shell: 0 },
     alphaTest: 0.42, tint: 0xffffff, transmit: [0.879, 0.654, 0.077], // (the light through a leaf has the leaf's own colour in the picture)
     downAngle: 6, downAngleV: 8, droop: 12, droopV: 12, level: 0.82, startFrac: 0.9,
     parentSprays: 0, lengthScaled: 0, windFloor: 0.05, flutterScale: 2,

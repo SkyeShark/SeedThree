@@ -339,8 +339,9 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
       const frng = new Rng(`${species.name}:${seed}:sprays0`);
       const sprayDensity = lv.rosetteDensity ?? 1;
       const sprays = species.foliage.clustersPerBranch ?? 2, fullCount = sprays > 0 ? Math.max(1, Math.round(sprays * size * size)) : 0; // (a small plant and a large one stand equally dense: their crowns' surface goes with the square of their size)
-      // foliage.farther { keep: [middle, far], grow: [middle, far] }: twigs with leaves at life size are many, and at the first switch such a leaf is
-      // a pixel wide; there a share of them, so much larger, covers as much.
+      // foliage.farther { keep: [middle, far], grow: [middle, far], shell }: twigs with leaves at life size are many, and at the first switch such a leaf is
+      // a pixel wide; there a share of them, so much larger, covers as much. `shell`: how far those farthest from the plant's middle stay rather than the
+      // others (0.7, as is right for a crown; 0, evenly, for a vine: the farthest of a fence are its two ends, and between them it would be bare).
       const far = i > 0 && !lv.room ? species.foliage.farther : null, grow = far?.grow?.[i - 1] ?? 1;
       const sprayKeep = Math.max(1, Math.round(fullCount * sprayDensity)) / fullCount * (far?.keep?.[i - 1] ?? 1);   // the rung's budget
       const bent = species.foliage.blade?.far, cfg = { ...species.foliage, mode: 'clusters', clustersPerBranch: fullCount, bladeFlat: lv.name !== 'LOD0' && !bent };
@@ -354,7 +355,7 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
       // cards anchored to the raw skeleton hover beside the smoothed twigs.
       const anchorView = (s) => stemFoliageView(s, meshParams);
       const fol = buildFoliage(terminalStems.filter((s) => !s.leafless).map(anchorView), cfg, frng, assets.clusterMat, assets.clusterCenter);
-      if (fol && sprayKeep < 1) keepSpraySubset(fol, sprayKeep);
+      if (fol && sprayKeep < 1) keepSpraySubset(fol, sprayKeep, far?.shell);
       if (fol && grow !== 1) growLeaves(fol, grow);
       // parentSprays (0..1): sub-terminal parents also carry sprays — the
       // mid-canopy fill of the eidoverse shrub look. Fraction scales the
