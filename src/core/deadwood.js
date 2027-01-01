@@ -163,8 +163,8 @@ export function rooted(stem, on, foot) {
     const s = nearest(on.points, p).arc, q = lineAt(line, s), r = mixAt(on.radii, q), out = p.clone().sub(q.p), far = out.length(), phi = Math.atan2(out.dot(q.b), out.dot(q.n)) - turnAt(w, s), least = w.cords.length ? Math.min(...[-0.3, -0.15, 0, 0.15, 0.3].map((d) => reachOf(w, ...cordAt(w, phi + d), s, r, foot)[0])) : r * Math.min(...w.uneven);
     return { q, out, far, least: least * (end && s > end.from ? Math.max(0.1, 1 - (s - end.from) / (line.long - end.from)) : 1) };
   }, a = at(P[0]);
-  if (nearest(on.points, P[0]).arc > last) P[0].copy(lineAt(line, last).p); else if (a.far > 0.45 * a.least) P[0].copy(a.q.p).addScaledVector(a.out, (0.45 * a.least) / a.far);
-  const b = at(P[1]); if (stem.wood && b.far > 1.15 * b.least) for (let t = 0.05; t < 0.9; t += 0.05) { const p = P[0].clone().lerp(P[1], t), c = at(p); if (c.far < 0.72 * c.least) continue; P.splice(1, 0, p); stem.radii.splice(1, 0, Math.max(stem.radii[0], stem.radii[1])); stem.winds.splice(1, 0, stem.winds[0]); stem.orients.splice(1, 0, stem.orients[0]); break; }
+  if (nearest(on.points, P[0]).arc > last) { P[0].copy(lineAt(line, last).p); if (w.open && !end) P[0].addScaledVector(a.out, Math.min(1, (0.45 * a.least) / a.far)); /* (a sawn trunk is as wide there as below) */ } else if (a.far > 0.45 * a.least) P[0].copy(a.q.p).addScaledVector(a.out, (0.45 * a.least) / a.far);
+  const b = at(P[1]); if (stem.wood && b.far > 1.15 * b.least) for (let t = 0.05; t < 0.9; t += 0.05) { const p = P[0].clone().lerp(P[1], t), c = at(p); if (c.far < 0.72 * c.least) continue; P.splice(1, 0, p); if (stem.wood.whole) stem.wood.whole++; stem.radii.splice(1, 0, Math.max(stem.radii[0], stem.radii[1])); stem.winds.splice(1, 0, stem.winds[0]); stem.orients.splice(1, 0, stem.orients[0]); break; }
   stem.length = lineOf(P).long; if (stem.wood?.end) stem.wood.end.from += stem.length - before;
   if (stem.wood) { let i = 1; while (i < P.length - 2) { const b = at(P[i + 1]); if (b.far > b.least || nearest(on.points, P[i + 1]).arc > last) break; i++; } stem.wood.out = i; } // (the last of its rings under the other's skin: from here on it shows)
 }
@@ -228,16 +228,16 @@ export function limbWood(rng, r, hand, depth) {
 }
 export const thinWood = (rng, sides) => { const tone = colourOf(rng) - 0.5; return { upright: false, cords: [], uneven: Array.from({ length: sides }, () => rng.range(0.78, 1.18)), depth: 0, fine: 0, turn: rng.vary(0, 1.5), sway: [0, 0, 1], knots: [], bark: null, end: null, tones: [tone, tone + 0.08], v: rng.range(0, 3) }; };
 
-/** Roots that ice and rain have laid bare: from the cords of the foot out over the ground, half sunk in it, and down. */
+/** Roots that ice and rain have laid bare: from the cords of the foot out over the ground, half sunk in it, and down. (c.under(r), c.thickest: how high one of them may begin, and how thick it may be, on a stump that is low for its girth.) */
 export function roots(trunk, { w, c, rng: all0, apart = false, line, radius, surface, add, hand, old }) {
   const R = radius(w.below + 0.4), all = [...w.flares].sort((a, b) => b.much - a.much), many = Math.round(all0.range(2.6, 5.4) * clamp(old * 1.3));
   for (const [nth, k] of all.slice(0, many).entries()) {
     const rng = apart ? all0.own(nth) : all0; // (`apart`: a stream for each, so that one more changes none of the others)
-    const r = clamp(R * rng.range(0.14, 0.27) * k.much, 0.03, 0.2), high = rng.range(0.6, 1.2) * Math.min(1, R * 1.4), long = c.roots * R * (rng.next() < 0.4 ? rng.range(2.6, 4.6) : rng.range(0.9, 2)) * k.much, wave = [rng.range(0, TAU), TAU / rng.range(0.7, 1.5)], P = [], T = [];
+    const grown = clamp(R * rng.range(0.14, 0.27) * k.much, 0.03, 0.2), r = Math.min(grown, c.thickest ?? 1), high = Math.min(rng.range(0.6, 1.2) * Math.min(1, R * 1.4), c.under?.(r) ?? 9), long = c.roots * R * (rng.next() < 0.4 ? rng.range(2.6, 4.6) : rng.range(0.9, 2)) * k.much, wave = [rng.range(0, TAU), TAU / rng.range(0.7, 1.5)], P = [], T = [];
     for (const [t, sunk, thick] of [[1, 1.45, 0.25], [0.8, 1.25, 0.7], [0.62, 1.06, 0.95], [0.45, 0.86, 1.06], [0.29, 0.62, 1.1], [0.14, 0.36, 1.12], [0.04, 0.12, 1.1]]) { P.push(surface(k.at, w.below + c.sink + high * t, r * sunk).at); T.push(r * thick); } // (down its cord to the ground, and out)
     const n = clamp(Math.round(long / 0.13), 5, 14), b = surface(k.at, w.below + c.sink + high * 0.04, 0); let dir = Math.atan2(b.out.z, b.out.x), veer = rng.vary(0, 0.5) * hand, p = P.at(-1).clone();
     for (let i = 1; i <= n; i++) { const t = i / n; if (rng.next() < 0.4) veer = rng.vary(0, 1.2); dir += (veer * long) / n; const x = r * lerp(1.05, 0.28, t ** 0.8) * rng.range(0.88, 1.12), ground = c.sink + x * (0.3 + 0.75 * Math.sin(t * long * wave[1] + wave[0]) * smooth(0, 0.25, t)) - smooth(0.25, 1, t) * (x * 1.7 + 0.035); p = new Vector3(p.x + (Math.cos(dir) * long) / n, lerp(p.y, ground, 0.5), p.z + (Math.sin(dir) * long) / n); P.push(p); T.push(x); }
-    const wood = c.wood?.(r) ?? limbWood(rng.own('wood'), Math.max(r, 0.03), hand, 0.42), bark = barkOn(w, k.at, w.below + 0.3, R); wood.tones = [rng.range(-0.3, -0.05), -0.05]; if (bark > 0.4 && c.strip > 0.4) wood.bark = { strips: [{ at: 0, half: 2.2, top: 99, foot: -9 }], feet: [], lift: 0.05 * r };
+    const wood = c.wood?.(grown) ?? limbWood(rng.own('wood'), Math.max(r, 0.03), hand, 0.42), bark = barkOn(w, k.at, w.below + 0.3, R); wood.tones = [rng.range(-0.3, -0.05), -0.05]; if (bark > 0.4 && c.strip > 0.4) wood.bark = { strips: [{ at: 0, half: 2.2, top: 99, foot: -9 }], feet: [], lift: 0.05 * r };
     const root = add(trunk, 1, P, T, [0.02, 0], wood, { root: true }); unbend(root, 1.6); layColumns(root, { sides: wood.uneven?.length ?? 7, flanks: r > 0.06 ? 2 : 1 });
   }
 }

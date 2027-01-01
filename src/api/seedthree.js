@@ -848,7 +848,7 @@ export function toPreset({ species, seed = 1, controls = {} }) {
 /** Parse an app preset back into { species, seed, controls } (defaults-merged). */
 export function fromPreset(preset) {
   if (!preset || !SPECIES[preset.species]) throw new Error(`[seedthree] preset has unknown species "${preset?.species}"`);
-  const controls = { ...controlsFromSpecies(SPECIES[preset.species]), ...(preset.controls || {}) };
+  const controls = controlsFromSpecies(SPECIES[preset.species]); for (const [key, v] of Object.entries(preset.controls || {})) if (key in controls) controls[key] = v; // (a dial the species no longer has is left out)
   return { species: preset.species, seed: controls.seed ?? 1, controls };
 }
 

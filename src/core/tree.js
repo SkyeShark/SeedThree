@@ -14,7 +14,8 @@ import { planBlooms } from './yucca-blooms.js';
 import { planHeads, shootTips } from './flower-heads.js';
 import { generateClimber } from './climber.js';
 import { generateBed } from './mushroom-bed.js';
-import { FELLED } from './felled-wood.js';
+import { FELLED, drawnAs } from './felled-wood.js';
+import { planEnds } from './mushrooms.js';
 import { planLitter, buildLitter } from './litter.js';
 import { weather, deadLayers } from './deadwood.js';
 import { bareWood, barkOnWood } from './bare-wood.js';
@@ -199,7 +200,8 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
   const bloomPlan = yucca && assets.blooms ? planBlooms(terminalStems, stems, species.foliage, new Rng(`${species.name}:${seed}:blooms`), assets.blooms) : null;
   const leafPlan = yucca ? (agave ? planAgaveLeaves : planYuccaLeaves)(...(agave ? [terminalStems, { ...species.foliage, ground: species.plantSink }] : [terminalStems, stems, species.foliage]), new Rng(`${species.name}:${seed}:leaves`), bloomPlan) : null;
   // The flower heads of a shrub, grown from its own seed (flower-heads.js): planned once, each rung draws them with fewer triangles.
-  const headPlan = species.foliageType === 'sprayClusters' && species.foliage !== false && assets.blooms?.grown?.head ? planHeads(terminalStems, stems, species.foliage, new Rng(`${species.name}:${seed}:blooms`), assets.blooms.grown) : null;
+  // (With its leaves and mushrooms hidden, foliage false, a log is still a log: its sawn ends stay.)
+  const headPlan = species.foliageType !== 'sprayClusters' || !assets.blooms?.grown?.head ? null : species.foliage !== false ? planHeads(terminalStems, stems, species.foliage, new Rng(`${species.name}:${seed}:blooms`), assets.blooms.grown) : species.params.bed ? planEnds(stems, assets.blooms.grown) : null;
   // A fern: every frond and leaflet planned once (fern.js), each rung draws the same ones with fewer triangles. A herb likewise, every leaf a bent sheet of its own (herb-leaves.js).
   const [planLow, buildLow] = LOW[species.foliage?.kind] ?? [], fernPlan = planLow && assets.clusterMat ? planLow(terminalStems, { ...species.foliage, size, ground: species.plantSink ?? 0.2 }, new Rng(`${species.name}:${seed}:fronds`), stems) : null;
   const taperOf = leafPlan && !agave ? shootTaper(terminalStems, stems, species.foliage) : null;
@@ -296,7 +298,7 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
         } : null;
       const leafInstances = phoneShrub(level, {
         species, seed, assets, stems, terminalStems, sides: nativeSides, sky: skyInside, piles, cards: lodOpts.branchCards?.byLevel?.get('sprigs') ?? null, heads: headPlan ?? bloomPlan ? { plan: headPlan ?? bloomPlan, cost: (rung) => bloomsCost(headPlan ?? bloomPlan, assets.blooms, rung), cards: lodOpts.branchCards?.byLevel?.get('heads')?.variants[0] ?? null } : null,
-        leaves: thick, full, fruitPlan, tubes: species.params.bed ? null : bark, bed: (into) => bedWood(stems, species, Math.min(2, i + 1), into), wood: (coverOf && assets.thatchBarkMat) ? assets.thatchBarkMat : (assets.barkMat ?? makeBarkMaterial(assets)),
+        leaves: thick, full, fruitPlan, tubes: species.params.bed ? null : bark, bed: (into) => bedWood(stems, species, drawnAs(i, true), into), wood: (coverOf && assets.thatchBarkMat) ? assets.thatchBarkMat : (assets.barkMat ?? makeBarkMaterial(assets)),
         cactus: cactusPlan ? (level, room) => drawCactusLevel(level, cactusPlan, i, `${species.name}:${seed}`, assets, room) : null, rung: i, room: lv.room, from: lv.distance || (lodOpts.lod1Dist ?? 35) / 1.5,
       });
       settle(level, lv, i); stats.push({ name: lv.name, distance: lv.distance, leafInstances }); continue;

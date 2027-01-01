@@ -10,6 +10,7 @@ A mushroom here is no model but a piece of growth: every one is worked out from 
 | [`src/core/felled-wood.js`](../src/core/felled-wood.js) | logs, stumps and dead trunks: roots, torn tops, sawn and hollow ends, bark in patches over bare wood |
 | [`src/core/mushroom-gills.js`](../src/core/mushroom-gills.js) | gills in the round, every one with two faces of its own |
 | [`src/core/shelf-fungi.js`](../src/core/shelf-fungi.js) | a bracket that stands out from wood |
+| [`src/core/shelf-room.js`](../src/core/shelf-room.js) | how the brackets of a bunch make room for one another: their places, their turns, their bent margins |
 | [`src/core/tooth-fungi.js`](../src/core/tooth-fungi.js) | a cushion with spines beneath and drops of clear juice in its pits (bleeding tooth) |
 | [`src/core/mane-fungi.js`](../src/core/mane-fungi.js) | a ball covered with hanging spines (lion's mane) |
 | [`src/core/morel-fungi.js`](../src/core/morel-fungi.js) | a head of pits on a hollow stalk (morel) |
@@ -54,6 +55,10 @@ In a group everybody has an age of its own (*Mixed ages*); who is not up yet is 
 A **bracket** has rows of its own: `[age, how far it stands out (mm), how wide on either side against that, how thick at the wood, at the margin (mm), how far the margin hangs]`. `gills` hang real ones under it
 (the oyster's; without, its pores are a picture), `hump` lets it sink in where it grew from, `pleats` and `scallop` fold it and notch its margin.
 
+The brackets of a bunch lie like tiles, each with air above and below it, and are one flesh only at their feet. Each finds its place along the bark for the time when all of them are grown, and keeps it all its
+life; it turns a little to lie as its neighbours do; and where one is still in its way, its margin is lifted or bent and its flesh a little thinner. All of this goes smoothly while the dial is drawn, and is
+the same on every rung. Where far too many stand in one place, or on wood much thinner than they are wide, some stay small. The numbers for it stand in `ROOM` in `shelf-room.js`; a new bracket needs none of its own.
+
 ## What they grow from
 
 `params.bed`:
@@ -78,7 +83,7 @@ A **bracket** has rows of its own: `[age, how far it stands out (mm), how wide o
 `foliage.kind: 'litter'` lays dead leaves round them (`litter`: how many), beside the stalks and never under one.
 
 The wood wears `species.bark` where it has any left, and `species.deadBark` where it is bare. The dial *The wood was* (`wood`) gives it the bark of sixteen trees
-([`src/core/wood-kinds.js`](../src/core/wood-kinds.js)); in code hand the dials to the loader as well: `buildAssets({ species, controls, … })` (`createTree` and `createFullTree` do). The places are found one after the other, so more mushrooms never move the first ones. A preset offers only the places its species
+([`src/core/wood-kinds.js`](../src/core/wood-kinds.js)); in code hand the dials to the loader as well: `buildAssets({ species, controls, … })` (`createTree` and `createFullTree` do). The places are found one after the other, so more mushrooms never move the first ones (only brackets shift a little along the bark for a newcomer beside them). A preset offers only the places its species
 really grows from (`mushroomControls({ from: ['log', 'stump'] })`, the usual one first).
 
 ## On a living tree

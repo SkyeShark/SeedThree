@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Box3, Vector3, Ray } from 'three/webgpu';
 
-import { generate, SPECIES } from '../src/api/seedthree.js';
+import { generate, SPECIES, fromPreset, toPreset } from '../src/api/seedthree.js';
 import { BODY, comeUp, crowded, growMushroom, planCap } from '../src/core/mushrooms.js';
 import { generateBed } from '../src/core/mushroom-bed.js';
 import { planMorel } from '../src/core/morel-fungi.js';
@@ -224,3 +224,7 @@ test('nobody looks into a shelf: from beneath, from above and from the side one 
   }
 });
 
+test('a plant saved with a dial that its species no longer has opens all the same, with everything else as it was', () => {
+  const preset = toPreset({ species: 'enoki', seed: 7, controls: { high: 0.5, rot: 0.8 } }); preset.controls.lichen = true; // (none has had such a one)
+  const back = fromPreset(JSON.parse(JSON.stringify(preset))); assert.ok(!('lichen' in back.controls)); assert.deepEqual([back.seed, back.controls.high, back.controls.rot], [7, 0.5, 0.8]); assert.ok(generate(back).stats.summary.lod0Triangles > 0);
+});

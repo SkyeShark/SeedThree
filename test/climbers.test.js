@@ -57,3 +57,13 @@ test('the year: green, turning, red; every leaf of one colour, and the berries f
     const { stats } = generate({ species: key, seed: 3, controls: { season: 2 } }), [a, b, c] = stats.perLod.map((l) => l.triangles); assert.ok(a < 80000 && b < a * 0.7 && c <= b, `${key}: ${a}, ${b}, ${c}`); // (the rootlets of the hairy vine and the leaf stalks are the near level's alone)
   }
 });
+
+test('the trunk they climb has healed over where it lost its top: a low round head, nothing stands up from it, and its bark is drawn together nowhere', async () => {
+  const { buildMergedMesh, mergedTriangles } = await import('../src/core/dichotomous.js'), P = [0, 1, 2].map(() => new Vector3()), a = new Vector3(), b = new Vector3();
+  for (const key of Object.keys(BOTH)) for (const seed of [1, 2, 3]) for (const radialSegs of [4, 3]) {
+    const s = BOTH[key], trunk = grown(s, seed).stems.find((q) => q.broken != null), params = { ...s.params, radialSegs }, g = buildMergedMesh([trunk], params), { position, uv, normal } = g.attributes, I = g.index, R = trunk.radii.at(-1), top = trunk.points.at(-1).y, what = `${key} ${seed}`;
+    assert.equal(I.count / 3, mergedTriangles([trunk], params), `${what}: as many triangles as reckoned`); let high = -9; for (let i = 0; i < position.count; i++) { high = Math.max(high, position.getY(i)); assert.ok(Math.abs(Math.hypot(normal.getX(i), normal.getY(i), normal.getZ(i)) - 1) < 1e-3); } assert.ok(high - top < 0.65 * R, `${what}: ${((high - top) / R).toFixed(2)} of its radius over its end`);
+    const share = []; for (let t = 0; t < I.count; t += 3) { const q = [0, 1, 2].map((k) => I.getX(t + k)); q.forEach((i, k) => P[k].fromBufferAttribute(position, i)); const area = a.subVectors(P[1], P[0]).cross(b.subVectors(P[2], P[0])).length(), [u, v, w] = q.map((i) => [uv.getX(i), uv.getY(i)]), drawn = Math.abs((v[0] - u[0]) * (w[1] - u[1]) - (v[1] - u[1]) * (w[0] - u[0])); if (area > 1e-7) share.push([drawn / area, Math.min(...P.map((p) => p.y)) > top - 0.3 * R]); }
+    const usual = share.filter((x) => !x[1]).map((x) => x[0]).sort((x, y) => x - y)[share.filter((x) => !x[1]).length >> 1], head = share.filter((x) => x[1]); assert.ok(head.length > 20, `${what}: ${head.length} triangles on its head`); for (const [x] of head) assert.ok(x > 0.2 * usual && x < 3 * usual, `${what}: bark drawn ${(x / usual).toFixed(2)} times as dense as on the trunk`);
+  }
+});

@@ -31,3 +31,16 @@ test('every plant that bears fruit or cones grows with the mobile performance ta
   }
   assert.ok(seen > 25, `${seen} bear some as they open`);
 });
+
+test('a saguaro\'s woodpecker holes keep the rim that their mouth is cut for with the mobile performance target on, at their own size, however many flowers go', async () => {
+  const blank = async () => new DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1), assets = await buildAssets({ species: 'saguaro', loadTexture: blank, loadModel: async (path) => modelOf(path), assetsDir: 'assets' });
+  const fine = new Set(['hole_a', 'hole_b'].flatMap((n) => assets.blooms[n].lods.slice(0, 2))), piecesOf = (level) => { let all = []; level.traverse((o) => { if (o.isMesh && o.userData.pieces) all = all.concat(o.userData.pieces); }); return all; }, at = (p) => p.matrix.elements.slice(12, 15).map((x) => x.toFixed(5)).join(), size = (p) => p.matrix.elements.map((x) => +x.toFixed(5)); let open = 0;
+  for (const seed of [1, 2, 3, 4]) for (const phoneNear of [5000, 20000]) {
+    const { group } = generate({ species: 'saguaro', seed, assets, lod: { mobileTarget: true, phoneNear } }), own = new Map(piecesOf(fullPlant(group)).filter((p) => fine.has(p.geometry)).map((p) => [at(p), size(p)]));
+    for (const { object: level } of group.levels.slice(0, 2)) {
+      const drawn = piecesOf(level).filter((p) => own.has(at(p))), who = `seed ${seed}, ${phoneNear} triangles, ${level.userData.lodName}`; if (!drawn.length) continue; /* (so few that no mouth is cut: then no rim either) */ open += drawn.length;
+      assert.equal(drawn.length, own.size, who); for (const p of drawn) { assert.ok(fine.has(p.geometry), `${who}: too narrow a rim`); assert.deepEqual(size(p), own.get(at(p)), `${who}: its own size`); }
+    }
+  }
+  assert.ok(open >= 8, `${open} rims in all`);
+});

@@ -254,7 +254,7 @@ branch within. The leaves stand on those shoots alone. Twigs that the leaves hid
 
 A species with `params.climb` takes its skeleton from another generator and goes through the same mill afterwards: wood, leaves, fruit, levels, wind, far pictures and files.
 
-- **What it climbs** (`on`): a trunk of a given radius (slightly bowed, flared at its foot, snapped off above the climber; `host: false` leaves it out), a wall of a given width, or the
+- **What it climbs** (`on`): a trunk of a given radius (slightly bowed, flared at its foot, healed over where the climber ends and its own top is lost; `host: false` leaves it out), a wall of a given width, or the
   ground. Two coordinates, along and up, and a frame at every point; on the ground up means nothing and a patch has roots everywhere.
 - **Runners.** Each step tries five ways, up to `wander` degrees off the last, and takes the one with the most room (`apart`, looked up in a grid of what is taken), drawn upward by
   `rise`. A runner that finds no room for three steps stops; so does one at its own height (`reach`). Forks start later, from the place they left, thinner by a fifth.

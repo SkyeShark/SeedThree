@@ -45,7 +45,7 @@ export const BED = {
   wide: 0.13, deep: 0.024,  // a cow pat's radius, how high it lies
 };
 
-/** @returns {{ stems, terminalStems, size }} as generateDichotomous; the terminal stems are the places, each with its `spot`: { p, n, room, late, key, size, aim, on: 'dung' for those in it }. */
+/** @returns {{ stems, terminalStems, size }} as generateDichotomous; the terminal stems are the places, each with its `spot`: { p, n, near(along, round): the place so far from it along the wood (m) and round it (radians), room, late, key, size, aim, on: 'dung' for those in it }. */
 export function generateBed(params, rng) {
   const c = { ...BED, ...params.bed }, p = { ...params, radialSegs: params.radialSegs ?? 5 }, stems = [], key = rng.next(), hash = (...what) => new Rng(`bed:${key}:${what.join(':')}`);
   const make = (points, radii, level, more) => { const s = Object.assign(makeStem({ points, radii }, level, 3, 0, 0, p), { baseIsFork: true }, more); s.winds = s.winds.map(() => 0); stems.push(s); return s; };
@@ -57,7 +57,7 @@ export function generateBed(params, rng) {
 
 /**
  * The places, as stems nobody sees: each looks at a dozen spots and takes the first that has room enough, or else the one with the most.
- * @param way  what they grow from: { look(rng) => { p, n }, beside(place, x, z) => another beside it }
+ * @param way  what they grow from: { look(rng) => { p, n }, beside(place, x, z) => another beside it, near(place, along, round) => the same by how far along the wood and round it }
  */
 export function settle(c, way, hash, p = { radialSegs: 5 }, key = 0) {
   const taken = [], spots = [], many = Math.max(0, Math.round(c.amount * (c.times ?? 1))), inTufts = c.on === 'ground' ? (c.stand === 'tufts' ? 1 : 0) : c.tufts; let made = 0;
@@ -68,7 +68,7 @@ export function settle(c, way, hash, p = { radialSegs: 5 }, key = 0) {
     for (let j = 0; j < size && made < many; j++, made++) {
       const q = hash('body', i, j), first = j === 0, a = j * 2.39996 + r.next(), off = first && size > 1 ? 0.15 : Math.sqrt(j / size), at = size > 1 ? way.beside(best, Math.cos(a) * off * c.room * c.pack, Math.sin(a) * off * c.room * c.pack) : best;
       const aim = size > 1 && !first ? at.p.clone().sub(best.p).multiplyScalar(0.7) : null; if (aim) aim.y = 0; // (those of a tuft lean apart)
-      spots.push(Object.assign(makeStem({ points: [at.p.clone().addScaledVector(at.n, -0.01), at.p.clone()], radii: [0.002, 0.002] }, 3, 3, 0, 0, p), { terminal: true, unseen: true, winds: [0, 0], spot: { p: at.p, n: at.n, on: at.on, room: c.room, key: `${key}:${i}:${j}`, late: clamp(late * 0.7 + (first ? 0 : 0.15 + 0.45 * q.next())), size: first ? 1 : lerp(c.least ?? 0.62, 1, q.next()), aim, part: size > 1 ? at.p.clone().sub(best.p).divideScalar(Math.max(1e-4, c.room * c.pack)) : null } })); // (part: where in its tuft it stands, 1 its edge)
+      spots.push(Object.assign(makeStem({ points: [at.p.clone().addScaledVector(at.n, -0.01), at.p.clone()], radii: [0.002, 0.002] }, 3, 3, 0, 0, p), { terminal: true, unseen: true, winds: [0, 0], spot: { p: at.p, n: at.n, on: at.on, near: way.near && ((along, round) => way.near(at, along, round)), room: c.room, key: `${key}:${i}:${j}`, late: clamp(late * 0.7 + (first ? 0 : 0.15 + 0.45 * q.next())), size: first ? 1 : lerp(c.least ?? 0.62, 1, q.next()), aim, part: size > 1 ? at.p.clone().sub(best.p).divideScalar(Math.max(1e-4, c.room * c.pack)) : null } })); // (part: where in its tuft it stands, 1 its edge)
     }
   }
   return spots;
@@ -87,8 +87,8 @@ function bareGround(c, hash) {
 function twigs(c, hash, make) {
   for (let i = 0; i < c.twigs; i++) {
     const r = hash('twig', i), a = r.next() * TAU, d = Math.max(0.12, c.spread) * Math.sqrt(r.next()) * 1.15, turn = r.next() * TAU, long = lerp(0.07, 0.24, r.next()), thick = lerp(0.0016, 0.0042, r.next()), points = [], n = 5; let g = turn; const at = new Vector3(Math.cos(a) * d, thick * 0.7, Math.sin(a) * d);
-    for (let k = 0; k <= n; k++) { points.push(at.clone()); g += (r.next() - 0.5) * 0.55; at.add(new Vector3(Math.cos(g) * long / n, 0, Math.sin(g) * long / n)); } make(points, points.map((_, k) => thick * lerp(1, 0.6, k / n)), 1);
-    if (r.next() < 0.6) { const k = 1 + Math.floor(r.next() * 3), s = g + (r.next() < 0.5 ? 1 : -1) * lerp(0.6, 1, r.next()), side = lerp(0.25, 0.5, r.next()) * long, foot = points[k]; make([foot.clone(), foot.clone().add(new Vector3(Math.cos(s) * side * 0.5, 0, Math.sin(s) * side * 0.5)), foot.clone().add(new Vector3(Math.cos(s + 0.2) * side, 0, Math.sin(s + 0.2) * side))], [thick * 0.62, thick * 0.55, thick * 0.4], 2); }
+    for (let k = 0; k <= n; k++) { points.push(at.clone()); g += (r.next() - 0.5) * 0.55; at.add(new Vector3(Math.cos(g) * long / n, 0, Math.sin(g) * long / n)); } make(points, points.map((_, k) => thick * lerp(1, 0.6, k / n)), 1, { shut: true });
+    if (r.next() < 0.6) { const k = 1 + Math.floor(r.next() * 3), s = g + (r.next() < 0.5 ? 1 : -1) * lerp(0.6, 1, r.next()), side = lerp(0.25, 0.5, r.next()) * long, foot = points[k]; make([foot.clone(), foot.clone().add(new Vector3(Math.cos(s) * side * 0.5, 0, Math.sin(s) * side * 0.5)), foot.clone().add(new Vector3(Math.cos(s + 0.2) * side, 0, Math.sin(s + 0.2) * side))], [thick * 0.62, thick * 0.55, thick * 0.4], 2, { shut: true }); }
   }
 }
 
@@ -99,9 +99,10 @@ const drilled = (q, c, long) => { const k = Math.floor(q.next() * c.rows), many 
 function wooden(bed, hash, make) {
   const much = 2 * hash('high').next() - 1, c = { ...bed, high: bed.high * (1 + bed.vary * much), tall: bed.tall * (1 + 0.32 * much) }; // (no two stand equally high)
   const f = fell(c.on, c, hash('wood'), make), lies = c.on === 'log', span = lies ? [0.05, 0.95] : c.on === 'stump' ? [0.24, 0.95] : [c.from, c.to];
+  const near = (q, along, round) => f.on(clamp(q.t + along / f.long, lies ? 0.01 : 0.06, 0.99), q.g + round);
   return {
-    look: (q) => (lies && c.rows ? (([e, g]) => f.on(lerp(...span, e), g * Math.PI / 180))(drilled(q, c, f.long)) : lies ? f.on(lerp(...span, q.next()), (q.next() < 0.5 ? -1 : 1) * lerp(c.sides[0], c.sides[1], q.next()) * Math.PI / 180) : f.on(lerp(...span, c.on === 'stump' ? q.next() ** 0.7 : q.next()), (c.on === 'stump' ? 2 * q.next() - 1 : q.next() + q.next() - 1) * Math.PI * c.face)),
-    beside: (q, x, z) => (lies ? f.on(clamp(q.t + x / f.long, 0.01, 0.99), q.g + z / Math.max(q.r, 0.01)) : f.on(clamp(q.t + z / f.long, 0.06, 0.99), q.g + x / Math.max(q.r, 0.01))),
+    near, look: (q) => (lies && c.rows ? (([e, g]) => f.on(lerp(...span, e), g * Math.PI / 180))(drilled(q, c, f.long)) : lies ? f.on(lerp(...span, q.next()), (q.next() < 0.5 ? -1 : 1) * lerp(c.sides[0], c.sides[1], q.next()) * Math.PI / 180) : f.on(lerp(...span, c.on === 'stump' ? q.next() ** 0.7 : q.next()), (c.on === 'stump' ? 2 * q.next() - 1 : q.next() + q.next() - 1) * Math.PI * c.face)),
+    beside: (q, x, z) => (lies ? near(q, x, z / Math.max(q.r, 0.01)) : near(q, z, x / Math.max(q.r, 0.01))),
   };
 }
 

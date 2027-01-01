@@ -87,10 +87,10 @@ export function generateClimber(params, rng) {
     runners.push({ path, r }); for (const [n, side, much, top] of forks) if (w.depth < 4) { const [x, y] = path[n], [x0, y0] = path[n - 1], t = ground ? Math.atan2(y - y0, x - x0) : Math.atan2(x - x0, y - y0); waiting.push({ a: x, h: y, turn: t + side * much * c.forkAngle * RAD, top: Math.max(w.top * 0.5, c.height * top), from: { thick: r[n] }, depth: w.depth + 1 }); }
   }
 
-  // the trunk, broken off above the climber
+  // the trunk, which has lost its top where the climber ends
   const snapped = rng.range(0, TAU);
   if (c.on === 'trunk' && c.host) {
-    const high = c.height * 1.12 + 0.25, n = Math.max(6, Math.round(high / 0.22)), points = [], radii = [];
+    const high = c.height + 0.12, n = Math.max(6, Math.round(high / 0.22)), points = [], radii = [];
     for (let i = 0; i <= n; i++) { const h = (i / n) * high - (i ? 0 : 0.12); points.push(S.axis(h)); radii.push(S.girth(h) * (1 + 0.035 * Math.sin(i * 2.4))); }
     Object.assign(make(points, radii, 0, 0, 0), { more: 4, broken: snapped });
   }

@@ -152,7 +152,7 @@ export function estimateBranchTriangles(stems, opts = {}) {
     if (byId) ends.set(stem.id, { sides: end });
 
     const tipRadius = stem.radii[stem.radii.length - 1];
-    if (tipRadius > 0.012 && !stem.openTip) triangles += sides;
+    if (stem.shut) triangles += 2 * (sides - 2); else if (tipRadius > 0.012 && !stem.openTip) triangles += sides;
     if (opts.plates) triangles += plateTriangles(stem, opts.plates);
   }
 
@@ -367,7 +367,9 @@ export function buildBranchGeometry(stems, opts = {}) {
     // so cap texel density matches the walls; it's centred at tile (0.5, 0.5).
     let extraVerts = 0;
     const tipR = radii[rings - 1];
-    if (tipR > 0.012 && !stem.openTip) {
+    // A dead stick that lies there broken off at both ends (stem.shut) is shut at both, across the corners it has.
+    if (stem.shut) for (let j = 1, far = vertBase + ringAt[rings - 1]; j < seg - 1; j++) indices.push(vertBase, vertBase + j, vertBase + j + 1, far, far + j + 1, far + j);
+    else if (tipR > 0.012 && !stem.openTip) {
       const tp = points[rings - 1];
       tangentAt(points, rings - 1, tan); // outward tip normal (the whole cap faces +tangent)
       const axN = fN[rings - 1], axB = fB[rings - 1];

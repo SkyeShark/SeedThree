@@ -44,7 +44,7 @@ export function planGuests(geometry, trunk, guest, dials, seed) {
   const { points, radii } = trunk, lowest = points[0].y, axis = (y) => { let i = 1; while (i < points.length - 1 && points[i].y < y) i++; const a = points[i - 1], b = points[i], t = clamp((y - a.y) / Math.max(1e-6, b.y - a.y)); return { x: lerp(a.x, b.x, t), z: lerp(a.z, b.z, t), r: lerp(radii[i - 1], radii[i], t) }; };
   const c = { ...BED, ...guest.bed, amount: dials.amount }, tall = points.at(-1).y - Math.max(0, lowest), lo = Math.min(0.3, tall * 0.12), hi = Math.min(2.3, tall * 0.5), at = surfaceOf(geometry, axis, lo - 0.3, hi + 0.4), hash = (...what) => new Rng(`guests:${seed}:${what.join(':')}`);
   const face = FRONT + hash('face').vary(0, 0.7), place = (y, a) => at(clamp(y, lo * 0.6, hi + 0.2), a) ?? { p: new Vector3(axis(y).x + Math.cos(a) * axis(y).r, y, axis(y).z + Math.sin(a) * axis(y).r), n: new Vector3(Math.cos(a), 0, Math.sin(a)), y, a, r: axis(y).r };
-  const way = { look: (q) => place(lerp(lo, hi, q.next()), face + (q.next() + q.next() - 1) * Math.PI * clamp(c.face * 1.4)), beside: (q, x, z) => place(q.y + z, q.a + x / Math.max(q.r, 0.03)) };
+  const near = (q, along, round) => place(q.y + along, q.a + round), way = { near, look: (q) => place(lerp(lo, hi, q.next()), face + (q.next() + q.next() - 1) * Math.PI * clamp(c.face * 1.4)), beside: (q, x, z) => near(q, z, x / Math.max(q.r, 0.03)) };
   const spots = settle(c, way, hash); if (!spots.length) return null;
   return planMushrooms(spots, [], { ...guest.foliage, growth: dials.growth ?? guest.foliage.growth }, hash('grown'), guest.spec);
 }

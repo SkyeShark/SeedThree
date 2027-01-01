@@ -462,12 +462,15 @@ export function stemFoliageView(stem, p) {
   return { ...stem, fullLength, points: sv.points, radii: sv.radii, winds: sv.winds, orients };
 }
 
+/** The rings of the round head under which a trunk has healed that lost its top (stem.broken), shares of the way out from its middle. */
+const HEALED = [1, 0.95, 0.82, 0.6, 0.32, 0];
+
 /** How many triangles buildMergedMesh makes of a skeleton (a plain one: no root ridges). */
 export function mergedTriangles(stems, params) {
   const p = { ...DEFAULTS, ...params }, rung = p.rung ?? 0, child = new Set(stems.flatMap((s) => s.children)), sidesOf = (s) => Math.round(s.sides ? s.sides[rung] : p.radialSegs * (s.more ?? 1)); let n = 0;
   const add = (s) => {
     const view = (p.ringMaxSpacing ?? 0) > 0 ? decimatedStemView(s, s.rings ? { ...p, ...s.rings[rung] } : p) : s, sides = sidesOf(s), plain = !s.more && !s.sides && !s.wear; n += 2 * sides * (view.points.length - 1);
-    for (const c of s.children) { if (sidesOf(c) === sides) n += 2 * sides; add(c); } if (!s.children.length && !s.open) n += view.radii.at(-1) < 0.006 || !plain ? sides : 8 * sides;
+    for (const c of s.children) { if (sidesOf(c) === sides) n += 2 * sides; add(c); } if (!s.children.length && !s.open) n += s.broken != null ? (2 * HEALED.length - 3) * sides : view.radii.at(-1) < 0.006 || !plain ? sides : 8 * sides;
   };
   for (const s of stems) if (!child.has(s) && !s.unseen && !(s.fine && p.ringMaxSpacing > 0) && rung <= (s.until ?? 9)) add(s); return n;
 }
@@ -628,7 +631,7 @@ export function buildMergedMesh(stems, params, targetGeo = null) {
       // wind weight per ring vertex
       for (let j = 0; j < corners; j++) out.wind[out.wind.length - corners + j] = sv.winds[i];
       if (p.coverOf) { const share = p.coverOf(stem, stemLen - arc); for (let j = 0; j < corners; j++) out.cover.push(share, j / (corners - 1), stemLen - arc); }
-      if (stem.broken != null && i === sv.points.length - 1) for (let j = 0; j < corners; j++) { const g = (j / (corners - 1)) * Math.PI * 2 + stem.broken; out.pos[(base + j) * 3 + 1] += sv.radii[i] * (0.55 * Math.sin(g) + 0.34 * Math.sin(2 * g + 1.3) + 0.3 * Math.sin(5 * g + 0.7) + 0.2 * Math.sin(9 * g)); } // (a trunk that snapped: splinters, high on one side)
+      if (stem.broken != null && i === sv.points.length - 1) for (let j = 0; j < corners; j++) { const g = (j / (corners - 1)) * Math.PI * 2 + stem.broken; out.pos[(base + j) * 3 + 1] += sv.radii[i] * (0.16 * Math.sin(g) + 0.07 * Math.sin(2 * g + 1.3) + 0.04 * Math.sin(5 * g + 0.7)); } // (a trunk that has lost its top: a little higher on one side)
       rings.push(base);
       if (i > 0) { if (more === before) stitch(rings[i - 1], base, corners - 1); else stitchFoot(rings[i - 1], base, before); }
       before = more;
@@ -647,7 +650,16 @@ export function buildMergedMesh(stems, params, targetGeo = null) {
     }
     // ROUNDED CAP on terminal tips: close the open tube end with a short dome (no
     // hollow hole). On a twig thinner than a pencil one point does: forty triangles each were a third of a shrub.
-    if (kids.length === 0 && !stem.open) {
+    if (kids.length === 0 && stem.broken != null) { // (it has healed over the wound: a low round head in the same bark, whose picture lies on it as seen from above, so that it runs together nowhere)
+      const R = sv.radii[sv.radii.length - 1], C = sv.points[sv.points.length - 1], around = Math.round(seg * (sides ?? 1)), across = uScale / (2 * Math.PI * R), q = new Vector3(), rim = Array.from({ length: around + 1 }, (_, j) => new Vector3().fromArray(out.pos, (lastBase + j) * 3).sub(C)); let prev = null;
+      for (const k of HEALED) {
+        const base = out.pos.length / 3, up = Math.sqrt(1 - k * k); for (const r of rim) {
+          q.copy(r).multiplyScalar(k).add(C).addScaledVector(lastTan, 0.3 * R * up); out.pos.push(q.x, q.y, q.z); out.uv.push(q.x * across, q.z / tileV);
+          q.copy(r).addScaledVector(lastTan, -r.dot(lastTan)).normalize().multiplyScalar(k).addScaledVector(lastTan, up / 0.3).normalize(); out.nrm.push(q.x, q.y, q.z); out.wind.push(sv.winds[sv.winds.length - 1]); out.center.push(C.x, C.y, C.z); out.join?.push(0, 0, 0);
+        }
+        if (prev !== null) for (let j = 0; j < around; j++) { out.idx.push(prev + j, base + j, prev + j + 1); if (k) out.idx.push(prev + j + 1, base + j, base + j + 1); } prev = base;
+      }
+    } else if (kids.length === 0 && !stem.open) {
       const capR = sv.radii[sv.radii.length - 1] * (p.taperOf ? p.taperOf(stem, 0) : 1);
       const capC = sv.points[sv.points.length - 1];
       const capWind = sv.winds[sv.winds.length - 1];
@@ -669,7 +681,7 @@ export function buildMergedMesh(stems, params, targetGeo = null) {
       // ring below it, so the texture no longer smears from the ring's full U-span
       // (0.125‥4.125) down to one point — that convergent smear read as the spiral/
       // pinwheel glitch at the tip. Standard sphere-pole UV handling.
-      const aC = capC.clone().addScaledVector(lastTan, stem.sawn ? 0 : stem.broken != null ? -0.7 * capR : capR);
+      const aC = capC.clone().addScaledVector(lastTan, stem.sawn ? 0 : capR);
       const apexBase = out.pos.length / 3;
       const apexVY = capVY + (capR / (nDome + 1)) / tileV;
       for (let j = 0; j <= round; j++) {

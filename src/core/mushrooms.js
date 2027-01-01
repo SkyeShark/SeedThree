@@ -13,6 +13,7 @@ import { Vector3, Matrix4 } from 'three/webgpu';
 import { Shape } from './flower-stalk.js';
 import { Rng } from './rng.js';
 import { drawShelf } from './shelf-fungi.js';
+import { makeRoomForShelves } from './shelf-room.js';
 import { drawTooth, planX as planTooth } from './tooth-fungi.js';
 import { drawMane } from './mane-fungi.js';
 import { drawMorel, planX as planMorel } from './morel-fungi.js';
@@ -220,15 +221,16 @@ export function growMushroom(k, b, map) {
   return { lods, height, radius, foot: made[0].m.broad / 1000, top: [0, 0], hub: new Vector3(0, height * 0.7, 0), snow: false, count: { mushrooms: 1 } };
 }
 
-/** What has come up in a bed, each with its age, its size, its colour and the room it has found: { up: [{ stem, s: its spot, k: planCap's, rnd }], b: the body, map: the skins } */
+/** What has come up in a bed, each with its age, its size, its colour and the room it has found: { up: [{ stem, s: its spot, k: planCap's, rnd, age }], b: the body, map: the skins } */
 export function comeUp(spots, cfg, spec) {
   const b = { ...BODY, ...spec.head, ...spec.forms?.[cfg.headForm], dials: cfg }, map = { pieces: spec.pieces, colours: spec.colours }, off = cfg.bloomOff ? 1 : 0, colours = spec.colours?.length ?? 1; if (b.warts && cfg.washed != null) b.warts = { ...b.warts, washed: cfg.washed }; if (cfg.bruised != null) b.bruised = cfg.bruised; if (cfg.split != null) b.split = cfg.split;
-  const up = []; for (const stem of spots) {
-    const s = stem.spot, r = new Rng(`spot:${s.key}`), a = Array.from({ length: 8 }, () => r.next()), age = (cfg.growth ?? 0.65) + (cfg.mixedAges ?? 0.4) * (0.22 - 0.95 * s.late); if (off || age < -0.03) continue;
+  const all = []; for (const stem of spots) {
+    const s = stem.spot, r = new Rng(`spot:${s.key}`), a = Array.from({ length: 8 }, () => r.next()), age = (cfg.growth ?? 0.65) + (cfg.mixedAges ?? 0.4) * (0.22 - 0.95 * s.late); if (off || (age < -0.03 && b.kind !== 'shelf')) continue;
     const size = (cfg.headSize ?? 1) * (s.size ?? 1) * Math.exp((a[0] + a[1] + a[2] - 1.5) * (cfg.sizeVary ?? 0.3)), k = { seed: s.key, age: clamp(age), size, n: s.n, part: s.part, colour: ((cfg.colour ?? 0) + (a[3] < (cfg.colourMix ?? 0) ? 1 : 0)) % colours, spot: s, aim: s.aim ? s.aim.clone().multiplyScalar(1000 * size) : null };
-    up.push({ stem, s, k, rnd: a[4] });
+    all.push({ stem, s, k, rnd: a[4], age });
   }
-  if (b.kind === 'tooth' || b.kind === 'puff') moveOver(up, b); else if (PLANS[b.kind]) makeRoom(up, b);
+  const up = all.filter((q) => q.age >= -0.03); // (brackets leave room for those as well that are still to come)
+  if (b.kind === 'shelf') makeRoomForShelves(all, b, cfg.growth ?? 0.65); else if (b.kind === 'tooth' || b.kind === 'puff') moveOver(up, b); else if (PLANS[b.kind]) makeRoom(up, b);
   return { up, b, map };
 }
 
@@ -243,9 +245,11 @@ export function comeUp(spots, cfg, spec) {
 export function planMushrooms(spots, stems, cfg, rng, spec) {
   const plan = new Map(), { up, b, map } = comeUp(spots, cfg, spec);
   for (const { stem, s, k, rnd } of up) plan.set({ stem, i: 0 }, { name: 'head', piece: growMushroom(k, b, map), matrix: new Matrix4().makeTranslation(s.p.x, s.p.y, s.p.z), wind: 0, centre: s.p.clone(), clear: 0, rnd });
-  for (const [i, piece] of [...drawPats(stems, map), ...drawEnds(stems, map)].entries()) plan.set({ stem: piece.stem, i: i + 1 }, { name: 'end', piece, matrix: new Matrix4(), wind: 0, centre: new Vector3(), clear: 0, rnd: 0.5 }); // (what they grow in, the sawn ends of what they grow on)
-  return plan;
+  return setDown(plan, [...drawPats(stems, map), ...drawEnds(stems, map)]); // (what they grow in, the sawn ends of what they grow on)
 }
+const setDown = (plan, pieces) => { for (const [i, piece] of pieces.entries()) plan.set({ stem: piece.stem, i: i + 1 }, { name: 'end', piece, matrix: new Matrix4(), wind: 0, centre: new Vector3(), clear: 0, rnd: 0.5 }); return plan; };
+/** The same of a bed on which nothing is shown to grow: the sawn ends alone, without which its wood would be open pipes. */
+export const planEnds = (stems, spec) => setDown(new Map(), drawEnds(stems, { pieces: spec.pieces, colours: spec.colours }));
 
 /** Those without a stalk to lean: the later one has come up beside the earlier, touching it, or as far off as the room it looks for. */
 function moveOver(up, b) {
