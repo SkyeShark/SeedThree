@@ -1,0 +1,9 @@
+{
+ "name": "crow",
+ "calls": [
+  { "page": "https://www.inaturalist.org/observations/421652902", "license": "CC0", "url": "https://static.inaturalist.org/sounds/2269729.mp3", "from": 0.33, "to": 3.27, "above": 450, "loudness": -20.9, "peak": -5,
+    "note": "four drawn-out caws, two and two, from Florida" },
+  { "page": "https://www.inaturalist.org/observations/375852270", "license": "CC0", "url": "https://static.inaturalist.org/sounds/2045409.wav", "from": 9.27, "to": 11.68, "above": 350, "even": 4, "loudness": -18.9, "peak": -3,
+    "note": "four rough caws, one after the other, from Vermont" }
+ ]
+}

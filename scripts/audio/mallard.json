@@ -1,0 +1,9 @@
+{
+ "name": "mallard",
+ "calls": [
+  { "page": "https://www.inaturalist.org/observations/262477568", "license": "CC0", "url": "https://static.inaturalist.org/sounds/1311894.wav", "from": 1.58, "to": 4.1, "above": 330, "loudness": -20.4, "peak": -3,
+    "note": "the laugh of a duck, eight quacks that grow shorter and quieter, from British Columbia" },
+  { "page": "https://www.inaturalist.org/observations/96423925", "license": "CC0", "url": "https://static.inaturalist.org/sounds/310328.wav", "from": 1.93, "to": 3.05, "above": 700, "loudness": -20.7, "peak": -2,
+    "note": "four rough quacks, from California" }
+ ]
+}

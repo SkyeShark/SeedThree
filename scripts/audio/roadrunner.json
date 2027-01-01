@@ -1,0 +1,9 @@
+{
+ "name": "roadrunner",
+ "calls": [
+  { "page": "https://www.inaturalist.org/observations/345950099", "license": "CC0", "url": "https://static.inaturalist.org/sounds/1828967.wav", "from": 5.32, "to": 9.0, "above": 350, "below": 800, "hiss": 20, "loudness": -19.4, "peak": -5,
+    "note": "the last five coos of a row, each a little lower and quieter, from California" },
+  { "page": "https://www.inaturalist.org/observations/305803973", "license": "CC0", "url": "https://static.inaturalist.org/sounds/1602098.m4a", "from": 0.1, "to": 2.13, "above": 280, "below": 1300, "without": [[1.2, 1.35]], "loudness": -20.2, "peak": -4,
+    "note": "three coos out of a juniper tree, the last one drawn out, from Texas (the microphone was knocked before it)" }
+ ]
+}

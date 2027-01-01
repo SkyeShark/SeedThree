@@ -5,13 +5,14 @@
 Writes assets/audio/<name>_1.mp3, _2 ... in the form the other birds have (32 kHz, mono, 96 kbit/s). The recipe:
   "name", "loudness" (LUFS): how loud every file is; "peak" (dB): what its highest point must not pass
   "even": by how many dB the loudest cry may stand above the whole; a louder one is turned down, so that none startles
-  "calls": one file each
+  "calls": one file each, with a "loudness", "peak" or "even" of its own where it needs one
     "page", "license", "url"   where the recording is described, under which licence (CC0 or public domain), its sound
     "from", "to"               the piece to cut, in seconds, both in a quiet moment
     "channel"                  0 left, 1 right; without it the mean of both (microphones that stand apart weaken each other)
     "above", "below"           the bird's voice in Hz; what lies outside is rumble or hiss
     "hiss"                     by how many dB goes down what sounds on between the calls
     "end"                      in how many seconds the last call fades
+    "without"                  knocks between the calls that are taken out: [from, to] for each, in seconds as above
 The recordings are fetched once into tmp/audio. Needs ffmpeg and Python 3 with numpy.
 """
 import site; site.ENABLE_USER_SITE = True; site.addsitedir(site.getusersitepackages())
@@ -77,6 +78,7 @@ def call(c):
     x = read(fetch(c['url'], c['page']), c.get('channel')); a, b = int(c['from'] * SR), int(c['to'] * SR)
     near = max(0, a - 4 * SR)  # (what sounds on is measured in the four seconds round the piece, not in the whole recording)
     y = cleaned(x[near:b + 4 * SR], c.get('above', 300), c.get('below', 12000), c.get('hiss', 14))[a - near:b - near]
+    for p, q in c.get('without', []): y *= np.interp(np.arange(len(y)) / SR + c['from'], [p - 0.01, p, q, q + 0.01], [1, 0, 0, 1])
     for n, end in ((int(0.03 * SR), y), (int(c.get('end', 0.15) * SR), y[::-1])): end[:n] *= 0.5 - 0.5 * np.cos(np.pi * (np.arange(n) + 0.5) / n)
     return np.r_[np.zeros(int(LEAD * SR)), y, np.zeros(int(TAIL * SR))]
 
@@ -93,10 +95,10 @@ def evened(x, most):
 
 if __name__ == '__main__':
     recipe = json.load(open(sys.argv[1], encoding='utf-8'))
-    for n, c in enumerate(recipe['calls'], 1):
+    for n, c in enumerate(({**recipe, **c} for c in recipe['calls']), 1):
         assert c['license'] in ('CC0', 'public domain'), c['page']
-        y = evened(call(c), recipe.get('even', 99)); heard, top = loudness(y); up = recipe['loudness'] - heard
-        assert top + up <= recipe['peak'], f"{c['page']}: {top + up:.1f} dB at its highest"
+        y = evened(call(c), c.get('even', 99)); heard, top = loudness(y); up = c['loudness'] - heard
+        assert top + up <= c['peak'], f"{c['page']}: {top + up:.1f} dB at its highest"
         name = f"{recipe['name']}_{n}.mp3"; path = os.path.join(ROOT, 'assets', 'audio', name)
         ffmpeg('-map_metadata', '-1', '-c:a', 'libmp3lame', '-b:a', '96k', path, sound=y * 10 ** (up / 20) / 0.95)  # (the encoder itself takes away 5 %)
         heard, top = loudness(read(path)); print(f"{name} {len(y) / SR:5.2f} s {os.path.getsize(path) / 1000:4.0f} KB {heard:6.1f} LUFS, peak {top:5.1f} dB   {c['page']}")

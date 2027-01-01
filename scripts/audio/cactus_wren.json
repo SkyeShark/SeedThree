@@ -1,0 +1,9 @@
+{
+ "name": "cactus_wren",
+ "calls": [
+  { "page": "https://www.inaturalist.org/observations/57281365", "license": "CC0", "url": "https://static.inaturalist.org/sounds/132021.mp3", "from": 8.74, "to": 12.02, "above": 1350, "below": 4800, "hiss": 18, "loudness": -19.6, "peak": -3,
+    "note": "the song of one in Big Bend, Texas (its first notes lie under another animal: it begins after that)" },
+  { "page": "https://www.inaturalist.org/observations/21058794", "license": "CC0", "url": "https://static.inaturalist.org/sounds/31993.m4a", "from": 9.0, "to": 12.85, "above": 1350, "below": 6000, "hiss": 20, "loudness": -20.2, "peak": -3,
+    "note": "another, longer one, from Arizona" }
+ ]
+}

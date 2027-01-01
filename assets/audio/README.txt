@@ -20,24 +20,38 @@ BIRD CALLS — random interspersed, per biome, multiple variants per kind (pick 
 at random, subtle volume, fade in + out). Filenames <kind>_<n>.mp3:
     temperate:  crow_1.mp3, crow_2.mp3, mallard_1.mp3, mallard_2.mp3
     desert:     roadrunner_1.mp3, roadrunner_2.mp3, cactus_wren_1.mp3, cactus_wren_2.mp3
-    island:     gull_1.mp3 to gull_8.mp3, see below
-Add more variants by dropping <kind>_<n>.mp3 here.
+    island:     gull_1.mp3 to gull_8.mp3
+Add more variants by dropping <kind>_<n>.mp3 here, or as one more call in the recipe.
 
-MEADOW AND DESERT — sourced from xeno-canto, trimmed/normalized with ffmpeg. These are
-NOT free for every use: their licence, Creative Commons BY-NC-SA (3.0 for roadrunner_1,
-4.0 for the others), asks that the recordist is named, allows no commercial use, and
-holds for cut versions like these too. Who recorded each stands in its tags; the whole
-recording is at https://xeno-canto.org/<number>:
-    crow_1.mp3     1133849              roadrunner_1.mp3    163986
-    crow_2.mp3     404505               roadrunner_2.mp3    254875
-    mallard_1.mp3  348262               cactus_wren_1.mp3   543301
-    mallard_2.mp3  (number unknown)     cactus_wren_2.mp3   920390
+Every recording is CC0, free for everybody and every use, and nobody has to be named:
+inaturalist.org lists each of these sounds as "no rights reserved" (cc0), freesound.org
+says "Creative Commons 0" on the page. Each is one piece of a longer recording, freed of
+rumble and hiss, soft at both ends. Which piece, and how it is cleaned, stands in the
+recipe of each bird, scripts/audio/<kind>.json. Make them again, or another bird, with:
+    python scripts/audio/bird-calls.py scripts/audio/<kind>.json
 
-GULLS — one call or a short group of calls each, cut out of eight recordings, freed of
-rumble and hiss, soft at both ends, all equally loud (-20 LUFS, and no single cry more
-than 6 dB above the whole). Every recording is CC0, free for everybody and every use:
-freesound.org says "Creative Commons 0" on its page, inaturalist.org lists the sound as
-"no rights reserved" (cc0).
+MEADOW AND DESERT — about -20 LUFS each (-18.9 to -20.9):
+    crow_1.mp3         American crow, four drawn-out caws, two and two, from Florida
+                       https://www.inaturalist.org/observations/421652902
+    crow_2.mp3         American crow, four rough caws in a row, from Vermont
+                       https://www.inaturalist.org/observations/375852270
+    mallard_1.mp3      the laugh of a duck, eight quacks that grow shorter and quieter,
+                       from British Columbia
+                       https://www.inaturalist.org/observations/262477568
+    mallard_2.mp3      four rough quacks, from California (the second sound on the page)
+                       https://www.inaturalist.org/observations/96423925
+    roadrunner_1.mp3   greater roadrunner, five coos, each a little lower and quieter,
+                       from California
+                       https://www.inaturalist.org/observations/345950099
+    roadrunner_2.mp3   greater roadrunner, three coos out of a juniper tree, from Texas
+                       https://www.inaturalist.org/observations/305803973
+    cactus_wren_1.mp3  the song of a cactus wren in Big Bend, Texas
+                       https://www.inaturalist.org/observations/57281365
+    cactus_wren_2.mp3  another, swelling as it goes, from Arizona
+                       https://www.inaturalist.org/observations/21058794
+
+GULLS — one call or a short group of calls each, out of eight recordings, all equally
+loud (-20 LUFS, and no single cry more than 6 dB above the whole):
     gull_1.mp3   a herring gull passing over: a drawn-out cry, then four shorter ones
                  https://freesound.org/s/744592/
     gull_2.mp3   a gull wheeling over a beach: a long mew, then two short calls
@@ -55,9 +69,6 @@ freesound.org says "Creative Commons 0" on its page, inaturalist.org lists the s
     gull_8.mp3   the whole long call of an American herring gull, from Newfoundland: a
                  drawn-out note, then eleven laughing ones
                  https://www.inaturalist.org/observations/304325761
-Make them again with the line below; which piece of which recording, and how it is
-cleaned, stands in scripts/audio/gull.json. Another bird needs no more than such a file:
-    python scripts/audio/bird-calls.py scripts/audio/gull.json
 In the app they come out of the air: from near or (mostly) far, quieter and duller with
 the distance, gliding across, and now and then another one answers (ON_THE_WING in
 src/audio/ambience.js).

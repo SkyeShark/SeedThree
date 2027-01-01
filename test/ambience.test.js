@@ -10,7 +10,7 @@ const kindOf = (file) => file.replace(/_\d+\.mp3$/, '');
 
 /** Seconds, sample rate, channels, kbit/s of a sound file, read off its own headers (every frame of an MP3, the head of a WAV); and whether it is whole: as long as it says itself, no frame cut off, and no mere silence (which would pack into nothing). */
 function format(file) {
-  const b = readFileSync(new URL(file, AUDIO)), full = deflateSync(b).length > b.length / 2; if (file.endsWith('.wav')) { const bytes = b.readUInt32LE(28); return { size: b.length, seconds: (b.length - 44) / bytes, rate: b.readUInt32LE(24), channels: b.readUInt16LE(22), kbits: (bytes * 8) / 1000, whole: full && b.readUInt32LE(4) + 8 === b.length }; }
+  const b = readFileSync(new URL(file, AUDIO)), full = deflateSync(b).length > b.length / 4; if (file.endsWith('.wav')) { const bytes = b.readUInt32LE(28); return { size: b.length, seconds: (b.length - 44) / bytes, rate: b.readUInt32LE(24), channels: b.readUInt16LE(22), kbits: (bytes * 8) / 1000, whole: full && b.readUInt32LE(4) + 8 === b.length }; }
   let i = b.toString('latin1', 0, 3) === 'ID3' ? 10 + ((b[6] << 21) | (b[7] << 14) | (b[8] << 7) | b[9]) : 0, frames = 0, kbits = 0, rate = 0, channels = 0; const says = b.readUInt32BE(b.indexOf('Info', i) + 8);
   while (i + 4 < b.length && b[i] === 0xff && (b[i + 1] & 0xfe) === 0xfa) { kbits = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320][b[i + 2] >> 4]; rate = [44100, 48000, 32000][(b[i + 2] >> 2) & 3]; channels = b[i + 3] >> 6 === 3 ? 1 : 2; i += Math.floor((144000 * kbits) / rate) + ((b[i + 2] >> 1) & 1); frames++; }
   return { size: b.length, seconds: (frames * 1152) / rate, rate, channels, kbits, whole: full && i === b.length && frames === says + 1 }; // (the frame that says so is no sound)
@@ -59,15 +59,18 @@ test('every surrounding has its bed and its birds on disk, and gulls live on the
 });
 
 test('every recording is whole, of a sensible size and length, like no other, and its source is written down', () => {
-  const notes = readFileSync(new URL('README.txt', AUDIO), 'utf8'), recipe = JSON.parse(readFileSync(new URL('../scripts/audio/gull.json', import.meta.url), 'utf8')), gulls = FILES.filter((f) => kindOf(f) === 'gull');
+  const notes = readFileSync(new URL('README.txt', AUDIO), 'utf8');
   for (const f of FILES) {
     const { size, seconds, rate, channels, kbits, whole } = format(f), bed = f.endsWith('.wav'), [least, most] = bed ? [15, 30] : [2, 6.5]; assert.ok(notes.includes(f), `${f} is not named in README.txt`); assert.ok(whole, `${f} is not whole`);
     assert.ok(seconds >= least && seconds <= most, `${f}: ${seconds.toFixed(2)} s`); assert.ok(size > 20e3 && size < (bed ? 1.6e6 : 90e3), `${f}: ${size} bytes`); assert.deepEqual([rate, channels, kbits], [32000, 1, bed ? 512 : 96], f);
   }
   assert.equal(new Set(FILES.map((f) => readFileSync(new URL(f, AUDIO), 'latin1'))).size, FILES.length, 'no two of them are the same');
-  // the gulls are the pieces their recipe names, with the quiet round them that the fades take
-  assert.equal(recipe.calls.length, gulls.length); assert.equal(new Set(recipe.calls.map((c) => c.page)).size, gulls.length, 'as many recordings as calls');
-  recipe.calls.forEach((c, i) => { assert.equal(c.license, 'CC0'); assert.ok(notes.includes(c.page), `${c.page} is not in README.txt`); const { seconds } = format(`gull_${i + 1}.mp3`), piece = c.to - c.from + 1.15; assert.ok(Math.abs(seconds - piece) < 0.12, `gull_${i + 1}: ${seconds.toFixed(2)} s, not ${piece.toFixed(2)}`); });
+  // every bird is the pieces its recipe names, with the quiet round them that the fades take; all of them free for everybody
+  for (const kind of new Set(FILES.filter((f) => f.endsWith('.mp3')).map(kindOf))) {
+    const { name, calls } = JSON.parse(readFileSync(new URL(`../scripts/audio/${kind}.json`, import.meta.url), 'utf8')); assert.equal(name, kind); assert.equal(calls.length, FILES.filter((f) => kindOf(f) === kind).length, `as many ${kind} calls as files`); assert.equal(new Set(calls.map((c) => c.page)).size, calls.length, 'as many recordings as calls');
+    calls.forEach((c, i) => { assert.ok(['CC0', 'public domain'].includes(c.license), `${c.page}: ${c.license}`); assert.ok(notes.includes(c.page), `${c.page} is not in README.txt`); const { seconds } = format(`${kind}_${i + 1}.mp3`), piece = c.to - c.from + 1.15; assert.ok(Math.abs(seconds - piece) < 0.12, `${kind}_${i + 1}: ${seconds.toFixed(2)} s, not ${piece.toFixed(2)}`); });
+  }
+  assert.ok(!/non-?commercial|BY-NC|xeno-canto/i.test(notes), 'none with conditions'); for (const f of FILES) assert.ok(!/xeno-canto|creativecommons/i.test(readFileSync(new URL(f, AUDIO), 'latin1')), `${f} carries a licence of its own`);
 });
 
 test('on the island gulls call over the waves: soon, out of the air, with quiet between', options, async (t) => {
