@@ -507,8 +507,8 @@ export async function bakeBranchCards(renderer, species, assets, opts = {}) {
   try { return await pictureTwigs(renderer, species, assets, opts); } finally { if (amount) amount.value = held; }
 }
 
-/** Whether a tree is so young that fewer than half of its shoots flower and bear (params.youth.flowers: grow-up.js): then its twigs are pictured without flowers and fruit. (Two trees bring an age of their own and bear at every one.) */
-export const tooYoungToFlower = (s) => !!s.foliage && s.age === undefined && s.params?.age < 1 && bearsAt(s.params.age, s.params.youth?.flowers ?? YOUTH.flowers) < 0.5;
+/** Whether a tree is so young that fewer than half of its shoots flower and bear (params.youth.flowers: grow-up.js): then its twigs are pictured without flowers and fruit; one that flowers on bare twigs wears little else, and is pictured in flower from its first ones on. (Two trees bring an age of their own and bear at every one.) */
+export const tooYoungToFlower = (s) => !!s.foliage && s.age === undefined && s.params?.age < 1 && bearsAt(s.params.age, s.params.youth?.flowers ?? YOUTH.flowers) < (s.foliage.flowers === true ? 0.001 : 0.5);
 const withoutFlowers = (s) => { const f = s.foliage, leafy = f.pictures?.filter((p) => !p.flower); return { ...s, fruit: null, foliage: { ...f, accents: f.accents?.filter((a) => a?.leafy), ...(leafy?.length && { pictures: leafy }), ...(f.flowers === true && { bareTwigs: true }) } }; };
 
 /**

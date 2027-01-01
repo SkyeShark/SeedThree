@@ -126,7 +126,7 @@ export function buildBlooms(plan, blooms, material, rung = 0, reuse = null, room
   if (!all.length) { if (reuse) reuse.visible = false; return reuse; }
   let verts = 0, idx = 0;
   const simpler = new Map(), pieceOf = (b) => b.piece ?? blooms[b.name], shape = (b, more = simpler.get(b) ?? 0) => { const piece = pieceOf(b), { lods } = piece; if (more < 0) return coarse(piece, -more, rung < 2); const at = rung + (b.coarser ?? 0) + more; return phone && rung < 2 && at >= lods.length - 1 ? coarse(piece, 1, true) : lods[Math.min(lods.length - 1, at)]; };
-  if (room < Infinity) { const gone = new Set(); fitRoom(all, shape, room, simpler, phone, gone); if (gone.size) all = all.filter((b) => !gone.has(b)); }
+  if (room < Infinity) { const gone = new Set(); fitRoom(all, shape, room, simpler, phone, gone); if (gone.size) { const k = Math.min(1.7, Math.sqrt(all.length / (all.length - gone.size))); all = all.filter((b) => !gone.has(b)).map((b) => { const wide = { ...b, matrix: b.matrix.clone().scale(new Vector3(k, k, k)) }; simpler.set(wide, simpler.get(b) ?? 0); return wide; }); } } // (those that stay are larger for those that went: it is in flower as before)
   for (const b of all) { const g = shape(b); verts += g.attributes.position.count; idx += g.index ? g.index.count : g.attributes.position.count; }
   const pos = new Float32Array(verts * 3), nrm = new Float32Array(verts * 3), uvs = new Float32Array(verts * 2), wind = new Float32Array(verts), centre = new Float32Array(verts * 3), each = blooms.grown?.juice ? 4 : 1, own = new Float32Array(verts * each), index = verts > 65535 ? new Uint32Array(idx) : new Uint16Array(idx);
   const p = new Vector3(), n = new Vector3(), turn = new Quaternion(), at = new Vector3(), size = new Vector3();
