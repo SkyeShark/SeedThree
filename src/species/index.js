@@ -102,6 +102,7 @@ import { princessTree } from './princess-tree.js';
 import { virginiaCreeper } from './virginia-creeper.js';
 import { poisonIvy } from './poison-ivy.js';
 import { orientalBittersweet } from './oriental-bittersweet.js';
+import { japaneseHoneysuckle } from './japanese-honeysuckle.js';
 import { lavender } from './lavender.js';
 import { oleander } from './oleander.js';
 import { hibiscus } from './hibiscus.js';
@@ -175,6 +176,7 @@ export const SPECIES = {
   virginiaCreeper,
   poisonIvy,
   orientalBittersweet,
+  japaneseHoneysuckle,
   hydrangea,
   rhododendron,
   lilac,
@@ -221,6 +223,8 @@ export const SPECIES = {
 };
 
 // Any tree can carry mushrooms on its trunk.
-for (const s of Object.values(SPECIES)) if (s.category !== 'shrub' && s.foliageType === undefined && !s.cactus) s.controls = [...(s.controls ?? []), ...guestDials];
+// And any tree is young first: one and the same tree, from a seedling to full-grown (core/grow-up.js). One that brings an age of its own, as the bristlecone pine does, keeps that.
+const AGE = { key: 'age', name: 'Age: seedling to full-grown', min: 0, max: 1, step: 0.01, get: (s) => s.params.age ?? 1, set: (s, v) => { s.params.age = v; } };
+for (const s of Object.values(SPECIES)) if (s.category !== 'shrub' && s.foliageType === undefined && !s.cactus) s.controls = [...(s.controls?.some((c) => c.key === 'age') ? [] : [AGE]), ...(s.controls ?? []), ...guestDials];
 
 export const DEFAULT_SPECIES = 'whiteOak';

@@ -114,8 +114,8 @@ test('switch distances: of the levels the app shows, near to far', () => {
   assert.deepEqual(switchDistances({ levels: [level(0, 0), level(1, 35), level(2, 70), level(3, 120)] }), [0, 35, 70, 120]);
   // the weeping willow: its card level parked out of reach
   assert.deepEqual(switchDistances({ levels: [level(0, 0), level(1, 51), level(3, 215), level(2, 1e7, { hiddenInApp: true })] }), [0, 51, 215]);
-  // a phone's plant without its full level
-  assert.deepEqual(switchDistances({ levels: [level(1, 0), level(2, 35), level(3, 120), level(0, 1e7, { hiddenInApp: true })] }), [0, 35, 120]);
+  // a phone's plant: the full one stands beside its levels
+  assert.deepEqual(switchDistances({ levels: [level(0, 0), level(1, 35), level(2, 70), level(3, 120), level(0, 1e7, { hiddenInApp: true })] }), [0, 35, 70, 120]);
 });
 
 test('the layout in the JSON is the one the bake used: every view, and the three around any direction', () => {

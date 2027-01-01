@@ -51,6 +51,7 @@ export const pine = {
     fullness: 6.6, startFrac: 0.12, downAngle: 58, downAngleEnd: 18, downAngleV: 14, droop: 4, droopV: 6, bend: 0, lengthScaled: 1,
   },
   params: {
+    youth: { bare: 0.04 }, // (a young one is green to the ground: core/grow-up.js)
     scale: 30, scaleV: 3, levels: 3, ratio: 0.02, ratioPower: 1.4,
     baseSize: 0.3 /* the mature tree sheds its lower limbs: a clear bole for the lower third */,
     shape: 2 /* the crown's widest limbs low, shortening to a rounded top, no spire */, flare: 0.5, foot: { height: 1.1, spread: 0.26, ribs: 0.8, roots: 7 },

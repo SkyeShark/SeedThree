@@ -57,7 +57,7 @@ const BODY = [[[0, 0.3], [0.1, 0.62], [0.3, 0.94], [0.52, 1], [0.76, 0.82], [0.9
 const _q = new Vector3(), _n = new Vector3(), _x = new Vector3(), _y = new Vector3();
 /** One nut: from its cap at `at` along `dir`, an egg with three soft edges. */
 function nut(acc, q, c, rect, rung, wind, heart) {
-  const rows = BODY[rung], sides = [10, 7, 5][rung], [u0, v0, u1, v1] = rect, first = acc.pos.length / 3; _x.crossVectors(q.dir, Math.abs(q.dir.y) < 0.9 ? UP : new Vector3(1, 0, 0)).normalize(); _y.crossVectors(q.dir, _x); let before = null;
+  const rows = BODY[Math.min(2, rung)], sides = [10, 7, 5, 4][rung], [u0, v0, u1, v1] = rect, first = acc.pos.length / 3; _x.crossVectors(q.dir, Math.abs(q.dir.y) < 0.9 ? UP : new Vector3(1, 0, 0)).normalize(); _y.crossVectors(q.dir, _x); let before = null;
   for (const [i, [t, w]] of rows.entries()) {
     const a = rows[Math.max(0, i - 1)], b = rows[Math.min(rows.length - 1, i + 1)], slope = ((a[1] - b[1]) * q.wide) / Math.max(1e-6, (b[0] - a[0]) * q.long), here = acc.pos.length / 3, many = w ? sides : 0;
     for (let j = 0; j <= many; j++) { const g = (j / sides) * TAU, r = q.wide * w * (1 + c.edges * Math.cos(3 * g)), s = g + q.spin, u = 1 - Math.abs(1 - ((j / sides) * 4) % 2); _n.copy(_x).multiplyScalar(Math.cos(s)).addScaledVector(_y, Math.sin(s)); _q.copy(q.at).addScaledVector(q.dir, q.long * t).addScaledVector(_n, r); if (w) _n.addScaledVector(q.dir, slope).normalize(); else _n.copy(q.dir); acc.pos.push(_q.x, _q.y, _q.z); acc.nrm.push(_n.x, _n.y, _n.z); acc.uv.push(lerp(u0, u1, w ? u : 0.5), lerp(v0, v1, t)); acc.wind.push(wind); acc.center.push(heart.x, heart.y, heart.z); }
@@ -71,13 +71,13 @@ function nut(acc, q, c, rect, rung, wind, heart) {
   }
 }
 
-/** All bunches of a crown at one level (rung 0, 1, 2), into the bark's mesh. */
-export function emitNuts(bunches, cfg, rung, acc) {
+/** All bunches of a crown at one level (rung 0, 1, 2), into the bark's mesh. `few`: every so manieth of the small ones, and none rounder than it must be (a phone's levels). */
+export function emitNuts(bunches, cfg, rung, acc, few = 1) {
   const c = { ...NUTS, ...cfg, skins: { ...NUTS.skins, ...cfg.skins } }, pickOf = (list, r) => list[Math.min(list.length - 1, Math.floor(r * list.length))];
   for (const b of bunches) {
     tube(acc, rung === 2 ? [b.points[0], b.points[3], b.points.at(-1)] : b.points, rung === 2 ? [b.radii[0], b.radii[3], b.radii.at(-1)] : b.radii, [7, 5, 3][rung], c.skins.axis, { wind: b.wind, anchor: b.points[0] });
     if (rung < 2) for (const [i, s] of b.branches.entries()) { if (rung && i % 2 && i >= b.nuts.length) continue; tube(acc, rung ? [s.line[0], s.line[2]] : s.line, rung ? [s.thick, s.thick] : [s.thick, s.thick * 0.85, s.thick * 0.6], 3, b.dry ? c.skins.dry : c.skins.stalk, { wind: b.wind, anchor: b.points[0] }); }
-    for (const q of b.nuts) nut(acc, q, c, pickOf(b.ripe && q.shade < 0.75 ? c.skins.ripe : c.skins.young, q.skin), q.long < 0.09 ? Math.min(2, rung + 1) : rung, b.wind, b.points[0]);
+    for (const [i, q] of b.nuts.entries()) if (q.long >= 0.09 || i % few === 0) nut(acc, q, c, pickOf(b.ripe && q.shade < 0.75 ? c.skins.ripe : c.skins.young, q.skin), q.long < 0.09 ? Math.min(few > 1 ? 3 : 2, rung + 1) : few > 1 ? 3 : rung, b.wind, b.points[0]);
   }
 }
 
@@ -144,14 +144,14 @@ function heap(acc, { points, radii }, sides, every, rect, wind, seat) {
   for (let i = 0; i < last; i++) for (let j = 0; j < sides; j++) { const a = first + i * (sides + 1) + j, b = a + sides + 1; acc.idx.push(a, b, a + 1, a + 1, b, b + 1); }
 }
 
-/** All brooms of a crown at one level, into the bark's mesh. The far one draws every second strand, its fruit so much larger that they cover the same. */
-export function emitBrooms(brooms, cfg, rung, acc) {
+/** All brooms of a crown at one level, into the bark's mesh. The far one draws every second strand, its fruit so much larger that they cover the same; `few`: so many times fewer still (a phone's levels). */
+export function emitBrooms(brooms, cfg, rung, acc, few = 1) {
   const c = { ...BROOMS, ...cfg, skins: { ...BROOMS.skins, ...cfg.skins } };
   for (const b of brooms) {
     const age = c.stages?.[b.old % c.stages.length] ?? {}, skins = { ...c.skins, ...age.skins }, grown = age.fruits ?? 1;
-    const few = (list) => (rung ? list.filter((_, i) => i % 2 === 1 || !i) : list); tube(acc, few(b.line), few(b.radii), [6, 5, 3][rung], skins.stalk, { wind: b.wind, anchor: b.line[0], flat: c.flat, face: b.face });
+    const every = (rung === 2 ? 2 : 1) * few, half = (list) => (rung ? list.filter((_, i) => i % 2 === 1 || !i) : list); tube(acc, half(b.line), half(b.radii), [6, 5, 3][rung], skins.stalk, { wind: b.wind, anchor: b.line[0], flat: c.flat, face: b.face });
     if (b.core) heap(acc, b.core, [8, 6, 4][rung], rung === 2 ? 2 : 1, skins.core, b.wind + 0.03, b.line[0]);
     if (c.spathe) { const { long, wide, rect } = c.spathe, from = b.line[0], d = b.line[1].clone().sub(from).normalize(), line = [0, 0.22, 0.6, 1].map((t) => from.clone().addScaledVector(d, long * t).addScaledVector(UP, 0.1 * long * t * (1.6 - t))); tube(acc, line, [wide * 0.3, wide * 0.85, wide, 0.004], [7, 5, 3][rung], rect, { wind: b.wind, anchor: from, flat: 0.42, face: UP }); }
-    for (const [i, s] of b.strands.entries()) { if (rung === 2 && i % 2) continue; const line = rung === 0 ? [s.line[0], s.line[2], s.line[4]] : [s.line[0], s.line[4]]; tube(acc, line, line.map((_, i) => c.strandThick * (age.thick ?? 1) * (rung ? 1.3 : 1) * (i ? 0.8 : 1.1)), 3, skins.strand, { wind: b.wind + 0.05, anchor: b.line[0] }); const size = grown * (rung === 2 ? 1.36 : 1); if (grown) for (const q of s.fruits) berry(acc, size === 1 ? q : { ...q, long: q.long * size, wide: q.wide * size }, skins.fruit[Math.min(skins.fruit.length - 1, Math.floor(q.skin * skins.fruit.length))], c.faces[rung], b.wind + 0.05, b.line[0]); }
+    for (const [i, s] of b.strands.entries()) { if (i % every) continue; const line = rung === 0 ? [s.line[0], s.line[2], s.line[4]] : [s.line[0], s.line[4]]; tube(acc, line, line.map((_, i) => c.strandThick * (age.thick ?? 1) * (rung ? 1.3 : 1) * (i ? 0.8 : 1.1)), 3, skins.strand, { wind: b.wind + 0.05, anchor: b.line[0] }); const size = grown * (rung === 2 ? 1.36 * few ** 0.4 : few ** 0.4); if (grown) for (const q of s.fruits) berry(acc, size === 1 ? q : { ...q, long: q.long * size, wide: q.wide * size }, skins.fruit[Math.min(skins.fruit.length - 1, Math.floor(q.skin * skins.fruit.length))], c.faces[rung], b.wind + 0.05, b.line[0]); }
   }
 }

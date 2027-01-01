@@ -36,6 +36,7 @@ export const americanBeech = {
     lengthScaled: 1,       // shoots spaced evenly along every twig: the short twigs carry fewer, no balls
   },
   params: {
+    youth: { side: 1.8 }, // (its shoots are long and few: a young one has more of them, core/grow-up.js)
     scale: 16, scaleV: 2, levels: 4, ratio: 0.03, ratioPower: 1.6 /* strong limbs, fine twigs */,
     baseSize: 0.2, shape: 2 /* hemispherical: the low limbs longest, a broad dome */, flare: 0.6, foot: { height: 0.7, spread: 0.46, ribs: 0.95, roots: 8 } /* a column on toes */,
     baseSplits: 0, baseSplitAngle: 0,

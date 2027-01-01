@@ -247,15 +247,23 @@ function spot(l, v, e, w, out) {
   _a.copy(S[i]).lerp(S[i + 1], f).normalize(); _b.copy(N[i]).lerp(N[i + 1], f).normalize(); return out.addScaledVector(_a, over).addScaledVector(_b, up);
 }
 
+/** Which rung each leaf is drawn at for so many triangles: `from`, and the smallest ones a step coarser, then another. */
+function simpler(plan, from, room) {
+  const cost = (l, rung) => { const top = plan.cells[l.cell], large = l.long >= plan.broad[0], rows = placed(top, large ? plan.rows[rung] : Math.ceil(plan.rows[rung] / 2)).length, across = rung === 0 && l.long >= plan.broad[1] ? 4 : rung === 2 && plan.flatFar ? 1 : 2, path = l.stalk?.path.length ?? 0; return 2 * (rows - 1) * across * (top.under && rung < 2 && l.spine.N[BEND >> 1].y < plan.beneath ? 2 : 1) + (l.stalk && (rung < 2 || path > 2) ? 2 * (path > 2 ? plan.stalkRound[rung] * (Math.ceil((path - 1) / (rung + 1))) : rung ? 1 : 3) : 0); };
+  const own = new Map(plan.leaves.map((l) => [l, from])), list = [...plan.leaves].sort((a, b) => a.long - b.long); let sum = list.reduce((n, l) => n + cost(l, from), 0);
+  for (let rung = from + 1; rung <= 2; rung++) for (const l of list) { if (sum <= room) return own; sum -= cost(l, rung - 1) - cost(l, rung); own.set(l, rung); }
+  return own;
+}
+
 /**
  * One rung of a plant's leaves as a mesh.
  * @param {MeshSSSNodeMaterial} material  the species' leaf material (leaf-cards.js makeFoliageMaterial)
  * @param {object} o  detail: 0 near, 1 middle, 2 far; density: the share of the leaves it draws, the rest so much larger; center: the material's uniform for the middle of the crown; view: how this rung draws a stem (its bark has fewer rings),
- *                    so that the leaves stand on that
+ *                    so that the leaves stand on that; room: so many triangles at the most, the small leaves drawn coarser for it (a phone's)
  */
-export function buildHerb(plan, material, { detail = 0, density = 1, center = null, view = null } = {}) {
+export function buildHerb(plan, material, { detail = 0, density = 1, center = null, view = null, room = 0 } = {}) {
   center?.value.set(plan.middle.x, plan.ground - 1.5, plan.middle.z);
-  const rung = clamp(detail, 0, 2), keep = clamp(density, 0.05, 1), grow = keep ** -0.35, low = plan.ground + 0.001, pos = [], nrm = [], uvs = [], own4 = [], wind = [], anchors = [], sways = [], index = [], shift = new Vector3(), views = view ? plan.stems.map(view) : null; let count = 0;
+  const own = room ? simpler(plan, clamp(detail, 0, 2), room) : null, keep = clamp(density, 0.05, 1), grow = keep ** -0.35, low = plan.ground + 0.001, pos = [], nrm = [], uvs = [], own4 = [], wind = [], anchors = [], sways = [], index = [], shift = new Vector3(), views = view ? plan.stems.map(view) : null; let count = 0;
   const put = (p, n, u, v, l, sway) => { pos.push(p.x, Math.max(low, p.y), p.z); nrm.push(n.x, n.y, n.z); uvs.push(u, v); own4.push(l.tone, n.x, n.y, n.z); wind.push(WIND_DIR.x * sway, 0, WIND_DIR.z * sway); anchors.push(l.centre.x, l.centre.y, l.centre.z); sways.push(sway); return pos.length / 3 - 1; };
   /** A leaf's stalk: near by round, from a few steps on a ribbon if it is short; a long one bends on its way. Its skin runs up it and down again from ring to ring. */
   const stalk = (l, top, rung) => {
@@ -271,7 +279,7 @@ export function buildHerb(plan, material, { detail = 0, density = 1, center = nu
     }
   };
   for (const l of plan.leaves) {
-    if (keep < 1 && l.lot >= keep) continue;
+    if (keep < 1 && l.lot >= keep) continue; const rung = own?.get(l) ?? clamp(detail, 0, 2);
     const top = plan.cells[l.cell], sides = [top, ...(top.under && rung < 2 && l.spine.N[BEND >> 1].y < plan.beneath ? [plan.cells[top.under]] : [])], large = l.long >= plan.broad[0], rows = placed(top, large ? plan.rows[rung] : Math.ceil(plan.rows[rung] / 2)), out = reach(top, rows), across = rung === 0 && l.long >= plan.broad[1] ? [-1, -0.52, 0, 0.52, 1] : rung === 2 && plan.flatFar ? [-1, 1] : [-1, 0, 1], size = l.long * l.wide * grow;
     if (views && views[l.stem] !== plan.stems[l.stem]) shift.copy(onStem(views[l.stem], l.t).p).sub(l.centre); else shift.set(0, 0, 0);
     for (const [under, cell] of sides.entries()) {

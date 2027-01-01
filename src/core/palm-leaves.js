@@ -69,6 +69,9 @@ export function leaflet(acc, base, d, n, long, half, rows, rect, { hang = 0, bow
 /** Where a leaflet's column is: one of the list, by a number 0..1. */
 const pick = (list, r) => list[Math.min(list.length - 1, Math.floor(r * list.length))];
 
+/** How many leaflets each side of a leaf has. */
+export const bladesOf = (fr, c) => { const size = fr.scale ?? 1; return Math.max(3, Math.round(c.perSide * (size < 1 ? 0.55 + 0.45 * size : 1))); };
+
 /**
  * All leaflets of one leaf.
  * @param {object} fr    the leaf: { length, age (0 the youngest, 1 the oldest), dead, key, seedKey, scale }
@@ -77,7 +80,7 @@ const pick = (list, r) => list[Math.min(list.length - 1, Math.floor(r * list.len
  * @param {object} how   { frame(s, out) the leaf's own frame, radius(s) of its midrib, wind(s), columns: { live, young (none of their tips has dried yet), old (fading), dead } }
  */
 export function emitLeaflets(fr, c, spec, acc, how) {
-  const rng = new Rng(`leaflets:${fr.key}:${fr.seedKey ?? ''}`), size = fr.scale ?? 1, many = Math.max(3, Math.round(c.perSide * (size < 1 ? 0.55 + 0.45 * size : 1))), start = c.from * fr.length, f = { pos: new Vector3(), T: new Vector3(), N: new Vector3(), L: new Vector3() };
+  const rng = new Rng(`leaflets:${fr.key}:${fr.seedKey ?? ''}`), size = fr.scale ?? 1, many = bladesOf(fr, c), start = c.from * fr.length, f = { pos: new Vector3(), T: new Vector3(), N: new Vector3(), L: new Vector3() };
   const hangs = stops(c.hang, fr.age) * (fr.dead ? 1.1 : 1), rows = spec.rows ?? c.shape, lists = how.columns, own = fr.dead ? lists.dead ?? lists.live : lists.live, fades = lists.old && !fr.dead ? (c.oldShare ?? 0) * smooth(0.55, 1, fr.age) * rng.next() ** 2 * 2 : 0; let count = 0;
   for (const side of [-1, 1]) {
     let slot = 0, left = 0, gapFrom = 0, group = 1;

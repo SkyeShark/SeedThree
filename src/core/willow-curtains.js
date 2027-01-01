@@ -98,11 +98,13 @@ function unitVineCurve(
  * - length/vineLength and lengthVariation/vineLengthVar
  * - curveBuildup, curveBuildupVariation
  * - lateralVariation, segments
+ * - draw(path, k): for a level that spends less on its vines, how the k-th is drawn: { rows: which points of its curve (0 to `segments`), sheets, wide: how much wider than it is }, or null for none. Every vine stays the one it is
  *
  * The supplied material should use foliageWindPosition(false). These are plain
  * tree-space vertices, so the instanced-leaf flutter term's local-Y amplitude is
  * not appropriate; per-ring sway still bends every vine progressively.
  */
+export const vinesOf = new WeakMap(); // (such a mesh -> { feeder: of each vine, which of the stems it hangs from; rows, points, indices: how many of each a vine has })
 export function buildWillowCurtains(feederStems, cfg, rng, material) {
   const positions = [];
   const normals = [];
@@ -138,6 +140,7 @@ export function buildWillowCurtains(feederStems, cfg, rng, material) {
   const tailPull = Math.max(0.2, cfg.tailPull ?? 1.25);
   const segments = Math.max(2, Math.round(cfg.segments ?? 8));
   const sheets = Math.max(1, Math.round(cfg.quads ?? 2));
+  const whole = { rows: Array.from({ length: segments + 1 }, (_, i) => i), sheets }; let seen = 0;
   const widthRatio = Math.max(0.01, cfg.widthRatio ?? 1);
   const attachJitter = clamp(cfg.attachmentJitter ?? 0.35, 0, 0.49);
   const floorBase = cfg.floor ?? 0.28;
@@ -169,8 +172,9 @@ export function buildWillowCurtains(feederStems, cfg, rng, material) {
   const normal = new Vector3();
   let vineCount = 0;
   let usedFeeders = 0;
+  const feederOf = [];
 
-  for (const feeder of feederStems) {
+  for (const [fi, feeder] of feederStems.entries()) {
     if (!feeder.points || feeder.points.length < 2) continue;
     const arc = feederArc(feeder);
     if (arc.length < 0.05) continue;
@@ -235,7 +239,7 @@ export function buildWillowCurtains(feederStems, cfg, rng, material) {
       }
       const arcLength = cumulative[cumulative.length - 1];
       if (arcLength < minLength) continue;
-      const halfWidth = 0.5 * arcLength * widthRatio;
+      let halfWidth = 0.5 * arcLength * widthRatio;
       const roll = rng.range(0, Math.PI * 2);
       const vineThickness = 0.4 + rng.next() * 0.6;
       // Thin only after consuming the complete per-vine random stream. LOD1 can
@@ -245,14 +249,16 @@ export function buildWillowCurtains(feederStems, cfg, rng, material) {
         usedFeeders * 0.618033988749895 + (vi + 1) * 0.754877666246693
       ) % 1;
       if (keepScore >= vineKeepFraction) continue;
+      const how = cfg.draw ? cfg.draw(path, seen++) : whole;
+      if (!how) continue; halfWidth *= how.wide ?? 1;
 
-      for (let sheet = 0; sheet < sheets; sheet++) {
-        const angle = roll + (sheet * Math.PI) / sheets;
+      for (let sheet = 0; sheet < how.sheets; sheet++) {
+        const angle = roll + (sheet * Math.PI) / how.sheets;
         // Horizontal width offsets guarantee the textured hem cannot extend
         // below the floor-safe centreline, even through the buildup bend.
         side.set(Math.cos(angle), 0, Math.sin(angle));
         const vertexBase = positions.length / 3;
-        for (let i = 0; i < path.length; i++) {
+        for (const i of how.rows) {
           const prev = path[Math.max(0, i - 1)];
           const next = path[Math.min(path.length - 1, i + 1)];
           tangent.copy(next).sub(prev).normalize();
@@ -271,12 +277,12 @@ export function buildWillowCurtains(feederStems, cfg, rng, material) {
             anchorPos.push(center.x, center.y, center.z);
           }
         }
-        for (let i = 0; i < segments; i++) {
+        for (let i = 0; i < how.rows.length - 1; i++) {
           const a = vertexBase + i * 2;
           indices.push(a, a + 1, a + 3, a, a + 3, a + 2);
         }
       }
-      vineCount++;
+      vineCount++; feederOf.push(fi);
     }
   }
 
@@ -297,5 +303,6 @@ export function buildWillowCurtains(feederStems, cfg, rng, material) {
   mesh.userData.vineCount = vineCount;
   mesh.userData.feederCount = usedFeeders;
   mesh.userData.trianglesPerVine = segments * sheets * 2;
+  vinesOf.set(mesh, { feeder: feederOf, rows: segments + 1, points: sheets * (segments + 1) * 2, indices: sheets * segments * 6 });
   return mesh;
 }

@@ -31,15 +31,21 @@ export const WINDS = {
   starts: 5,               // stems that come out of the ground
   thick: 0.013, thin: 0.0011, // the oldest stem's radius at its foot once all has grown; every stem's at its tip
   turns: 1,                // how close the turns lie (x)
+  lower: 0,                // on a fence: the share of those that come up between the posts and go along one of the lower rails
+  cuts: 0.001, proud: 0, stout: 0.0022, pieces: [0.075, 0.115, 1], // how finely all this is drawn: how deep a straight piece may cut into what it goes round (m), and by what share of that it stands off at its two ends instead (0.5 for thin stems, that would be out of sight
+                           // between them); thicker than that radius a stem has four sides; how long the straight pieces of a shoot in the open are, and of a side shoot (m), and how many that has at least
+  wary: false,             // true: shoots are kept out of tree and fence in the quarters of their pieces too, side shoots set out from the skin that bears them and never through it, and where all stems are thin a wound one is drawn finer
   rope: 0.55,              // how readily they wind round one another (0..1)
   bite: 0.6, swell: 0.46, // how deep a stem of many years has sunk into the bark (share of its radius), and how far the trunk has swollen above it (share of the trunk's)
   whips: 1, whip: 1.05,    // long shoots into the open: how many (x), and how long (m)
+  dense: 1,                // how close to one another they may stand (x)
+  piles: 0,                // over the ground: how much of their height those keep that lie there already when a later stem comes down on them (0: every one comes down to the ground itself)
   twiners: 1,              // thin shoots in close turns between the old stems (x)
   sprays: { every: 0.11, long: 0.24, vary: 0.45, thick: 0.0014 }, // short leafy side shoots: one for so many metres of stem, how long, how unlike, their radius at the foot
   bare: 0.1,               // the lowest share of the height without leaves
   stiff: 3.4e9,            // how stiff its wood is (Young's modulus, Pa)
-  leaf: { every: 0.048, close: 0.8, pairs: false, weight: 0.0009, stalk: 0.003, long: 0.09, lasts: 0.42, keep: 1, kinds: 1 }, // a leaf (or a pair) for so many metres, on short side shoots so much closer (x); its weight (kg); the stub that carries it (its stalk is in the picture), and
-                           // how long it is with that (m); for how long wood bears leaves (in shares of `age`); how many of them there are at this time of the year (0..1); 2: the first half of the pictures is for short side shoots, the second for long ones
+  leaf: { every: 0.048, close: 0.8, pairs: false, weight: 0.0009, stalk: 0.003, long: 0.09, lasts: 0.42, keep: 1, inner: 0, kinds: 1, light: 0, ends: false }, // a leaf (or a pair) for so many metres, on short side shoots so much closer (x); its weight (kg); the stub that carries it (its stalk is in the picture), and
+                           // how long it is with that (m); for how long wood bears leaves (in shares of `age`); how many of them there are at this time of the year (0..1); inner: how much rather those fall that are farther behind the end of their shoot (0: one as soon as the other .. 1); 2: the first half of the pictures is for short side shoots, the second for long ones; light: how far they turn their faces outward, away from what they climb (0: all look up); ends: a shoot ends with its last leaves
   skins: null, skinned: [0.0046, 0.09], // the columns of its bark's picture (wears), and what wears them: old bark above that radius, green skin on what has grown within that share of `age`
 };
 
@@ -103,6 +109,15 @@ class Wood {
   }
 }
 
+/** How high the stems lie that lie on the ground already, as the next one finds them: `share` of it, since it presses them down. */
+export class Pile {
+  constructor(share, cell = 0.12) { Object.assign(this, { share, cell, tops: new Map() }); }
+
+  lay(points) { for (let i = 1; i < points.length; i++) for (const t of [0.5, 1]) { const p = _m.copy(points[i - 1]).lerp(points[i], t), k = `${Math.floor(p.x / this.cell)},${Math.floor(p.z / this.cell)}`; if (p.y > (this.tops.get(k) ?? 0)) this.tops.set(k, p.y); } }
+
+  at(x, z) { const c = this.cell, i = Math.floor(x / c), j = Math.floor(z / c); let sum = 0, all = 0; for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) { const w = Math.max(0, 1 - Math.hypot((a + 0.5) * c - x, (b + 0.5) * c - z) / (1.5 * c)); sum += w * (this.tops.get(`${a},${b}`) ?? 0); all += w; } return (this.share * sum) / Math.max(1e-9, all); }
+}
+
 // ---- how a shoot bows ----------------------------------------------------------------------------------------------------------------------------------------------
 
 /**
@@ -153,7 +168,7 @@ export class Strand {
   around(pole, s0, s1, a0, { r = lerp(this.thick, this.end, 0.4), turn = null, sway = null } = {}) {
     const c = this.c, way = Math.sign(s1 - s0) || 1, at = [{ s: s0, a: a0, u: 0 }], first = sway?.(s0) ?? 0; let s = s0, own = 0, u = 0;
     for (let i = 0; i < 1200 && (s1 - s) * way > 1e-4; i++) { // (a step so short that the straight piece between two places cuts hardly deeper into the pole than a tenth of the stem's own radius, or a millimetre)
-      const R = pole.thick(s) + r, w = TAU / pitch(pole.thick(s), r, c.turns), most = clamp(2 * Math.acos(1 - Math.min(0.9, Math.max(0.15 * r, 0.001) / R)), 0.34, R < 0.008 ? 1.2 : 0.66), ds = Math.min(most / w, 0.06, Math.abs(s1 - s)), before = at[at.length - 1]; own += way * w * ds; s += way * ds;
+      const R = pole.thick(s) + r, w = Math.max(TAU / pitch(pole.thick(s), r, c.turns), c.proud && turn ? Math.abs(turn(s + 0.02 * way) - turn(s)) / 0.02 : 0), most = clamp(2 * Math.acos(1 - Math.min(0.9, Math.max(0.15 * r, c.cuts) / R)), c.cuts < 0.001 ? 0.2 : 0.34, R < 0.008 ? 1.2 : 0.66), ds = Math.min(most / w, 0.06, Math.abs(s1 - s)), before = at[at.length - 1]; own += way * w * ds; s += way * ds;
       const a = a0 + c.hand * (turn ? turn(s) - turn(s0) : own) + (sway ? sway(s) - first : 0); u += Math.hypot(ds, R * (a - before.a)); at.push({ s, a, u });
     }
     roundKnots(at, pole, r); return { kind: 'wind', pole, r, at, way, long: at[at.length - 1].u };
@@ -173,8 +188,24 @@ export class Strand {
       const leaves = (c.leaf.weight * (c.leaf.pairs ? 2 : 1)) / c.leaf.every, bowed = (L) => { const k = Math.max(3, Math.round(L / step)), s = L / k, th = bow(rise, s, Array(k).fill((c.stiff * Math.PI * r ** 4) / 4), Array(k).fill(G * s * (DENSE * Math.PI * r * r + leaves)), Array(k).fill(0.5 * (n[2] - 0.5))); let y = 0; for (const a of th) y += Math.sin(a) * s; return { th, s, y }; };
       let L = 0.12, b = bowed(L); while (b.y > 0 && L < 4) b = bowed((L += 0.06)); let p = points[0]; for (const [i, a] of b.th.entries()) { const g = wander((i + 0.5) * b.s); p = p.clone().add(_q.set(Math.cos(a) * Math.cos(g), Math.sin(a), Math.cos(a) * Math.sin(g)).multiplyScalar(b.s)); if (p.y < lies) p.y = lies; points.push(p); }
     }
-    let far = 0; const at = points.map((p, i) => (far += i ? p.distanceTo(points[i - 1]) : 0)); this.add({ kind: 'hoop', points, at, long: far }); const last = points.length - 1, d = points[last].clone().sub(points[last - 1]); return { p: points[last], head: Math.atan2(d.z, d.x) };
+    return this.laid(points);
   }
+
+  /** As hoop, but where others lie already: it comes up between them at its foot, rises, bows and comes down on them. `floor`(x, z): how high they lie there (Pile). */
+  hoopOver(from, rise, head, long, floor) {
+    const c = this.c, n = lots(this.rng.own(`hoop:${this.legs.length}`), 4), r = Math.min(0.0019, 0.8 * this.thick), first = !this.legs.length, step = 0.045, stiff = (c.stiff * Math.PI * r ** 4) / 4, weight = G * (DENSE * Math.PI * r * r + (c.leaf.weight * (c.leaf.pairs ? 2 : 1)) / c.leaf.every);
+    const wander = (u) => head + 0.5 * (Math.sin(u * 5 + n[0] * TAU) - Math.sin(n[0] * TAU)) + 1.3 * (n[1] - 0.5) * u, low = (p, u) => r + 0.003 + floor(p.x, p.z) * (first ? smooth(0, 0.3, u) : 1), points = [first ? from.clone().setY(r + 0.003) : from.clone()]; let u = 0;
+    const go = (p, a, v, s) => { const g = wander(v + s / 2); return p.clone().add(_q.set(Math.cos(a) * Math.cos(g), Math.sin(a), Math.cos(a) * Math.sin(g)).multiplyScalar(s)); }, on = (a, s) => { const p = go(points[points.length - 1], a, u, s); u += s; p.y = Math.max(p.y, low(p, u)); points.push(p); return p; };
+    if (rise > 0) {
+      let way = [], s = step; for (let L = 0.12; L < 3; L += 0.06) { // (as long as it takes to come down on them)
+        const k = Math.max(3, Math.round(L / step)); s = L / k; way = bow(rise, s, Array(k).fill(stiff), Array(k).fill(s * weight), Array(k).fill(0.5 * (n[2] - 0.5))); let p = points[0], v = 0; for (const a of way) { p = go(p, a, v, s); v += s; } if (p.y <= low(p, L)) break;
+      }
+      for (const a of way) on(a, s); for (let k = 0, p = points[points.length - 1]; k < 30 && p.y > low(p, u) + 0.004; k++) p = on(-0.9, step); // (and on down where they have held it up on its way)
+    } else while (u < long) on(-0.5, step);
+    return this.laid(points);
+  }
+
+  laid(points) { let far = 0; const at = points.map((p, i) => (far += i ? p.distanceTo(points[i - 1]) : 0)); this.add({ kind: 'hoop', points, at, long: far }); const last = points.length - 1, d = points[last].clone().sub(points[last - 1]); return { p: points[last], head: Math.atan2(d.z, d.x) }; }
 
   add(leg) {
     const before = this.legs[this.legs.length - 1], a = leg.kind !== 'wind' ? null : before ? this.edge(before, true) : this.start(); // (from where it was across to where it goes on)
@@ -258,12 +289,13 @@ function grow(st, age, world) {
       for (const q of leg.at) { const o = leg.at[S.length - 1], beyond = leg.u0 + q.u > L || q.s > stop, f = beyond && o ? Math.min((L - leg.u0 - o.u) / (q.u - o.u), (stop - o.s) / Math.max(1e-9, q.s - o.s), 1) : 1; if (f > 1e-3 && (o || !beyond)) { S.push(o && f < 1 ? lerp(o.s, q.s, f) : q.s); A.push(o && f < 1 ? lerp(o.a, q.a, f) : q.a); V.push(leg.u0 + (o && f < 1 ? lerp(o.u, q.u, f) : q.u)); } if (beyond) break; }
       const n = S.length; if (n < 2) { if (leg.pole.host) break; if (n) end = st.edge(leg, false); continue; }
       const r = V.map(rad), sunk = V.map((u, i) => (pole.soft ? c.bite * r[i] * smooth(0.05, 0.55, age - st.when(u)) : 0)), need = S.map((s, i) => { const base = pole.thick(s) * (st.level > 1 && pole.swell ? pole.swell(s, A[i]) : 1) - sunk[i] + r[i]; return Math.max(base, over(pole, s, A[i], r[i], st, base)); }), bend = S.map((_, i) => { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1); return need[i] * ((A[b] - A[a]) / (V[b] - V[a])) ** 2; }), far = taut(need, V, bend);
-      for (let i = 0; i < n; i++) { const q = pole.at(S[i]), out = outward(q, A[i]), p = q.p.addScaledVector(out, far[i]); if (leg.pole.host && p.y < r[i]) p.y = r[i]; put(p, V[i], out, pole, q.w); } // (round a shoot that has come down to the ground it does not go under it)
+      const off = S.map((_, i) => (c.proud > 0 ? c.proud * far[i] * (1 - Math.cos(Math.abs(A[Math.min(n - 1, i + 1)] - A[Math.max(0, i - 1)]) / (i && i < n - 1 ? 4 : 2))) : 0)); // (how far its rings stand off; what lies on it later lies on its middle line, not on those)
+      for (let i = 0; i < n; i++) { const q = pole.at(S[i]), out = outward(q, A[i]), p = q.p.addScaledVector(out, far[i] + off[i]); if (leg.pole.host && p.y < r[i]) p.y = r[i]; put(p, V[i], out, pole, q.w); } // (round a shoot that has come down to the ground it does not go under it)
       if (up && P.length === n) { const q = seen(up, Math.max(0, st.from - 2 * (up.radii[0] + r[0]))); for (const [l, v] of [[P, q.p], [U, 0], [O, q.out], [B, null], [W, q.w]]) l.unshift(v); } // (one that lies on its parent from the first comes out of its middle)
-      const lies = leg.way < 0 ? [S, A, far, r, V, sunk].map((x) => x.slice().reverse()) : [S, A, far, r, V, sunk]; pole.on.push({ strand: st, s: lies[0], a: lies[1], far: lies[2], r: lies[3], u: lies[4], sunk: lies[5] }); if (leg.pole.host) break; end = st.edge(leg, true, far[n - 1]); continue;
+      const lies = leg.way < 0 ? [S, A, far, r, V, sunk].map((x) => x.slice().reverse()) : [S, A, far, r, V, sunk]; pole.on.push({ strand: st, s: lies[0], a: lies[1], far: lies[2], r: lies[3], u: lies[4], sunk: lies[5] }); if (leg.pole.host) break; end = st.edge(leg, true, far[n - 1] + off[n - 1]); continue;
     }
     // the open: how it bows, and which way it wanders
-    const ell = Math.min(L - leg.u0, leg.long), from = P[P.length - 1] ?? end.p, way = (leg.way ? leg.way(end) : end.t).clone().normalize(), n = clamp(Math.ceil(ell / (st.short ? 0.115 : 0.075)), st.short ? 1 : 3, 40), step = ell / n, many = 1 + (leg.with ?? 0), leaves = (c.leaf.weight * (c.leaf.pairs ? 2 : 1)) / c.leaf.every, stiff = [], load = [], curl = [], [w1, p1, w2, p2, turned] = leg.waves;
+    const ell = Math.min(L - leg.u0, leg.long), from = P[P.length - 1] ?? end.p, way = (leg.way ? leg.way(end) : end.t).clone().normalize(), n = clamp(Math.ceil(ell / c.pieces[st.short ? 1 : 0]), st.short ? c.pieces[2] : 3, 40), step = ell / n, many = 1 + (leg.with ?? 0), leaves = (c.leaf.weight * (c.leaf.pairs ? 2 : 1)) / c.leaf.every, stiff = [], load = [], curl = [], [w1, p1, w2, p2, turned] = leg.waves;
     for (let i = 0; i < n; i++) { const r = rad(leg.u0 + i * step), u = i * step; stiff.push((c.stiff * Math.PI * r ** 4 * many) / 4); load.push(G * step * many * (DENSE * Math.PI * r * r + leaves)); curl.push(st.short ? 0.8 + 2.2 * Math.sin(p1) : 0.5 * Math.sin((u / w1) * TAU + p1) + 0.4 * Math.sin((u / w2) * TAU + p2) + 5 * smooth(0.16, 0, ell - u) * smooth(0.1, 0.4, ell)); } // (a side shoot has a bend of its own, more often upward; the tip of a long one looks up)
     const th = bow(Math.asin(clamp(way.y, -1, 1)), step, stiff, load, curl), head = Math.atan2(way.z, way.x); let p = from.clone(), lies = false, t = way;
     for (let i = 0; i < n; i++) {
@@ -273,7 +305,7 @@ function grow(st, age, world) {
     }
     end = { p, t, out: O[O.length - 1], w: W[W.length - 1] };
   }
-  if (P.length < 2) return null; const radii = U.map(rad); keepClear(st, P, radii, U, B, world); return { strand: st, points: P, radii, u: U, out: O, on: B, winds: W, reach: L };
+  if (P.length < 2) return null; const g = { strand: st, points: P, radii: U.map(rad), u: U, out: O, on: B, winds: W, reach: L }; if (c.leaf.ends) endInLeaves(g, c); keepClear(st, P, g.radii, U, B, world); return g;
 }
 
 /** A place on a stem as it stands now: where, how it runs, which way is out, on which pole. */
@@ -290,6 +322,10 @@ function keepClear(st, P, radii, U, B, world) {
     let hit = false; const last = turn > 11; for (let i = 1; i < n; i++) {
       const v = world.wood.out(at(i, _q), radii[i] * 0.96, others(i, last)); if (v) { hit = any = true; D[i] = D[i] ? D[i].add(v) : v; } if (B[i] || B[i - 1]) continue;
       const m = world.wood.out(at(i, _q).add(at(i - 1, _m)).multiplyScalar(0.5), radii[i] * 0.96, others(i - 1, last)); if (m) { hit = any = true; for (const k of i > 1 ? [i - 1, i] : [i]) D[k] = D[k] ? D[k].addScaledVector(m, i > 1 ? 1 : 2) : m.clone().multiplyScalar(i > 1 ? 1 : 2); } // (and the piece between two places)
+      if (st.c.wary && P[i].distanceToSquared(P[i - 1]) > 0.0025) for (const f of [0.25, 0.75]) { // (a long one in its quarters too: a thin limb fits between)
+        const q = world.wood.out(at(i - 1, _m).lerp(at(i, _q), f), radii[i] * 0.96, others(i - 1, last)); if (!q) continue; hit = any = true; const all = f * f + (1 - f) ** 2;
+        for (const [k, by] of i > 1 ? [[i, f / all], [i - 1, (1 - f) / all]] : [[i, 1 / f]]) D[k] = D[k] ? D[k].addScaledVector(q, by) : q.clone().multiplyScalar(by);
+      }
     }
     if (!hit) break; if (turn < 5) for (let s = 0; s < 2; s++) { const now = D.map((d) => d && d.clone()); for (let i = 1; i < n; i++) { const a = now[i - 1], b = now[Math.min(n - 1, i + 1)], c = now[i]; if ((!a && !b && !c) || B[i]) continue; /* (what lies on a pole stays on it) */ const m = new Vector3(); if (a) m.add(a); if (b) m.add(b); m.multiplyScalar(0.5); D[i] = c ? c.clone().lerp(m, 0.35) : m.multiplyScalar(0.6); } }
   }
@@ -306,26 +342,35 @@ function* shootsOf(g, c) {
     const s = new Strand(key, c, rng.own(`${k}`), { level: 3, parent: st, from, born: st.when(from) + 0.035 + 0.12 * n[2], pace: 0.17, thick: Math.min(0.85 * st.full(from), q.thick * lerp(0.8, 1.25, n[3])), end: 0.0009, short: true }), side = k % 2 ? 1 : -1;
     s.sets = (at) => { // out from what bears it; from a shoot in the open to either side, the more upright the more it runs level
       const away = at.pole ? at.out.clone() : new Vector3().crossVectors(at.t, UP); if (away.lengthSq() < 0.02) away.set(Math.cos(n[4] * TAU), 0, Math.sin(n[4] * TAU)); away.normalize().multiplyScalar(at.pole ? 1 : side); const rise = lerp(8, 58, n[5]) * RAD, across = new Vector3().crossVectors(away, UP).normalize();
-      return away.addScaledVector(at.t, at.pole ? 0.25 : 0.7).addScaledVector(across, (n[4] - 0.5) * (at.pole ? 1.5 : 0.4)).setY(0).normalize().multiplyScalar(Math.cos(rise)).addScaledVector(UP, Math.sin(rise));
+      away.addScaledVector(at.t, at.pole ? 0.25 : 0.7).addScaledVector(across, (n[4] - 0.5) * (at.pole ? 1.5 : 0.4)).setY(0).normalize().multiplyScalar(Math.cos(rise)).addScaledVector(UP, Math.sin(rise));
+      const off = at.pole && c.wary ? away.dot(at.out) : 1; return off < 0.25 ? away.addScaledVector(at.out, 0.25 - off).normalize() : away; // (from under a rail not up through it)
     };
     s.free(q.long * (1 + q.vary * (2 * n[6] - 1))); yield s;
   }
+}
+
+/** A shoot goes no farther than its last leaves (counted as nodesOf counts them): it has no bare stub at its end. */
+function endInLeaves(g, c) {
+  const { strand: st } = g, rng = st.rng.own('leaves'), every = c.leaf.every * (st.short ? c.leaf.close : 1); if (!(every > 0)) return; rng.next(); let last = 0;
+  for (let u = every * (st.short ? 0.35 : 0.2 + 0.8 * rng.next()); u < g.reach - 0.004; u += every * (0.8 + 0.4 * lots(rng, 6)[0])) last = u;
+  const end = last + 0.0045, i = g.u.findIndex((u) => u >= end); if (!last || i < 1) return; const a = i - 1, f = (end - g.u[a]) / Math.max(1e-9, g.u[i] - g.u[a]);
+  g.points[i] = g.points[a].clone().lerp(g.points[i], f); for (const list of [g.radii, g.winds]) list[i] = lerp(list[a], list[i], f); g.u[i] = g.reach = end; for (const list of [g.points, g.radii, g.winds, g.u, g.out, g.on]) list.length = i + 1;
 }
 
 /**
  * Where a stem's leaves stand: { foot, way: how the leaf runs, on: how the stem runs, out, r, w, u, small: 0.2 for one that has just unfolded .. 1, wood: how old the wood is there (in shares of `age`), lot: a number of its own }, by number from
  * the stem's foot. (The same draws for every one, whatever becomes of it.)
  */
-export function* nodesOf(g, c, age) {
+export function* nodesOf(g, c, age, light = null) {
   const { strand: st } = g, rng = st.rng.own('leaves'), every = c.leaf.every * (st.short ? c.leaf.close : 1), spin = rng.next() * TAU; if (!(every > 0)) return;
   for (let k = 0, u = every * (st.short ? 0.35 : 0.2 + 0.8 * rng.next()); u < g.reach - 0.004; k++) {
     const n = lots(rng, 6), here = u; u += every * (0.8 + 0.4 * n[0]); const q = seen(g, here), wood = age - st.when(here), left = g.reach - here;
-    for (const side of c.leaf.pairs ? [1, -1] : [k % 2 ? 1 : -1]) {
-      const steep = Math.abs(q.t.y), flat = new Vector3().crossVectors(q.t, UP), round = spin + k * (c.leaf.pairs ? Math.PI / 2 : 2.4); if (flat.lengthSq() < 1e-4) flat.set(1, 0, 0); flat.normalize();
-      // to either side of a shoot that lies or leans; round it where it stands or hangs; and away from what bears it
-      const about = flat.clone().applyAxisAngle(q.t, steep > 0.8 || c.leaf.pairs ? round + (side < 0 ? Math.PI : 0) : side < 0 ? Math.PI : 0), level = smooth(0.95, 0.6, steep), way = about.lerp(flat.clone().multiplyScalar(side), c.leaf.pairs ? 0.75 * level : level).normalize();
+    const face = light?.(q.p) ?? null; for (const side of c.leaf.pairs ? [1, -1] : [k % 2 ? 1 : -1]) {
+      const steep = Math.abs(q.t.y), flat = new Vector3().crossVectors(q.t, face ?? UP), round = spin + k * (c.leaf.pairs ? Math.PI / 2 : 2.4); if (flat.lengthSq() < 1e-4) flat.set(1, 0, 0); flat.normalize();
+      // to either side of a shoot that lies or leans; round it where it stands or hangs; and away from what bears it. (Where they turn their faces to the light, a hanging shoot's pairs lie side by side as well, like shingles.)
+      const about = flat.clone().applyAxisAngle(q.t, steep > 0.8 || c.leaf.pairs ? round + (side < 0 ? Math.PI : 0) : side < 0 ? Math.PI : 0), level = smooth(0.95, 0.6, steep), way = about.lerp(flat.clone().multiplyScalar(side), face ? 0.88 : c.leaf.pairs ? 0.75 * level : level).normalize();
       if (q.pole) way.multiplyScalar(0.75).addScaledVector(q.out, 0.95 + 0.4 * n[1]).addScaledVector(UP, 0.12); way.addScaledVector(q.t, lerp(0.35, 0.8, n[2]) * (left < 0.02 ? 2.5 : 1)).addScaledVector(UP, 0.35 * (n[3] - 0.35) - 0.25 * smooth(0.5, 1, -q.t.y)).normalize();
-      yield { foot: q.p.clone().addScaledVector(q.pole ? q.out : way, q.r * 0.7), way, on: q.t, out: q.out, r: q.r, w: q.w, u: here, small: lerp(0.24, 1, smooth(0, 0.13, left)) * (st.short ? lerp(0.72, 1, smooth(0, 0.07, here)) : 1), wood, lot: n[4], own: n[5], key: `${st.key}:${k}${side < 0 && c.leaf.pairs ? 'b' : ''}`, k };
+      yield { foot: q.p.clone().addScaledVector(q.pole ? q.out : way, q.r * 0.7), way, face, on: q.t, out: q.out, r: q.r, w: q.w, u: here, left, small: lerp(0.24, 1, smooth(0, 0.13, left)) * (st.short ? lerp(0.72, 1, smooth(0, 0.07, here)) : 1), wood, lot: n[4], own: n[5], key: `${st.key}:${k}${side < 0 && c.leaf.pairs ? 'b' : ''}`, k };
     }
   }
 }
@@ -349,7 +394,7 @@ function wears(points, radii, skin, turn, other = null) {
 }
 
 /** How a stem is drawn on each rung: eight sides where it is as thick as a thumb, three where it is a shoot among leaves; and how few rings do from some steps away. */
-const drawnAs = (st, r, old = false) => ({ sides: old && r > 0.0085 ? [8, 5, 4] : old && r > 0.0045 ? [6, 4, 3] : !st.short && r > 0.0022 ? [4, 3, 3] : [3, 3, 3], rings: st.short || st.lying ? THIN : STOUT, open: !!st.short }); // (a side shoot's end is under its last leaf)
+const drawnAs = (st, r, old = false) => ({ sides: old && r > 0.0085 ? [8, 5, 4] : old && r > 0.0045 ? [6, 4, 3] : !st.short && r > st.c.stout ? [4, 3, 3] : [3, 3, 3], rings: st.short || st.lying ? THIN : STOUT, open: !!st.short }); // (a side shoot's end is under its last leaf)
 const THIN = [{}, { ringMaxSpacing: 0.3, ringKeepAngle: 52, ringKeepDrift: 0.6 }, { ringMaxSpacing: 0.6, ringKeepAngle: 70, ringKeepDrift: 0.8 }], STOUT = [{}, { ringMaxSpacing: 0.3, ringKeepAngle: 26, ringKeepDrift: 0.35 }, { ringMaxSpacing: 0.6, ringKeepAngle: 44, ringKeepDrift: 0.5 }];
 
 /** A stem in the skins of its age, from its foot to its tip: old bark where it is thicker than `c.skinned`[0], smooth brown skin, and green where it has grown just now. Each begins in the last ring of the one before. */
@@ -392,12 +437,13 @@ function swollen(trunk, c, age) {
 export function generateTwiner(params, rng) {
   const c = { ...WINDS, ...params.climb, leaf: { ...WINDS.leaf, ...params.climb?.leaf }, sprays: { ...WINDS.sprays, ...params.climb?.sprays } }, p = { ...params, radialSegs: params.radialSegs ?? 4 }, v = params.plantVary ?? {}, plant = lots(rng.own('plant'), 4), own = (share = 0, k = 0) => Math.max(0.3, 1 + (plant[k] * 2 - 1) * share * (params.unlike ?? 1));
   for (const key of ['starts', 'width']) if (typeof c[key] === 'object') c[key] = c[key][c.on]; // (its own number for each thing it climbs)
-  c.height *= own(v.size, 0); c.radius *= own(v.girth, 1); c.starts = Math.max(1, Math.round(c.starts * own(v.stems, 2))); const { age } = c;
+  if (c.wary) c.cuts = Math.min(c.cuts, 0.28 * c.thick); // (where all its stems are thin, finer: they would be out of sight in the wood between two rings)
+  c.height *= own(v.size, 0); c.radius *= own(v.girth, 1); c.whip *= own(v.long, 3); c.starts = Math.max(1, Math.round(c.starts * own(v.stems, 2))); const { age } = c;
   const world = {
     wood: new Wood(), grown: new Map(), ground: { name: 'ground' }, sharing: (pole, owner) => pole.on?.some((o) => o.strand.key === owner),
     shoot: ({ host, base }) => { const g = world.grown.get(host.key), i = g ? g.u.findIndex((u) => u >= base - 1e-6) : -1; return i < 0 || i > g.u.length - 3 ? null : (g.pole ??= new Pole(host.key, g.points.slice(i), g.radii.slice(i), { winds: g.winds.slice(i) })); }, // (the part of a shoot that stands in the open, as a pole)
   };
-  const { poles, drawn, strands, trunk = null, high = 1 } = WAYS[c.on](c, rng), stems = [], terminalStems = [];
+  const { poles, drawn, strands, trunk = null, high = 1, away = null } = WAYS[c.on](c, rng), stems = [], terminalStems = [];
   const make = (points, radii, winds, level, more, before = null) => { const s = Object.assign(makeStem({ points, radii }, level, 4, 0, 0, p), { baseIsFork: true }, more); if (winds) s.winds = winds; stems.push(s); before?.children.push(s); return s; };
   world.holds = new Set(poles.map((q) => q.name)); for (const q of poles) world.wood.add(q.name, q.points, q.radii);
   const come = (st) => { const g = grow(st, age, world); if (g) { world.grown.set(st.key, g); if (g.radii[0] > 0.0022) world.wood.add(st.key, g.points, g.radii); } return g; };
@@ -411,10 +457,11 @@ export function generateTwiner(params, rng) {
     if (c.skins) dressed(g, c, age, skin(st.key), make, more); else make(g.points, g.radii, g.winds, st.level, { ...more, ...drawnAs(st, g.radii[0], g.radii[0] > 0.0045) });
   }
   // the leaves, and the places of those that have fallen
-  const far = c.leaf.stalk, reach = c.leaf.long; for (const g of grown) for (const q of nodesOf(g, c, age)) {
+  const light = c.leaf.light > 0 && away ? (p) => away(p).multiplyScalar(c.leaf.light).addScaledVector(UP, 0.55).normalize() : null;
+  const far = c.leaf.stalk, reach = c.leaf.long; for (const g of grown) for (const q of nodesOf(g, c, age, light)) {
     const old = q.wood > c.leaf.lasts * (g.strand.short ? 1.7 : 0.8 + 0.4 * q.own), inner = (g.strand.short ? g.strand.parent : g.strand).level === 1, shaded = inner && q.foot.y < c.bare * high * (0.55 + 0.9 * q.own) && age > 0.3; if (q.r > 0.0042) continue; // (in the shade close to the ground the old stems are bare)
     if (q.foot.y + q.way.y * reach < 0.012) { q.way.y = Math.min(0.9, (0.012 - q.foot.y) / reach); const flat = Math.hypot(q.way.x, q.way.z) || 1, by = Math.sqrt(1 - q.way.y ** 2) / flat; q.way.x *= by; q.way.z *= by; } // (none in the ground)
-    const s = Object.assign(makeStem({ points: [q.foot, q.foot.clone().addScaledVector(q.way, far)], radii: [0.0006, 0.0005] }, 4, 4, 0, 0, p), { winds: [q.w, q.w], terminal: true, unseen: true, key: q.key, grown: q.small, lot: c.leaf.kinds > 1 ? ((g.strand.short ? 0 : 1) + 0.9999 * q.lot) / 2 : q.lot, bare: old || shaded, leafless: old || shaded || q.own > c.leaf.keep, axil: q, of: g.strand.key, short: !!g.strand.short }); stems.push(s); terminalStems.push(s);
+    const s = Object.assign(makeStem({ points: [q.foot, q.foot.clone().addScaledVector(q.way, far)], radii: [0.0006, 0.0005] }, 4, 4, 0, 0, p), { winds: [q.w, q.w], terminal: true, unseen: true, key: q.key, grown: q.small, lot: c.leaf.kinds > 1 ? ((g.strand.short ? 0 : 1) + 0.9999 * q.lot) / 2 : q.lot, bare: old || shaded, leafless: old || shaded || (c.leaf.inner ? lerp(q.own, clamp(q.left / 0.2), c.leaf.inner) : q.own) > c.leaf.keep, axil: q, of: g.strand.key, short: !!g.strand.short, ...(q.face && { face: q.face }) }); stems.push(s); terminalStems.push(s);
   }
   if ((params.windWeightScale ?? 1) !== 1) for (const s of stems) s.winds = s.winds.map((w) => w * params.windWeightScale);
   return { stems, terminalStems, size: 1, strands: grown, poles };

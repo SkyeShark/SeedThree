@@ -1,10 +1,10 @@
 // What there is to climb for stems that wind (twining.js), and which ways they take over it: a young tree, a fence of rails or of wires, a thicket of their own, the ground.
 //
 // Each way gives { poles: what can be wound round, drawn: what of it is shown ({ points, radii, winds, skin, more }), strands: every stem of the vine, planned whole, the older before those
-// that lie on them }. All of it is drawn from streams with names of their own, so that a tree keeps its limbs and a stem its way whatever else a dial changes.
+// that lie on them, away(place): the level way out from it, for leaves that turn their faces to the light }. All of it is drawn from streams with names of their own, so that a tree keeps its limbs and a stem its way whatever else a dial changes.
 
 import { Vector3 } from 'three/webgpu';
-import { Pole, Strand, lots, rounds, pitch } from './twining.js';
+import { Pile, Pole, Strand, lots, rounds, pitch } from './twining.js';
 
 const TAU = Math.PI * 2, RAD = Math.PI / 180, UP = new Vector3(0, 1, 0), GOLDEN = 2.39996, _v = new Vector3();
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (t, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, t));
@@ -12,6 +12,8 @@ const lerp = (a, b, t) => a + (b - a) * t, clamp = (t, lo = 0, hi = 1) => Math.m
 const halves = (i) => { let v = 0; for (let f = 0.5; i; i >>= 1, f /= 2) if (i & 1) v += f; return v; };
 const level = (v) => { const h = new Vector3(v.x, 0, v.z); return h.lengthSq() > 1e-9 ? h.normalize() : h.set(1, 0, 0); };
 const turned = (v, a) => new Vector3(v.x * Math.cos(a) - v.z * Math.sin(a), v.y, v.x * Math.sin(a) + v.z * Math.cos(a));
+/** The level way out from what is climbed, as long as it is told so clearly by where one stands (1: so far out or farther): the side the light comes from. */
+const outFrom = (x, z, far) => { const l = Math.hypot(x, z); return new Vector3(x, 0, z).multiplyScalar(l > 1e-6 ? clamp(l / far) / l : 0); };
 /** Setting out into the open: so much on as it ran, so much outward, and so many degrees above the level. */
 const setsOut = (on, off, rise, aside = 0) => (q) => turned(level(q.out.clone().multiplyScalar(off).addScaledVector(q.t, on)), aside).multiplyScalar(Math.cos(rise * RAD)).setY(Math.sin(rise * RAD));
 
@@ -28,7 +30,7 @@ function ropeOf(host, c, rng, out) {
 
 /** Long shoots into the open from the stems of `hosts`, each at places of its own: `where`(place) -> how likely one is there (0..1), `rise` how steeply it sets out. */
 function whipsFrom(hosts, c, rng, { every, where, rise = [15, 62], long = 1 }) {
-  const out = []; for (const host of hosts) for (const leg of host.legs) if (leg.kind === 'wind') for (let k = 0, some = Math.floor(leg.long / every); k < some; k++) {
+  const out = []; for (const host of hosts) for (const leg of host.legs) if (leg.kind === 'wind') for (let k = 0, some = Math.floor((leg.long * c.dense) / every); k < some; k++) {
     const key = `${host.key}:whip:${Math.round(leg.u0 * 100)}:${k}`, r = rng.own(key), n = lots(r, 9), u = leg.u0 + ((k + n[0]) / some) * leg.long, q = host.place(u); if (n[1] > where(q, u) * c.whips) continue;
     const st = new Strand(key, c, r, { level: 2, sparse: 2.2, parent: host, from: u, born: host.when(u) + 0.03 + 0.16 * n[2], pace: lerp(0.3, 0.48, n[3]), thick: Math.min(0.8 * host.full(u), lerp(0.0018, 0.0029, n[4])), end: 0.0013 });
     st.free(c.whip * long * lerp(0.55, 1.45, n[5]), { way: setsOut(0.35, 1, lerp(rise[0], rise[1], n[6]), 1.6 * (n[7] - 0.5)) }); out.push(st); ropeOf(st, c, rng, out);
@@ -96,7 +98,7 @@ function overATree(c, rng) {
   }
   const strands = [...mains, ...boughs, ...twinersOn(mains, c, rng, { every: 0.9, long: 0.9, where: (q) => lerp(0.5, 0.2, q.p.y / H) }), ...twinersOn(boughs, c, rng, { every: 0.45, long: 0.5, where: () => 0.4 })];
   for (const st of [...mains, ...boughs]) ropeOf(st, c, rng, strands); strands.push(...whipsFrom(mains, c, rng, { every: 0.3, where: (q) => 0.66 * clamp((q.p.y / H - 0.06) * 4), rise: [0, 62] }), ...whipsFrom(boughs, c, rng, { every: 0.22, where: () => 0.66, rise: [-10, 55], long: 0.85 }));
-  return { poles: [trunk, ...limbs, ...twigs], drawn, strands, trunk, high: H };
+  return { poles: [trunk, ...limbs, ...twigs], drawn, strands, trunk, high: H, away: (p) => outFrom(p.x - trunk.at(clamp(p.y, 0, H)).p.x, p.z - trunk.at(clamp(p.y, 0, H)).p.z, 0.12) };
 }
 
 // ---- a fence -----------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -144,14 +146,15 @@ function overAFence(c, rng, wires) {
     } else { // up between the posts, aslant: some are passed by, round some it goes once or twice; and along the uppermost
       const j = clamp(Math.floor(x / fence.far), 0, last), into = way * hand > 0 ? BACK : FRONT, end = way > 0 ? fence.far - thick - 0.12 : thick + 0.12; let s = clamp(x - j * fence.far, 0.3, fence.far - 0.3), held = -0.35; const root = spans[0][j].at(s).p.clone().setY(-0.03); root.z += (into > 0 ? 1 : -1) * lerp(0.05, 0.22, n[8]); st.foot = { p: root, t: new Vector3(0.3 * way, 1, 0.12 * (n[9] - 0.5)).normalize(), out: UP.clone(), w: 0 };
       const on = (k) => { const next = s + way * (levels[k] - held) * lerp(0.35, 1.05, n[8 + k]); return (end - next) * way > 0 ? next : s; };
-      for (let k = 0; k < tops; k++) if (n[10 + k] < (wires ? 0.5 : 0.62)) { const span = spans[k][j], rk = lerp(st.thick, st.end, 0.3), turn = rounds(span, rk, c.turns, 0), s0 = on(k), s1 = after(turn, s0, way, TAU * (wires && n[9] < 0.4 ? 2 : 1), end); if (s1 === null) continue; st.wind(span, s0, s1, into, { r: rk, turn }); s = s1; held = levels[k]; }
-      along(st, tops, j, clamp(on(tops), thick + 0.06, fence.far - thick - 0.06), into, way, lerp(0.8, 2.6, n[13]));
+      const [l0, l1] = lots(r.own('goal'), 2), goal = l0 < c.lower ? Math.floor(l1 * tops) : tops; // (some go no farther up than to a lower rail)
+      for (let k = 0; k < goal; k++) if (n[10 + k] < (wires ? 0.5 : 0.62)) { const span = spans[k][j], rk = lerp(st.thick, st.end, 0.3), turn = rounds(span, rk, c.turns, 0), s0 = on(k), s1 = after(turn, s0, way, TAU * (wires && n[9] < 0.4 ? 2 : 1), end); if (s1 === null) continue; st.wind(span, s0, s1, into, { r: rk, turn }); s = s1; held = levels[k]; }
+      along(st, goal, j, clamp(on(goal), thick + 0.06, fence.far - thick - 0.06), into, way, lerp(0.8, 2.6, n[13]));
     }
     st.free(c.whip * lerp(0.5, 1.1, n[11]), { way: setsOut(0.9, 0.7, 25 + 25 * n[12]) }); mains.push(st);
   }
   const strands = [...mains, ...twinersOn(mains, c, rng, { every: 0.6, long: 0.8, where: () => 0.6 })]; for (const st of mains) ropeOf(st, c, rng, strands);
   strands.push(...whipsFrom(mains, c, rng, { every: 0.2, where: (q) => clamp((q.p.y - 0.25) * 0.8), rise: [5, 65], long: 0.8 }));
-  return { poles: [...posts, ...spans.flat()], drawn: fence.drawn, strands };
+  return { poles: [...posts, ...spans.flat()], drawn: fence.drawn, strands, away: (p) => outFrom(0, p.z, 0.1) };
 }
 
 // ---- where there is nothing to climb -----------------------------------------------------------------------------------------------------------------------------------
@@ -178,26 +181,28 @@ function aThicket(c, rng) {
     }
   }
   const off = shootsFrom(canes, c, rng, { every: 0.2, long: 0.95 }); strands.push(...off); for (const st of off) ropeOf(st, c, rng, strands);
-  return { poles: [], drawn: [], strands, high: 0 };
+  return { poles: [], drawn: [], strands, high: 0, away: (p) => outFrom(p.x, p.z, 0.5 * c.width) };
 }
 
 /** Over the ground: stems that rise, bow, come down, root and go on, each to its own side, until they lie over one another like a spring mattress; here and there one stands up and searches. */
 function overTheGround(c, rng) {
-  const strands = [], hosts = [], wide = c.width / 2, [turn] = lots(rng.own('foot'), 1);
-  for (let i = 0; i < c.starts; i++) {
+  const strands = [], hosts = [], wide = c.width / 2, [turn] = lots(rng.own('foot'), 1), pile = c.piles > 0 ? new Pile(c.piles) : null, order = Array.from({ length: c.starts }, (_, i) => i), born = (i, n) => (i ? 0.45 * halves(i) * lerp(0.6, 1.1, n[2]) : 0);
+  if (pile) { const when = order.map((i) => born(i, lots(rng.own(`main:${i}`), 8))); order.sort((a, b) => when[a] - when[b]); } // (the later ones lie on the earlier)
+  for (const i of order) {
     const key = `main:${i}`, r = rng.own(key), n = lots(r, 8), g = i * GOLDEN + turn * TAU, far = wide * 0.72 * Math.sqrt((i + 0.4) / c.starts); let p = new Vector3(Math.cos(g) * far, 0, Math.sin(g) * far), head = g + 2.2 + 2 * (n[0] - 0.5);
-    const st = new Strand(key, c, r, { level: 1, thick: c.thick * lerp(0.3, 0.6, i ? n[1] : 1), end: 0.0013, born: i ? 0.45 * halves(i) * lerp(0.6, 1.1, n[2]) : 0, pace: lerp(0.5, 0.66, n[3]) }); st.foot = { p: p.clone().setY(-0.02), t: UP.clone(), out: UP.clone(), w: 0 };
+    const st = new Strand(key, c, r, { level: 1, thick: c.thick * lerp(0.3, 0.6, i ? n[1] : 1), end: 0.0013, born: born(i, n), pace: lerp(0.5, 0.66, n[3]) }); st.foot = { p: p.clone().setY(-0.02), t: UP.clone(), out: UP.clone(), w: 0 };
     for (let k = 0, all = lerp(3, 6, n[4]) | 0; k < all; k++) {
       const m = lots(r.own(`way:${k}`), 4); if (p.length() > wide * 0.8) { const home = Math.atan2(-p.z, -p.x), off = Math.atan2(Math.sin(home - head), Math.cos(home - head)); head += clamp(off, -1.5, 1.5); } // (back to the others where it has left them)
-      ({ p, head } = st.hoop(p, m[0] < 0.72 ? lerp(22, 68, m[1]) * RAD : 0, head + 1.2 * (m[2] - 0.5), lerp(0.1, 0.4, m[3])));
+      const how = [p, m[0] < 0.72 ? lerp(22, 68, m[1]) * RAD : 0, head + 1.2 * (m[2] - 0.5), lerp(0.1, 0.4, m[3])]; ({ p, head } = pile ? st.hoopOver(...how, (x, z) => pile.at(x, z)) : st.hoop(...how));
     }
+    if (pile) for (const leg of st.legs) pile.lay(leg.points);
     st.free(c.whip * lerp(0.25, 0.7, n[5]), { way: (q) => level(q.t).multiplyScalar(0.55).setY(0.85).normalize() }); strands.push(st); hosts.push(st);
   }
   for (const host of hosts) for (const [k, leg] of host.legs.entries()) if (leg.kind === 'hoop' && leg.long > 0.25) for (let j = 0, some = Math.max(1, Math.round(leg.long / 0.22)); j < some; j++) { // side shoots from the backs of the hoops
     const key = `${host.key}:up:${k}:${j}`, r = rng.own(key), n = lots(r, 7), u = leg.u0 + ((j + n[0]) / some) * leg.long; if (n[1] > 0.7 * c.whips) continue;
     const st = new Strand(key, c, r, { level: 2, parent: host, from: u, born: host.when(u) + 0.02 + 0.14 * n[2], pace: lerp(0.28, 0.45, n[3]), thick: Math.min(0.8 * host.full(u), lerp(0.0013, 0.0021, n[4])), end: 0.001 }); st.free(c.whip * lerp(0.3, 0.9, n[5]), { way: setsOut(0.8, 0.2, lerp(25, 80, n[6]), 3 * (n[0] - 0.5)) }); strands.push(st); if (n[4] < c.rope) ropeOf(st, c, rng, strands);
   }
-  return { poles: [], drawn: [], strands, high: 0 };
+  return { poles: [], drawn: [], strands, high: 0, away: (p) => outFrom(p.x, p.z, 1.4 * c.width) };
 }
 
 export const WAYS = { tree: overATree, rails: (c, rng) => overAFence(c, rng, false), wires: (c, rng) => overAFence(c, rng, true), thicket: aThicket, ground: overTheGround };

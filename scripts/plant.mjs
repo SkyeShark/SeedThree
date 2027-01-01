@@ -7,12 +7,12 @@ A plant from the command line: chosen, grown, measured, looked at and saved by t
   node scripts/plant.mjs stats <species>                   height, width, triangles of every level
   node scripts/plant.mjs look <species>                    PICTURES of it by the real renderer: --view whole,near,against,bare,foot,above  --level near|middle|far|picture
   node scripts/plant.mjs levels <species>                  each level beside the next at the distance where they change: light, cover, colour (1.00: no step to be seen)
-  node scripts/plant.mjs export <species> --as engine      glb (one file), engine (three.js, Unreal ...), web (a folder that runs on any host)
+  node scripts/plant.mjs export <species> --as engine      glb (one file), engine (three.js, Unreal, Godot), web (a folder that runs on any host)
 
   --seed 7        another individual                       --set height=22    a dial by its key (as often as needed; one level of an advanced one: downAngle.1=50)
-  --preset f.json what the app's Save button wrote         --out path         file or folder (default: out/<species>)
+  --preset f.json what the app's Save button wrote         --out path         a folder (default: out/<species>); for look also a .png
   --size 900x900  pixels of a picture                      --sun 95,38        its azimuth and height in degrees
-  --at x,y,z --look x,y,z   a camera of your own (m)       --phone            the levels a phone gets (at most 50,000 triangles)
+  --at x,y,z --look x,y,z   a camera of your own (m)       --phone            the levels a phone gets (some 20,000 triangles)
   --json          one JSON object instead of words         --soft             without a graphics card (slower: 5 to 60 s a picture)
 
 list, describe and stats need Node alone. look, levels and export draw, with WebGPU, in Deno 2.2 or newer (https://deno.com, one file): `npm install` first.
@@ -37,7 +37,14 @@ const API = await import('../src/api/seedthree.js');
 if (o.preset) { const p = API.fromPreset(JSON.parse(readFileSync(o.preset, 'utf8'))); o.words[0] ??= p.species; o.seed ??= p.seed; o.controls = { ...p.controls, ...o.controls, ...(p.controls.paramOverrides && { paramOverrides: { ...p.controls.paramOverrides, ...o.controls.paramOverrides } }) }; }
 const [species, folder] = o.words, seed = Number(o.seed ?? 1), known = API.SPECIES;
 if (command !== 'list' && !(command === 'describe' && !species) && !known[species]) { const like = Object.keys(known).filter((k) => species && (k.toLowerCase().includes(species.toLowerCase()) || known[k].name.toLowerCase().includes(species.toLowerCase()))); fail(species ? `no species "${species}"${like.length ? `; did you mean ${like.join(', ')}?` : '; see: node scripts/plant.mjs list'}` : 'which species? see: node scripts/plant.mjs list'); }
-if (species) { const dials = new Set(Object.keys(API.defaultControls(species))), wrong = Object.keys(o.controls).filter((k) => k !== 'paramOverrides' && !dials.has(k)); if (wrong.length) fail(`${species} has no dial "${wrong.join('", "')}"; it has: ${[...dials].join(', ')}`); }
+if (species) { const dials = new Set(Object.keys(API.defaultControls(species))), wrong = Object.keys(o.controls).filter((k) => k !== 'paramOverrides' && !dials.has(k)); if (wrong.length) fail(`${species} has no dial "${wrong.join('", "')}"; it has: ${[...dials].join(', ')}`);
+  const words = [...(known[species].controls ?? []), ...(known[species].advancedControls ?? [])].filter((d) => d.max !== undefined && d.key in o.controls && typeof o.controls[d.key] !== 'number'); if (words.length) fail(words.map((d) => `${d.key} of ${species} is a number from ${d.min} to ${d.max}, not "${o.controls[d.key]}"`).join('; '));
+  const perLevel = (await import('../src/ui/controls.js')).ADVANCED_LEVEL_PARAMS.map((p) => p.key), odd = Object.entries(o.controls.paramOverrides ?? {}).flatMap(([k, v]) => Object.keys(v).filter((n) => !perLevel.includes(k) || !/^[0-3]$/.test(n)).map((n) => `${k}.${n}`));
+  if (odd.length) fail(`no dial "${odd.join('", "')}"; one level of an advanced dial is ${perLevel.join(', ')} with .0 (the trunk) to .3`);
+  for (const d of [...(known[species].controls ?? []), ...(known[species].advancedControls ?? [])]) if (d.dropdown && d.key in o.controls) { // (a dial with a list takes what stands in it)
+    const list = Array.isArray(d.dropdown) ? d.dropdown.map((v) => [v, v]) : Object.entries(d.dropdown); if (!list.some(([, v]) => String(v) === String(o.controls[d.key]))) fail(`${d.key} of ${species} is one of: ${list.map(([name, v]) => (String(name) === String(v) ? v : `${v} (${name})`)).join(', ')}`);
+  }
+}
 
 if (command === 'list') {
   const list = API.listSpecies(); if (o.json) console.log(JSON.stringify(list, null, 1)); else for (const s of list) console.log(`${s.key.padEnd(20)} ${s.name}${s.latin ? ` (${s.latin})` : ''}`);

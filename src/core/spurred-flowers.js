@@ -75,7 +75,7 @@ export function planThreads(k, rng) {
 
 const _a = new Vector3(), _n = new Vector3(), _q = new Vector3();
 /** A round body along these points, its skin half round it and back, from its foot (0) to its end (1); `flat`: how wide it is against its height. The skin's one edge lies on the side of `top`. */
-function sack(S, q, points, radii, vs, sides, top, shade, flat = 1) {
+export function sack(S, q, points, radii, vs, sides, top, shade, flat = 1) {
   const [u0, v0, u1, v1] = q.uv, half = Math.ceil(sides / 2); let before = null;
   for (const [i, p] of points.entries()) {
     const d = new Vector3().subVectors(points[Math.min(points.length - 1, i + 1)], points[Math.max(0, i - 1)]).normalize(), x = top.clone().addScaledVector(d, -top.dot(d)).normalize(), y = new Vector3().crossVectors(d, x), slope = (radii[Math.max(0, i - 1)] - radii[Math.min(radii.length - 1, i + 1)]) / Math.max(1e-6, points[Math.min(points.length - 1, i + 1)].distanceTo(points[Math.max(0, i - 1)])), ring = [];
@@ -84,11 +84,11 @@ function sack(S, q, points, radii, vs, sides, top, shade, flat = 1) {
   }
 }
 
-/** A sheet through a grid of places on a piece (mm across it, mm from its foot) and where each lies: lit by its own shape, its front to `front`. */
-function sheet(S, q, rows, front, shade) {
+/** A sheet through a grid of places on a piece (mm across it, mm from its foot) and where each lies: lit by its own shape, its front to `front`; `throat`: how much of the light is left in its middle, near its foot. */
+export function sheet(S, q, rows, front, shade, throat = 0.75) {
   const [u0, v0, u1, v1] = q.uv, [w, h] = q.mm, P = rows.map((r) => r.map((c) => c.p)), ids = rows.map((r, i) => r.map(({ x, y, p }, j) => {
     const across = new Vector3().subVectors(P[i][Math.min(r.length - 1, j + 1)], P[i][Math.max(0, j - 1)]), along = new Vector3().subVectors(P[Math.min(P.length - 1, i + 1)][j], P[Math.max(0, i - 1)][j]); _n.crossVectors(across, along).normalize(); if (_n.dot(front) < 0) _n.negate();
-    return put(S, p, _n, lerp(u0, u1, (q.mid[0] * w + x) / w), lerp(v0, v1, (q.foot + y) / h), shade * (i === 1 && j === 1 ? 0.75 : 1));
+    return put(S, p, _n, lerp(u0, u1, (q.mid[0] * w + x) / w), lerp(v0, v1, (q.foot + y) / h), shade * (i === 1 && j === 1 ? throat : 1));
   }));
   for (let i = 1; i < ids.length; i++) for (let j = 1; j < ids[i].length; j++) { facet(S, ids[i - 1][j - 1], ids[i - 1][j], ids[i][j - 1]); facet(S, ids[i - 1][j], ids[i][j], ids[i][j - 1]); }
 }

@@ -45,6 +45,7 @@ export const quakingAspen = {
   // Leafy shoots along every limb carry the small round leaves; existing foliage wind
   // supplies their diagnostic quaking motion without a species-only wind key.
   params: {
+    youth: { side: 1.5, broad: 1.2 }, // (core/grow-up.js)
     scale: 20, scaleV: 2, levels: 4, ratio: 0.007, ratioPower: 1.35,
     baseSize: 0.52, shape: 7 /* rounded oval crown, widest a third of the way up */, flare: 0.25, attractionUp: 0.22,
     baseSplits: 0, baseSplitAngle: 0,

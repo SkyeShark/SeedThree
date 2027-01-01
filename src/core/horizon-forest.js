@@ -41,6 +41,7 @@ import { cardOutputs } from './card-outputs.js';
 import { STRIDE, FOREST_BANDS, partitionTile, bandReach, scatterForest, canopyField } from './forest-scatter.js';
 import { zenithView, crownFromAbove, bakeCanopyTexture, makeCanopyShell, applyCanopyShell } from './canopy-shell.js';
 import { horizonGrids, buildFarTerrainMeshes, farTerrainMaterial } from './horizon-terrain.js';
+import { fullPlant } from './lod-distances.js';
 import { Rng } from './rng.js';
 
 // "Show forest bands": the near (LOD2) trees turn red (the impostors and the shell colour themselves)
@@ -59,8 +60,7 @@ export function lastMeshRung(tree) {
  * species' billboard multiplier (5.5 by default).
  */
 export function framedSwitchDistance(tree, { fov = 50, aspect = 16 / 9, multiplier = 5.5 } = {}) {
-  const lod0 = tree.levels.find((l) => l.object.userData.lodName === 'LOD0')?.object ?? tree.levels[0].object;
-  const box = new Box3().setFromObject(lod0);
+  const box = new Box3().setFromObject(fullPlant(tree));
   const size = box.getSize(new Vector3());
   const vFov = (fov * Math.PI) / 180, hFov = 2 * Math.atan(Math.tan(vFov / 2) * aspect);
   const dist = Math.max((size.y / 2) / Math.tan(vFov / 2), (Math.max(size.x, size.z) / 2) / Math.tan(hFov / 2)) * 1.08;
@@ -573,7 +573,7 @@ export async function growForestSpecies(renderer, o) {
   const framing = framedSwitchDistance(tree, { fov, aspect: o.aspect ?? 16 / 9, multiplier: sp.lodDistanceMultipliers?.billboard ?? 5.5 });
   const nearDist = Math.min(o.nearMax ?? 95, framing.distance);
   const t2 = performance.now();
-  const source = tree.levels.find((l) => l.object.userData.lodName === 'LOD0').object;
+  const source = fullPlant(tree);
   const center = (cards?.centerUniform?.value ?? new Vector3(0, 6, 0)).clone();
   const opts = {
     name: sp.name, lodName: 'LOD3', grid: o.grid, frameSize: o.frameSize, supersample: bakeSamples(sp),

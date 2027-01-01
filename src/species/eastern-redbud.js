@@ -34,7 +34,7 @@ function inBloom(leaves) {
   const k = leaves.size / LEAF_SIZE; // the leaf size dial still counts
   const along = { chance: 1, sizeVar: 0.2, startFrac: 0, downAngle: 22, downAngleV: 14, droop: 0, quads: 2, enabled: true };
   const bloom = {
-    ...leaves, leafUV: ATLAS.wood, size: 0.086 * k, widthRatio: 0.619, taper: 0, droop: 0, level: 0, trunkClearRadius: 0,
+    ...leaves, flowers: true, leafUV: ATLAS.wood, size: 0.086 * k, widthRatio: 0.619, taper: 0, droop: 0, level: 0, trunkClearRadius: 0,
     leavesPerBranch: leaves.leavesPerBranch > 0 ? 6 : 0, lengthScaled: 0.85,
     accents: [
       { ...along, uv: ATLAS.twig, widthRatio: 0.8, perBranch: 3, size: 0.084 * k },
@@ -86,6 +86,7 @@ export const easternRedbud = {
     trunkClearRadius: 0.4, // the stems stand clear in the lower crown
   },
   params: {
+    youth: { flowers: 0.16, side: 1.3 }, // (it flowers from its fifth year on: core/grow-up.js)
     scale: 7 / ABOVE_SCALE, scaleV: 0.4, levels: 4, ratio: 0.028, ratioPower: 1.12,
     baseSize: 0.1, shape: 3, flare: 0.4,
     // One short trunk, four stems from its head, one or two nearly upright, the others leaning out, all climbing a little

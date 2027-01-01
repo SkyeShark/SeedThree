@@ -54,6 +54,19 @@ July 2026 research synthesis. Confidence flagged where sources were thin.
 - **Poly budget (rough):** billboard 50–800 tris, midground 800–3k, foreground 3k–10k, hero 10k+.
   ~6 radial sides default; fewer sides/sections per level toward tips (store per-level arrays).
 
+## Age
+
+Every Weber-Penn tree has an age, `params.age`, from 0 (a seedling) to 1 (full-grown). `src/core/grow-up.js` works on the finished skeleton, between `generateSkeleton` and everything else; at 1 it does nothing at all. (A species that ages in a way of its own, as the bristlecone pine and the red cedar do, keeps that in `species.age` and a dial named `age`, and is left alone.)
+
+- **Not scaled, run backwards.** A tree does not stretch as it grows: it adds a length at every tip and a ring round everything it has. So a young tree is the grown skeleton with every stem as far as it had come by then, as thick as its years allow, and nothing of what came later. A limb keeps its place on the bole for life, and its number in the skeleton.
+- **Clocks.** The trunk follows Gompertz' curve (a seedling dawdles, a sapling shoots up, an old tree hardly rises); a limb starts with the year its place on the trunk was passed, and grows fast at first. Where a trunk goes on in a limb, or parts, the line is one: its tip moves through the fork without a jump.
+- **What the grown tree no longer shows** is added out of its own wood: a leafy shoot at every growing tip, side shoots all along young wood (the smaller they are, the closer), and boughs low on the bole, which are shaded out one after another as the crown climbs. Young limbs stand steeper than the old ones they become.
+- **Leaves are dealt once.** Every end shoot of a young tree is one of the grown tree's, set elsewhere (`stem.shoot`). So leaves, flowers, fruit and cones are dealt on the grown tree exactly as at full age, from the same random stream, and carried along with their shoot (`src/core/carried.js`): a shoot keeps its leaves from the day it opens to the day it falls, and the last step to full-grown changes nothing one can see. While only the dial moves, the grown tree and what is dealt on it are kept (`sameGrown`, `onceOf`), and each step only carries.
+- **Flowers and fruit** wait for the age at which the species begins (`params.youth.flowers`), then more and more of them show. Loose bark and mushrooms come with girth.
+- **Levels** come after all this, so a small tree has small levels, and the baked twig cards, made of full-grown twigs (without flowers and fruit as long as fewer than half of its shoots bear any), are set as small as the shoots they stand for.
+
+What a species does otherwise than the rest stands in its `params.youth`. `test/age.test.js` holds all of it for every tree: each foot in its wood, no blunt ends, no flowers on seedlings, small steps.
+
 ## Foliage
 
 - **Cards:** single quad → **cross-quad** (2–4 intersecting, "X"/star) → twig cards (multiple

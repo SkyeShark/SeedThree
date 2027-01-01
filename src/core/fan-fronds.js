@@ -252,7 +252,13 @@ const RUNGS = [
   { inner: [1], outer: [0.55, 1], fold: false, rings: 3, wider: 1.05, dead: { inner: [1], outer: [1], fold: false, rings: 2, keep: 0.85 } },
   { inner: [1], outer: [0.5, 1], fold: false, rings: 2, merge: 2, most: 26, wider: 1.03, far: true, dead: { inner: [1], outer: [1], fold: false, rings: 1, merge: 2, keep: 0.9 } },
 ];
-const NEAR = { inner: [1], outer: [0.45, 1], fold: true, rings: 4, dead: { inner: [1], outer: [1], fold: true, rings: 2, keep: 1 } }; // (the middle level where it stands nearest, a phone, or is `folded`)
+const NEAR = { inner: [1], outer: [0.45, 1], fold: true, rings: 4, dead: { inner: [1], outer: [1], fold: true, rings: 2, keep: 1 } }; // (the middle level of a palm that is `folded`)
+/** A phone's ways, from rich to poor (opts.room): `points`, each segment begins and ends in one triangle; its nearest level may take them all, the middle one from the second on, the far one from the third. */
+const PHONE = [
+  { inner: [1], outer: [0.45, 1], fold: true, points: true, rings: 4, wider: 1.07, dead: { inner: [1], outer: [1], fold: false, points: true, rings: 2, keep: 1 } },
+  { inner: [1], outer: [0.55, 1], fold: false, points: true, rings: 3, wider: 1.12, dead: { inner: [1], outer: [1], fold: false, points: true, rings: 2, keep: 0.85 } },
+  { inner: [1.3], outer: [1], fold: false, points: true, rings: 2, wider: 1.12, far: true, dead: { inner: [1], outer: [1], fold: false, points: true, rings: 1, keep: 0.9 } },
+]; // (inner 1.3: segments of two triangles hold together a little beyond the split, or their long tips would leave too much sky)
 
 function emitLeaf(l, F, how, m, seedKey) {
   const D = l.dead ? { ...F, ...F.dead, costa: F.costa, cells: F.cells } : F, dress = l.dead ? how.dead : how, rng = new Rng(`fan:${seedKey ?? ''}:${l.key}`), st = stalkOf(l, F, dress.rings), windEnd = lerp(l.wBase, 1, l.dead ? 0.35 : 0.7), skirt = l.dead ? 1 : 0, clasp = l.room ? Math.max(1, Math.min(F.foot, (1.3 * l.room * F.stalk) / (F.wide * l.stalk))) : F.foot; // (no broader than that its corners sink into the trunk)
@@ -285,7 +291,7 @@ function emitLeaf(l, F, how, m, seedKey) {
   }
   // ---- the blade
   const span = D.spread * (l.open ?? 1) * DEG, count = Math.max(5, Math.min(dress.most ?? 200, Math.round((D.segments * (l.dead ? 0.5 + 0.5 * (l.open ?? 1) : 1)) / (dress.merge ?? 1)))), step = span / count, firm = D.limp[0] * l.limp, ray = blade(l, F, st, l.dead), reachOf = (a) => l.long * lerp(1, F.sides, Math.min(1, Math.abs(a) / (span / 2)) ** 1.7), splitOf = (a) => reachOf(a) * lerp(F.split[0], F.split[1], Math.min(1, Math.abs(a) / (span / 2)));
-  const ridges = Array.from({ length: count + 1 }, (_, k) => { const a = -span / 2 + k * step, s = splitOf(a) * (1 + rng.vary(0, 0.09)); return { a, s, at: ray(a, s * 1.02, firm, firm, s) }; });
+  const ridges = Array.from({ length: count + 1 }, (_, k) => { const a = -span / 2 + k * step, s = splitOf(a) * (1 + rng.vary(0, 0.09)); return { a, s, at: ray(a, s * 1.02 * Math.max(1, dress.inner.at(-1)), firm, firm, s) }; });
   const HEART = 0.004 * l.long, rise = Math.min(3.2, Math.tan(D.pleat * DEG) / Math.max(0.25, l.open ?? 1)) * Math.tan(step / 2);
   for (let i = 0; i < count; i++) {
     const r = Array.from({ length: 8 }, () => rng.next()); if (r[7] > (dress.keep ?? 1) * (l.dead ? D.keep : 1)) continue;
@@ -307,13 +313,13 @@ function emitLeaf(l, F, how, m, seedKey) {
       let before = null; for (let j = 0; j < rows.length; j++) {
         const q = rows[j], o = rows[Math.min(rows.length - 1, j + 1)], u = rows[Math.max(0, j - 1)]; _w.subVectors(o.c, u.c); _v.subVectors(half ? q.right : q.c, half ? q.c : q.left); _n.crossVectors(_w, _v).normalize(); if (!_n.lengthSq()) _n.copy(st.N);
         const pair = half ? [put(q.c, _n, U(0.5), V(q.s), tone, sway, heart), put(q.right, _n, U(1), V(q.sr), tone, sway, heart)] : [put(q.left, _n, U(0), V(q.sl), tone, sway, heart), put(q.c, _n, U(0.5), V(q.s), tone, sway, heart)];
-        if (before) m.idx.push(before[0], before[1], pair[1], before[0], pair[1], pair[0]); before = pair;
+        if (before && !(dress.points && j === 1)) m.idx.push(before[0], before[1], pair[1]); if (before && !(dress.points && j === rows.length - 1)) m.idx.push(before[0], pair[1], pair[0]); before = pair;
       }
     } else {
       let before = null; for (let j = 0; j < rows.length; j++) {
         const q = rows[j], o = rows[Math.min(rows.length - 1, j + 1)], u = rows[Math.max(0, j - 1)]; _w.subVectors(o.c, u.c); _v.subVectors(q.right, q.left); _n.crossVectors(_w, _v).normalize(); _n.multiplyScalar(Math.cos(lean)).addScaledVector(_v, Math.sin(lean) / Math.max(1e-6, _v.length())).normalize(); // (flat, but it takes the light like one side of a pleat)
         const mid = _q.copy(q.left).add(q.right).multiplyScalar(0.25).addScaledVector(q.c, 0.5).sub(_v.clone().multiplyScalar(0)), low = mid.clone().sub(q.left.clone().add(q.right).multiplyScalar(0.5)), pair = [put(q.left.clone().add(low), _n, U(0), V(q.sl), tone, sway, heart), put(q.right.clone().add(low), _n, U(1), V(q.sr), tone, sway, heart)];
-        if (before) m.idx.push(before[0], before[1], pair[1], before[0], pair[1], pair[0]); before = pair;
+        if (before && !(dress.points && j === 1)) m.idx.push(before[0], before[1], pair[1]); if (before && !(dress.points && j === rows.length - 1)) m.idx.push(before[0], pair[1], pair[0]); before = pair;
       }
     }
     // ---- a thread or two, torn from the split, curling
@@ -329,27 +335,35 @@ function emitLeaf(l, F, how, m, seedKey) {
 }
 
 /**
- * One level of a crown. `spec.rung`: 0 near, 1 middle, 2 far; `spec.fold` on the middle one: it stands nearest (a phone); `spec.density` below 1: that share of its segments, each so much broader.
+ * One level of a crown. `spec.rung`: 0 near, 1 middle, 2 far; `spec.density` below 1: that share of its segments, each so much broader; `opts.room`: so many triangles for all of it, its leaves drawn with as many segments as that leaves.
  * @returns {{ bark: null, leaves: BufferGeometry|null, leaflets: number }}
  */
 export function buildFanGeometry(layout, cfg, spec, opts = {}) {
   if (opts.pedunclesOnly) return { bark: null, leaves: null, leaflets: 0 };
-  const F = layout.fan ?? withDefaults(cfg.fan), rung = spec.rung ?? 0, own = rung === 1 && (spec.fold || F.folded) ? NEAR : RUNGS[rung], fewer = (h) => ({ ...h, merge: (h.merge ?? 1) / spec.density }), how = (spec.density ?? 1) < 1 ? { ...fewer(own), dead: fewer(own.dead) } : own, m = newMesh(); let leaflets = 0;
-  for (const l of layout.fronds) if (!(opts.skipDead && l.dead)) leaflets += emitLeaf(l, F, how, m, l.seedKey);
-  emitBud(layout, F, m, rung); if (layout.thatch && !opts.skipDead) emitThatch(layout, F, m, rung);
-  for (const b of layout.bases) emitBase(b, layout.trunk, F, m, rung); if (layout.fibre) emitFibre(layout, F, m, rung); if (layout.panicles.length) { const bear = bearing(layout.panicles, F.flowers); for (const p of layout.panicles) emitPanicle(p, F, m, rung, bear); }
+  const F = layout.fan ?? withDefaults(cfg.fan), rung = spec.rung ?? 0, fewer = (h, by) => ({ ...h, merge: (h.merge ?? 1) / by }), drawn = (by) => (by < 1 ? { ...fewer(own, by), dead: fewer(own.dead, by) } : own), m = newMesh(), fronds = layout.fronds.filter((l) => !(opts.skipDead && l.dead)); let leaflets = 0, density = spec.density ?? 1, own = rung === 1 && F.folded ? NEAR : RUNGS[rung];
+  let stalks = [rung, 1]; const flowers = (m) => { if (layout.panicles.length) { const bear = bearing(layout.panicles, F.flowers); for (const p of layout.panicles) emitPanicle(p, F, m, stalks[0], bear, stalks[1]); } }, others = (m) => {
+    emitBud(layout, F, m, rung); if (layout.thatch && !opts.skipDead) emitThatch(layout, F, m, rung, !!opts.room);
+    for (const b of layout.bases) emitBase(b, layout.trunk, F, m, rung); if (layout.fibre) emitFibre(layout, F, m, rung); flowers(m);
+  };
+  if (opts.room && fronds.length) { // (what a leaf costs is tried on some of them, whole and with half its segments)
+    const cost = (draw) => { const tried = newMesh(); draw(tried); return tried.idx.length / 3; }; for (stalks of [[rung, 1], [2, 1], [2, 2], [2, 4]]) if (cost(flowers) <= 0.12 * opts.room) break;
+    const some = fronds.filter((_, i) => i % 5 === 0), at = (by) => cost((t) => { for (const l of some) emitLeaf(l, F, drawn(by), t, l.seedKey); }) * (fronds.length / some.length), room = opts.room - cost(others);
+    for (own of PHONE.slice(spec.cuts)) { const whole = at(1), half = at(0.5); density = Math.max(0.15, Math.min(1, whole <= room ? 1 : 0.5 + (0.5 * (room - half)) / Math.max(1, whole - half))); if (density > 0.72) break; }
+  }
+  const how = drawn(density); for (const l of fronds) leaflets += emitLeaf(l, F, how, m, l.seedKey);
+  others(m);
   return { bark: null, leaves: finish(m), leaflets };
 }
 
-/** What lies behind the skirt's leaves: older ones in shreds, strip beside strip, close round the trunk, row over row. Nobody looks through a palm's skirt. */
-function emitThatch(layout, F, m, rung) {
+/** What lies behind the skirt's leaves: older ones in shreds, strip beside strip, close round the trunk, row over row. Nobody looks through a palm's skirt. `phone`: broader strips that end in one triangle. */
+function emitThatch(layout, F, m, rung, phone = false) {
   const { trunk, thatch: S } = layout, rng = new Rng(`thatch:${S.seed}`), pool = [...F.cells.dead, ...(F.cells.faded ?? [])], girth = TAU * (trunk.at(S.from).radius + S.out), around = Math.min([150, 80, 40][rung], Math.round(girth / [0.045, 0.085, 0.17][rung])), strip = girth / around, tall = 0.95 + 0.35 * F.long, rows = Math.max(1, Math.round((S.to - S.from) / (tall * [0.42, 0.5, 0.62][rung])));
   for (let k = 0; k < rows; k++) for (let i = 0; i < around; i++) {
     const r = Array.from({ length: 5 }, () => rng.next()), d0 = lerp(S.from, S.to - tall * 0.8, rows > 1 ? k / (rows - 1) : 0) + (r[0] - 0.5) * 0.45, a = ((i + (k % 2) / 2 + (r[1] - 0.5) * 0.9) / around) * TAU, cell = pool[Math.floor(r[2] * pool.length) % pool.length], turn = ((i + k) % 2 ? 1 : -1) * lerp(0.1, 0.9, r[4]), drift = (r[1] - 0.5) * 0.12; let before = null;
-    for (const [f, away, broad] of [[0, 0.15, 0.9], [0.4, 0.75, 1], [0.78, 1, 0.6], [1, 1.05, 0.08]].slice(rung === 2 ? 1 : 0)) {
+    for (const [f, away, broad] of phone ? [[0, 0.3, 1.2], [0.55, 0.95, 1.3], [1, 1.05, 0.1]] : [[0, 0.15, 0.9], [0.4, 0.75, 1], [0.78, 1, 0.6], [1, 1.05, 0.08]].slice(rung === 2 ? 1 : 0)) {
       const q = trunk.at(Math.min(trunk.long, d0 + f * tall * lerp(0.55, 1.2, r[3]))), x = across(q, a + drift * f), z = new Vector3().crossVectors(q.up, x), far = q.radius + S.out * away * lerp(0.8, 1.12, r[4]) * (1 - S.slim * smooth(0.25, 1, (d0 + f * tall - S.from) / (S.to - S.from))), wide = strip * 0.62 * broad * lerp(0.7, 1.25, r[0]), o = q.pos.clone().addScaledVector(x, far);
       const n = x.clone().multiplyScalar(Math.cos(turn)).addScaledVector(z, Math.sin(turn)), s = z.clone().multiplyScalar(Math.cos(turn)).addScaledVector(x, -Math.sin(turn)), pair = [-1, 1].map((e) => corner(m, o.clone().addScaledVector(s, e * wide), n, e < 0 ? cell[0] : cell[2], lerp(cell[1], cell[3], 0.15 + 0.84 * f), 0.45, q.wind, q.pos, 1));
-      if (before) m.idx.push(before[0], pair[0], before[1], before[1], pair[0], pair[1]); before = pair;
+      if (before) m.idx.push(before[0], pair[0], before[1]); if (before && !(phone && f === 1)) m.idx.push(before[1], pair[0], pair[1]); before = pair;
     }
   }
 }
@@ -428,14 +442,14 @@ function bearing(panicles, Q) {
 }
 
 /** One flower stalk with all it carries. */
-function emitPanicle(P, F, m, rung, bear) {
+function emitPanicle(P, F, m, rung, bear, few = 1) {
   const Q = F.flowers, C = F.cells, wood = (P.dry ? C.deadStalk : null) ?? C.stalk, twig = (P.dry ? C.deadStalk : C.under) ?? C.stalk, end = lerp(P.wind, 1, 0.55), tip = lerp(P.wind, 1, 0.75), c = P.anchor, thin = (list, every) => list.filter((_, i) => i % every === 0 || i === list.length - 1), size = P.size;
   { const line = thin(P.line, [1, 2, 5][rung]), n = line.length - 1; limb(m, line, line.map((_, i) => Q.thick * size * lerp(1.1, 0.28, i / n)), [6, 4, 3][rung], wood, [P.wind, end], c); }
   if (Q.bracts && rung < 2) for (let k = 0; k < Q.bracts; k++) {
     const r = new Rng(`bract:${P.line[3].x.toFixed(4)}:${k}`), x = lerp(0.1, Q.bare + 0.22, (k + 0.5) / Q.bracts) * (P.line.length - 1), i = Math.floor(x), p = P.line[i].clone().lerp(P.line[i + 1], x - i), T = P.line[i + 1].clone().sub(P.line[i]).normalize(), S = new Vector3().crossVectors(T, UP).normalize(), pale = P.dry || r.next() < 0.5 ? C.faded ?? C.dead : C.dead, cell = pale[Math.floor(r.next() * pale.length) % pale.length], long = Q.bract[0] * size * r.range(0.7, 1.3), wide2 = Q.bract[1] * size * r.range(0.7, 1.2), v = T.clone().addScaledVector(S, r.vary(0, 0.4)), bits = rung ? 3 : 7, spin = r.vary(0, 1.6) / bits; let before = null;
     for (let j = 0; j <= bits; j++) { const f = j / bits, N = new Vector3().crossVectors(v, S).normalize(), w = 0.5 * wide2 * (f < 0.3 ? lerp(0.5, 1, f / 0.3) : lerp(1, 0.08, (f - 0.3) / 0.7)), pair = [-1, 1].map((e) => corner(m, p.clone().addScaledVector(S, e * w), N, e < 0 ? cell[0] : cell[2], lerp(cell[1], cell[3], 0.1 + 0.88 * f), 0.6, lerp(P.wind, 1, 0.3 + 0.3 * f), c)); if (before) m.idx.push(before[0], before[1], pair[0], before[1], pair[1], pair[0]); before = pair; v.addScaledVector(DOWN, 4 / bits).normalize(); S.applyAxisAngle(v, spin).addScaledVector(v, -S.dot(v)).normalize(); p.addScaledVector(v, long / bits); }
   }
-  const flower = !P.dry && P.stage < 0.34, grown = lerp(0.4, 1, smooth(0.3, 0.6, P.stage)), ripe = smooth(0.62, 0.9, P.stage), [bw, shown] = Q.bloom, every = [1, 1, 3][rung], wide = [1, 1.25, 2.4][rung];
+  const flower = !P.dry && P.stage < 0.34, grown = lerp(0.4, 1, smooth(0.3, 0.6, P.stage)), ripe = smooth(0.62, 0.9, P.stage), [bw, shown] = Q.bloom, every = [1, 1, 3][rung] * few, wide = [1, 1.25, 2.4][rung] * few ** 0.7; // (few: so many times fewer strands, on a phone)
   for (const b of P.branches) {
     const line = rung ? [b.line[0], b.line.at(-1)] : b.line; limb(m, line, line.map((_, i) => Q.thick * size * lerp(0.34, 0.16, i / (line.length - 1)) * (rung ? 1.15 : 1)), 3, twig, [end, end], c);
     for (const [j, s] of b.strands.entries()) {

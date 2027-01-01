@@ -38,12 +38,13 @@ import { makeFoliageMaterial } from '../core/leaf-cards.js';
 import { fruitFromModel, makeAtlasFruitGeometry, makeAtlasFruitGeometryLow } from '../core/fruit.js';
 import { bakeCardSets } from '../core/branch-cards.js';
 import { bakeFrondCards } from '../core/frond-builder.js';
-import { lodDistances, openingDistance, OUT_OF_SIGHT, PHONE_NEAR } from '../core/lod-distances.js';
+import { exportedLevels, FULL, freeFullPlant, fullPlant, lodDistances, openingDistance, OUT_OF_SIGHT, PHONE_NEAR, trianglesOf } from '../core/lod-distances.js';
 import { makeRosetteMaterial } from '../core/agave-leaves.js';
 import { prepareBlooms, grownBlooms } from '../core/blooms.js';
 import { GUESTS, guestOf } from '../species/guests.js';
 import { makeCactusSkinMaterial, makeAreoleMaterial } from '../core/cactus-material.js';
 import { generateSkeleton } from '../core/weber-penn.js';
+import { youngOf } from '../core/grow-up.js';
 import { generateDichotomous } from '../core/dichotomous.js';
 import { generateClimber } from '../core/climber.js';
 import { generateBed } from '../core/mushroom-bed.js';
@@ -59,8 +60,8 @@ import { makeHorizonSampler, horizonGrids, HORIZON_TERRAIN } from '../core/horiz
 import { zenithView, crownFromAbove, bakeCanopyTexture, makeCanopyShell, applyCanopyShell } from '../core/canopy-shell.js';
 import { growForestSpecies, assembleHorizonForest, createHorizonForest } from '../core/horizon-forest.js';
 import {
-  Box3, Vector3, Scene, Mesh, Group, MeshStandardMaterial,
-  DataTexture, RGBAFormat, SRGBColorSpace,
+  Box3, Vector3, Scene, Mesh, InstancedMesh, Group, MeshStandardMaterial, Color,
+  BufferGeometry, InstancedBufferAttribute, DataTexture, RGBAFormat, SRGBColorSpace,
 } from 'three/webgpu';
 
 export { SPECIES, DEFAULT_SPECIES, CROWN_SHAPES };
@@ -158,9 +159,9 @@ export const LOD_OPTIONS = [
   { key: 'lod2Density', name: 'LOD2 density', min: 0.2, max: 1, step: 0.05, default: 1 },
   { key: 'lod1Prune', name: 'LOD1 prune', min: 0, max: 0.85, step: 0.05, default: 0, temperateOnly: true },
   { key: 'lod2Prune', name: 'LOD2 prune', min: 0, max: 0.85, step: 0.05, default: 0.35, temperateOnly: true },
-  // For phones: a plant whose LOD0 has more than `phoneNear` triangles goes without it; LOD1 stands nearest, grown to that limit out of the same leaves, and LOD2 follows from lod1Dist.
+  // For phones: LOD0 has `phoneNear` triangles at the most (a large crown up to half as many again), LOD1 half as many and LOD2 a fifth or so. A level that is over its limit is drawn anew for it, the same plant at the same distances; one that is under it stays.
   { key: 'mobileTarget', name: 'Mobile performance target', type: 'bool', default: false },
-  { key: 'phoneNear', name: 'Mobile: triangles at most', min: 10000, max: 120000, step: 5000, default: PHONE_NEAR },
+  { key: 'phoneNear', name: 'Mobile: triangles at most', min: 5000, max: 60000, step: 1000, default: PHONE_NEAR },
 ];
 
 // How the TEXTURED tier prepares the species' maps before upload (buildAssets /
@@ -408,10 +409,10 @@ const geoTris = (g) => {
   return n / 3;
 };
 
-/** Per-LOD + summary geometry stats for a built THREE.LOD (or any Object3D). */
+/** Per-LOD + summary geometry stats for a built THREE.LOD (or any Object3D). A phone's plant names its full one apart (`fullTriangles` in the summary): it is only a model, never drawn. */
 export function statsOf(group) {
   const perLod = [];
-  const levels = group.levels ?? [{ object: group, distance: 0 }];
+  const full = group.levels?.find((l) => l.object.userData?.lodName === FULL)?.object, levels = group.levels?.filter((l) => l.object !== full) ?? [{ object: group, distance: 0 }];
   for (const lv of levels) {
     let triangles = 0, verts = 0, meshes = 0, instances = 0;
     lv.object.traverse((o) => {
@@ -439,7 +440,7 @@ export function statsOf(group) {
     }
   } catch { /* Box3 over instanced geometry can throw on some builds — bounds are best-effort */ }
   return {
-    summary: { lodCount: perLod.length, ...(size || {}), lod0Triangles: perLod[0]?.triangles ?? 0 },
+    summary: { lodCount: perLod.length, ...(size || {}), lod0Triangles: perLod[0]?.triangles ?? 0, ...(full && { fullTriangles: trianglesOf(full) }) },
     perLod, boundingBox: box,
   };
 }
@@ -465,10 +466,10 @@ export function skeleton({ species, seed = 1, controls = {} } = {}) {
     const grow = shaped.params.bed ? generateBed : shaped.params.climb ? generateClimber : generateDichotomous, { stems, terminalStems } = grow(shaped.params, new Rng(`${sp.name}:${seed}`));
     return { generator: shaped.params.bed ? 'mushroom-bed' : shaped.params.climb ? 'climber' : 'dichotomous-lsystem', stems: stems.length, terminals: terminalStems.length };
   }
-  const { stems, tips } = generateSkeleton(shaped.params, new Rng(`${sp.name}:${seed}`));
+  const { stems: grown, tips } = generateSkeleton(shaped.params, new Rng(`${sp.name}:${seed}`)), young = youngOf(grown, shaped, seed)?.stems, stems = young ?? grown;
   const byLevel = {};
   for (const s of stems) byLevel[s.level] = (byLevel[s.level] || 0) + 1;
-  return { generator: 'weber-penn', stems: stems.length, tips: tips.length, stemsByLevel: byLevel };
+  return { generator: 'weber-penn', stems: stems.length, tips: young ? young.filter((s) => s.level === s.maxLevel).length : tips.length, stemsByLevel: byLevel };
 }
 
 // ---- generate (geometry, no GPU) ------------------------------------------
@@ -723,7 +724,7 @@ export async function createTree({ species, seed = 1, controls = {}, lod = {}, l
  * @param {object} o  as for createTree(), and:
  * @param {object} o.renderer  a WebGPURenderer, initialised
  * @param {THREE.Scene} [o.scene]
- * @param {boolean} [o.phone=false]  for phones: without the full level where that is over 50,000 triangles (LOD1 stands nearest then, grown for that limit out of the same leaves)
+ * @param {boolean} [o.phone=false]  for phones: LOD0 with 20,000 triangles at the most (a large crown 30,000), LOD1 with half as many and LOD2 with a fifth or so, the same plant at the same distances
  * @param {boolean} [o.farPicture=true]  @param {number} [o.cardSize=512]  pixels a side of a twig's picture
  * @param {object} [o.assets]  from an earlier call: another seed of the same species needs no loading
  * @returns {Promise<{ group: THREE.LOD, object: THREE.LOD, stats: object, assets: object, distances: object, farStats: object|null }>}
@@ -733,7 +734,7 @@ export async function createFullTree({ renderer, scene = null, species, seed = 1
   if (sunLight) setSun(sunLight);
   const sp = speciesOrThrow(species), bag = assets ?? await buildAssets({ species, controls, loadTexture, loadModel, assetsDir, sunLight }), { group: first, shaped } = generate({ species, seed, controls, assets: bag });
   const distances = lodDistances(sp, openingDistance(new Box3().setFromObject(first.levels[0].object).getSize(new Vector3())));
-  const branchCards = sp.foliageType === 'rosette' || !shaped.foliage ? null : sp.foliageType === 'fronds' ? await bakeFrondCards(renderer, shaped, bag, { size: Math.max(512, cardSize) }) : await bakeCardSets(renderer, shaped, bag, { size: cardSize });
+  const branchCards = sp.foliageType === 'rosette' || !shaped.foliage ? null : sp.foliageType === 'fronds' ? await bakeFrondCards(renderer, shaped, bag, { size: Math.max(512, cardSize) }) : await bakeCardSets(renderer, shaped, bag, { size: cardSize, phone });
   const res = generate({ species, seed, controls, assets: bag, lod: { ...distances, mobileTarget: phone, ...(branchCards ? { branchCards } : {}) } }), { group } = res;
   const farStats = farPicture ? (await bakeImpostorLevel({ renderer, group, assets: bag, distance: distances.billboardDist, scene })).stats : null;
   return { ...res, object: group, assets: bag, distances, farStats };
@@ -764,8 +765,8 @@ export async function bakeImpostorLevel({ renderer, group, assets = null, grid, 
     group.remove(o);
     impostorOf(o)?.dispose();
   }
-  const geomLevels = group.levels.filter((l) => !l.object.userData?.isBillboard);
-  const source = (geomLevels.find((l) => l.object.userData?.lodName === 'LOD0') ?? geomLevels[0]).object;
+  const geomLevels = group.levels.filter((l) => !l.object.userData?.isBillboard && l.object.userData?.lodName !== FULL);
+  const source = fullPlant(group);
   const sp = Object.values(SPECIES).find((s) => s.name === group.userData.species);
   const level = await bakeImpostor(renderer, source, {
     name: group.userData.species ?? 'tree', lodName: `LOD${geomLevels.length}`,
@@ -781,13 +782,14 @@ export async function bakeImpostorLevel({ renderer, group, assets = null, grid, 
   // the card rung's coverage against LOD0's at its own switch first, so the impostor's density is matched to the rung
   // as it draws
   const lod2 = geomLevels.find((l) => l.object.userData?.lodName === 'LOD2')?.distance, lod2At = lod2 >= OUT_OF_SIGHT ? distance / 2 : lod2; // (never drawn by the app: its cards still show in a forest)
-  const cardCover = lod2At > 0 ? await calibrateCardCoverage(renderer, { tree: group, distance: lod2At }) : null;
+  const cardCover = lod2At > 0 ? await calibrateCardCoverage(renderer, { tree: group, distance: lod2At }) : null, lod1At = geomLevels.find((l) => l.object.userData?.lodName === 'LOD1')?.distance;
+  if (lod1At > 0 && source.userData.lodName === FULL) await calibrateCardCoverage(renderer, { tree: group, distance: lod1At, level: 'LOD1' }); // (a phone's nearer levels wear pictures of their own)
   const calibration = await calibrateImpostorCoverage(renderer, level, { rung, tree: group, distance, minGain: sp?.impostorMinGain });
   // and the lit tones under the scene's light: the card rung's against LOD0's leaves at its own switch, then the
   // impostor's against the rung as it now draws
   const cardTone = scene && lod2At > 0 ? await calibrateCardTone(renderer, { tree: group, distance: lod2At, scene }) : null;
   const tone = scene ? await calibrateImpostorTone(renderer, level, { rung, tree: group, distance, scene }) : null;
-  group.addLevel(level, distance, 0.05);
+  group.addLevel(level, distance, 0.05); freeFullPlant(group);
   const h = impostorOf(level);
   return { level, stats: { ...(h.bakeStats ?? {}), gpuBytes: h.gpuBytes, atlas: atlasBytes(h.grid, h.frameSize), calibration, tone, cardTone, cardCover } };
 }
@@ -815,8 +817,8 @@ export async function exportEnginePack({ renderer, group, assets = null, name = 
 }
 
 /**
- * The web pack: this tree as a folder for a web page, with all it takes to show it there: its .glb with every level and a
- * lighter near one for phones, plant.js (loadPlant, plantForest, the wind, the far impostor), an example with three.js beside it, the same in one
+ * The web pack: this tree as a folder for a web page, with all it takes to show it there: its .glb with every level and
+ * lighter ones for phones, plant.js (loadPlant, plantForest, the wind, the far impostor), an example with three.js beside it, the same in one
  * file for a double click, a README.md for people and an AGENTS.md for coding agents (core/web-pack.js; docs/engine-export.md).
  * Works like exportEnginePack, with the same arguments. The twigs' pictures that levels far off are drawn by, which generate() leaves out,
  * it bakes itself.
@@ -885,46 +887,32 @@ async function resolveGLTFExporter(injected) {
 }
 
 /**
- * Export an object (from generate().group or a single level) to a .glb ArrayBuffer.
- * Node-focused: materials are swapped to plain MeshStandardMaterial on a throwaway
- * scene so the GLB opens cleanly anywhere (the app's TSL/textured look is a live-
- * render feature, not a glTF one). Returns an ArrayBuffer; the caller writes it.
+ * A plant (generate().group, or a single level of it) as a .glb, an ArrayBuffer that the caller writes: its geometry alone, for plain Node, without a renderer and without pictures. The levels the app shows stand in it
+ * as groups of their own, named as in the app's file (White_Oak_LOD0, ...); each material is one plain colour, the placeholder's own, or a leaf's green and the brown of wood where it has a picture. The far picture is left
+ * out. (With a renderer `scripts/plant.mjs export <species> --as glb` writes the app's own file, pictures and all: core/export-glb.js.)
  * Under Deno, pass the exporter class: exportGLB(obj, { exporter: GLTFExporter }).
  */
 export async function exportGLB(object, { binary = true, exporter = null } = {}) {
   ensureFileReader();
-  const GLTFExporter = await resolveGLTFExporter(exporter);
-  const scene = new Scene();
-  const proxyColor = new MeshStandardMaterial({ color: 0x6a7f4f, roughness: 1 });
-  const barkColor = new MeshStandardMaterial({ color: 0x6b4f3a, roughness: 1 });
-  const fallbacks = [];
-  object.traverse((o) => {
-    // a baked far LOD is a shader impostor: its glTF stand-in is the two crossed cards
-    if (o.userData?.isImpostor) {
-      const fb = impostorOf(o).exportFallback();
-      fallbacks.push(fb);
-      o.updateWorldMatrix(true, false);
-      for (const card of fb.group.children) {
-        const m = new Mesh(card.geometry, proxyColor);
-        m.name = card.name;
-        m.applyMatrix4(o.matrixWorld);
-        scene.add(m);
-      }
-      return;
+  const GLTFExporter = await resolveGLTFExporter(exporter), scene = new Scene(), plain = new Map();
+  const plainOf = (o) => {
+    if (!plain.has(o.material)) {
+      const { map, color, side } = o.material, { data, width, height } = map?.image ?? {}, leafy = o.isInstancedMesh || /lea[fv]|card|curtain|bloom|spine/i.test(o.name), c = new Color(0xffffff);
+      if (data && width * height === 1) c.setRGB(data[0] / 255, data[1] / 255, data[2] / 255, SRGBColorSpace); else if (map || !color) c.set(leafy ? 0x6a7f4f : 0x6b4f3a);
+      plain.set(o.material, new MeshStandardMaterial({ color: color ? c.multiply(color) : c, roughness: 1, side }));
     }
-    if (!o.isMesh || impostorOf(o)) return;
-    const clone = o.isInstancedMesh
-      ? Object.assign(o.clone(), { material: /leaf|card|frond|rosette|spine|cluster/i.test(o.name) ? proxyColor : barkColor })
-      : new Mesh(o.geometry, /bark|branch|trunk/i.test(o.name) ? barkColor : proxyColor);
-    if (o.isInstancedMesh) { clone.instanceMatrix = o.instanceMatrix; clone.count = o.count; }
-    o.updateWorldMatrix(true, false);
-    clone.applyMatrix4(o.matrixWorld);
-    scene.add(clone);
-  });
-  const exp = new GLTFExporter();
-  try {
-    return await new Promise((res, rej) => exp.parse(scene, res, rej, { binary }));
-  } finally {
-    for (const fb of fallbacks) fb.dispose();
+    return plain.get(o.material);
+  };
+  const bare = (g) => { const own = new BufferGeometry(); for (const name of ['position', 'normal', 'uv']) if (g.attributes[name]) own.setAttribute(name, g.attributes[name]); own.setIndex(g.index); return own; }; // (what the wind and the shaders need stands beside it, once for each leaf: no file may hold that)
+  object.updateMatrixWorld(true);
+  for (const { object: level, name } of object.levels ? exportedLevels(object) : [{ object, name: object.name }]) {
+    const to = new Group(); to.name = name;
+    level.traverse((o) => {
+      if (!o.isMesh || impostorOf(o) || (o.isInstancedMesh && !o.count)) return;
+      const copy = o.isInstancedMesh ? new InstancedMesh(bare(o.geometry), plainOf(o), o.count) : new Mesh(bare(o.geometry), plainOf(o)); if (o.isInstancedMesh) copy.instanceMatrix = o.instanceMatrix.count === o.count ? o.instanceMatrix : new InstancedBufferAttribute(o.instanceMatrix.array.slice(0, 16 * o.count), 16);
+      copy.name = o.name.startsWith(level.name) ? name + o.name.slice(level.name.length) : `${name}_${o.name || 'branches'}`; copy.applyMatrix4(o.matrixWorld); to.add(copy);
+    });
+    if (to.children.length) scene.add(to);
   }
+  return new Promise((res, rej) => new GLTFExporter().parse(scene, res, rej, { binary }));
 }

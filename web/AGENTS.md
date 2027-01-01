@@ -14,7 +14,7 @@ With a bundler (Vite, React Three Fiber, Next) these names resolve to your insta
 
 `await loadPlant(source, { phone = 'auto', loader } = {})` returns a plant.
 - `source`: the .glb's address, or its bytes (`ArrayBuffer`, `Uint8Array`).
-- `phone`: `true` as for a phone (a lighter near level where the finest is too heavy, fewer triangles in a wood), `false` as for a desk, `'auto'` as the device is.
+- `phone`: `true` as for a phone (some 20,000 triangles near by, 10,000 and 4,600 farther off; fewer in a wood, too), `false` as for a desk, `'auto'` as the device is.
 - `loader`: a `GLTFLoader` of your own, if it needs settings.
 
 A plant is a `THREE.LOD`: `scene.add(plant)`, then `plant.position`, `.rotation`, `.scale` as ever. y = 0 is the ground, one unit is a metre. It

@@ -84,7 +84,7 @@ async function packOf(name, species) {
     o.material = card;
   }
   group.addLevel(far(), Math.max(120, last.distance * 1.7), 0.05);
-  if (species === 'saguaro') { // as a phone's plant, without its full level: the pack has one level less, or one that is never shown
+  if (species === 'saguaro') { // with a level that is never shown, as a weeping willow has one, and the full plant beside a phone's levels: the pack has one less
     const [full, next] = group.levels; Object.assign(full, { distance: 1e7 }).object.userData.hiddenInApp = true; next.distance = 0; group.levels.sort((a, b) => a.distance - b.distance);
   }
   return { name, files: await packFiles({ group, far: far(), name }) };

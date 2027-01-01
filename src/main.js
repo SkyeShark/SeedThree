@@ -6,7 +6,7 @@ import { fruitFromModel, makeAtlasFruitGeometry, makeAtlasFruitGeometryLow } fro
 import { fruitUrl } from './core/fruit-assets.js';
 import { buildTree, makeBarkMaterial, makeThatchBarkMaterial, forestBarkMaterial, barkLayersFor, MESHQ_DEFAULT } from './core/tree.js';
 import { CloseShadowNode } from './core/close-shadow.js';
-import { lodDistances, openingDistance, setLodDistances, PHONE_NEAR } from './core/lod-distances.js';
+import { FULL, freeFullPlant, fullPlant, lodDistances, openingDistance, setLodDistances, PHONE_NEAR } from './core/lod-distances.js';
 import { makeFoliageMaterial } from './core/leaf-cards.js';
 import { bakeFrondCards } from './core/frond-builder.js';
 import { makeRosetteMaterial } from './core/agave-leaves.js';
@@ -23,7 +23,7 @@ import { bakeImpostor, bakeSamples, createImpostor, disposeBillboard, impostorOf
 import { IMPOSTOR_DEFAULTS } from './core/impostor-layout.js';
 import { applyFoliageAssetMips, applyCoverageMips } from './core/coverage-mips.js';
 import { serializeSource } from './core/bake-transfer.js';
-import { bakeCardSets, disposeBranchCards, forestCardMaterial } from './core/branch-cards.js';
+import { bakeCardSets, disposeBranchCards, forestCardMaterial, tooYoungToFlower } from './core/branch-cards.js';
 import { makeHorizonSampler, horizonHazeFactor, HORIZON_TERRAIN } from './core/horizon-terrain.js';
 import { FOREST_BANDS } from './core/forest-scatter.js';
 import { applyCanopyShell, floorShadeAttribute } from './core/canopy-shell.js';
@@ -725,7 +725,7 @@ async function main() {
   // Defaults keep the stock camera framing (~29m) inside LOD0 hero quality.
   const optState = {
     preview: 'auto', meshQuality: MESHQ_DEFAULT, // branch/trunk dial
-    phoneNear: PHONE_NEAR,            // mobile: the full plant is left out where it has more triangles than this
+    phoneNear: PHONE_NEAR,            // mobile: so many triangles at the most for LOD0, half as many for LOD1, a fifth for LOD2
     lod1Dist: 35, lod2Dist: 70, billboardDist: 120,
     lod1Pct: 50, lod2Pct: 15,         // triangle budgets as % of LOD0 (solved for)
     lod1Density: 1, lod1Prune: 0,     // look dials (budget compensates)
@@ -733,7 +733,7 @@ async function main() {
     cardRes: 512, cardVariants: 3,
     // far impostor: views per side of the hemi-octahedral grid, texels per view
     impostorGrid: IMPOSTOR_DEFAULTS.grid, impostorFrame: IMPOSTOR_DEFAULTS.frameSize,
-    mobileTarget: false, // the full plant left out where it is too heavy for a phone (lod-distances.js)
+    mobileTarget: false, // every level that is too heavy for a phone drawn lighter (lod-distances.js)
   };
   let currentTree = null;
   let needsRebuild = false;
@@ -743,7 +743,7 @@ async function main() {
 
   // Baked branch cards, cached per (species, leaf params, levels) — built from a
   // FIXED exemplar seed inside bakeBranchCards, so reseeding reuses the cache.
-  const cardCache = new Map();
+  const cardCache = new Map(), young = (s) => s.age === undefined && s.params?.age < 1; // (core/grow-up.js; two trees have an age of their own)
   async function ensureBranchCards(species, shaped) {
     if (species.foliageType === 'rosette') return null; // real leaves (or spines) at every level
     if (species.foliageType === 'fronds') {
@@ -773,14 +773,14 @@ async function main() {
       return cards;
     }
     if (!shaped.foliage || (shaped.foliage.leavesPerBranch ?? 1) <= 0) return null;
-    const bakeShape = JSON.stringify({ params: shaped.params, foliage: shaped.foliage, guideLevel: shaped.guideLevel ?? null, terminalStemsAreGuides: !!shaped.terminalStemsAreGuides, fruit: shaped.fruit?.seats ? null : shaped.fruit ?? null }); // (seated cones hang on the cards, not in them)
-    const key = `${species.name}|${bakeShape}|${optState.cardRes}|${optState.cardVariants}`;
+    const bakeShape = JSON.stringify({ params: { ...shaped.params, age: !young(shaped) ? undefined : tooYoungToFlower(shaped) ? 'before it flowers' : 'young' }, foliage: shaped.foliage, guideLevel: shaped.guideLevel ?? null, terminalStemsAreGuides: !!shaped.terminalStemsAreGuides, fruit: shaped.fruit?.seats ? null : shaped.fruit ?? null }); // (seated cones hang on the cards, not in them)
+    const key = `${species.name}|${bakeShape}|${optState.cardRes}|${optState.cardVariants}|${optState.mobileTarget}`;
     let cards = cardCache.get(key);
     if (cards) return cards;
     const assets = assetCache.get(species.name);
     baking = true; // the bake re-targets the renderer — pause the main loop
     try {
-      cards = await bakeCardSets(renderer, shaped, assets, { size: optState.cardRes, variants: optState.cardVariants });
+      cards = await bakeCardSets(renderer, shaped, assets, { size: optState.cardRes, variants: optState.cardVariants, phone: optState.mobileTarget });
     } catch (e) {
       console.error('[SeedThree] branch card bake failed:', e);
     } finally {
@@ -867,7 +867,7 @@ async function main() {
       // or non-rosette species → fresh build + disposeTree as before.
       const reuse = (currentTree && species.foliageType === 'rosette'
         && currentTree.userData?.species === species.name
-        && currentTree.userData?.mobileBuilt === optState.mobileTarget) ? currentTree : null; // toggling mobile changes LOD distances → fresh build
+        && currentTree.userData?.mobileBuilt === optState.mobileTarget) ? currentTree : null; // toggling mobile changes the levels themselves → fresh build
       sunLight.shadow.mapSize.setScalar(optState.mobileTarget ? 2048 : 4096); // (with the fine map of 2048 a phone fills half as many pixels as it would for one wide map of 4096)
       const { group } = buildTree(shaped, state.controls.seed, assets, {
         lod1Dist: optState.lod1Dist, lod2Dist: optState.lod2Dist, meshQuality: optState.meshQuality,
@@ -878,15 +878,17 @@ async function main() {
         mobileTarget: optState.mobileTarget,
         branchCards,
       }, reuse);
-      const speciesChanged = forestSpecies !== state.speciesKey || forestGround !== currentSampler; // (other hills, or another shore: a saved plant of the same species may bring its own; its companions cannot stay where they stood)
+      const speciesChanged = forestSpecies !== state.speciesKey || forestGround !== currentSampler || (forestPhone !== optState.mobileTarget && !young(shaped)); // (a phone's grove wears the lighter LOD2, once the tree is full-grown: never a wood of saplings; other hills, or another shore: a saved plant of the same species may bring its own; its companions cannot stay where they stood)
       if (speciesChanged) clearForest(); // release old grove (shares old billboard mats) before disposing the tree
+      const grewFrom = forestSpecies === state.speciesKey && forestGround === currentSampler && currentTree && shownAge !== shaped.params?.age ? highOf(currentTree) : 0; shownAge = shaped.params?.age;
       if (currentTree && currentTree !== group) { scene.remove(currentTree); disposeTree(currentTree, groveBillboard); }
       currentTree = group;
       if (!group.parent) scene.add(group);
+      if (grewFrom) keepInView(group, grewFrom);
       // Grove = the species' default tree, built ONCE per selection; hero edits
       // (settings/seed) never touch it. Frozen until you switch species, or the ground is made anew.
       if (speciesChanged) {
-        forestSpecies = state.speciesKey; forestGround = currentSampler;
+        forestSpecies = state.speciesKey; forestGround = currentSampler; forestPhone = optState.mobileTarget;
         await onStage?.('Planting the grove', 0.58);
         updateForest(group);
         forestPendingBillboard = true;
@@ -922,7 +924,7 @@ async function main() {
   };
   function updateStats(species, group) {
     const u = group.userData;
-    // Show only the levels the app renders (a phone may go without LOD0: lod-distances.js).
+    // Show only the levels the app renders (a phone's plant keeps its full one out of sight: lod-distances.js).
     const visible = group.levels
       .filter((l) => !l.object.userData.hiddenInApp)
       .slice()
@@ -966,7 +968,7 @@ async function main() {
   // rebuild it (regrowing thousands of instanced clones every edit was the freeze).
   // forestSpecies = which species it's grown for; forestPendingBillboard lets the
   // first bake after a species switch fold in the billboard, then stops.
-  let forestSpecies = null, forestGround = null; // (forestGround: the sampler of the ground it was planted on)
+  let forestSpecies = null, forestGround = null, forestPhone = false; // (forestGround: the sampler of the ground it was planted on; forestPhone: whether it is a phone's)
   let forestPendingBillboard = false;
   async function bakeBillboard() {
     if (!currentTree || rebuilding || baking) { scheduleBillboardBake(); return; }
@@ -980,9 +982,8 @@ async function main() {
       // ("fewer & bigger" — growFor), so baking the sparsest level gave the billboard
       // gargantuan leaves. The billboard must be WYSIWYG with the hero, and the
       // off-thread worker makes the extra geometry cost a non-issue.
-      const geomLevels = tree.levels.filter((l) => !l.object.userData.isBillboard);
-      // The far picture is taken from the full plant, by its name: the levels are sorted by distance, and a phone's may stand out of sight.
-      const source = (geomLevels.find((l) => l.object.userData.lodName === 'LOD0') ?? geomLevels[0]).object;
+      const geomLevels = tree.levels.filter((l) => !l.object.userData.isBillboard && l.object.userData.lodName !== FULL);
+      const source = fullPlant(tree); // (a phone's plant keeps it out of sight)
       const species = SPECIES[state.speciesKey];
       const assets = assetCache.get(species.name);
       const center = currentCards?.centerUniform?.value ?? new THREE.Vector3(0, 6, 0);
@@ -1027,6 +1028,7 @@ async function main() {
         // then measure the rung as it draws
         try {
           await calibrateCardCoverage(renderer, { tree, distance: optState.lod2Dist, fov: camera.fov });
+          if (optState.mobileTarget) await calibrateCardCoverage(renderer, { tree, distance: optState.lod1Dist, fov: camera.fov, level: 'LOD1' });
         } catch (e) { console.warn('[SeedThree] card coverage calibration failed (species gain):', e); }
         try {
           const t1 = performance.now();
@@ -1067,6 +1069,7 @@ async function main() {
     tree.addLevel(bb, bbDist, 0.05);
     setLodDistances(tree, optState); // (the new level among the others, in order of distance)
     billboardDirty = false; // impostor now matches the current plant
+    freeFullPlant(tree); // (a phone's: nothing draws it from here on)
     // Fold the freshly-baked billboard into the grove ONLY on the first bake after
     // a species switch — the grove is otherwise frozen (never rebuilt on edits).
     if (forestPendingBillboard) { forestPendingBillboard = false; updateForest(tree); }
@@ -1077,7 +1080,7 @@ async function main() {
   // What stands hidden so far, the plant's farther levels and the grove's far pictures, has its pipelines built ahead, one after another and beside the
   // page: at the first move away from a tree nine of them used to be built at once, and the picture stood still for four seconds.
   async function buildAhead(tree) {
-    const hidden = [...tree.levels.map((l) => l.object), ...(forestData?.bbSet ?? [])], meshes = [];
+    const hidden = [...tree.levels.map((l) => l.object).filter((o) => !o.userData.hiddenInApp), ...(forestData?.bbSet ?? [])], meshes = []; // (none for a level that is never drawn)
     for (const o of hidden) o.traverse((m) => { if (m.isMesh) meshes.push(m); });
     for (const mesh of meshes) {
       await new Promise((r) => setTimeout(r, 40)); // (a frame or two between them)
@@ -1100,21 +1103,36 @@ async function main() {
   const _frameCenter = new THREE.Vector3();
   const _frameSize = new THREE.Vector3();
   const _frameOrigin = new THREE.Vector3();
+  /** From how far a plant of this size just fills the view; and how near one may come to it. */
+  function fitDistance(size) {
+    const vFov = (camera.fov * Math.PI) / 180;
+    const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
+    // Fit the tree's BOUNDING BOX (not its loose sphere) so the plant actually
+    // FILLS the frame — sphere-fit leaves ~30% empty because a tree doesn't fill
+    // its bounding sphere. Tiny margin = breathing room without clipping the crown.
+    const halfH = size.y / 2;
+    const halfW = Math.max(size.x, size.z) / 2;
+    const dist = Math.max(halfH / Math.tan(vFov / 2), halfW / Math.tan(hFov / 2)) * (island ? 1.18 : 1.08); // (seen from below the crown is nearer than its box says)
+    controls.minDistance = Math.min(2, Math.max(0.12, dist * 0.2)); // (one kneels down to a mushroom and stands back from an oak)
+    return dist;
+  }
+  let shownAge, ownDists = null; // (the age of the tree that stands there; the distances its levels got for its size)
+  const highOf = (tree) => _frameBox.setFromObject((tree.levels.find((l) => !l.object.userData.isBillboard) ?? { object: tree }).object).getSize(_frameSize).y; // (its nearest level: the far picture is larger than the plant)
+  // While its age moves, a tree is seen to grow: the view stays on the same part of it, and the camera where it is, as long as the tree fills a third of the picture and no more than all of it.
+  // The distances of its levels go with its size, unless somebody has set them.
+  function keepInView(tree, was) {
+    tree.updateMatrixWorld(true); const by = highOf(tree) / Math.max(1e-3, was), fit = fitDistance(_frameSize), dist = _frameDir.copy(camera.position).sub(controls.target).length(); tree.getWorldPosition(_frameOrigin);
+    controls.target.sub(_frameOrigin).multiplyScalar(by).add(_frameOrigin); camera.position.copy(controls.target).addScaledVector(_frameDir.normalize(), Math.min(controls.maxDistance, Math.max(Math.min(fit, dist * by), Math.min(3 * fit, dist)))); controls.update(); // (who stands close to the bark stays there)
+    if (!ownDists || Object.entries(ownDists).some(([k, v]) => optState[k] !== v)) return;
+    Object.assign(optState, (ownDists = lodDistances(SPECIES[state.speciesKey], openingDistance(_frameSize, { fov: camera.fov, aspect: camera.aspect })))); setLodDistances(tree, optState); syncFromState();
+  }
   function frameCameraToTree(tree) {
     tree.updateMatrixWorld(true);
     _frameBox.setFromObject(tree); // unions all LOD levels + foliage instances (billboard not baked yet)
     if (_frameBox.isEmpty()) return;
     _frameBox.getCenter(_frameCenter);
     _frameBox.getSize(_frameSize);
-    const vFov = (camera.fov * Math.PI) / 180;
-    const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
-    // Fit the tree's BOUNDING BOX (not its loose sphere) so the plant actually
-    // FILLS the frame — sphere-fit leaves ~30% empty because a tree doesn't fill
-    // its bounding sphere. Tiny margin = breathing room without clipping the crown.
-    const halfH = _frameSize.y / 2;
-    const halfW = Math.max(_frameSize.x, _frameSize.z) / 2;
-    let dist = Math.max(halfH / Math.tan(vFov / 2), halfW / Math.tan(hFov / 2)) * (island ? 1.18 : 1.08); // (seen from below the crown is nearer than its box says)
-    controls.minDistance = Math.min(2, Math.max(0.12, dist * 0.2)); // (one kneels down to a mushroom and stands back from an oak)
+    let dist = fitDistance(_frameSize);
     dist = Math.min(Math.max(dist, 0.5), controls.maxDistance - 1);
     _frameDir.copy(camera.position).sub(controls.target);
     if (_frameDir.lengthSq() < 1e-6) _frameDir.set(16, 4.5, 20);
@@ -1137,7 +1155,7 @@ async function main() {
     // A first load/species switch establishes species-scaled defaults in both
     // desktop and mobile modes. Subsequent same-species edits still preserve the
     // user's absolute sliders because frameCameraToTree is not called for them.
-    Object.assign(optState, lodDistances(SPECIES[state.speciesKey], baseDist));
+    Object.assign(optState, (ownDists = lodDistances(SPECIES[state.speciesKey], baseDist)));
     setLodDistances(tree, optState);
     syncFromState();
     controls.update();
@@ -1375,7 +1393,7 @@ async function main() {
 
     scene.add(g);
     forest = g;
-    forestData = { slots, lod2Set, bbSet, pre: precomputeGrove(slots, lod2Set), split: new Uint8Array(N) };
+    forestData = { far: lodDistances(sp, openingDistance(size, { fov: camera.fov, aspect: camera.aspect })).billboardDist, slots, lod2Set, bbSet, pre: precomputeGrove(slots, lod2Set), split: new Uint8Array(N) };
     rebinForest(true);
   }
 
@@ -1451,11 +1469,11 @@ async function main() {
     if (!force && (now - _binTime < 250 || camera.position.distanceToSquared(_binPos) < 4)) return;
     _binTime = now;
     _binPos.copy(camera.position);
-    const { slots, lod2Set, bbSet, pre, split } = forestData;
+    const { slots, lod2Set, bbSet, pre, split } = forestData, from = ownDists && optState.billboardDist === ownDists.billboardDist ? forestData.far : optState.billboardDist; // (the distance that suits its own trees, whatever the one in the middle has grown to; or the one somebody has set)
     // the near (0) / far (1) split, slot by slot: nothing to write while it holds
     let changed = force;
     for (let i = 0; i < slots.length; i++) {
-      const far = bbSet.length && camera.position.distanceTo(slots[i].pos) > optState.billboardDist ? 1 : 0;
+      const far = bbSet.length && camera.position.distanceTo(slots[i].pos) > from ? 1 : 0;
       if (split[i] !== far) { split[i] = far; changed = true; }
     }
     if (!changed) return;

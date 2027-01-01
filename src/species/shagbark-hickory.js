@@ -27,7 +27,7 @@ const BARE = [[[0.75195, 0.00488, 0.88867, 0.26318], 0.5291, 0.455, 0.041], [[0.
 
 // What grows on twigs beside the leaves (foliage.accents): size in metres.
 const one = ({ uv, widthRatio, size }, more) => ({ uv, widthRatio, size: size * SIZE, sizeVar: 0.16, quads: 1, ...more });
-const sprays = one(HANGING, { chance: 0.4, perBranch: 1, startFrac: 0.7, downAngle: 26, downAngleV: 12, droop: 60, droopV: 16 });
+const sprays = one(HANGING, { leafy: true, chance: 0.4, perBranch: 1, startFrac: 0.7, downAngle: 26, downAngleV: 12, droop: 60, droopV: 16 });
 const catkins = one(CATKINS, { chance: 0.55, perBranch: 2, startFrac: 0.35, crowd: 0.4, downAngle: 60, downAngleV: 20, droop: 180, droopV: 0, quads: 2 });
 
 // Near by the nuts are meshes, one or two at the end of a pictured shoot, in the midst of its leaves; here and there one that has split. Where on each picture: [u, v] and the way the twig runs.
@@ -104,6 +104,7 @@ export const shagbarkHickory = {
     accents: YEAR[1].on,
   },
   params: {
+    youth: { flowers: 0.38 }, // (nuts from its fortieth year on: core/grow-up.js)
     scale: 23.6, scaleV: 1.5, levels: 4, ratio: 0.0138, ratioPower: 1,
     baseSize: 0.27, shape: 8, crown: [0.62, 0.9, 1, 1, 0.96, 0.82, 0.5] /* its outline from foot to top, off photographs */, flare: 0.35, foot: { height: 0.7, spread: 0.34, ribs: 0.7, roots: 6 },
     decurrentTrunk: true, decurrentTrunkExtension: 0.006, baseSplits: 0, attractionUp: 0.3,

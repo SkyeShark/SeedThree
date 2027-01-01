@@ -431,12 +431,20 @@ function rowsFor(D, o, bend) {
 const LIVE_SHAPE = [1.7, 1.2, 1, 0.94, 0], DEAD_SHAPE = [0.35, 0.8, 1, 0.72, 0], THREAD_SHAPE = [1, 1, 1, 0.95, 0.9], THREAD_ROWS = [0, 1, 3], COIL_ROWS = [0, 1, 2, 3];
 // (a dagger: broad foot, even blade, short point; of a dead leaf the foot is a wisp that comes out from under the others)
 
+/** A phone's rung, for so many triangles: every leaf with fewer corners before any goes, down to one triangle each; and where those are still too many, fewer and broader ones. */
+const PHONE = [{ liveRows: [[0, 3], [0, 2]], deadBend: 0.03, wide: 1.04 }, { liveRows: [[0], [0]], deadBend: Infinity, wide: 1.12 }];
+function fitting({ data: D, live, fallen, count }, room) {
+  let share = 1, way; const many = fallen ?? count, faces = (rows) => rows.length * 2 - 1;
+  for (way of PHONE) { let all = 0; for (let i = 0; i < many; i++) all += faces(i >= live ? rowsFor(D, i * STRIDE, way.deadBend) : way.liveRows[arches(D, i * STRIDE) ? 1 : 0]); share = Math.min(1, room / Math.max(1, all)); if (share > 0.7) break; }
+  const wide = way.wide * share ** -0.75; return { live: share, liveWide: wide, liveRows: way.liveRows, dead: share, deadWide: wide, deadBend: way.deadBend, thread: 0 };
+}
+
 /**
- * One rung of a tree's leaves as a mesh. `reuse`: an earlier mesh of the same material whose buffers are rewritten, so
+ * One rung of a tree's leaves as a mesh. `room`: for so many triangles instead (a phone's). `reuse`: an earlier mesh of the same material whose buffers are rewritten, so
  * that WebGPU keeps its compiled pipeline.
  */
-export function buildYuccaLeaves(plan, material, { detail = 0, density = 1 } = {}, reuse = null) {
-  const near = Math.min(RUNGS.length - 1, detail), rung = { ...RUNGS[near], ...plan.rungs?.[near] }, gutter = near === 0 ? plan.fold ?? 0 : 0, D = plan.data, shares = [Math.min(1, rung.live * density), Math.min(1, rung.dead * density)];
+export function buildYuccaLeaves(plan, material, { detail = 0, density = 1, room = 0 } = {}, reuse = null) {
+  const near = Math.min(RUNGS.length - 1, detail), D = plan.data, fitted = room ? fitting(plan, room) : null, rung = fitted ?? { ...RUNGS[near], ...plan.rungs?.[near] }, gutter = near === 0 && !fitted ? plan.fold ?? 0 : 0, shares = [Math.min(1, rung.live * density), Math.min(1, rung.dead * density)];
   const wide = [rung.liveWide, rung.deadWide].map((w) => w * Math.pow(Math.max(0.05, Math.min(1, density)), -0.6)), chosen = [];
   const threads = plan.fallen ?? plan.count; // (from here on)
   if (rung.thread * density > 0.7) for (let i = threads; i < plan.count; i++) chosen.push(i);

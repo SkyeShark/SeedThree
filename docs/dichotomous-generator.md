@@ -280,10 +280,20 @@ the leaves wear.
   bears more. Nothing hangs in a drawn arc.
 - **Growing.** `age` runs from 0 to 1. Each stem is born when its turn comes, lengthens at its tip and thickens behind it; each draws from a random stream of its own name (`Rng.own`), so a
   dial changes what it says and nothing else, and what stands stays where it is.
-- **Leaves, flowers, fruit.** Leaves stand at counted places along the young wood; every place comes out as a terminal stem with its `axil` (`bare`: too old for a leaf; `leafless`: fallen).
-  What stands in the axils is planned from those (`bloomStalks.at: 'axils'`): `axil-fruit.js`.
+- **Leaves, flowers, fruit.** Leaves stand at counted places along the young wood, one by one or in pairs; every place comes out as a terminal stem with its `axil` (`bare`: too old for a leaf;
+  `leafless`: fallen; with `leaf.inner` rather those far behind a shoot's end). With `leaf.light` they turn their faces out of the mat, away from what is climbed (`away` of each way,
+  `stem.face`), and lie like shingles; without it they look up.
+  What stands in the axils is planned from those (`bloomStalks.at: 'axils'`): a bittersweet's capsules (`axil-fruit.js`), a honeysuckle's flowers and berries, two and two at the ends of the
+  shoots that stand in the light (`twin-flowers.js`).
 - **Bark.** Vine and support are one mesh with one picture: columns side by side (`skins`; made by `scripts/texture/bark_columns.py`), one for the tree's bark, one for weathered wood, and
   the vine's own skins by age. A stem wears its column half round it and back; where one skin gives way to the next both are drawn and cross over along their relief (`wear`, `aJoin`).
-- **Levels.** Each stem says how many sides and rings it needs on each rung (`sides`, `rings`), and thin shoots among leaves are left out of the far one (`until`).
+- **Levels.** Each stem says how many sides and rings it needs on each rung (`sides`, `rings`), and thin shoots among leaves are left out of the far one (`until`). How finely the nearest is
+  drawn is the species' own: `cuts` (how deep a straight piece may cut into what it goes round; never more than a quarter of the oldest stem's radius or so, or a thin one is out of sight in
+  the wood between two rings), `proud` (by what share of that it stands off at its ends instead), `stout` (thicker than this a stem has four sides), `pieces` (of a shoot in the open).
+  Its leaves a far rung leaves out evenly (`foliage.farther.shell: 0`): a crown keeps those farthest from its middle, but the farthest of a fence are its two ends.
+- **Out of the wood.** What stands in a shoot's way pushes it aside (`keepClear`): at each of its places, halfway between two, and in the quarters of a long piece, so that it goes round a thin
+  limb as well. A side shoot sets out from the skin that bears it, never through it.
+- **A mat.** Thin stems make one by numbers: `dense` times as many limp shoots for every metre of stem; on a fence the share `lower` of the stems along one of the lower rails; over the ground
+  the later stems come down on those that lie there (`piles`, `Pile`, `Strand.hoopOver`).
 
 The dials are the same for every such vine: `src/species/twiner-controls.js`. `test/twining.test.js` holds all of this to millimetres, on ten seeds and at both ends of every dial.

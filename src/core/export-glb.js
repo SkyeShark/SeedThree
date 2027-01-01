@@ -9,6 +9,7 @@ import { Box3, Vector3, Group, Mesh, Matrix4, Texture, BufferAttribute, FrontSid
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { impostorOf, toneKnotsOf, TONE_KNOTS } from './impostor.js';
+import { exportedLevels, switchDistances } from './lod-distances.js';
 import { encodePNG } from './png.js';
 import { crownGlow, LEAF_LIGHT } from './leaf-light.js';
 
@@ -110,16 +111,7 @@ export function atlasPNGs(h) {
   return ATLASES.get(h);
 }
 
-/**
- * The levels of a plant that are exported, near to far: those the app shows, [{ object, name, at }], `name` numbered from _LOD0, `at` the metres from which it shows. (A phone's plant may go without its full
- * level, a weeping willow without its sheets: lod-distances.js.)
- */
-export function exportedLevels(lod) {
-  return lod.levels.filter((l) => !l.object.userData?.hiddenInApp).sort((a, b) => a.distance - b.distance)
-    .map((l, i) => ({ object: l.object, name: l.object.name.replace(/_LOD\d+$/, '') + `_LOD${i}`, at: l.distance }));
-}
-/** The metres from which each of them shows (impostorFields, distances). */
-export const switchDistances = (lod) => exportedLevels(lod).map((l) => l.at);
+export { exportedLevels, switchDistances };
 
 // A PNG file into the .glb as it is (the exporter's own textures pass through a 2D canvas: png.js); `texture` gives the
 // sampler. Returns the texture's index.
@@ -385,7 +377,7 @@ function buildExportTree(lodRoot, far, plainOf) {
     const instanced = [];   // foliage/card InstancedMeshes → baked into _leaves
     const plain = [];       // bark cylinders (and the far LOD's cards) → kept as real meshes
     content.traverse((o) => {
-      if (!o.isMesh) return;
+      if (!o.isMesh || (o.isInstancedMesh && !o.count)) return; // (a picture that no leaf wears yet)
       (o.isInstancedMesh ? instanced : plain).push(o);
     });
 

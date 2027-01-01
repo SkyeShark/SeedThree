@@ -79,9 +79,9 @@ export function planHeart(top, axis, h, seed) {
   for (let i = 0; i < (h.flaps ?? 0); i++) { const a = i * Math.PI * (3 - Math.sqrt(5)) + rng.vary(0, 0.4), out = x.clone().multiplyScalar(Math.cos(a)).addScaledVector(z, Math.sin(a)), long = rng.range(...h.flapLong), from = top.pos.clone().addScaledVector(axis, rng.range(-0.5 * h.low, 0.35 * h.high)).addScaledVector(out, top.radius * 0.95), wide = h.flapWide * rng.range(0.6, 1.25), away = rng.range(0.12, 0.6), p1 = from.clone().addScaledVector(out, 0.1).addScaledVector(axis, 0.04), p2 = p1.clone().addScaledVector(out, long * 0.45 * away).addScaledVector(UP, -long * 0.35), p3 = p2.clone().addScaledVector(out, long * rng.range(-0.05, 0.25) * away).addScaledVector(UP, -long * 0.6); flaps.push({ line: [from, p1, p2, p3], radii: [wide * 0.55, wide * 0.8, wide, 0.004], out, rect: rng.next() }); }
   return { points, radii, flaps, face: x };
 }
-export function emitHeart(plan, h, rung, wind, acc) {
+export function emitHeart(plan, h, rung, wind, acc, few = 1) {
   tube(acc, rung ? plan.points.filter((_, i) => i % 2 === 1 || !i) : plan.points, rung ? plan.radii.filter((_, i) => i % 2 === 1 || !i) : plan.radii, [12, 8, 6][rung], h.rect, { wind, across: 1 });
-  for (const [i, f] of plan.flaps.entries()) if (rung < 2 || i % 2 === 0) tube(acc, f.line, f.radii, [6, 4, 3][rung], h.flapRects[Math.floor(f.rect * h.flapRects.length)], { wind, anchor: f.line[0], flat: 0.3, face: f.out });
+  for (const [i, f] of plan.flaps.entries()) if (i % ((rung < 2 ? 1 : 2) * few) === 0) tube(acc, f.line, f.radii, [6, 4, 3][rung], h.flapRects[Math.floor(f.rect * h.flapRects.length)], { wind, anchor: f.line[0], flat: 0.3, face: f.out });
 }
 
 /**
@@ -96,13 +96,15 @@ export function planStubs(top, axis, c, seed) {
   }
   return out;
 }
-export function emitStubs(stubs, c, rung, wind, acc) {
-  const lens = rung ? [[-1, 0], [-0.1, 1], [1, 0], [0.1, -0.7]] : [[-1, 0], [-0.55, 0.72], [0.1, 1], [0.7, 0.6], [1, 0], [0.2, -0.75], [-0.5, -0.5]], n = lens.length, [u0, v0, u1, v1] = c.rect;
+/** `phone`: each for five triangles, its two upper sides and the pale cut, and one in `phone` of them. */
+export function emitStubs(stubs, c, rung, wind, acc, phone = 0) {
+  const lens = phone ? [[-1, -0.35], [0.1, 1], [1, -0.35]] : rung ? [[-1, 0], [-0.1, 1], [1, 0], [0.1, -0.7]] : [[-1, 0], [-0.55, 0.72], [0.1, 1], [0.7, 0.6], [1, 0], [0.2, -0.75], [-0.5, -0.5]], n = lens.length, [u0, v0, u1, v1] = c.rect;
   for (const [i, s] of stubs.entries()) {
-    if (rung === 2 && i % 2) continue; const up = _d.crossVectors(s.dir, s.side).normalize().clone(); if (up.dot(UP) < 0) up.negate(); const cut = c.cuts[Math.floor(s.cut * c.cuts.length)], first = acc.pos.length / 3, put = (p, m, u, v) => { acc.pos.push(p.x, p.y, p.z); acc.nrm.push(m.x, m.y, m.z); acc.uv.push(u, v); acc.wind.push(wind); acc.center.push(s.at.x, s.at.y, s.at.z); };
+    if (i % (phone || (rung === 2 ? 2 : 1))) continue; const up = _d.crossVectors(s.dir, s.side).normalize().clone(); if (up.dot(UP) < 0) up.negate(); const cut = c.cuts[Math.floor(s.cut * c.cuts.length)], first = acc.pos.length / 3, put = (p, m, u, v) => { acc.pos.push(p.x, p.y, p.z); acc.nrm.push(m.x, m.y, m.z); acc.uv.push(u, v); acc.wind.push(wind); acc.center.push(s.at.x, s.at.y, s.at.z); };
     for (let k = 0; k < 2; k++) for (let j = 0; j <= n; j++) { const [e, f] = lens[j % n], w = k ? (c.end ?? 1) : 1.25; _q.copy(s.at).addScaledVector(s.dir, k ? s.long * (1 + (c.cut ?? 0.9) * f * (s.high / s.long)) + e * s.slant * s.wide * 0.4 : 0).addScaledVector(s.side, e * s.wide * w).addScaledVector(up, f * s.high * w); _n.copy(s.side).multiplyScalar(e / s.wide).addScaledVector(up, f / s.high).normalize(); put(_q, _n, lerp(u0, u1, j / n), lerp(v0, v1, k)); }
-    for (let j = 0; j < n; j++) { const a = first + j, b = a + n + 1; acc.idx.push(a, b, a + 1, a + 1, b, b + 1); }
-    const face = acc.pos.length / 3, mid = new Vector3(); for (let j = 0; j < n; j++) mid.add(_q.fromArray(acc.pos, (first + n + 1 + j) * 3)); mid.multiplyScalar(1 / n); put(mid, s.dir, (cut[0] + cut[2]) / 2, (cut[1] + cut[3]) / 2); for (let j = 0; j <= n; j++) { const [e, f] = lens[j % n]; _q.fromArray(acc.pos, (first + n + 1 + j) * 3); put(_q, s.dir, lerp(cut[0], cut[2], 0.5 + 0.5 * e), lerp(cut[1], cut[3], 0.5 + 0.5 * f)); } for (let j = 0; j < n; j++) acc.idx.push(face, face + 2 + j, face + 1 + j);
+    for (let j = 0; j < (phone ? 2 : n); j++) { const a = first + j, b = a + n + 1; acc.idx.push(a, b, a + 1, a + 1, b, b + 1); }
+    const face = acc.pos.length / 3; if (phone) { for (let j = 0; j < 3; j++) { const [e, f] = lens[j]; _q.fromArray(acc.pos, (first + n + 1 + j) * 3); put(_q, s.dir, lerp(cut[0], cut[2], 0.5 + 0.5 * e), lerp(cut[1], cut[3], 0.5 + 0.5 * f)); } acc.idx.push(face, face + 2, face + 1); continue; }
+    const mid = new Vector3(); for (let j = 0; j < n; j++) mid.add(_q.fromArray(acc.pos, (first + n + 1 + j) * 3)); mid.multiplyScalar(1 / n); put(mid, s.dir, (cut[0] + cut[2]) / 2, (cut[1] + cut[3]) / 2); for (let j = 0; j <= n; j++) { const [e, f] = lens[j % n]; _q.fromArray(acc.pos, (first + n + 1 + j) * 3); put(_q, s.dir, lerp(cut[0], cut[2], 0.5 + 0.5 * e), lerp(cut[1], cut[3], 0.5 + 0.5 * f)); } for (let j = 0; j < n; j++) acc.idx.push(face, face + 2 + j, face + 1 + j);
   }
 }
 

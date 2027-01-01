@@ -6,7 +6,7 @@
 // and what one card covers of it (its size, its picture's share of leaf, the way cards lean). Change the leaf's size, the picture, the height or the
 // branches, and the crown stays as full as it was.
 //
-// It is worked out on one tree that stands for the species with these settings (a fixed seed), so that every seed, every level and the baked
+// It is worked out on one full-grown tree that stands for the species with these settings (a fixed seed), so that every seed, every age, every level and the baked
 // twig cards agree on the number.
 
 import { generateSkeleton } from './weber-penn.js';
@@ -47,7 +47,7 @@ export function cardArea(f) {
  */
 export function filled(species) {
   const f = species.foliage; if (!f?.fullness || (f.mode ?? 'leaves') !== 'leaves') return f;
-  const key = JSON.stringify([species.name, species.params, f.fullness, f.size, f.sizeVar, f.quads, f.lengthScaled, f.pictures, f.mostCards]);
+  const key = JSON.stringify([species.name, { ...species.params, age: undefined }, f.fullness, f.size, f.sizeVar, f.quads, f.lengthScaled, f.pictures, f.mostCards]);
   const k = Math.max(0, Math.min(1, f.lengthScaled ?? 0)); let each = cache.get(key);
   if (each == null) {
     const grown = generateSkeleton(species.params, new Rng(`${species.name}:fullness`)).stems, stems = (species.params.pruned ? selfPrune(grown, species.params.pruned, new Rng(`${species.name}:fullness:pruned`)) : grown).filter((s) => s.level === s.maxLevel && s.bare !== 1);

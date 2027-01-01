@@ -56,7 +56,7 @@ export function growStalk(k, seed, spec = {}) {
   const map = { columns: spec.columns ?? 8, gutter: spec.gutter ?? 3 / 128, parts: { ...PARTS, ...spec.parts } }, plan = planStalk({ ...DEFAULTS, ...k }, new Rng(seed));
   const lods = [0, 1, 2].map((rung) => drawStalk(plan, map, rung)), P = lods[0].attributes.position;
   let height = 0, radius = 0; for (let i = 0; i < P.count; i++) { height = Math.max(height, P.getY(i)); radius = Math.max(radius, Math.hypot(P.getX(i), P.getZ(i))); }
-  return { lods, height, radius, foot: plan.k.thick * 1.6, top: [plan.axis(1).x, plan.axis(1).z], snow: false, count: plan.count };
+  return { lods, near: (share, close) => drawStalk(plan, map, 2, share, close), height, radius, foot: plan.k.thick * 1.6, top: [plan.axis(1).x, plan.axis(1).z], snow: false, count: plan.count };
 }
 
 /** Everything on one stalk: its axis, its branches, what hangs on them and its bracts. */
@@ -202,22 +202,23 @@ export function tube(S, points, radii, sides, part, pick, shade, metres = 0.4) {
 const DROP = [[0, 0], [0.42, 1], [1, 0]]; // (a flower, a bud or a pod from far off)
 const BRUSH = [[0, 0.28], [1, 1]];        // (a tube that flares into its anthers: many together make a flat brush)
 
-function drawStalk(plan, map, rung) {
+/** `share`: of the flowers the far level has; `close`: that level from nearer by, as a phone sees it, with its bracts and every branch. */
+function drawStalk(plan, map, rung, share = 1, close = false) {
   const S = new Shape(map), { k, axis, thick, units, twigs, bracts, H } = plan;
   // the axis, 8 cm down into the leaves; its turning points in the picture fall on rings
   const rows = [Math.max(9, Math.ceil(H / 0.13)), 5, 3][rung], T = Array.from({ length: rows + 1 }, (_, i) => i / rows), foot = axis(0); foot.y = -0.08;
   tube(S, [foot, ...T.slice(1).map(axis)], T.map(thick), [9, 6, 4][rung], k.bark, 0, 0.9, rung ? 0 : (H / rows) * 3);
   const tip = axis(1); body(S, tip, new Vector3(0, 1, 0), k.thin * 3, k.thin, [[0, 1], [1, 0]], [6, 4, 3][rung], 0, k.bark, 0, 0.95);
   for (const [i, w] of twigs.entries()) {
-    if (rung === 2 && (w.order || w.from.distanceTo(w.to) < 0.05)) continue;
+    if (rung === 2 && !close && (w.order || w.from.distanceTo(w.to) < 0.05)) continue;
     const bent = (t) => w.from.clone().multiplyScalar((1 - t) ** 2).addScaledVector(w.mid, 2 * t * (1 - t)).addScaledVector(w.to, t * t).addScaledVector(w.mid.clone().multiplyScalar(2).sub(w.from).sub(w.to), t * (1 - t)); // (through its middle)
     if (k.fork && !w.order && rung < 2) tube(S, (rung ? [0, 0.5, 1] : [0, 0.25, 0.5, 0.75, 1]).map(bent), (rung ? [1.25, 1, 0.7] : [1.35, 1.1, 0.95, 0.8, 0.7]).map((f) => w.r * f), rung ? 3 : 5, k.bark, 0, 0.8, 0);
     else if (rung || w.order) tube(S, [w.from, w.to], [w.r, w.r * (w.order ? 0.8 : 0.6)], 3, k.bark, 0, 0.8, 0); else tube(S, [w.from, w.mid, w.to], [w.r * 1.25, w.r, w.r * 0.7], 4, k.bark, (i * 0.618) % 1, 0.8, 0);
     if (k.stubs && !rung) body(S, w.to, w.to.clone().sub(w.from).normalize(), w.r * 1.4, w.r * 0.95, [[0, 0.74], [1, 0]], 4, 0, k.bark, 0, 0.8);
   }
   for (const [i, u] of units.entries()) {
-    if (rung === 2 && i % 5 > 1) continue;                    // two of five, larger in return
-    const far = rung === 2 ? 1.5 : rung ? 1.06 : 1, within = u.part === 'bell' && k.flower !== 'tube' && u.shade < 0.7; // (behind the others a flower is a mere body)
+    if (rung === 2 && (i % 5 > 1 || ((i + 1) * 0.618034) % 1 > share)) continue; // two of five, larger in return
+    const far = rung === 2 ? (close ? 1.9 : 1.5) / Math.sqrt(share) : rung ? 1.06 : 1, within = u.part === 'bell' && k.flower !== 'tube' && u.shade < 0.7; // (behind the others a flower is a mere body)
     if (rung || within) { body(S, u.at, u.dir, u.long * (rung === 2 ? 1.2 : 1), u.wide * far, u.part === 'bell' && k.flower === 'tube' ? BRUSH : DROP, rung < 2 && u.part !== 'bud' ? 4 : 3, u.spin, u.part === 'bell' ? 'petal' : u.part, u.rnd, u.shade * (u.part === 'bell' ? 0.95 : 1)); continue; }
     if (!k.fork) tube(S, [u.from, u.at.clone().addScaledVector(u.dir, u.long * 0.04)], [0.0011 + k.long * 0.012, 0.0013 + k.long * 0.018], 3, k.bark, 0, u.shade, 0);
     if (u.part === 'bell' && k.flower === 'tube') body(S, u.at, u.dir, u.long, u.wide, BRUSH, 5, u.spin, 'petal', u.rnd, u.shade);
@@ -229,8 +230,9 @@ function drawStalk(plan, map, rung) {
     else if (u.part === 'bud') body(S, u.at, u.dir, u.long, u.wide, [[0, 0.3], [0.3, 0.95], [0.68, 0.78], [1, 0]], 5, u.spin, 'bud', u.rnd, u.shade);
     else body(S, u.at, u.dir, u.long, u.wide, [[0, 0.34], [0.16, 0.8], [0.5, 1], [0.82, 0.78], [0.95, 0.24], [1, 0]], 6, u.spin, 'pod', u.rnd, u.shade);
   }
-  if (rung < 2) for (const b of bracts) {
+  if (rung < 2 || close) for (const b of bracts) {
     const w = new Vector3().crossVectors(b.dir, b.out).normalize(), at = (t, e, off) => _p.copy(b.at).addScaledVector(b.dir, b.long * t).addScaledVector(b.out, off * b.long).addScaledVector(w, e * b.wide), row = (t, wide, off) => [-1, 1].map((e) => S.put(at(t, e * wide, off), _n.copy(b.out).addScaledVector(w, e * 0.5), S.u('bract', 0.5, (e + 1) / 2), t, 0.9));
+    if (close) { const a = row(0, 1, 0), e = S.put(at(1, 0, 0.12), b.out, S.u('bract', 0.5, 0.5), 1, 0.95); S.tri(a[0], e, a[1]); continue; }
     const a = row(0, 1, 0), m = row(0.45, 0.72, 0.03), e = S.put(at(1, 0, 0.12), b.out, S.u('bract', 0.5, 0.5), 1, 0.95); S.tri(a[0], m[0], a[1]); S.tri(a[1], m[0], m[1]); S.tri(m[0], e, m[1]);
   }
   return S.done();

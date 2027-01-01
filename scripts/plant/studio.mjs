@@ -75,7 +75,7 @@ if (o.command === 'look') {
   const which = o.level ?? 'near', far = o.phone || ['far', 'picture'].includes(which), [w, h] = o.size ? o.size.split('x').map(Number) : [900, 900];
   const { group } = far ? await API.createFullTree({ ...common, renderer, scene, farPicture: which === 'picture' }) : await API.createTree(common); group.autoUpdate = false; scene.add(floor, group); scene.updateMatrixWorld(true);
   const shown = group.levels.filter((l) => !l.object.userData.hiddenInApp).sort((a, b) => a.distance - b.distance), level = { near: shown[0], middle: shown[1], far: shown.filter((l) => !l.object.userData.isBillboard).at(-1), picture: shown.at(-1) }[which]; if (!level) fail(`--level ${which}: near, middle, far or picture`);
-  const box = new THREE.Box3().setFromObject(shown[0].object), top = box.max.y, foot = group.position.y, high = Math.max(top - Math.max(0, box.min.y), Math.max(box.max.x - box.min.x, box.max.z - box.min.z), 0.4), made = [];
+  const box = new THREE.Box3().setFromObject(shown[0].object), top = box.max.y, foot = group.position.y, high = Math.max(top - Math.min(foot, Math.max(0, box.min.y)), Math.max(box.max.x - box.min.x, box.max.z - box.min.z), 0.4), made = [];
   const VIEWS = { whole: { far: 1.25, el: 5, up: 0.5 }, near: { far: 0.42, el: 6, up: 0.55 }, against: { far: 0.8, el: 4, up: 0.55, sun: [215, 30] }, bare: { far: 1.25, el: 3, up: 0.5, bare: true }, foot: { far: 0, el: 14, up: 0, near: 2.6 }, above: { far: 0.9, el: 55, up: 0.6 } };
   for (const name of o.at ? ['view'] : (o.view ?? 'whole').split(',')) {
     const v = VIEWS[name]; if (!v && !o.at) fail(`--view ${name}: ${Object.keys(VIEWS).join(', ')}, or a camera of your own with --at and --look`);
@@ -95,7 +95,9 @@ if (o.command === 'look') {
   if (o.json) console.log(JSON.stringify({ species, seed, distances, switches: rows }));
 } else {
   const as = o.as ?? 'engine', name = o.name ?? `${S.name.replace(/[^\w]+/g, '_')}_seed${seed}`, { group, assets } = await API.createFullTree({ ...common, renderer, scene }); group.autoUpdate = false; scene.add(group); scene.updateMatrixWorld(true); let files;
-  if (as === 'glb') files = { [`${name}.glb`]: new Uint8Array(await API.exportGLB(group)) };
+  if (as === 'glb') { // (the app's own file: every level by its name, its pictures in it)
+    const { exportGLB } = await import('../../src/core/export-glb.js'), { engineMaterials } = await import('../../src/core/engine-materials.js'); files = { [`${name}.glb`]: new Uint8Array(await exportGLB(group, { plainOf: engineMaterials(group) })) };
+  }
   else { const make = { engine: API.exportEnginePack, web: API.exportWebPack }[as]; if (!make) fail(`--as ${as}: glb, engine${API.exportWebPack ? ' or web' : ''}`); files = (await make({ renderer, group, assets, name, scene })).files; }
   const folder = as === 'glb' ? out : `${out}/${name}`; for (const [path, data] of Object.entries(files)) { const f = `${folder}/${path}`; mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, data); }
   if (o.json) console.log(JSON.stringify({ species, seed, as, folder: resolve(folder), files: Object.fromEntries(Object.entries(files).map(([p, d]) => [p, d.length])) })); else { say(resolve(folder)); for (const [p, d] of Object.entries(files)) say(`  ${p}  ${(d.length / 1024).toFixed(0)} KB`); }

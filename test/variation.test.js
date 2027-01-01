@@ -35,7 +35,7 @@ test('a species\' own dial is not overruled by the general leaf slider that nobo
 });
 
 test('no two shrubs of a species stand alike', () => {
-  const spread = (species) => { const high = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => generate({ species, seed, controls: { clip: 0 } }).stats.summary.heightMeters); return (Math.max(...high) - Math.min(...high)) / (high.reduce((a, b) => a + b) / high.length); };
+  const spread = (species) => { const over = SPECIES[species].params.climb?.on === 'rails' ? { climbs: 'tree' } : {} /* (over a fence a vine is as high as that) */, high = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => generate({ species, seed, controls: { clip: 0, ...over } }).stats.summary.heightMeters); return (Math.max(...high) - Math.min(...high)) / (high.reduce((a, b) => a + b) / high.length); };
   for (const species of SHRUBS) { const wide = spread(species); assert.ok(wide > 0.14, `${species}: eight seeds differ by ${(wide * 100).toFixed(0)} % in height`); }
 });
 

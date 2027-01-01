@@ -37,6 +37,7 @@ export const walnut = {
     lengthScaled: 1,   // shoots spaced evenly along every twig: no pile on the short upper ones
   },
   params: {
+    youth: { flowers: 0.22 }, // (nuts from ten years on: core/grow-up.js)
     scale: 16.5, scaleV: 2.5, levels: 4, ratio: 0.036, ratioPower: 1.45,
     baseSize: 0.13, shape: 8, crown: [0.8, 0.98, 1, 0.92, 0.74, 0.34] /* its outline from foot to top, off photographs: low, broad and rounded */, flare: 0.7, foot: { height: 0.8, spread: 0.4, ribs: 0.8, roots: 8 }, attractionUp: 0.4,
     // The short trunk goes out at a third of the height into two or three big, twisting limbs; four to six more leave it below them, the lowest nearly level.

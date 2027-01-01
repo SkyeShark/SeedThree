@@ -90,6 +90,7 @@ export const blackWalnut = {
     trunkClearRadius: 1.4, // the bole and the feet of the low limbs stand clear
   },
   params: {
+    youth: { flowers: 0.22 }, // (nuts from twelve years on: core/grow-up.js)
     // One leader to just above its last limb; the limbs climb past it, and the tree stands a little higher than `scale`.
     scale: 19.8, scaleV: 1.4, levels: 4, ratio: 0.0163, ratioPower: 1.12 /* stout limbs, boughs and twigs */,
     baseSize: 0.24, shape: 2, flare: 0.3, foot: { height: 0.5, spread: 0.2, ribs: 0.62 }, // it widens only in its last half metre

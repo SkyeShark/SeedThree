@@ -83,6 +83,7 @@ export const weepingWillow = {
     floorLobes: 3, floorMin: 0.28, floorMax: 0.60,
   },
   params: {
+    youth: { side: 0.6 }, // (every shoot of it wears a curtain: core/grow-up.js)
     scale: 13, scaleV: 1.5, levels: 3, ratio: 0.04, ratioPower: 1.3,
     baseSize: 0.14, shape: 2 /* broad dome */, flare: 0.75, foot: { height: 1.4, spread: 0.42, ribs: 0.85, roots: 8 }, attractionUp: 0,
     forceDir: { x: 0, y: 1, z: 0 }, forceStrength: 0,

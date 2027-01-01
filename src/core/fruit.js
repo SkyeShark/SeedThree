@@ -29,12 +29,16 @@ export function prepareFruitGeometry(geo) {
 
 /**
  * A light copy of a fruit for the levels farther away, so that every fruit can stay: its corners gathered in a grid, in each cell the one that stands out the farthest. The outline and the
- * skin hold; what is thinner than a cell (a stalk) goes. Some eighth of its triangles on the middle rung, 24 to 90, a dozen on the far one; a fruit that has few already is its own copy.
+ * skin hold; what is thinner than a cell (a stalk) goes. Some eighth of its triangles on the middle rung, 24 to 90, a dozen on the far one; a fruit that has few already is its own copy. `most`: what a phone
+ * has for one of them, where that is less, or more than twice as many.
  */
-const LIGHT = [null, new WeakMap(), new WeakMap()];
-export function lightFruit(geometry, rung = 1) {
-  if (!rung) return geometry; const kept = LIGHT[rung]; let light = kept.get(geometry); if (light) return light; const count = (g) => (g.index?.count ?? g.attributes.position.count) / 3, full = count(geometry), want = rung > 1 ? 12 : Math.min(90, Math.max(24, full * 0.125));
-  if (full <= want * 1.5) { kept.set(geometry, geometry); return geometry; }
+const LIGHT = [null, new WeakMap(), new WeakMap()], LIGHTER = {};
+export function lightFruit(geometry, rung = 1, most = Infinity) {
+  if (!rung) return geometry; const count = (g) => (g.index?.count ?? g.attributes.position.count) / 3, full = count(geometry), least = rung > 1 ? 12 : Math.min(90, Math.max(24, full * 0.125)), given = most < Infinity && (most < least || most > least * 2), want = given ? [8, 12, 18, 26, 38, 56, 90, 150, 240, 380, 600].findLast((n) => n <= most) ?? 8 : least, kept = given ? (LIGHTER[want] ??= new WeakMap()) : LIGHT[rung]; if (!kept.has(geometry)) kept.set(geometry, full <= want * 1.5 ? geometry : lighter(geometry, want, given)); return kept.get(geometry);
+}
+/** A shape of about `want` triangles: the corners of `geometry` gathered in the grid that comes nearest to that, in each cell the one that stands out the farthest. `within`: in the finest grid that needs hardly more. */
+export function lighter(geometry, want, within = false) {
+  const full = (geometry.index?.count ?? geometry.attributes.position.count) / 3;
   const P = geometry.attributes.position, I = geometry.index, corner = I ? (i) => I.getX(i) : (i) => i; geometry.computeBoundingBox(); const { min, max } = geometry.boundingBox, size = Math.max(max.x - min.x, max.y - min.y, max.z - min.z), mid = min.clone().add(max).multiplyScalar(0.5);
   const gather = (cells) => {
     const step = size / cells, home = new Map(), best = new Map(), cellOf = new Int32Array(P.count), at = (v, k) => Math.floor((P.getComponent(v, k) - mid.getComponent(k)) / step + 0.5) + 64;
@@ -43,11 +47,12 @@ export function lightFruit(geometry, rung = 1) {
     for (let i = 0; i < full * 3; i += 3) { const t = [0, 1, 2].map((k) => cellOf[corner(i + k)]); if (t[0] === t[1] || t[1] === t[2] || t[0] === t[2]) continue; const key = [...t].sort((a, b) => a - b).join(); if (seen.has(key)) continue; seen.add(key); index.push(...t); }
     return { index, best };
   };
-  let made = null, off = Infinity; for (let cells = 2; cells <= 14; cells++) { const g = gather(cells), n = g.index.length / 3, much = Math.abs(Math.log(n / want)); if (n && much < off) { made = g; off = much; } if (n > want * 2) break; } // (the grid that comes nearest)
-  if (!made) { kept.set(geometry, geometry); return geometry; }
-  light = new BufferGeometry(); const from = [...made.best.keys()].sort((a, b) => a - b).map((c) => made.best.get(c).v);
+  let made = null, off = Infinity; if (within) for (let cells = 1; cells <= 48; cells *= 1.09) { const g = gather(cells), n = g.index.length / 3; if (n > 5 && (!made || n <= want * 1.15)) made = g; if (n > want * 2) break; }
+  else for (let cells = 2; cells <= (want > 90 ? 48 : 14); cells += want > 90 ? 2 : 1) { const g = gather(cells), n = g.index.length / 3, much = Math.abs(Math.log(n / want)); if (n && much < off) { made = g; off = much; } if (n > want * 2) break; } // (the grid that comes nearest)
+  if (!made) return geometry;
+  const light = new BufferGeometry(), from = [...made.best.keys()].sort((a, b) => a - b).map((c) => made.best.get(c).v);
   for (const [name, a] of Object.entries(geometry.attributes)) { const array = new a.array.constructor(from.length * a.itemSize); from.forEach((v, i) => { for (let k = 0; k < a.itemSize; k++) array[i * a.itemSize + k] = a.array[(a.isInterleavedBufferAttribute ? a.offset + v * a.data.stride : v * a.itemSize) + k]; }); light.setAttribute(name, new BufferAttribute(array, a.itemSize, a.normalized)); }
-  light.setIndex(made.index); light.computeVertexNormals(); light.computeBoundingBox(); light.computeBoundingSphere(); light.userData = { ...geometry.userData }; kept.set(geometry, light); return light;
+  light.setIndex(made.index); light.computeVertexNormals(); light.computeBoundingBox(); light.computeBoundingSphere(); light.userData = { ...geometry.userData }; return light;
 }
 
 /**
@@ -191,6 +196,7 @@ function ownGeometry(geometry, skin) {
  * @param {Array} [foliage]      the level's leaf/spray meshes: with cfg.outside > 0 the fruit is planned against
  *                               them (planFruit), on the sprays' pictured twigs too when cfg.sockets is set
  */
+export const hungOn = new WeakMap(); // (such a mesh -> its fruit, as planFruit's entries: core/carried.js)
 export function buildFruits(terminalStems, cfg, rng, geometry, material, obstacles = null, foliage = null) {
   const c = { ...DEFAULTS, ...cfg };
   if (!terminalStems.length || c.perBranch <= 0) return null;
@@ -211,7 +217,7 @@ export function buildFruits(terminalStems, cfg, rng, geometry, material, obstacl
   const bodyDrop = -bb.min.y * 0.55;
   const bodyR = Math.max((bb.max.x - bb.min.x), (bb.max.z - bb.min.z), -bb.min.y) * 0.5;
 
-  const geo = ownGeometry(lightFruit(geometry, c.rung), c.skin);
+  const geo = ownGeometry(lightFruit(geometry, c.rung, c.each), c.skin);
   const m = new Matrix4();
   const q = new Quaternion();
   const qFrame = new Quaternion();
@@ -227,7 +233,7 @@ export function buildFruits(terminalStems, cfg, rng, geometry, material, obstacl
   const mesh = new InstancedMesh(geo, material, cap);
   mesh.name = 'fruit';
   // Bodies already placed: a fruit never interpenetrates its neighbour.
-  const placed = [];
+  const placed = [], hung = [];
   const minGap2 = (bodyR * 1.9) ** 2;
 
   let idx = 0;
@@ -275,8 +281,9 @@ export function buildFruits(terminalStems, cfg, rng, geometry, material, obstacl
       }
       // hang straight down with a small random tilt + free yaw. The fruit's own
       // frame is world-aligned (NOT the twig frame) — gravity owns fruit.
-      qTilt.setFromAxisAngle(X, (rng.vary(0, c.tiltVar) * Math.PI) / 180);
-      q.setFromAxisAngle(Y, rng.range(0, Math.PI * 2)).multiply(qTilt);
+      const tilt = (rng.vary(0, c.tiltVar) * Math.PI) / 180, yaw = rng.range(0, Math.PI * 2);
+      qTilt.setFromAxisAngle(X, tilt);
+      q.setFromAxisAngle(Y, yaw).multiply(qTilt);
 
       const s = c.scale * (1 + rng.vary(0, c.scaleVar));
       scl.set(s, s, s);
@@ -292,7 +299,7 @@ export function buildFruits(terminalStems, cfg, rng, geometry, material, obstacl
       anchorPos[idx * 3 + 2] = pos.z;
       m.compose(pos, q, scl);
       mesh.setMatrixAt(idx++, m);
-      placed.push(pos.clone());
+      placed.push(pos.clone()); hung.push({ stem, frac, yaw, tilt, s });
     }
   }
   if (idx === 0) return null;
@@ -304,6 +311,7 @@ export function buildFruits(terminalStems, cfg, rng, geometry, material, obstacl
   mesh.computeBoundingSphere();
   mesh.castShadow = true;
   mesh.receiveShadow = true;
+  hungOn.set(mesh, hung);
   return mesh;
 }
 
@@ -590,7 +598,7 @@ function planSeats(c, rng, geometry, { foliage, obstacles, floor, bark = [] }) {
   const seatsOf = (r, i) => { const { picture } = cards[r].geometry.userData; return c.seats[picture ? picture[i] : r % c.seats.length] ?? []; };
   const place = (mesh, i, [u, v, du, dv]) => { // a seat as it lies in the tree
     const pos = cardPoint(mesh, i, 0, u, v, new Vector3()), along = cardPoint(mesh, i, 0, u + du, v + dv, new Vector3()).sub(pos).normalize(), face = new Vector3().setFromMatrixColumn(_cm, 2).normalize();
-    return { pos, along, face, anchor: cardAnchor(mesh, i, new Vector3()), wind: mesh.geometry.userData.windWeights?.[i] ?? 0.8, open: 0 };
+    return { pos, along, face, anchor: cardAnchor(mesh, i, new Vector3()), wind: mesh.geometry.userData.windWeights?.[i] ?? 0.8, open: 0, leaf: i };
   };
   const around = (cd) => { // other places on the same bough end
     const out = [], n = Math.round(rng.range(...c.gather.n)), reach = (c.gather.within + 0.8) ** 2, from = Math.floor(rng.next() * all);
@@ -644,7 +652,7 @@ function planSeats(c, rng, geometry, { foliage, obstacles, floor, bark = [] }) {
       if (plan.entries.some((e) => e.mid.distanceTo(mid) < long + e.long && apart(from, tip, e.from, e.tip) < (wide + e.wide) * 0.68)) continue; // (at one ring they press against each other)
       if (wood.some(({ o, m, far }) => o !== cd.of && m.distanceTo(mid) < far + long && o.points.some((p, i) => i && apart(from, tip, o.points[i - 1], p) < wide * 0.9 + (o.radii ? Math.max(o.radii[i - 1], o.radii[i]) : 0.01)))) continue;
       const q = new Quaternion().setFromUnitVectors(NEG_Y, dir).multiply(_sp.setFromAxisAngle(Y, rng.range(0, Math.PI * 2)));
-      plan.entries.push({ pos, q, s, form: f, anchor: cd.anchor, wind: cd.wind, from, tip, mid, long, wide }); break;
+      plan.entries.push({ pos, q, s, form: f, anchor: cd.anchor, wind: cd.wind, from, tip, mid, long, wide, leaf: cd.leaf, of: cd.of }); break;
     }
     return plan.entries.length > had;
   };
@@ -658,14 +666,14 @@ function planSeats(c, rng, geometry, { foliage, obstacles, floor, bark = [] }) {
 }
 
 // One instanced mesh for every form, the largest pile first and the others its children, so that whoever adds, walks over or exports a level finds them all.
-function placeSeated(plan, geometry, material, near, rung = 0) {
+function placeSeated(plan, geometry, material, near, rung = 0, each = Infinity) {
   const piles = new Map();
   plan.entries.forEach((e, i) => { // (they stand in the order of their rank, the best seen first)
     const own = plan.names[e.form], name = !near ? plan.far[own] ?? plan.far['*'] ?? own : i < plan.fine ? own : plan.light?.[own] ?? own, pile = piles.get(name);
     if (pile) pile.push(e); else piles.set(name, [e]);
   });
   const m = new Matrix4(), scl = new Vector3(), wv = new Vector3(), qInv = new Quaternion(), meshes = [...piles].sort((a, b) => b[1].length - a[1].length).map(([name, list]) => {
-    const n = list.length, geo = ownGeometry(lightFruit(formOf(geometry, name), plan.far ? 0 : rung), plan.skin), windVec = new Float32Array(n * 3), anchorPos = new Float32Array(n * 3), mesh = new InstancedMesh(geo, material, n);
+    const n = list.length, geo = ownGeometry(lightFruit(formOf(geometry, name), plan.far && each === Infinity ? 0 : rung, each), plan.skin), windVec = new Float32Array(n * 3), anchorPos = new Float32Array(n * 3), mesh = new InstancedMesh(geo, material, n);
     list.forEach((e, i) => {
       wv.copy(WIND_DIR).applyQuaternion(qInv.copy(e.q).invert()).multiplyScalar(e.wind / e.s).toArray(windVec, i * 3); e.anchor.toArray(anchorPos, i * 3);
       mesh.setMatrixAt(i, m.compose(e.pos, e.q, scl.setScalar(e.s)));
@@ -689,15 +697,15 @@ export function countFruit(fruit) {
  * Draw a plan (planFruit) on one rung. keep < 1 takes that share of it from the top of the rank, so a farther rung
  * shows the most exposed fruit exactly where the nearer one hangs it. `cards` = this rung's own spray groups: a socket
  * fruit rides its card there (the same card by index, or the nearest like it when the rung thinned its sprays) and is
- * dropped with it; `stemView` maps a twig to the stem view this rung meshes; `stems` = the twigs this rung keeps.
+ * dropped with it; `stemView` maps a twig to the stem view this rung meshes; `stems` = the twigs this rung keeps; `room` = so many triangles for all of it.
  */
-export function placeFruit(plan, geometry, material, { keep = 1, cards = null, stemView = null, stems = null, rung = 0 } = {}) {
-  if (!plan?.entries.length) return null;
-  if (plan.seated) return placeSeated(plan.far || keep >= 1 ? plan : { ...plan, entries: plan.entries.slice(0, Math.max(1, Math.round(plan.entries.length * keep))) }, geometry, material, !rung || !plan.far, rung);
+export function placeFruit(plan, geometry, material, { keep = 1, cards = null, stemView = null, stems = null, rung = 0, room = Infinity } = {}) {
+  if (!plan?.entries.length) return null; const each = room / plan.entries.length; if (each < 8) keep = Math.min(keep, each / 8);
+  if (plan.seated) return placeSeated(plan.far || keep >= 1 ? plan : { ...plan, entries: plan.entries.slice(0, Math.max(1, Math.round(plan.entries.length * keep))) }, geometry, material, !rung || !plan.far, rung, each);
   const want = keep >= 1 ? plan.entries.length : Math.max(1, Math.round(plan.entries.length * keep));
   const meshes = foliageMeshes(cards);
   const allowed = stems ? new Set(stems) : null;
-  const geo = ownGeometry(lightFruit(formOf(geometry, plan.form), rung), plan.skin);
+  const geo = ownGeometry(lightFruit(formOf(geometry, plan.form), rung, each), plan.skin);
   const windVec = new Float32Array(want * 3), anchorPos = new Float32Array(want * 3);
   const mesh = new InstancedMesh(geo, material, want);
   mesh.name = 'fruit';

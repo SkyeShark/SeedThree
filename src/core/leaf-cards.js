@@ -48,6 +48,7 @@ const GOLDEN = (137.5 * Math.PI) / 180;
 const BENT = [Math.sin((14 * Math.PI) / 180), Math.sin((18 * Math.PI) / 180)];
 
 function makeLeafGeometry(quads = 2, topAnchored = false, uvRect = null, blade = null) {
+  if (quads === HALF) return triangleGeometry(uvRect ?? [0, 0, 1, 1]);
   if (blade && quads === 1 && !topAnchored) return bladeGeometry(uvRect ?? [0, 0, 1, 1], blade);
   const positions = [], normals = [], uvs = [], indices = [];
   const base = [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]];
@@ -78,6 +79,17 @@ function makeLeafGeometry(quads = 2, topAnchored = false, uvRect = null, blade =
   g.setAttribute('uv', new BufferAttribute(new Float32Array(uvs), 2));
   g.setIndex(indices);
   return g;
+}
+
+// A shoot as one triangle, its foot below and its tip above: a picture of several leaves on a stalk leaves the upper corners of its card nearly empty (`pictures[].cover`: how much of it is leaf), and what little stands
+// there is given for twice as many shoots.
+const HALF = 0.5;
+/** Whether a species' leaf pictures are such shoots. */
+export const oneTriangle = (foliage) => !!foliage?.pictures?.length && foliage.quads === 1 && foliage.pictures.every((p) => p.cover > 0 && p.cover < 0.46);
+function triangleGeometry([u0, v0, u1, v1]) {
+  const g = new BufferGeometry(), at = [[-0.5, 0], [0.5, 0], [0, 1]], n = ([x, y]) => { const v = [-2 * x * BENT[0], (2 * y - 1) * BENT[1], 1], l = Math.hypot(...v); return v.map((c) => c / l); };
+  g.setAttribute('position', new BufferAttribute(new Float32Array(at.flatMap(([x, y]) => [x, y, 0])), 3)); g.setAttribute('normal', new BufferAttribute(new Float32Array(at.flatMap(n)), 3));
+  g.setAttribute('uv', new BufferAttribute(new Float32Array(at.flatMap(([x, y]) => [u0 + (x + 0.5) * (u1 - u0), v0 + y * (v1 - v0)])), 2)); g.setIndex([0, 1, 2]); return g;
 }
 
 // A leaf that is not flat: its halves stand up from the midrib by `fold` degrees, and it curves down by `curl` degrees from its
@@ -496,11 +508,7 @@ export function buildFoliage(terminalStems, cfg, stream, material, centerUniform
   }
 
   const pictures = c.pictures?.length && !hangingSprays ? c.pictures : null;
-  const blade = c.blade && c.quads === 1 && !hangingSprays && !c.bladeFlat ? c.blade : null; // (bladeFlat: a farther rung)
-  // ... whose flat copy reaches from the bent leaf's foot to its tip: along the foot alone a crown of curled leaves rose at the switch
-  const chord = c.blade && c.quads === 1 && !hangingSprays && c.bladeFlat ? Math.max(1e-3, ((c.blade.curl ?? 24) * Math.PI) / 360) : 0;
-  const geo = makeLeafGeometry(c.quads, hangingSprays, pictures ? pictures[0].uv : c.leafUV ?? null, blade);
-  if (chord && c.blade.flatWide) { geo.scale(c.blade.flatWide, 1, 1); geo.userData.flatWide = c.blade.flatWide; } // (a narrow leaf that has been laid flat shows nothing of itself from its edge: so much wider)
+  const { geo, blade, chord } = leafCard(c, pictures, hangingSprays);
   const perStem = hangingSprays ? null : leavesPerStem(terminalStems, c);
   const count = perStem ? perStem.reduce((a, b) => a + b, 0) : terminalStems.length * c.leavesPerBranch;
   const windBase = new Float32Array(count);     // twig wind weight at each leaf's anchor
@@ -673,8 +681,8 @@ export function buildFoliage(terminalStems, cfg, stream, material, centerUniform
       }
 
       if (c.level > 0) {
-        // the twist of the stalk: the blade rolls about its own length toward as level as that length allows
-        n.set(0, 1, 0).applyQuaternion(q); guide.set(0, 0, 1).applyQuaternion(q); droopAxis.copy(UP).addScaledVector(n, -n.y);
+        // the twist of the stalk: the blade rolls about its own length toward as level as that length allows (or toward where its light comes from: stem.face, twining.js)
+        const light = stem.face ?? UP; n.set(0, 1, 0).applyQuaternion(q); guide.set(0, 0, 1).applyQuaternion(q); droopAxis.copy(light).addScaledVector(n, -light.dot(n));
         if (droopAxis.lengthSq() > 1e-6) {
           droopAxis.normalize(); if (guide.dot(droopAxis) < 0) droopAxis.negate();
           const roll = Math.acos(Math.min(1, guide.dot(droopAxis))) * c.level + rng.vary(0, 0.3); guide.cross(droopAxis);
@@ -689,7 +697,7 @@ export function buildFoliage(terminalStems, cfg, stream, material, centerUniform
         picture[idx] = k; s *= pictures[k].size ?? 1; wide = pictures[k].widthRatio ?? wide;
         if (rng.next() < 0.5) q.multiply(qb.setFromAxisAngle(Y, Math.PI)); // from its other side a card shows its picture mirrored
       }
-      if (c.blade && c.quads === 1 && n.set(0, 0, 1).applyQuaternion(q).y < 0) q.multiply(qb.setFromAxisAngle(Y, Math.PI)); // a bent blade (and its flat copies farther off) lies on its back
+      if (c.blade && c.quads === 1 && n.set(0, 0, 1).applyQuaternion(q).dot(stem.face ?? UP) < 0) q.multiply(qb.setFromAxisAngle(Y, Math.PI)); // a bent blade (and its flat copies farther off) lies on its back
       if (c.wood && s > 0.12) { const free = turnFromWood(c.wood, pos, q, s * wide, s, along.set(0, 1, 0).applyQuaternion(qFrame), stem); if (free < 0.3) continue; s *= free; } // (one with no room at all is not there)
       scl.set(s * wide, s, c.quads > 1 && (pictures || c.slim) ? s * wide : s); // (every plane of a crossed card in its picture's own shape)
       if (chord) { q.multiply(qb.setFromAxisAngle(X, -chord)); scl.set(s * wide * Math.cos(((c.blade.fold ?? 14) * Math.PI) / 180), (s * Math.sin(chord)) / chord, s); }
@@ -729,6 +737,35 @@ export function buildFoliage(terminalStems, cfg, stream, material, centerUniform
   mesh.instanceMatrix.needsUpdate = true;
   mesh.computeBoundingSphere();
   return mesh;
+}
+
+/** The card a rung draws its leaves on: bent like a leaf (`blade`), or flat. */
+function leafCard(c, pictures, hangingSprays) {
+  const single = c.blade && c.quads === 1 && !hangingSprays, blade = single && !c.bladeFlat ? c.blade : null; // (bladeFlat: a farther rung)
+  // ... whose flat copy reaches from the bent leaf's foot to its tip: along the foot alone a crown of curled leaves rose at the switch
+  const chord = single && c.bladeFlat ? Math.max(1e-3, ((c.blade.curl ?? 24) * Math.PI) / 360) : 0;
+  const geo = makeLeafGeometry(c.quads, hangingSprays, pictures ? pictures[0].uv : c.leafUV ?? null, blade);
+  if (chord && c.blade.flatWide) { geo.scale(c.blade.flatWide, 1, 1); geo.userData.flatWide = c.blade.flatWide; } // (a narrow leaf that has been laid flat shows nothing of itself from its edge: so much wider)
+  return { geo, blade, chord };
+}
+
+/**
+ * The leaves of a nearer rung once more, on another rung's own cards (cfg: bent, of fewer rows, or bladeFlat): what buildFoliage would deal to the same stems from the same stream. Laid flat, every leaf
+ * turns by half its curl about its own foot, and is as much shorter and narrower as its card says.
+ */
+export function onFartherCards(near, cfg) {
+  const c = { ...DEFAULTS, ...cfg }, { geo, blade, chord } = leafCard(c, c.pictures?.length ? c.pictures : null, false), n = near.count, mesh = new InstancedMesh(geo, near.material, n), from = near.instanceMatrix.array, to = mesh.instanceMatrix.array, { aThickness, aWindVec, aAnchorPos } = near.geometry.attributes, thick = aThickness.array.slice(0, n * 4), wind = aWindVec.array.slice(0, n * 3);
+  const { windWeights, stemOf, picture, pictures } = near.geometry.userData, { x, y, z } = WIND_DIR; to.set(from.subarray(0, n * 16));
+  if (chord) {
+    const cos = Math.cos(chord), sin = Math.sin(chord), long = sin / chord, wide = Math.cos(((c.blade.fold ?? 14) * Math.PI) / 180);
+    for (let i = 0; i < n; i++) {
+      for (let k = i * 16; k < i * 16 + 3; k++) { const up = from[k + 4], out = from[k + 8]; to[k] *= wide; to[k + 4] = (up * cos - out * sin) * long; to[k + 8] = up * sin + out * cos; }
+      for (let c = 0; c < 3; c++) { const k = i * 16 + c * 4, size = to[k] ** 2 + to[k + 1] ** 2 + to[k + 2] ** 2 || 1; wind[i * 3 + c] = ((to[k] * x + to[k + 1] * y + to[k + 2] * z) / size) * windWeights[i]; if (c === 2) for (let q = 0; q < 3; q++) thick[i * 4 + 1 + q] = to[k + q] / Math.sqrt(size); }
+    }
+  }
+  geo.setAttribute('aThickness', new InstancedBufferAttribute(thick, 4)); geo.setAttribute('aWindVec', new InstancedBufferAttribute(wind, 3)); geo.setAttribute('aAnchorPos', new InstancedBufferAttribute(aAnchorPos.array.slice(0, n * 3), 3));
+  Object.assign(geo.userData, { windWeights: windWeights.slice(0, n), stemOf: stemOf.slice(0, n) }, picture && { picture: picture.slice(0, n), pictures, pictureQuads: c.quads, pictureBlade: blade });
+  mesh.name = near.name; Object.assign(mesh.userData, near.userData); mesh.instanceMatrix.needsUpdate = true; if (!picture) mesh.computeBoundingSphere(); return mesh; // (of several pictures it is still to be split: splitPictures)
 }
 
 /**
@@ -792,6 +829,29 @@ export function keepSpraySubset(mesh, keep, shell = 0.7, { envelope = false } = 
   mesh.instanceMatrix.needsUpdate = true;
   mesh.computeBoundingSphere();
   return mesh;
+}
+
+/**
+ * A pile once more, with places of its own, for a level that keeps a part of it (keepStemLeaves). `flat`: the species' foliage, where its leaves are bent (`blade`) and lie flat on that level, each from its foot to its
+ * tip as buildFoliage lays them. `half`: each as one triangle (oneTriangle).
+ */
+export function copyPile(mesh, flat = null, half = false) {
+  const from = mesh.geometry, n = mesh.count, { fold = 14, curl = 24, flatWide = 1 } = flat?.blade ?? {}, turn = flat ? Math.max(1e-3, (curl * Math.PI) / 360) : 0, geo = flat || half ? makeLeafGeometry(half ? HALF : 1, false, from.userData.pictures?.[0].uv ?? flat?.leafUV ?? null, null) : new BufferGeometry();
+  if (flat || half) { if (flatWide !== 1) geo.scale(flatWide, 1, 1); } else { for (const name of ['position', 'normal', 'uv']) geo.setAttribute(name, from.getAttribute(name)); geo.setIndex(from.index); }
+  for (const [name, a] of Object.entries(from.attributes)) if (a.isInstancedBufferAttribute) geo.setAttribute(name, new InstancedBufferAttribute(a.array.slice(0, n * a.itemSize), a.itemSize));
+  const u = from.userData, own = (list) => list && list.slice(0, n), copy = new InstancedMesh(geo, mesh.material, n), M = copy.instanceMatrix.array; M.set(mesh.instanceMatrix.array.subarray(0, n * 16));
+  Object.assign(geo.userData, { windWeights: own(u.windWeights), stemOf: own(u.stemOf), ...(u.picture && { picture: own(u.picture), pictures: u.pictures, pictureQuads: half ? HALF : u.pictureQuads, pictureBlade: flat ? null : u.pictureBlade }), ...(flat && flatWide !== 1 && { flatWide }) });
+  copy.name = mesh.name; Object.assign(copy.userData, mesh.userData);
+  if (flat) { // (its length runs along the bent leaf's chord, half its curl away from its foot)
+    const c = Math.cos(turn), s = Math.sin(turn), wide = Math.cos((fold * Math.PI) / 180), long = s / turn, W = geo.attributes.aWindVec.array, T = geo.attributes.aThickness.array;
+    for (let i = 0; i < n; i++) {
+      const o = i * 16, size = Math.hypot(M[o + 4], M[o + 5], M[o + 6]) || 1; let z2 = 0;
+      for (let k = 0; k < 3; k++) { const y = M[o + 4 + k], z = M[o + 8 + k]; M[o + k] *= wide; M[o + 4 + k] = (y * c - z * s) * long; M[o + 8 + k] = y * s + z * c; z2 += M[o + 8 + k] ** 2; }
+      const wy = W[i * 3 + 1], wz = W[i * 3 + 2]; W[i * 3] /= wide; W[i * 3 + 1] = (wy * c - wz * s) / long; W[i * 3 + 2] = wy * s + wz * c;
+      z2 = Math.sqrt(z2) || size; for (let k = 0; k < 3; k++) T[i * 4 + 1 + k] = M[o + 8 + k] / z2;
+    }
+  }
+  copy.computeBoundingSphere(); return copy;
 }
 
 /** Every leaf of a pile `by` times as large, from its foot: what a farther level gives those it keeps, so that fewer cover as much. */
@@ -873,6 +933,8 @@ export function splitPictures(mesh) {
 // cards at a `chance` share of its places. `tree` says which wood: { stems: all of the tree's, drawn: the ids this rung draws
 // (all if left out), tag: its seed, rung }. Every rung has the same places: single cards from LOD1 on, half of them at LOD2.
 // Accents with one `group` share the twigs' lots: a twig in [from, from + chance) carries this one, so no twig carries two (a spike in bud or one in flower).
+// `leafy: true`: no flowers but leaves, which a young tree has as well (core/carried.js).
+export const standsOn = new WeakMap(); // (such a mesh -> the stems its cards were dealt to, which its geometry's stemOf counts)
 export function buildAccentCards(stems, foliageCfg, rng, material, tree = null) {
   const out = [], shared = new Map();
   for (const [ai, a] of (foliageCfg?.accents ?? []).entries()) {
@@ -894,8 +956,8 @@ export function buildAccentCards(stems, foliageCfg, rng, material, tree = null) 
     const mesh = buildFoliage(chosen, cfg, own, material, null);
     if (mesh && a.wood) keepStemLeaves(mesh, chosen.map((p, i) => (!tree.drawn || tree.drawn.has(p.of.id)) && (rung < 2 || i % 2 === 0)));
     // (a farther rung grows the near one's and drops some whole: none moves at the switch)
-    else if (mesh && tree?.rung) keepStemLeaves(mesh, chosen.map((stem) => lots.get(stem) - from < (a.chance ?? 0.3) * 0.5 && (!tree.twigs || tree.twigs.has(stem))));
-    if (mesh?.count) { mesh.name = `accent${ai}`; out.push(mesh); }
+    else if (mesh && (tree?.rung || tree?.twigs)) keepStemLeaves(mesh, chosen.map((stem) => lots.get(stem) - from < (a.chance ?? 0.3) * (tree.rung ? 0.5 : 1) && (!tree.twigs || tree.twigs.has(stem))));
+    if (mesh?.count) { mesh.name = `accent${ai}`; standsOn.set(mesh, chosen); Object.defineProperty(mesh.userData, 'bearers', { value: chosen }); out.push(mesh); } // (not enumerable: no glTF extra)
   }
   return out;
 }

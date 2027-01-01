@@ -34,7 +34,7 @@ import { Rng } from './rng.js';
 import { WIND_DIR } from './wind.js';
 import { bakeGroupToTextures } from './impostor.js';
 import { makeCardMaterial, makeCardTone } from './branch-cards.js';
-import { BLADES, bladeAcc, bladeGeometry, emitLeaflets as emitBlades, emitMidrib, ribHalf } from './palm-leaves.js';
+import { BLADES, bladeAcc, bladeGeometry, bladesOf, emitLeaflets as emitBlades, emitMidrib, ribHalf } from './palm-leaves.js';
 import { emitBrooms, emitNuts, planBrooms, planNuts } from './palm-fruit.js';
 import { emitHeart, emitStubs, planHeart, planStubs } from './palm-trunk.js';
 import { planFanCrown, buildFanGeometry } from './fan-fronds.js'; // (fan palms: foliage.fan)
@@ -543,7 +543,7 @@ function emitRachis(fr, cfg, spec, acc, domeOrigin) {
 }
 
 // One V-folded leaflet strip. rows = segments + 1; fold=false → a flat 2-vertex row.
-function emitLeaflet(acc, basePos, d, nb, len, width, rect, sag, segs, fold, foldAng, windW, anchor, thick, domeOrigin, skirt = 0) {
+function emitLeaflet(acc, basePos, d, nb, len, width, rect, sag, segs, fold, foldAng, windW, anchor, thick, domeOrigin, skirt = 0, pointed = false) {
   _w.crossVectors(d, nb).normalize();
   const hw = width * 0.5;
   const cf = Math.cos(foldAng), sf = Math.sin(foldAng);
@@ -579,11 +579,13 @@ function emitLeaflet(acc, basePos, d, nb, len, width, rect, sag, segs, fold, fol
       put(_c.x, _c.y, _c.z, (u0 + u1) * 0.5);
       _e.copy(_w).multiplyScalar(hw * cf).addScaledVector(nb, hw * sf).add(_c);
       put(_e.x, _e.y, _e.z, u1);
-    } else {
+    } else if (pointed && r === segs) put(_c.x, _c.y, _c.z, (u0 + u1) * 0.5); // (one triangle: its tip)
+    else {
       _e.copy(_w).multiplyScalar(-hw).add(_c); put(_e.x, _e.y, _e.z, u0);
       _e.copy(_w).multiplyScalar(hw).add(_c); put(_e.x, _e.y, _e.z, u1);
     }
   }
+  if (pointed) { acc.idx.push(first, first + 1, first + 2); return; }
   for (let r = 0; r < segs; r++) {
     for (let k = 0; k < cols - 1; k++) {
       const a0 = first + r * cols + k, a1 = a0 + 1, b0 = a0 + cols, b1 = b0 + 1;
@@ -602,6 +604,9 @@ function leafletProfile(cfg, t) {
   return cfg.leafletMinFrac + (1 - cfg.leafletMinFrac) * (f / fmax);
 }
 
+/** How many leaflets each side of a frond has. */
+const leafletsOf = (fr, cfg) => { const sc = fr.scale ?? 1; return Math.max(2, Math.round(cfg.leafletsPerSide * (fr.dead ? 0.85 : 1) * (sc < 1 ? 0.55 + 0.45 * sc : 1))); };
+
 function emitLeaflets(fr, cfg, spec, acc, domeOrigin) {
   const atlas = cfg.atlas ?? {};
   const rects = (fr.dead ? atlas.dead : atlas.live) ?? [[0, 0, 1, 1]];
@@ -610,7 +615,7 @@ function emitLeaflets(fr, cfg, spec, acc, domeOrigin) {
   // Per-frond stream, drawn in a FIXED order for every level → LOD1/LOD2 keep a
   // strict subset of LOD0's leaflets in exactly the same places.
   const rng = new Rng(`frond:${fr.key}:${fr.seedKey ?? ''}`);
-  const M = Math.max(2, Math.round(cfg.leafletsPerSide * (fr.dead ? 0.85 : 1) * (sc < 1 ? 0.55 + 0.45 * sc : 1)));
+  const M = leafletsOf(fr, cfg);
   const s0 = cfg.petioleFrac * fr.length;
   const keepBase = fr.dead ? cfg.deadKeep * (spec.deadKeepMul ?? 1) : 1;
   const keep = keepBase * spec.leafletKeep;
@@ -661,7 +666,7 @@ function emitLeaflets(fr, cfg, spec, acc, domeOrigin) {
       const rect = rects[Math.floor(rR * rects.length) % rects.length];
       const width = len * cfg.leafletWidth * (spec.widthMul ?? 1) * (fr.dead ? (spec.deadWidthMul ?? 1) : 1);
       emitLeaflet(acc, basePos, _d, _nb, len, width, rect, sag, segs, fold, cfg.leafletFold * DEG,
-        windAt(fr, s), _f.pos, 0.4 + 0.6 * rTh, domeOrigin, fr.dead ? 1 : 0);
+        windAt(fr, s), _f.pos, 0.4 + 0.6 * rTh, domeOrigin, fr.dead ? 1 : 0, !!spec.pointed);
       count++;
     }
   }
@@ -753,7 +758,20 @@ export const FROND_LOD_SPECS = {
 };
 
 /**
- * Build one detail level of a crown: bark (rachis tubes) + leaves (merged cards).
+ * A phone's three levels, each drawn for so many triangles (buildCrownGeometry opts.room). Its leaflets are bent as often as leaves room for most of them, down to one triangle each (`cuts`); where even those are too many,
+ * some go and the others are so much broader that the leaf stays as full. `ribs`: rings and sides of a leaf's midrib, as many as fit into their share.
+ */
+export const FROND_PHONE_SPECS = [
+  { rung: 1, rachisRings: 6, rachisSides: 3, peduncleRings: 6, deadRachisRings: 3, leafletKeep: 1, leafletSegments: 1, fold: false, widthMul: 1, spines: false, deadKeepMul: 0.6, deadFold: false, deadWidthMul: 1.3, bunches: true, blades: { keep: 1, wider: 1, folded: false }, cuts: 0, ribs: [[7, 4], [6, 3], [4, 3], [3, 3]], trunk: { sides: 12, rows: 0.6, roots: 0.4, shaft: 5 } },
+  { rung: 2, rachisRings: 4, rachisSides: 3, peduncleRings: 4, leafletKeep: 1, leafletSegments: 1, fold: false, widthMul: 1, spines: false, deadKeepMul: 0.4, bunches: true, blades: { keep: 1, wider: 1, folded: false }, cuts: 1, ribs: [[5, 3], [3, 3], [2, 3]], trunk: { sides: 8, rows: 1.2, roots: 0, shaft: 3 } },
+  { rung: 2, rachisRings: 3, rachisSides: 3, peduncleRings: 3, leafletKeep: 1, leafletSegments: 1, fold: false, widthMul: 1, spines: false, deadKeepMul: 0.4, bunches: true, blades: { keep: 1, wider: 1, folded: false }, cuts: 2, ribs: [[3, 3], [2, 3]], trunk: { sides: 6, rows: 2.4, roots: 0, shaft: 2 } },
+];
+const CUTS = [{ rows: [[0, 0.5], [0.36, 1], [1, 0]], each: 3, wider: 1.12 }, { rows: [[0, 0], [0.36, 1], [1, 0]], each: 2, wider: 1.38 }, { rows: [[0, 1], [1, 0]], each: 1, wider: 1.58 }], MOST_KEPT = 0.72, RIBS = 0.15;
+/** How leaflets are cut and how many of them stay: { keep, cut }, `cut.wider` with what they make up for the ones that go. */
+const fit = (room, many, cuts) => { let keep = 0, cut; for (cut of cuts) { keep = Math.max(0.1, Math.min(1, room / Math.max(1, many * cut.each))); if (keep >= MOST_KEPT) break; } return { keep, cut: { ...cut, wider: cut.wider * keep ** -0.92 } }; };
+
+/**
+ * Build one detail level of a crown: bark (rachis tubes) + leaves (merged cards). `opts.room`: so many triangles for all of it.
  * @returns {{ bark: BufferGeometry|null, leaves: BufferGeometry|null, leaflets: number }}
  */
 export function buildCrownGeometry(layout, cfg, spec, opts = {}) {
@@ -762,6 +780,10 @@ export function buildCrownGeometry(layout, cfg, spec, opts = {}) {
   if (c.blades) return buildBladeCrown(layout, c, spec, opts);
   const bark = barkAcc(), leaves = leafAcc();
   let leaflets = 0;
+  if (opts.room) {
+    const sides = Math.max(3, spec.rachisSides), alive = layout.fronds.filter((fr) => !(opts.skipDead && fr.dead)), tubes = alive.reduce((n, fr) => n + 2 * sides * ((fr.dead ? spec.deadRachisRings : 0) || spec.rachisRings), 0) + (layout.peduncles?.length ?? 0) * 2 * sides * spec.peduncleRings + (layout.boots?.length ?? 0) * 5 * sides + layout.bunches.length * 8;
+    const { keep, cut } = fit(opts.room - tubes, alive.reduce((n, fr) => n + 2 * leafletsOf(fr, c) * (fr.dead ? c.deadKeep * (spec.deadKeepMul ?? 1) : 1), 0), [{ each: 2, wider: 1.15 }, { each: 1, wider: 2.1 }].slice(spec.cuts ? 1 : 0)); spec = { ...spec, leafletKeep: keep, widthMul: spec.widthMul * cut.wider, pointed: cut.each === 1 };
+  }
   // opts.pedunclesOnly: the frond-card rungs still need the fruit stalks as real
   // bark tubes (the cards carry fronds only) — emit just those.
   if (!opts.pedunclesOnly) {
@@ -784,15 +806,23 @@ export function buildCrownGeometry(layout, cfg, spec, opts = {}) {
 
 /** The same for a crown whose leaflets are bodies of their own (cfg.blades). */
 function buildBladeCrown(layout, c, spec, opts) {
-  const bark = barkAcc(), leaves = bladeAcc(), b = { ...BLADES, ...c.blades }, r = { foot: 0.07, footLong: 0.5, stalk: 0.035, tip: 0.004, flat: 0.6, hollow: 0.5, ...c.midrib }, own = { ...spec.blades, ...(c.blades.levels?.[spec.rung]) }, dense = spec.density ?? 1; own.keep *= dense; own.wider /= Math.sqrt(dense); let leaflets = 0; // (density: a dial of the panel)
+  const bark = barkAcc(), leaves = bladeAcc(), b = { ...BLADES, ...c.blades }, r = { foot: 0.07, footLong: 0.5, stalk: 0.035, tip: 0.004, flat: 0.6, hollow: 0.5, ...c.midrib }, own = { ...spec.blades, ...(!opts.room && c.blades.levels?.[spec.rung]) }, dense = spec.density ?? 1; own.keep *= dense; own.wider /= Math.sqrt(dense); let leaflets = 0, rung = spec.rung, few = 1; // (density: a dial of the panel)
+  const between = (acc) => { // what stands between the leaves
+    if (layout.nuts && spec.bunches) emitNuts(layout.nuts, c.nuts, rung, acc, few);
+    if (layout.brooms && spec.bunches) emitBrooms(layout.brooms, c.brooms, rung, acc, few);
+    if (layout.heart) emitHeart(layout.heart, c.heart, rung, c.trunkTopWind, acc, few);
+    if (layout.stubs) emitStubs(layout.stubs, c.stubs, rung, c.trunkTopWind, acc, opts.room ? Math.ceil(few / 4) : 0);
+  };
+  if (opts.room) {
+    let more = 0; for ([rung, few] of [[spec.rung, 1], [2, 1], [2, 2], [2, 4], [2, 8]]) { const tried = barkAcc(); between(tried); more = tried.idx.length / 3; if (more <= 0.3 * opts.room) break; }
+    const alive = layout.fronds.filter((fr) => !(opts.skipDead && fr.dead)), ribs = ([rings, sides]) => alive.reduce((n, fr) => n + 2 * sides * Math.max(2, fr.dead ? Math.ceil(rings * 0.6) : rings), 0), rib = spec.ribs.find((r) => ribs(r) <= RIBS * opts.room) ?? spec.ribs.at(-1);
+    const { keep, cut } = fit(opts.room - more - ribs(rib), alive.reduce((n, fr) => n + 2 * bladesOf(fr, b) * (fr.dead ? b.deadKeep ?? 0.7 : 1), 0), CUTS.slice(spec.cuts)); Object.assign(own, { keep, rows: cut.rows, wider: cut.wider, ribRings: rib[0], ribSides: rib[1], through: Math.min(1.3, 1 + 0.2 * (1 / keep - 1)) });
+  }
   if (!opts.pedunclesOnly) for (const fr of layout.fronds) {
     if (opts.skipDead && fr.dead) continue; const how = { frame: (s, out) => frameAt(fr, s, out), radius: (s) => ribHalf(r, fr.length, clamp01(s / fr.length)) * (fr.scale ?? 1), wind: (s) => windAt(fr, s), columns: c.atlas };
     emitMidrib(fr, r, own, bark, how, fr.dead ? c.deadRachisUV ?? c.rachisUV : c.rachisUV); leaflets += emitBlades(fr, b, own, leaves, how);
   }
-  if (layout.nuts && spec.bunches) emitNuts(layout.nuts, c.nuts, spec.rung, bark);
-  if (layout.brooms && spec.bunches) emitBrooms(layout.brooms, c.brooms, spec.rung, bark);
-  if (layout.heart) emitHeart(layout.heart, c.heart, spec.rung, c.trunkTopWind, bark);
-  if (layout.stubs) emitStubs(layout.stubs, c.stubs, spec.rung, c.trunkTopWind, bark);
+  between(bark);
   return { bark: accToBarkGeometry(bark), leaves: bladeGeometry(leaves), leaflets };
 }
 

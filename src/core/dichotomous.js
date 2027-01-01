@@ -462,6 +462,16 @@ export function stemFoliageView(stem, p) {
   return { ...stem, fullLength, points: sv.points, radii: sv.radii, winds: sv.winds, orients };
 }
 
+/** How many triangles buildMergedMesh makes of a skeleton (a plain one: no root ridges). */
+export function mergedTriangles(stems, params) {
+  const p = { ...DEFAULTS, ...params }, rung = p.rung ?? 0, child = new Set(stems.flatMap((s) => s.children)), sidesOf = (s) => Math.round(s.sides ? s.sides[rung] : p.radialSegs * (s.more ?? 1)); let n = 0;
+  const add = (s) => {
+    const view = (p.ringMaxSpacing ?? 0) > 0 ? decimatedStemView(s, s.rings ? { ...p, ...s.rings[rung] } : p) : s, sides = sidesOf(s), plain = !s.more && !s.sides && !s.wear; n += 2 * sides * (view.points.length - 1);
+    for (const c of s.children) { if (sidesOf(c) === sides) n += 2 * sides; add(c); } if (!s.children.length && !s.open) n += view.radii.at(-1) < 0.006 || !plain ? sides : 8 * sides;
+  };
+  for (const s of stems) if (!child.has(s) && !s.unseen && !(s.fine && p.ringMaxSpacing > 0) && rung <= (s.until ?? 9)) add(s); return n;
+}
+
 // ---- merged tube mesh ------------------------------------------------------
 // One connected surface. Each stem is a tube of rings; a stem's LAST ring is
 // stitched to EACH child stem's FIRST ring, so the parent feeds both children

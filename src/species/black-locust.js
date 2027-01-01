@@ -18,18 +18,18 @@ const SHOOTS = [
 ].map(at);
 // A shoot that hangs, its leaves along it: at the ends of the outer twigs.
 const HANGING = at([[0.01904, 0.00488, 0.14209, 0.3291], 0.3798, 0.704, 0.192]);
-const IN_FLOWER = at([[0.44238, 0.33887, 0.87012, 0.65137], 1.3686, 0.468, 0.165]); // May: young leaves, hung with clusters of white flowers
+const IN_FLOWER = { ...at([[0.44238, 0.33887, 0.87012, 0.65137], 1.3686, 0.468, 0.165]), flower: true }; // May: young leaves, hung with clusters of white flowers
 const TURNING = at([[0.16602, 0.00488, 0.57568, 0.32227], 1.2914, 0.564, 0.14]);   // September: half its leaves a dull yellow
 const BARE = at([[0.58545, 0.00488, 0.78516, 0.2749], 0.7396, 0.624, 0.035]);        // winter: the zigzag and its thorns
-const LAST_YEARS = at([[0.79541, 0.00488, 0.99512, 0.27344], 0.7435, 0.617, 0.071]);  // and the same with the pods still on it
+const LAST_YEARS = { ...at([[0.79541, 0.00488, 0.99512, 0.27344], 0.7435, 0.617, 0.071]), flower: true };  // and the same with the pods still on it
 const CLUSTER = at([[0.88379, 0.77051, 0.99121, 0.99512], 0.4779, 0.171, 0.305]);   // one cluster of flowers alone, 16 cm
 const PODS = [[[0.87988, 0.62402, 0.99512, 0.72119], 1.1838, 0.204, 0.121], [[0.87988, 0.47754, 0.99512, 0.57373], 1.1981, 0.205, 0.165], [[0.87988, 0.33887, 0.99512, 0.43994], 1.1417, 0.206, 0.181]].map(at); // bunches of pods on a twig: June, September, winter
 
 // What grows on twigs beside the leaves (foliage.accents): size in metres.
 const one = ({ uv, widthRatio, size }, more) => ({ uv, widthRatio, size: size * SIZE, sizeVar: 0.16, quads: 1, ...more });
-const sprays = one(HANGING, { chance: 0.42, perBranch: 1, startFrac: 0.72, downAngle: 24, downAngleV: 12, droop: 66, droopV: 16 });
+const sprays = one(HANGING, { leafy: true, chance: 0.42, perBranch: 1, startFrac: 0.72, downAngle: 24, downAngleV: 12, droop: 66, droopV: 16 });
 const clusters = one(CLUSTER, { chance: 0.42, perBranch: 2, startFrac: 0.2, crowd: 0.4, downAngle: 60, downAngleV: 20, droop: 180, droopV: 0, quads: 2 });
-const dead = one(BARE, { chance: 0.07, perBranch: 1, startFrac: 0.82, downAngle: 22, downAngleV: 12, droop: 6, droopV: 10 }); // (a few twigs die every year, and stand out of the crown bare)
+const dead = one(BARE, { leafy: true, chance: 0.07, perBranch: 1, startFrac: 0.82, downAngle: 22, downAngleV: 12, droop: 6, droopV: 10 }); // (a few twigs die every year, and stand out of the crown bare)
 const laden = (k, chance) => one(PODS[k], { chance, perBranch: 2, startFrac: 0.3, crowd: 0.5, downAngle: 42, downAngleV: 14, droop: -180, droopV: 0 });
 
 // Near by the pods are meshes, bunches of three to seven, hung from the pictured shoots where they show.
@@ -99,6 +99,7 @@ export const blackLocust = {
     accents: YEAR[1].on,
   },
   params: {
+    youth: { flowers: 0.16, side: 1.4 }, // (it flowers from its sixth year on: core/grow-up.js)
     scale: 17.5, scaleV: 2, levels: 4, ratio: 0.0185, ratioPower: 1.25,
     baseSize: 0.3, shape: 8, crown: [0.5, 0.82, 1, 0.98, 0.84, 0.5] /* its outline from foot to top, off photographs */, flare: 0.45, foot: { height: 0.7, spread: 0.42, ribs: 0.85, roots: 7 }, attractionUp: 0.25,
     parting: { starts: [0.27, 0.38], ends: [0.44, 0.62], into: [2, 3], more: 1, share: [0.55, 1.6], again: [[0.2, 0.36], [0.48, 0.66]], angle: 56, angleV: 20, uneven: 0.6, keep: 0.84, clear: 2.6 }, // few heavy limbs

@@ -42,6 +42,7 @@ export const europeanAsh = {
     lengthScaled: 1,   // shoots spaced evenly along every twig: no pile on the short upper ones
   },
   params: {
+    youth: { flowers: 0.33 }, // (keys from its thirtieth year on: core/grow-up.js)
     scale: 24, scaleV: 4, levels: 4, ratio: 0.026, ratioPower: 1.35,
     baseSize: 0.14, shape: 8, crown: [0.78, 1, 0.98, 0.9, 0.7, 0.28] /* its outline from foot to top, off photographs: an open-grown ash's tall dome */, flare: 0.6, foot: { height: 0.9, spread: 0.42, ribs: 0.82, roots: 7 }, attractionUp: 0.6,
     // The trunk goes out at a third to a half of the height into two or three steep stems; five to seven limbs leave it below them, dip and turn up at their ends.

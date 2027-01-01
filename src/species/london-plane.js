@@ -41,6 +41,7 @@ export const londonPlane = {
     lengthScaled: 1,   // shoots spaced evenly along every twig: no pile on the short upper ones
   },
   params: {
+    youth: { flowers: 0.25 }, // (balls from its fifteenth year on: core/grow-up.js)
     scale: 24, scaleV: 4, levels: 4, ratio: 0.03, ratioPower: 1.4,
     baseSize: 0.12, shape: 8, crown: [0.76, 0.98, 1, 0.94, 0.76, 0.34] /* its outline from foot to top, off photographs */, flare: 0.6, foot: { height: 0.95, spread: 0.5, ribs: 0.9, roots: 8 }, attractionUp: 0.3,
     // A clear, stout trunk that goes out a third or two fifths of the way up into three to five great, sinuous, steep stems, side by side; six to eight long limbs leave it below

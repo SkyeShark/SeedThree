@@ -2,7 +2,7 @@
 //
 //   index.html     the plant and a small wood, from near to far; a phone switch
 //   <name>.html    the same in one file, for a double click: a browser loads neither modules nor models from file://
-//   <name>.glb     every level, for a heavy plant a lighter near one for phones, and the far impostor (web-glb.js)
+//   <name>.glb     every level, for a heavy plant lighter ones for phones beside them, and the far impostor (web-glb.js)
 //   plant.js       all it takes to draw it with three.js: api/plant.js and the modules it stands on, joined into one file; plant.d.ts: its types
 //   lib/           the few files of three.js that index.html needs, out of node_modules/three as they are
 //   README.md      for people; AGENTS.md: for coding agents
@@ -13,11 +13,12 @@
 // is; what a phone (or a desk) is given in its place is grown beside it (tree.js grownFrom), written and let go.
 
 import { strToU8, zipSync } from 'three/addons/libs/fflate.module.js';
-import { bakeCardSets } from './branch-cards.js';
+import { bakeCardSets, disposeBranchCards } from './branch-cards.js';
 import { engineMaterials } from './engine-materials.js';
 import { impostorFields } from './export-glb.js';
 import { bakeFrondCards } from './frond-builder.js';
 import { bakeImpostor, calibrateCardCoverage, calibrateCardTone, calibrateImpostorCoverage, calibrateImpostorTone, impostorOf, setToneKnots, TONE_KNOTS, toneKnotsOf } from './impostor.js';
+import { freeFullPlant, fullPlant, PHONE_SPARE, phoneRooms, trianglesOf } from './lod-distances.js';
 import { buildTree, grownFrom } from './tree.js';
 import { webGLB } from './web-glb.js';
 import { encodeWebP } from './webp.js';
@@ -41,8 +42,7 @@ const GRID = 16, FRAME_SIZES = [128, 256];
 export async function exportWebPack({ renderer, group, name, frameSize = 128, scene = sceneOf(group), onProgress, encode = encodeWebP, three }) {
   if (!FRAME_SIZES.includes(frameSize)) throw new Error(`web pack: views of ${FRAME_SIZES.join(' or ')} texels, not ${frameSize}`);
   const texts = await webFiles({ three }), own = impostorOf(group.levels.find((l) => impostorOf(l.object)).object), wind = windStrength.value;
-  const lod0 = group.levels.find((l) => l.object.userData.lodName === 'LOD0').object;
-  const far = await bakeImpostor(renderer, lod0, { ...own.options, grid: GRID, frameSize, supersample: 256 / frameSize, onProgress: (n, of) => onProgress?.((0.2 * n) / of) }); // (each view drawn 256 pixels wide: engine-pack.js)
+  const far = await bakeImpostor(renderer, fullPlant(group), { ...own.options, grid: GRID, frameSize, supersample: 256 / frameSize, onProgress: (n, of) => onProgress?.((0.2 * n) / of) }); // (each view drawn 256 pixels wide: engine-pack.js)
   windStrength.value = 0; // (a swaying crown measures an eighth brighter or darker from one time to the next)
   try {
     const glb = webGLB(grownFrom(group)?.species.name ?? group.userData.species ?? name, encode), { full, phone, done } = await bothLadders(renderer, group);
@@ -62,7 +62,7 @@ export async function exportWebPack({ renderer, group, name, frameSize = 128, sc
     return { name, files, zip: zipSync(Object.fromEntries(Object.entries(files).map(([path, data]) => [`${name}/${path}`, [data, { level: 6 }]]))) };
   } finally {
     windStrength.value = wind;
-    impostorOf(far).dispose();
+    impostorOf(far).dispose(); freeFullPlant(group);
   }
 }
 
@@ -71,64 +71,62 @@ const sceneOf = (object) => { while (object.parent) object = object.parent; retu
 // ---- the two ladders ------------------------------------------------------------------
 
 /**
- * Which levels a page is given: { full, phone }, each [{ object, from }], nearest first. A plant grown for a phone leaves out the full level where that
- * is too heavy, and its next one, grown for the phone, stands nearest (lod-distances.js). phone is null where both plants have the same levels; a
- * level that differs from the desk's by a few twigs is the desk's.
+ * Which levels a page is given: { full, phone }, each [{ object, from }], nearest first. A plant grown for a phone has levels of its own where the desk's
+ * are too heavy for one (lod-distances.js), from the same distances. phone is null where both plants have the same levels; a level that differs from the
+ * desk's by a few twigs is the desk's.
  * @param {THREE.LOD} desk
- * @param {THREE.LOD} onPhone  the same plant grown with mobileTarget
+ * @param {THREE.LOD|null} onPhone  the same plant grown with mobileTarget; null: no level is too heavy
  * @param {number[]} from  the distances (m) from which the second and the third level are shown
  */
 export function laddersOf(desk, onPhone, from) {
-  const shown = (tree) => {
-    const levels = tree.levels.filter(({ object: { userData: u } }) => !u.hiddenInApp && !u.isImpostor).sort((a, b) => a.distance - b.distance);
-    if (levels[0].distance > 0) levels.sort((a, b) => a.object.userData.lodName.localeCompare(b.object.userData.lodName)); // (a ladder whose distances are set only once it stands)
-    return levels.map(({ object }, i) => ({ object, from: i ? from[i - 1] : 0 }));
-  };
-  const full = shown(desk), phone = shown(onPhone), named = ({ object }) => object.userData.lodName, near = (a, b) => Math.abs(trianglesOf(a) / trianglesOf(b) - 1) < 0.1;
-  if (named(phone[0]) === named(full[0])) return { full, phone: null };
-  return { full, phone: phone.map((level) => ({ ...level, object: full.find((l) => named(l) === named(level) && near(l.object, level.object))?.object ?? level.object })) };
+  const shown = (tree) => tree.levels.filter(({ object: { userData: u } }) => !u.hiddenInApp && !u.isImpostor).sort((a, b) => a.distance - b.distance).map(({ object }, i) => ({ object, from: i ? from[i - 1] : 0 }));
+  const full = shown(desk), named = ({ object }) => object.userData.lodName, near = (a, b) => Math.abs(trianglesOf(a) / trianglesOf(b) - 1) < 0.1;
+  const phone = onPhone && shown(onPhone).map((level) => ({ ...level, object: full.find((l) => named(l) === named(level) && near(l.object, level.object))?.object ?? level.object }));
+  return { full, phone: phone?.some((level, i) => level.object !== full[i].object) ? phone : null };
 }
-const trianglesOf = (object) => { let n = 0; object.traverse((m) => { if (m.isMesh) n += (m.geometry.index.count / 3) * (m.isInstancedMesh ? m.count : 1); }); return n; };
 
 /**
  * The plant's ladder of levels and its phone's (null if it needs none of its own), each { tree, levels, from (the impostor's), at (the card level's switch, m),
  * sink, stand() (puts its own numbers into the materials) }: the one that stands, and the other, grown out of the same seed. The twigs' pictures, which leaves far off are drawn by, are baked here for a
- * plant that has none yet (one grown by generate(): it does without a renderer). `done()` frees what was made and puts back what the growing changed.
+ * plant that has none yet (one grown by generate(): it does without a renderer), and those that only the other ladder wears (a phone's are more: branch-cards.js). `done()` frees what was made and puts back what the growing changed.
  */
 async function bothLadders(renderer, group) {
   const grown = grownFrom(group);
   if (!grown) throw new Error('web pack: this plant is not one that buildTree grew');
-  const { species, seed, assets, lodOpts, sink } = grown, stands = group.levels.filter((l) => !l.object.userData.hiddenInApp).map((l) => l.distance).sort((a, b) => a - b), onPhone = !!group.levels.find((l) => l.object.userData.lodName === 'LOD0')?.object.userData.hiddenInApp;
+  const { species, seed, assets, lodOpts, sink } = grown, stands = group.levels.filter((l) => !l.object.userData.hiddenInApp).map((l) => l.distance).sort((a, b) => a - b), onPhone = !!lodOpts.mobileTarget, own = lodOpts.branchCards;
   // the distances of the plant that stands (the panel's, or its frame's: main.js); one it has no level for is worked out from the others
   const from = stands.at(-1), lod1 = stands.length > 2 ? stands[1] : lodOpts.lod1Dist ?? from / 3.7, lod2 = stands.length > 3 ? stands[2] : Math.min(2 * lod1, (lod1 + from) / 2);
-  const uniforms = [assets.leafCenter, assets.clusterCenter], made = [], cards = lodOpts.branchCards ?? await twigCards(renderer, grown), sets = cards ? [cards, ...cards.byLevel?.values() ?? []] : [];
-  for (const set of sets) uniforms.push(set.centerUniform, ...set.variants.flatMap(({ material: m }) => [m.userData.cardTone?.uTone, m.userData.cardTone?.uToneEnd, m.userData.cardCover]));
+  const uniforms = [assets.leafCenter, assets.clusterCenter], made = [], worn = [own], keep = (cards) => { for (const set of cards ? [cards, ...cards.byLevel?.values() ?? []] : []) uniforms.push(set.centerUniform, ...set.variants.flatMap(({ material: m }) => [m.userData.cardTone?.uTone, m.userData.cardTone?.uToneEnd, m.userData.cardCover])); return cards; };
+  const cardsOf = async (phone) => { if (own && (phone === onPhone || species.foliageType === 'fronds')) return own; if (species.foliageType === 'fronds' && worn[1]) return worn[1]; const cards = keep(await twigCards(renderer, grown, phone)); if (cards) worn.push(cards); return cards; };
+  keep(own); const deskCards = await cardsOf(false);
   // Trees that share their materials share these numbers too, and whichever was grown last has set them (the middle of its crown, above all): each is drawn, measured and written by its own.
   const asNow = () => { const own = [...new Set(uniforms.filter(Boolean))].map((u) => [u, u.value.clone?.() ?? u.value]); return () => { for (const [u, value] of own) if (value.isVector2 || value.isVector3 || value.isVector4) u.value.copy(value); else u.value = value; }; };
   const numbers = new Map([[group, asNow()]]);
-  const grow = (mobileTarget) => {
+  const grow = (mobileTarget, cards) => {
     // (each tree writes its twigs' places into the cards' own geometry: the one that is shown keeps its)
-    const own = new Map(), copy = (set) => { if (!set?.variants) return set; const one = (v) => v && ({ ...v, geometry: v.geometry.clone() }); if (!own.has(set)) own.set(set, { ...set, variants: set.variants.map((v) => ({ ...one(v), side: one(v.side) })) }); return own.get(set); };
+    const own = new Map(), copy = (set) => { if (!set?.variants) return set; const one = (v) => v && ({ ...v, geometry: v.geometry.clone() }); if (!own.has(set)) own.set(set, { ...set, variants: set.variants.map((v) => ({ ...one(v), side: one(v.side), ...(v.top && { top: one(v.top) }) })) }); return own.get(set); };
     const branchCards = cards && { ...copy(cards), ...(cards.byLevel && { byLevel: new Map([...cards.byLevel].map(([key, set]) => [key, copy(set)])) }) };
     const { group: tree } = buildTree(species, seed, assets, { ...lodOpts, lod1Dist: lod1, lod2Dist: lod2, mobileTarget, branchCards });
     group.updateWorldMatrix(true, false); group.matrixWorld.decompose(tree.position, tree.quaternion, tree.scale); tree.updateMatrixWorld(true);
     made.push(tree); numbers.set(tree, asNow()); return tree;
   };
-  const dressed = !cards || cards === lodOpts.branchCards; // (the one that stands serves, if it wears its twigs' pictures)
-  const desk = dressed && !onPhone ? group : grow(false), light = dressed && onPhone ? group : grow(true), { full, phone } = laddersOf(desk, light, [lod1, lod2]), of = (tree, levels) => ({ tree, levels, from, at: levels.find((l) => l.object.userData.lodName === 'LOD2')?.from || lod2, sink, stand: numbers.get(tree) });
+  const rooms = phoneRooms(lodOpts.phoneNear), serves = (cards) => !cards || cards === own; // (the one that stands serves, if it wears its twigs' pictures)
+  const desk = !onPhone && serves(deskCards) ? group : grow(false, deskCards), heavy = desk.levels.some(({ object: { userData: u }, object }) => !u.hiddenInApp && !u.isImpostor && trianglesOf(object) > rooms[u.lodName.slice(3)] * PHONE_SPARE);
+  const phoneCards = heavy ? await cardsOf(true) : null, light = !heavy ? null : onPhone && serves(phoneCards) ? group : grow(true, phoneCards), { full, phone } = laddersOf(desk, light, [lod1, lod2]), of = (tree, levels) => ({ tree, levels, from, at: levels.find((l) => l.object.userData.lodName === 'LOD2')?.from || lod2, sink, stand: numbers.get(tree) });
   return {
     full: of(desk, full), phone: phone && of(light, phone),
     done() {
       numbers.get(group)();
       for (const tree of made) tree.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); });
+      for (const cards of worn.slice(1)) disposeBranchCards(cards);
     },
   };
 }
 
-/** The pictures of a species' twigs, as the app bakes them (main.js ensureBranchCards); null where every level has real leaves. */
-function twigCards(renderer, { species, assets }) {
-  if (['rosette', 'sprayClusters'].includes(species.foliageType) || !species.foliage) return null;
-  return species.foliageType === 'fronds' ? bakeFrondCards(renderer, species, assets, { size: 512 }) : bakeCardSets(renderer, species, assets);
+/** The pictures of a species' twigs, as the app bakes them (main.js ensureBranchCards), for a desk or a phone; null where every level has real leaves. */
+function twigCards(renderer, { species, assets }, phone) {
+  if (species.foliageType === 'rosette' || !species.foliage || (!phone && species.foliageType === 'sprayClusters')) return null;
+  return species.foliageType === 'fronds' ? bakeFrondCards(renderer, species, assets, { size: 512 }) : bakeCardSets(renderer, species, assets, { phone });
 }
 
 /** A ladder's twig cards matched to its leaves, and the far impostor to its last level, as dense and as bright at its switch (engine-pack.js). `matched`: the cards are already. */
@@ -136,7 +134,7 @@ async function measured(renderer, { tree, levels, from, at, far, scene, matched 
   const rung = levels.at(-1).object, last = { rung, tree, distance: from, scene, minGain: grownFrom(tree).species.impostorMinGain }, h = impostorOf(far), { uniforms: u } = h;
   u.uCoverGain.value = 1; u.uLeafRoughness.value = Math.min(1, h.options.roughness); setToneKnots(u, TONE_KNOTS.map(() => 1)); // (anew for each ladder)
   if (!matched) {
-    await calibrateCardCoverage(renderer, { tree, distance: at });
+    await calibrateCardCoverage(renderer, { tree, distance: at }); if (levels[1]) await calibrateCardCoverage(renderer, { tree, distance: levels[1].from, level: 'LOD1' });
     if (scene) await calibrateCardTone(renderer, { tree, distance: at, scene });
   }
   await calibrateImpostorCoverage(renderer, far, last);

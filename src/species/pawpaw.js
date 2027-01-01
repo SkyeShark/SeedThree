@@ -51,10 +51,11 @@ export const pawpaw = {
     // fan. (The far meshes keep half of an accent's `chance`; at 2 every one of these leaves stays.)
     accents: [{
       uv: LEAF, chance: 2, perBranch: 1.6, size: 0.24, sizeVar: 0.2, widthRatio: 0.47, quads: 1,
-      startFrac: 0.95, downAngle: 20, downAngleV: 12, droop: 30, droopV: 13, enabled: true, blade: BLADE,
+      startFrac: 0.95, downAngle: 20, downAngleV: 12, droop: 30, droopV: 13, enabled: true, blade: BLADE, leafy: true,
     }],
   },
   params: {
+    youth: { flowers: 0.25 }, // (it flowers when it is as high as a man: core/grow-up.js)
     scale: 6.2, scaleV: 0.8, levels: 4, ratio: 0.0092, ratioPower: 1.05,
     baseSize: 0.2, shape: 7 /* widest low down, drawn out above */, flare: 0.35,
     decurrentTrunk: true, decurrentTrunkExtension: 0.02,

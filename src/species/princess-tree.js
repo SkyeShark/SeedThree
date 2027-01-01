@@ -83,6 +83,7 @@ export const princessTree = {
     bloomShare: 0.12, bloomStage: 0.86, fruitSet: 0.55,
   },
   params: {
+    youth: { flowers: 0.2, side: 1.4, stout: 1.8, leaf: 1.5 }, // (it flowers from its eighth year on: core/grow-up.js)
     scale: 11.5, scaleV: 1.6, levels: 4, ratio: 0.0165, ratioPower: 1.12 /* stout to the last twig */,
     baseSize: 0.2, shape: 8, crown: [0.84, 1, 1, 0.94, 0.78, 0.46], flare: 0.3,
     baseSplitAngle: 16, attractionUp: 0.35, attractionUpMinLevel: 2,

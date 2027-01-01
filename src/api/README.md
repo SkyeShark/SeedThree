@@ -45,6 +45,7 @@ Then set only what the shot needs:
 
 ```js
 generate({ species: 'whiteOak', seed: 1737, controls: { height: 22 } });
+generate({ species: 'whiteOak', seed: 1737, controls: { height: 22, age: 0.2 } }); // the same oak as a sapling (0 a seedling .. 1 full-grown)
 ```
 
 (`getSchema(key)` still returns the full vocabulary as JSON for tooling that
@@ -115,9 +116,9 @@ scene.add(group);               // a THREE.LOD; three.js switches its levels wit
 ```
 
 Stop your render loop while it runs (it draws into its own targets), and give `assets` back for the next seed of the
-same species: then nothing is loaded twice. `phone: true` grows it for phones: a plant whose full level is over 50,000
-triangles goes without it, and LOD1 stands nearest, made to that limit out of the same leaves (`lod.phoneNear` moves
-it in `generate()` and `createTree()`, with `lod.mobileTarget: true`).
+same species: then nothing is loaded twice. `phone: true` grows it for phones: LOD0, LOD1 and LOD2 with about 20,000,
+10,000 and 4,600 triangles at the most (a large crown up to 30,000 and 12,000), from the same distances on, the same plant in the same places (`lod.phoneNear` moves the
+first limit, and the others with it, in `generate()` and `createTree()`, with `lod.mobileTarget: true`).
 
 Shadows on leaves want a fine shadow map near by. The app's `CloseShadowNode` keeps one round the place you look at,
 beside the wide one:
@@ -180,8 +181,9 @@ summed coverage made equal to that rung's at the switch distance). Pass the
 `scene` the tree is lit in and the impostor's lit colour is matched to that rung's
 too, under the scene's own lights, as a curve in the angle between the viewer and
 the sun (`stats.tone`; without a scene the tone stays 1). A second call replaces the
-first impostor. `exportGLB()` writes the far LOD as two crossed cards (the
-impostor's own +z and +x views).
+first impostor. In the app's `.glb`, and in the one `scripts/plant.mjs export
+--as glb` writes, the far LOD is two crossed cards (the impostor's own +z and +x
+views); the plain `exportGLB()` leaves it out.
 
 It runs in the browser and in Deno with three's own renderer
 (`scripts/plant/studio.mjs` does all of it); *not yet run under eidoverse's engine*.
@@ -221,7 +223,7 @@ app, and its pure parts in Node (`test/horizon-forest.test.js`).
 ## Stats
 
 ```js
-stats.summary   // { lodCount, widthMeters, heightMeters, depthMeters, lod0Triangles }
+stats.summary   // { lodCount, widthMeters, heightMeters, depthMeters, lod0Triangles }, and fullTriangles where a phone's LOD0 is lighter than the full plant
 stats.perLod    // [{ name, distance, meshes, instances, triangles, verts }]
 stats.boundingBox
 ```
@@ -239,8 +241,10 @@ await Deno.writeTextFile('tree.seedthree.json', JSON.stringify(preset, null, 2))
 ## GLB export (geometry)
 
 Materials are swapped to plain standard materials so the GLB opens anywhere (the
-TSL/textured look is a live-render feature). It holds the levels the app shows,
-numbered from `_LOD0`. Node resolves the exporter itself; a Deno import map
+TSL/textured look is a live-render feature): one colour for leaves, one for wood.
+It holds the levels the app shows, each a group of its own, numbered from `_LOD0`.
+With its pictures: `node scripts/plant.mjs export whiteOak --as glb`, which writes
+the app's own file. Node resolves the exporter itself; a Deno import map
 without `three/addons/` has no name for it, so pass the class:
 
 ```js
@@ -277,7 +281,7 @@ What is in it: [`docs/engine-export.md`](../../docs/engine-export.md#the-web-pac
 
 With a renderer, `exportEnginePack()` writes what the app's *Download engine pack* does: the
 textured `.glb` with its impostor, the impostor's two atlases as PNG, its numbers as JSON, and
-a folder per engine, three.js and Unreal (what is in it and how to draw it:
+a folder per engine, three.js, Unreal and Godot (what is in it and how to draw it:
 [`docs/engine-export.md`](../../docs/engine-export.md)). Give it a plant of `createFullTree()`.
 
 ```js

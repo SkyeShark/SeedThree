@@ -51,6 +51,7 @@ export const apple = {
     lengthScaled: 1,   // shoots in proportion to each spur's length: no pile on the short ones
   },
   params: {
+    youth: { flowers: 0.18 }, // (apples from its fifth year on: core/grow-up.js)
     // About five and a half metres tall and six to seven across.
     scale: 5.6, scaleV: 0.5, levels: 4, ratio: 0.036, ratioPower: 1.35,
     baseSize: 0.16, shape: 8, crown: [0.84, 1, 0.97, 0.86, 0.66, 0.3] /* its outline from foot to top, off photographs: a low, broad dome */, flare: 0.55,

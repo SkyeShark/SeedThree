@@ -57,6 +57,7 @@ export const olive = {
     alphaDitherMip: 6, alphaDitherRange: [0.02, 0.6],
   },
   params: {
+    youth: { flowers: 0.22 }, // (olives from its seventh year on: core/grow-up.js)
     // Three stems 50-75 cm through, fused at the foot into one broad trunk that parts about a metre up (ratio and flare
     // are each stem's own); a slight flare, since a full one on three leaning stems makes a foot nearly 2 m wide.
     scale: 8, scaleV: 1.5, levels: 4, ratio: 0.04, ratioPower: 1.25,

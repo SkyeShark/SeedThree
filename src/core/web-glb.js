@@ -1,4 +1,4 @@
-// A plant as one small .glb for a web page: its levels and, where a phone needs one, a lighter near one, the far impostor, the wind. Written for
+// A plant as one small .glb for a web page: its levels and, where a phone needs them, lighter ones, the far impostor, the wind. Written for
 // the web pack (web-pack.js), read by api/plant.js.
 //
 // The file for other engines (export-glb.js) holds every leaf as triangles and its pictures as PNG. This one is plain glTF too,

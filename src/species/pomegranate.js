@@ -87,6 +87,7 @@ export const pomegranate = {
     ],
   },
   params: {
+    youth: { flowers: 0.2 }, // (it bears from its third year on: core/grow-up.js)
     // 3.5-5 m tall, the crown about as wide as tall and starting a quarter of the way up. Every stem of the clump is
     // slender, 8-10 cm through above a slight flare at the foot (ratio is each stem's own, not a one-trunk tree's):
     // limbs up to 4 cm, twigs a few millimetres.

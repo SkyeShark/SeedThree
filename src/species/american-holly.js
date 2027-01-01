@@ -55,6 +55,7 @@ export const americanHolly = {
     trunkClearRadius: 0.3, lengthScaled: 1,
   },
   params: {
+    youth: { flowers: 0.22, bare: 0.05 }, // (berries from its seventh year on: core/grow-up.js)
     scale: 10.5, scaleV: 1.4, levels: 4, ratio: 0.0115, ratioPower: 1.32,
     baseSize: 0.05, shape: 8, crown: [0.86, 1, 0.94, 0.8, 0.56, 0.2], flare: 0.22, attractionUp: 0.05,
     baseSplits: 0, baseSplitAngle: 9,

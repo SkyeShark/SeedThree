@@ -159,7 +159,7 @@ JSON alike):
 | `layout`, `grid`, `frameSize` | `"hemi-octahedral"`, views a side, texels a view |
 | `maxMip` | the deepest mip level to read |
 | `center`, `radius` | the sphere every view frames, in the plant's frame, metres |
-| `distances` | metres from the camera from which each `_LODn` shows, in the order of their numbers; the last is the impostor's. As many as the plant shows: mostly four, three where it leaves one out (a weeping willow, a plant exported with *Mobile performance target* on) |
+| `distances` | metres from the camera from which each `_LODn` shows, in the order of their numbers; the last is the impostor's. As many as the plant shows: four, or three where it leaves one out (a weeping willow) |
 | `coverGain` | what its coverage is multiplied by at its switch, so that it is as dense there as the level it takes over from; eases to 1 by 1.25 x that distance. In the pack 1 or more: the partly covered texels thicken. In the app's own .glb also less, and then whole clumps of 4 x 4 texels drop out |
 | `roughness`, `farRoughness` | at mip level 0, and from level 3 on, where a texel averages the normals of many leaves; in between linear in their squares |
 | `transmission` | linear RGB; x the atlas' A it is the colour of the light through a leaf |
@@ -344,7 +344,7 @@ engine's program, it lets that import two plants, without a window, and reads ba
 White_Oak_seed1/
   White_Oak_seed1.html     the plant and a small wood, everything in one file: a double click shows it
   index.html  lib/         the same page out of its parts, with the files of three.js it needs
-  White_Oak_seed1.glb      every level, a lighter near one for phones, the far impostor, the wind
+  White_Oak_seed1.glb      every level, lighter ones for phones beside them, the far impostor, the wind
   plant.js                 the module that draws it (plant.d.ts: its types)
   README.md  AGENTS.md     how to use it, for people and for coding agents
 ```
@@ -370,9 +370,10 @@ are nodes that only `SEEDTHREE_plant`, at the root of the file, and `MSFT_lod` k
 writer lists what is added: how far the wind carries each vertex and each leaf, how much sky the wood sees and how stout it is, where a limb wears its
 bough's bark, and what the app's shaders know of a leaf (how much they differ, how pale they are beneath) and of a species' bark.
 
-**For a phone** the plant is the one of the app's *Mobile performance target*: where the finest level is too heavy, its next one, grown for that limit,
-stands nearest. The exporter grows it out of the same seed beside the plant that is shown, writes that one level beside the others, and lets it go. A
-plant that is light enough has the same levels on both.
+**For a phone** the plant is the one of the app's *Mobile performance target*: LOD0, LOD1 and LOD2 from the same distances as on a desk, with about 20,000, 10,000
+and 4,600 triangles at the most (a large crown up to 30,000 and 12,000). The exporter grows it out of the same seed beside the plant that is shown, writes the levels that differ beside the
+others, and lets it go. A level that is light enough anyway is one and the same for both. (The `.glb` and the engine pack hold the levels that the app
+shows: a desk's, or a phone's with the switch on.)
 
 **A dense wood.** `plantForest` keeps the near trees under a number of triangles: when they ask for more, all levels change at a smaller
 share of their distances. What is out of view is drawn as an impostor, for its shadow's sake.

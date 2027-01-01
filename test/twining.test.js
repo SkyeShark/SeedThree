@@ -2,8 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Vector3 } from 'three/webgpu';
+import { generate, SPECIES } from '../src/api/seedthree.js';
 import { bow, generateTwiner, placeAt, steepness, WINDS } from '../src/core/twining.js';
 import { Rng } from '../src/core/rng.js';
+import { japaneseHoneysuckle } from '../src/species/japanese-honeysuckle.js';
 import { orientalBittersweet } from '../src/species/oriental-bittersweet.js';
 import { applySpeciesControls, controlsFromSpecies } from '../src/ui/controls.js';
 
@@ -20,6 +22,8 @@ function toSkin(p, points, radii) {
 /** All wood of a plant, each piece with the box it stands in, so that far ones are passed over. */
 const boxed = (name, points, radii) => { const lo = points[0].clone(), hi = lo.clone(); for (const p of points) { lo.min(p); hi.max(p); } const r = Math.max(...radii); return { name, points, radii, lo: lo.subScalar(r + 0.05), hi: hi.addScalar(r + 0.05) }; };
 const inside = (b, p) => p.x > b.lo.x && p.y > b.lo.y && p.z > b.lo.z && p.x < b.hi.x && p.y < b.hi.y && p.z < b.hi.z;
+/** So near counts as touching: a millimetre and a half, and what the rings of a thin stem stand off on purpose (WINDS.proud, a share of `cuts`; 0 where it is not asked for). */
+const touch = (plant) => { const c = plant.strands[0]?.strand.c; return 0.0015 + (c ? c.proud * c.cuts : 0); };
 
 /**
  * Every point of every stem of a plant: { g, i, borne: how far its skin is from the nearest other wood's (or the ground), deep: how far it is inside the wood of tree or fence (below 0: clear), on: what the plant says bears it,
@@ -34,7 +38,7 @@ function measured(plant) {
       const bark = g.on[i]?.swell; if (bark && g.strand.level > 1) { const [s, a] = placeAt(g.on[i], p, g.out[i]), R = g.on[i].thick(s), skin = toSkin(p, g.on[i].points, g.on[i].radii) - r - R * (bark(s, a) - 1); near = Math.min(near, Math.abs(skin)); } // (a young one lies on the bark as it has swollen over the old)
       return { g, i, borne: near, deep, on: g.on[i], r };
     });
-    const held = own.filter((m) => m.borne < 0.0015).map((m) => g.u[m.i]); for (const m of own) m.back = held.reduce((least, u) => Math.min(least, Math.abs(u - g.u[m.i])), Infinity); out.push(...own);
+    const held = own.filter((m) => m.borne < touch(plant)).map((m) => g.u[m.i]); for (const m of own) m.back = held.reduce((least, u) => Math.min(least, Math.abs(u - g.u[m.i])), Infinity); out.push(...own);
     for (let i = 1; i < g.points.length; i++) if (!g.on[i] && !g.on[i - 1]) { const p = g.points[i].clone().lerp(g.points[i - 1], 0.5), r = g.radii[i]; let deep = -Infinity; for (const w of wood) if (inside(w, p)) deep = Math.max(deep, r - toSkin(p, w.points, w.radii)); out.push({ g, i, borne: 0, back: 0, deep, on: null, r }); } // (and the middle of every piece that goes through the open)
   }
   return out;
@@ -65,7 +69,7 @@ function lies(plant, on, name) {
   const thick = Math.max(...plant.strands.filter((g) => g.strand.level === 1).map((g) => g.radii[0]), 0), high = Math.max(0.013, 1.9 * thick), long = Math.max(0.14, 18 * thick); let places = 0, close = 0; for (const m of measured(plant)) {
     const { g, i, r } = m, at = () => `${name}: ${g.strand.key} at ${g.u[i].toFixed(2)} m`; if (g.u[i] < 0.03 || g.points[i].y < r + 0.01) continue;
     assert.ok(m.deep < (on === 'tree' ? 0.62 * r : 0) + 0.0055, `${at()}: ${(m.deep * 1000).toFixed(1)} mm in the wood (it is ${(r * 2000).toFixed(1)} thick)`); // (into living bark it sinks with the years)
-    if (!m.on?.points) continue; places++; if (m.borne < 0.0015) { close++; continue; }
+    if (!m.on?.points) continue; places++; if (m.borne < touch(plant)) { close++; continue; }
     // where it goes over another it bridges a little way before and behind that, as a taut stem does: a finger's breadth, and no more of it than there is to cross
     assert.ok(m.back < long && m.borne < high, `${at()}: ${(m.borne * 1000).toFixed(1)} mm off everything, ${(m.back * 100).toFixed(0)} cm from its nearest hold`);
   }
@@ -73,13 +77,38 @@ function lies(plant, on, name) {
 }
 
 // every dial at its two ends, as the app sets them (src/species/twiner-controls.js), one after the other
-const DIALS = [...orientalBittersweet.controls, ...orientalBittersweet.advancedControls].filter((d) => d.min !== undefined && !/^(leafLong|leafEvery|fruit|fruitSize)$/.test(d.key)), ENDS = WHERE.flatMap((on) => DIALS.filter((d) => !d.only || d.only.climbs.includes(on)).flatMap((d) => [d.min, d.max].map((v) => ({ on, key: d.key, v }))));
-test('at every end of every dial the stems still lie on what they wind round, and none is in the wood', () => {
-  let looked = 0; for (const [n, { on, key, v }] of ENDS.entries()) {
-    const T = applySpeciesControls(orientalBittersweet, { ...controlsFromSpecies(orientalBittersweet), climbs: on, [key]: v }), seed = 1 + (n % 5), plant = generateTwiner(T.params, new Rng(`Winding:${seed}`)), share = lies(plant, on, `${on} ${seed}, ${key} ${v}`); if (plant.strands.length) looked++;
+const dials = (s) => [...s.controls, ...s.advancedControls].filter((d) => d.min !== undefined && !/^(leafLong|leafEvery|fruit|fruitSize|flowers|headSize)$/.test(d.key)), ends = (s) => WHERE.flatMap((on) => dials(s).filter((d) => !d.only || d.only.climbs.includes(on)).flatMap((d) => [d.min, d.max].map((v) => ({ on, key: d.key, v }))));
+for (const species of [orientalBittersweet, japaneseHoneysuckle]) test(`${species.name}: at every end of every dial the stems still lie on what they wind round, and none is in the wood`, () => {
+  let looked = 0; for (const [n, { on, key, v }] of ends(species).entries()) {
+    const T = applySpeciesControls(species, { ...controlsFromSpecies(species), climbs: on, [key]: v }), seed = 1 + (n % 5), plant = generateTwiner(T.params, new Rng(`Winding:${seed}`)), share = lies(plant, on, `${on} ${seed}, ${key} ${v}`); if (plant.strands.length) looked++;
     assert.ok(share > (key === 'thick' ? 0.7 : 0.86), /* (at its upper end an arm's thickness round a sapling or a wire) */ `${on} ${seed}, ${key} ${v}: ${(100 * share).toFixed(1)} % of the places lie on what bears them`);
   }
   assert.ok(looked > 40, `${looked} plants looked at`);
+});
+
+for (const species of [orientalBittersweet, japaneseHoneysuckle]) test(`${species.name}: between its rings, too, a stem is to be seen all along what it winds round`, () => {
+  for (const on of WHERE) for (const seed of [1, 2, 3]) {
+    const T = applySpeciesControls(species, { ...controlsFromSpecies(species), climbs: on }), plant = generateTwiner(T.params, new Rng(`${T.name}:${seed}`)); let all = 0, gone = 0; for (const g of plant.strands) for (let i = 1; i < g.points.length; i++) {
+      const pole = g.on[i]; if (!pole?.points || pole !== g.on[i - 1]) continue; const r = (g.radii[i] + g.radii[i - 1]) / 2, stands = toSkin(g.points[i].clone().lerp(g.points[i - 1], 0.5), pole.points, pole.radii); all++; if (stands < -0.3 * r) gone++; // (a slight one has three sides, and a flat one is half its radius from its middle)
+    }
+    assert.ok(all > 100 && gone < 0.02 * all, `${on} ${seed}: of ${all} pieces ${gone} are out of sight in the wood`);
+  }
+});
+
+test('Japanese Honeysuckle: no shoot in the open goes through tree or fence, wherever along it one looks', () => { // (WINDS.wary)
+  const species = japaneseHoneysuckle; for (const on of WHERE) for (const seed of [1, 2, 3]) {
+    const T = applySpeciesControls(species, { ...controlsFromSpecies(species), climbs: on }), plant = generateTwiner(T.params, new Rng(`${T.name}:${seed}`)), wood = plant.poles.map((q) => boxed(q.name, q.points, q.radii)); let all = 0, through = 0, most = 0;
+    for (const g of plant.strands) for (let i = 1; i < g.points.length; i++) { if (g.on[i] || g.on[i - 1] || g.u[i] < 0.05) continue; all++; let deep = -Infinity; for (let k = 0; k <= 10; k++) { const p = g.points[i - 1].clone().lerp(g.points[i], k / 10); for (const w of wood) if (inside(w, p)) deep = Math.max(deep, g.radii[i] - toSkin(p, w.points, w.radii)); } if (deep > 0.002) through++; most = Math.max(most, deep); }
+    assert.ok(all > 1000 && through < 0.002 * all && most < 0.009, `${on} ${seed}: ${through} of ${all} pieces, the deepest ${(most * 1000).toFixed(1)} mm`);
+  }
+});
+
+for (const species of ['orientalBittersweet', 'japaneseHoneysuckle']) test(`${SPECIES[species].name}: farther off its leaves thin evenly: the middle of a fence or a trunk keeps its share as the two ends do`, () => {
+  for (const [climbs, axis] of [['rails', 0], ['wires', 0], ['tree', 1]]) {
+    const lod = generate({ species, seed: 2, controls: { climbs } }).group.getObjectByProperty('isLOD', true), places = lod.levels.slice(0, 3).map(({ object }) => { const at = []; object.traverse((m) => { if (m.isInstancedMesh && m.name === 'foliage') for (let i = 0; i < m.count; i++) at.push(m.instanceMatrix.array[i * 16 + 12 + axis]); }); return at.sort((a, b) => a - b); });
+    const near = places[0], lo = near[Math.floor(0.03 * near.length)], hi = near[Math.floor(0.97 * near.length)], share = (at, k) => at.filter((v) => v >= lo + (k * (hi - lo)) / 5 && v < lo + ((k + 1) * (hi - lo)) / 5).length / at.length; assert.ok(near.length > 1000);
+    for (const [i, far] of places.entries()) for (let k = 0; i && k < 5; k++) assert.ok(Math.abs(share(far, k) / share(near, k) - 1) < 0.2, `${climbs}, level ${i}, fifth ${k + 1} of it: ${(100 * share(far, k)).toFixed(0)} % of its leaves, near by ${(100 * share(near, k)).toFixed(0)}`);
+  }
 });
 
 for (const on of ['thicket', 'ground']) test(`${on}: ten vines that find nothing to climb: none is in the ground, their canes and hoops are borne at their feet, and whatever lies on one of its kind goes round it`, () => {

@@ -36,7 +36,15 @@ export const CACTUS_RUNGS = [
   { gap: 1.4, bend: 26, across: null, sides: 10, dome: [0.7, 1], over: false, out: 0, holes: false },
 ];
 
-const rungOf = (plan, n) => ({ ...CACTUS_RUNGS[n], ...plan.cfg.rungs?.[n] }); // (a species of slender columns may draw less)
+const rungOf = (plan, n) => (typeof n === 'object' ? n : { ...CACTUS_RUNGS[n], ...plan.cfg.rungs?.[n] }); // (a species of slender columns may draw less)
+
+/** What a phone draws of it, from rich to poor: [which rung, its rings so many times farther apart, what else is different]. Two sides to a rib go first, then the spines that stand out or those over the crests, and the ribs last. */
+const TWO = { across: [0, 0.5], flat: 0.75 }, PHONE = [[1, 0.7, { out: 1 }], [1, 1, { out: 1 }], [1, 1.5, { out: 1 }], [1, 1, { ...TWO, out: 1 }], [1, 1.5, { ...TWO, out: 1 }], [1, 2.2, { ...TWO, out: 1 }], [1, 3, { ...TWO, out: 1 }], [1, 2.2, { ...TWO, out: 0 }], [1, 1.5, { ...TWO, over: false, out: 1 }], [1, 3, { ...TWO, over: false, out: 1 }], [3, 0.7, { out: 1 }], [3, 1, { out: 1 }], [3, 1], [3, 2]];
+/** A phone's rung for so many triangles, skin and spines. `near`: a level on which a hole may be seen; its mouth is cut into the skin where that is fine enough (`holes`). */
+export function phoneRung(plan, room, near = true) {
+  const count = (rung) => { let n = 0; for (const axis of plan.axes) { const rows = rings(axis, rung).length - 1; n += 2 * rows * (rung.across ? axis.ribs * rung.across.length : rung.sides) + 2 * rows * axis.ribs * ((rung.over ? 2 : 0) + (rung.out ?? 0)) + (rung.out ? 6 : 0); } return n; };
+  let rung; for (const [n, by, more] of PHONE) { const own = rungOf(plan, n); rung = { ...own, gap: own.gap * by, bend: own.bend * by ** 0.6, ...more, holes: near && n < 2 }; if (count(rung) <= room) break; } return rung;
+}
 
 // ---- one axis: a smooth line through the points of a chain of stems, with a frame that does not twist
 

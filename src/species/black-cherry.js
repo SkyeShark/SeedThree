@@ -17,9 +17,9 @@ const SHOOTS = [
   [[0.00488, 0.33887, 0.43262, 0.6377], 1.4323, 0.501, 0.211], [[0.44238, 0.33887, 0.87012, 0.61377], 1.5567, 0.467, 0.207],
 ].map(at);
 const OCTOBER = at([[0.16602, 0.00488, 0.57568, 0.31641], 1.3159, 0.526, 0.148]); // the same in yellow, orange and red, half its leaves gone
-const IN_FLOWER = at([[0.58545, 0.00488, 0.99512, 0.27832], 1.4992, 0.525, 0.179]); // and in May, a spike of white flowers, 11 to 13 cm long, at the end of every shoot
+const IN_FLOWER = { ...at([[0.58545, 0.00488, 0.99512, 0.27832], 1.4992, 0.525, 0.179]), flower: true }; // and in May, a spike of white flowers, 11 to 13 cm long, at the end of every shoot
 // A shoot that hangs, its leaves along it: at the ends of the outer twigs.
-const HANGING = { uv: [0.00488, 0.00488, 0.15625, 0.32422], widthRatio: 0.4738, size: 0.566, sizeVar: 0.2, chance: 0.42, perBranch: 1, startFrac: 0.72, downAngle: 22, downAngleV: 12, droop: 74, droopV: 16, quads: 1 };
+const HANGING = { uv: [0.00488, 0.00488, 0.15625, 0.32422], widthRatio: 0.4738, size: 0.566, sizeVar: 0.2, chance: 0.42, perBranch: 1, startFrac: 0.72, downAngle: 22, downAngleV: 12, droop: 74, droopV: 16, quads: 1, leafy: true };
 
 // The scales of the bark: the tile shows them all over the trunk, and some stand off it, so that against the light its edge is ragged. Four of them, cut out of the
 // tile, 6 cm long, sit on every piece of wood thicker than a hand: held at their upper end, their sides and their lower end curled outward.
@@ -106,6 +106,7 @@ export const blackCherry = {
     accents: YEAR[1].on,
   },
   params: {
+    youth: { flowers: 0.2 }, // (it flowers from ten years on: core/grow-up.js)
     scale: 17, scaleV: 1.3, levels: 4, ratio: 0.0147, ratioPower: 0.95,
     baseSize: 0.36, shape: 8, crown: [0.56, 0.9, 1, 0.92, 0.74, 0.36] /* its outline from foot to top, off photographs */, flare: 0.5, foot: { height: 0.85, spread: 0.36, ribs: 0.86, roots: 8 },
     decurrentTrunk: true, decurrentTrunkExtension: 0.01, attractionUp: 0.2, attractionUpMinLevel: 1,

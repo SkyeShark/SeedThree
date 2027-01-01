@@ -43,6 +43,7 @@ export const englishOak = {
     lengthScaled: 1,   // shoots spaced evenly along every twig: no pile on the short upper ones
   },
   params: {
+    youth: { flowers: 0.33 }, // (acorns from its thirtieth year on: core/grow-up.js)
     scale: 17, scaleV: 3, levels: 4, ratio: 0.04, ratioPower: 1.45,
     baseSize: 0.13, shape: 8, crown: [0.74, 0.98, 1, 0.9, 0.7, 0.3] /* its outline from foot to top, off photographs */, flare: 0.8, foot: { height: 1.2, spread: 0.5, ribs: 0.85, roots: 8 }, attractionUp: 0.4,
     // The massive trunk goes out low, a third of the way up, into three heavy limbs; four to six more leave it below, the lowest nearly level. Every one of them

@@ -54,7 +54,7 @@ export const orientalBittersweet = {
   },
   params: {
     climb: {
-      ways: 'winds', on: 'tree', hand: 1, age: 0.75, host: true,
+      ways: 'winds', wary: true, on: 'tree', hand: 1, age: 0.75, host: true,
       height: 3.6, radius: 0.036, bent: 1, width: { tree: 1, rails: 4.6, wires: 4.6, thicket: 2.4, ground: 2.4 }, starts: { tree: 4, rails: 7, wires: 8, thicket: 14, ground: 9 },
       thick: 0.013, thin: 0.0011, turns: 1, rope: 0.55, swell: 0.56, bite: 0.6, whips: 1, whip: 1.05, twiners: 1, bare: 0.1, stiff: 3.4e9,
       sprays: { every: 0.09, long: 0.28, vary: 0.45, thick: 0.0014 },

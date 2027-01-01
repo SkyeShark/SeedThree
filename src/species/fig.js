@@ -89,6 +89,7 @@ export const fig = {
     transmit: [0.087, 0.138, 0.008],
   },
   params: {
+    youth: { flowers: 0.2, side: 0.7, stout: 2 }, // (figs from its third year on: core/grow-up.js)
     // 3.3 to 4 m tall, 6 to 7 m wide. Stems 8 to 12 cm through, limbs half as thick, shoots as thick as a finger to
     // their ends.
     scale: 3.1, scaleV: 0.3, levels: 3, ratio: 0.0175, ratioPower: 0.85,

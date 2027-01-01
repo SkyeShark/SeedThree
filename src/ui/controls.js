@@ -205,7 +205,7 @@ export function buildGUI(opts) {
   // plant exposes sliders for ITS OWN branching type.
   const shape = gui.addFolder('Shape & Foliage');
   // A dial that does something only while another one stands somewhere (`only: { growsFrom: [1] }`, the height of a stump) is seen only then.
-  const fits = new Map(), fit = () => { for (const [ct, only] of fits) ct.show(Object.entries(only).every(([key, values]) => values.includes(Number(proxy[key])))); };
+  const fits = new Map(), fit = () => { for (const [ct, only] of fits) ct.show(Object.entries(only).every(([key, values]) => values.some((v) => String(v) === String(proxy[key])))); };
   function buildParamControls() {
     shape.controllers.slice().forEach((ct) => ct.destroy()); fits.clear();
     const sp = speciesMap[state.speciesKey];
@@ -339,12 +339,12 @@ export function buildGUI(opts) {
       'LOD2 — baked cards': 2,
       'LOD3 — impostor': 3,
     }).name('Preview level').onChange(() => onOpt('preview'));
-    // Mobile target: a plant whose LOD0 is over the limit goes without it, and LOD1
-    // stands nearest, grown to that limit out of the same leaves (lod-distances.js).
+    // Mobile target: every level that is over its limit is drawn anew for it, the same
+    // plant at the same distances (lod-distances.js).
     cMobile = opt.add(optState, 'mobileTarget').name('Mobile performance target')
       .onChange(() => { applyMobileUI(); onOpt('rebuild'); });
     cMeshQ = opt.add(optState, 'meshQuality', 0.3, 1, 0.05).name('LOD0 mesh quality').onChange(() => onOpt('rebuild'));
-    cPhone = opt.add(optState, 'phoneNear', 10000, 120000, 5000).name('Mobile: triangles at most').onChange(() => onOpt('rebuild'));
+    cPhone = opt.add(optState, 'phoneNear', 5000, 60000, 1000).name('Mobile: triangles at most').onChange(() => onOpt('rebuild'));
     opt.add(optState, 'lod1Dist', 5, 80, 1).name('LOD1 at (m)').onChange(() => onOpt('dist'));
     opt.add(optState, 'lod2Dist', 15, 150, 1).name('LOD2 at (m)').onChange(() => onOpt('dist'));
     opt.add(optState, 'billboardDist', 30, 300, 1).name('Billboard at (m)').onChange(() => onOpt('dist'));

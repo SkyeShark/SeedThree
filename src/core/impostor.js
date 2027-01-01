@@ -42,9 +42,10 @@ import {
   DoubleSide, HalfFloatType, BufferGeometry, BufferAttribute, InstancedBufferAttribute, DataTexture,
   RGBAFormat, UnsignedByteType, SRGBColorSpace, NoColorSpace, LinearFilter, NearestFilter, ClampToEdgeWrapping, DynamicDrawUsage,
 } from 'three/webgpu';
-import { texture, float, vec2, vec3, vec4, normalWorld, normalView, positionView, luminance, abs, max, materialNormal } from 'three/tsl';
+import { texture, float, vec2, vec3, vec4, normalWorld, normalView, positionGeometry, positionView, luminance, abs, max, materialNormal } from 'three/tsl';
 import { windStrength, inBake, stilled, sunDirectionUniform } from './wind.js';
 import { TRANSMIT } from './leaf-light.js';
+import { fullPlant } from './lod-distances.js';
 import { buildCoverageMips, mipChainTexture, readTexturePixels } from './coverage-mips.js';
 import {
   IMPOSTOR_DEFAULTS, frameList, frameBasis, frameDirection, cropFrame, hemiOctDecode, halfToFloat,
@@ -248,7 +249,7 @@ export async function bakeGroupToTextures(renderer, sourceRoot, views, opts = {}
   // from sharing capture materials across meshes anyway.
   const original = new Map(meshes.map((m) => [m, m.material]));
   const captures = {};
-  for (const ch of ['albedo', 'normal', 'rough', 'trans']) captures[ch] = new Map(meshes.map((m) => [m, ch === 'albedo' ? ownColour(m.material) : captureMaterial(m, ch)]));
+  for (const ch of ['albedo', 'normal', 'rough', 'trans']) captures[ch] = new Map(meshes.map((m) => [m, ch === 'albedo' ? ownColour(m.material, m.geometry.userData.gaps) : captureMaterial(m, ch)]));
   const setChannel = (ch) => {
     for (const m of meshes) m.material = ch ? captures[ch].get(m) : original.get(m);
   };
@@ -328,10 +329,12 @@ function cutoutMaterial(src, outputNode, m = new MeshBasicNodeMaterial()) {
 /**
  * The colour a surface has of itself, with its own shade in it, whatever light it stands in: that is what a picture of it holds. (Lit by a white sky for it, leaves brought the sky's mirror in their wax and the
  * light through their blades into the picture, a grey cast that was then lit a second time: a persimmon's twig came out half as green as its leaves, and every crown greyer from its card level on.)
+ * `gaps`, 0..1: how dark a leaf is at its foot, where the others stand round it.
  */
-function ownColour(src) {
+function ownColour(src, gaps = 0) {
   const m = cutoutMaterial(src); m.transparent = src.transparent; m.alphaToCoverage = src.alphaToCoverage; m.vertexColors = src.vertexColors;
   if (src.alphaTestNode) m.alphaTestNode = src.alphaTestNode; if (src.aoNode) m.aoNode = src.aoNode;
+  if (gaps && m.colorNode) { const lit = positionGeometry.y.mul(0.7 * gaps).add(1 - 0.5 * gaps); m.colorNode = vec4(m.colorNode).mul(vec4(lit, lit, lit, 1)); }
   return m;
 }
 
@@ -1364,7 +1367,7 @@ async function measureCardTone(renderer, o) {
   const { tree, scene, distance } = o ?? {};
   if (!tree?.levels || !scene || !(distance > 0)) return null;
   const level = (n) => tree.levels.find((l) => l.object.userData?.lodName === n)?.object ?? null;
-  const lod0 = level('LOD0'), lod2 = level('LOD2');
+  const lod0 = fullPlant(tree), lod2 = level('LOD2');
   if (!lod0 || !lod2) return null;
   let tone = null;
   lod2.traverse((m) => { if (!tone && m.isMesh && m.material?.userData?.cardTone) tone = m.material.userData.cardTone; });
@@ -1392,7 +1395,7 @@ async function measureCardTone(renderer, o) {
  * one plane: at the switch some sets covered 0.8 of LOD0's crown (it thinned, the limbs showing through: apple,
  * American sycamore, dogwood), the conifers' needle sprays up to 1.5x (the needles thickened into solid blades:
  * ponderosa pine). Run before the card tone and the impostor's calibrations, which measure the rung as it then draws.
- * @param {object} o  { tree: the LOD, distance: LOD2's switch, fov=50, canvasHeight }
+ * @param {object} o  { tree: the LOD, distance: LOD2's switch, fov=50, canvasHeight, level: 'LOD2'; 'LOD1' matches, at LOD1's own switch, the pictures that only the nearer levels wear (a phone's twigs: branch-cards.js bakeCardSets) }
  * @returns {Promise<{gain:number, coverage:number, before:number, ms:number}|null>}
  */
 export const calibrateCardCoverage = (...what) => stilled(() => measureCardCoverage(...what));
@@ -1400,10 +1403,11 @@ async function measureCardCoverage(renderer, o) {
   const { tree, distance } = o ?? {};
   if (!tree?.levels || !(distance > 0)) return null;
   const level = (n) => tree.levels.find((l) => l.object.userData?.lodName === n)?.object ?? null;
-  const lod0 = level('LOD0'), lod2 = level('LOD2');
-  if (!lod0 || !lod2) return null;
-  const covers = new Set();
-  lod2.traverse((m) => { if (m.isMesh && m.material?.userData?.cardCover) covers.add(m.material.userData.cardCover); });
+  const lod0 = fullPlant(tree), rung = level(o.level ?? 'LOD2');
+  if (!lod0 || !rung) return null;
+  const coversOf = (object) => { const covers = new Set(); object?.traverse((m) => { if (m.isMesh && m.material?.userData?.cardCover) covers.add(m.material.userData.cardCover); }); return covers; };
+  const covers = coversOf(rung);
+  if (o.level === 'LOD1') for (const u of coversOf(level('LOD2'))) covers.delete(u); // (matched at LOD2's switch already)
   if (!covers.size) return null;
   const t0 = now();
   tree.updateMatrixWorld(true);
@@ -1419,7 +1423,7 @@ async function measureCardCoverage(renderer, o) {
   const plain = TONE_RIG.plain;
   const dirs = [[20, 10], [80, 10], [140, 10], [200, 10], [260, 10], [320, 10], [50, 40], [230, 40]];
   const rowBytes = Math.ceil((size * 4) / 256) * 256;
-  const reference = rungProbes(lod0), subject = rungProbes(lod2);
+  const reference = rungProbes(lod0), subject = rungProbes(rung);
   const prev = { rt: renderer.getRenderTarget(), color: renderer.getClearColor(new Color()), alpha: renderer.getClearAlpha() };
   // the white sum (coverage) of one rung from every camera
   const shoot = async (obj) => {
@@ -1453,8 +1457,8 @@ async function measureCardCoverage(renderer, o) {
     const start = [...covers][0].value;
     const before = await ratio(start);
     // coverage rises with the gain: bisect its log between 0.4 and 8 (the cut from 0.88 down to 0.044) for a match
-    // within ~1 %
-    let lo = 0.4, hi = 8;
+    // within ~1 % (nearer by no more than 2.5: beyond it one sees that the leaves swell)
+    let lo = 0.4, hi = o.level === 'LOD1' ? 2.5 : 8;
     if (before < 1) lo = start; else hi = start;
     let r = before, g = start;
     for (let it = 0; it < 8 && Math.abs(r - 1) > 0.01; it++) {

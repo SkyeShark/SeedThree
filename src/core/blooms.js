@@ -16,6 +16,7 @@ import { shineThrough, letThrough, mirrorSky, lowSky, throughFlesh, underDrops, 
 import { applyCoverageMipSet, rectsIn } from './coverage-mips.js';
 import { barkWindPosition, instancedBarkWindPosition } from './wind.js';
 import { readInside } from './inside.js';
+import { lighter } from './fruit.js';
 
 const RUNGS = 3;
 
@@ -97,23 +98,35 @@ export function bloomSnowSeats(plan, blooms) {
   return new Float32Array(out);
 }
 
-/** Where the heads need more triangles than there is room for, those deepest in the plant are drawn a step simpler, as many as it takes. */
-function fitRoom(all, shape, room, simpler) {
-  const count = (g) => (g.index ?? g.attributes.position).count / 3; let sum = all.reduce((n, b) => n + count(shape(b, 0)), 0); if (sum <= room) return;
-  const at = (b) => new Vector3().setFromMatrixPosition(b.matrix), mid = all.reduce((m, b) => m.add(at(b)), new Vector3()).divideScalar(all.length);
-  for (const { b } of all.map((b) => ({ b, out: at(b).distanceToSquared(mid) })).sort((x, y) => x.out - y.out)) { if (sum <= room) break; sum -= count(shape(b, 0)) - count(shape(b, 1)); simpler.add(b); }
+const facesOf = (g) => (g.index ?? g.attributes.position).count / 3;
+/** Where the heads need more triangles than there is room for, those deepest in the plant are drawn a step simpler, as many as it takes; `phone`: then the next step; and where even the simplest are too many, all by gathering their corners, or, of small ones with hardly a corner to spare, some are left out, evenly all over the plant (`gone`). */
+function fitRoom(all, shape, room, simpler, phone, gone) {
+  let sum = all.reduce((n, b) => n + facesOf(shape(b, 0)), 0); if (sum <= room) return;
+  const at = (b) => new Vector3().setFromMatrixPosition(b.matrix), mid = all.reduce((m, b) => m.add(at(b)), new Vector3()).divideScalar(all.length), inside = all.map((b) => ({ b, out: at(b).distanceToSquared(mid) })).sort((x, y) => x.out - y.out);
+  for (let step = 1; step <= (phone ? 2 : 1); step++) for (const { b } of inside) { if (sum <= room) return; sum -= facesOf(shape(b, step - 1)) - facesOf(shape(b, step)); simpler.set(b, step); }
+  if (!phone || sum <= room) return;
+  const free = all.filter((b) => !b.hole); // (a hole lines the mouth that is cut for it)
+  if (free.every((b) => !b.piece?.near && facesOf(shape(b)) < 60)) {
+    const least = 0.1 * sum, lot = new Map(free.map((b, i) => [b, ((i + 1) * 0.618034) % 1]));
+    for (const b of [...free].sort((x, y) => lot.get(x) - lot.get(y))) { if (sum <= Math.max(room, least)) break; sum -= facesOf(shape(b)); gone.add(b); } return;
+  }
+  const share = [0.8, 0.64, 0.5, 0.4, 0.3, 0.22, 0.16, 0.1].find((f) => f * sum <= room && free.reduce((n, b) => n + facesOf(shape(b, -f)), 0) <= room) ?? 0.1; for (const b of free) simpler.set(b, -share);
 }
+/** A piece's simplest shape, or so large a share of its triangles, for a phone: a flower stalk with fewer flowers (`close`: with all its branches and bracts, where it is seen from nearer by than a desk's), any other with its corners gathered (fruit.js). */
+const coarse = (piece, share, close) => ((piece.coarse ??= {})[`${share} ${close}`] ??= piece.near ? piece.near(share, close) : share < 1 ? lighter(piece.lods.at(-1), Math.max(8, facesOf(piece.lods.at(-1)) * share)) : piece.lods.at(-1));
+/** What all pieces of a plan take at one rung. */
+export const bloomsCost = (plan, blooms, rung = 0) => [...(plan?.values() ?? [])].reduce((n, b) => { const { lods } = b.piece ?? blooms[b.name]; return n + facesOf(lods[Math.min(lods.length - 1, rung + (b.coarser ?? 0))]); }, 0);
 
 /** How red the flesh is where a drop of juice stands by it, as leaf-light.js soaked draws it, for the plain colours of a file. p: from the drop's middle, in its radii (0: no drop) */
 const stained = (p) => { const l = p.length(), less = (from, to, v) => { const t = Math.max(0, Math.min(1, (v - from) / (to - from))); return 1 - t * t * (3 - 2 * t); }; return l ? 0.93 * less(1.08, 1.6, l) * (0.15 + 0.85 * less(-0.35, 0.6, p.y / l)) : 0; };
 
-/** One rung of all pieces as a mesh; null if there are none (and nothing to reuse). */
-export function buildBlooms(plan, blooms, material, rung = 0, reuse = null, room = Infinity) {
-  const all = [...(plan?.values() ?? [])];
+/** One rung of all pieces as a mesh; null if there are none (and nothing to reuse). `room`: so many triangles for all of them, the inner ones a step simpler for it, `phone`: as many steps as it takes. */
+export function buildBlooms(plan, blooms, material, rung = 0, reuse = null, room = Infinity, phone = false) {
+  let all = [...(plan?.values() ?? [])];
   if (!all.length) { if (reuse) reuse.visible = false; return reuse; }
   let verts = 0, idx = 0;
-  const simpler = new Set(), pieceOf = (b) => b.piece ?? blooms[b.name], shape = (b, more = simpler.has(b) ? 1 : 0) => { const { lods } = pieceOf(b); return lods[Math.min(lods.length - 1, rung + (b.coarser ?? 0) + more)]; };
-  if (room < Infinity) fitRoom(all, shape, room, simpler);
+  const simpler = new Map(), pieceOf = (b) => b.piece ?? blooms[b.name], shape = (b, more = simpler.get(b) ?? 0) => { const piece = pieceOf(b), { lods } = piece; if (more < 0) return coarse(piece, -more, rung < 2); const at = rung + (b.coarser ?? 0) + more; return phone && rung < 2 && at >= lods.length - 1 ? coarse(piece, 1, true) : lods[Math.min(lods.length - 1, at)]; };
+  if (room < Infinity) { const gone = new Set(); fitRoom(all, shape, room, simpler, phone, gone); if (gone.size) all = all.filter((b) => !gone.has(b)); }
   for (const b of all) { const g = shape(b); verts += g.attributes.position.count; idx += g.index ? g.index.count : g.attributes.position.count; }
   const pos = new Float32Array(verts * 3), nrm = new Float32Array(verts * 3), uvs = new Float32Array(verts * 2), wind = new Float32Array(verts), centre = new Float32Array(verts * 3), each = blooms.grown?.juice ? 4 : 1, own = new Float32Array(verts * each), index = verts > 65535 ? new Uint32Array(idx) : new Uint16Array(idx);
   const p = new Vector3(), n = new Vector3(), turn = new Quaternion(), at = new Vector3(), size = new Vector3();
@@ -141,4 +154,20 @@ export function buildBlooms(plan, blooms, material, rung = 0, reuse = null, room
   if (!reuse) mesh.name = 'blooms';
   mesh.visible = true; mesh.castShadow = true; mesh.receiveShadow = true; mesh.userData.snowSoft = true; mesh.userData.snowSeats = () => bloomSnowSeats(plan, blooms);
   return mesh;
+}
+
+/**
+ * A phone's flowers for so many triangles: where they are too many, every head wears its pictures (`cards`: head-cards.js, or null: then those inside are simpler), and with what is left the ones that see most of the sky
+ * (`open`: of a place) stand in the round.
+ * @returns {[Mesh|null, Mesh|null]}  both of them, in place of `kept`
+ */
+export function phoneBlooms(plan, { blooms, bloomMat }, rung, room, cards, open, [whole = null, pictured = null] = []) {
+  const detail = rung ? rung + 1 : [0, 1].find((k) => cards && plan.size * cards.faces(k) <= 0.4 * room) ?? 2;
+  if (!cards || bloomsCost(plan, blooms, Math.max(1, rung)) <= room || bloomsCost(plan, blooms, rung) <= plan.size * cards.faces(detail)) return [buildBlooms(plan, blooms, bloomMat, rung, whole, room, true), pictured && buildBlooms(null, blooms, cards?.material, 0, pictured)];
+  const each = cards.faces(detail), at = new Vector3(), round = new Map(), flat = new Map(); let left = room - plan.size * each;
+  for (const { key, b } of [...plan].map(([key, b]) => ({ key, b, open: open(at.set(0, 0.6 * b.piece.height, 0).applyMatrix4(b.matrix)) })).sort((a, b) => b.open - a.open)) {
+    const more = facesOf(b.piece.lods[1]) - each; if (rung < 2 && more <= left) { left -= more; round.set(key, b); continue; }
+    const { piece, scale } = cards.wear(b.piece); flat.set(key, { ...b, piece, coarser: 0, matrix: b.matrix.clone().scale(scale) });
+  }
+  return [buildBlooms(round, blooms, bloomMat, 1, whole), buildBlooms(flat, blooms, cards.material, detail, pictured)];
 }

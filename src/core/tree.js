@@ -3,11 +3,11 @@
 // levels differ only in cylinder resolution and foliage mode. The far billboard
 // level (crossplane impostor) is baked separately and attached in main.js.
 
-import { BufferAttribute, Group, LOD, Mesh, MeshStandardNodeMaterial, Vector3 } from 'three/webgpu';
+import { BufferAttribute, Group, InstancedMesh, LOD, Mesh, MeshStandardNodeMaterial, Vector3 } from 'three/webgpu';
 import { Rng } from './rng.js';
 import { generateSkeleton } from './weber-penn.js';
 import { buildBranchGeometry, estimateBranchTriangles } from './branch-mesh.js';
-import { buildFoliage, thickWood, keepSpraySubset, growLeaves, keepStemLeaves, buildAccentCards, splitPictures } from './leaf-cards.js';
+import { buildFoliage, copyPile, thickWood, keepSpraySubset, growLeaves, keepStemLeaves, buildAccentCards, oneTriangle, splitPictures } from './leaf-cards.js';
 import { buildCardFoliage, stableStemSubset, crossedTwigCards } from './branch-cards.js';
 import { planYuccaLeaves, buildYuccaLeaves, skirtCover, shootTaper, snowSeats } from './yucca-leaves.js';
 import { planBlooms } from './yucca-blooms.js';
@@ -18,22 +18,26 @@ import { FELLED } from './felled-wood.js';
 import { planLitter, buildLitter } from './litter.js';
 import { weather, deadLayers } from './deadwood.js';
 import { bareWood, barkOnWood } from './bare-wood.js';
+import { sameGrown, youngOf } from './grow-up.js';
+import { carried } from './carried.js';
 import { planAgaveLeaves, buildAgaveLeaves, agaveSnowSeats, sizeOffsets } from './agave-leaves.js';
 import { planFern, buildFern, forGroves } from './fern.js';
 import { planHerb, buildHerb } from './herb-leaves.js';
-import { buildBlooms } from './blooms.js';
+import { bloomsCost, buildBlooms } from './blooms.js';
 import { planGuests } from './guests.js';
-import { generateDichotomous, buildMergedMesh, stemFoliageView } from './dichotomous.js';
-import { planCactus, buildCactusBody, buildAreoleRows, cactusSnowSeats } from './cactus-body.js';
+import { generateDichotomous, buildMergedMesh, mergedTriangles, stemFoliageView } from './dichotomous.js';
+import { planCactus, buildCactusBody, buildAreoleRows, cactusSnowSeats, phoneRung } from './cactus-body.js';
 import { makeCactusSkinMaterial } from './cactus-material.js';
 import { cactusExports } from './cactus-export.js';
-import { buildFruits, hangFruit, planFruit, placeFruit } from './fruit.js';
+import { buildFruits, hangFruit, lightFruit, planFruit, placeFruit } from './fruit.js';
 import { woodPieces } from './on-wood.js';
 import { planPlates } from './bark-plates.js';
 import { selfPrune } from './self-pruning.js';
-import { PHONE_NEAR, setLodDistances, trianglesOf } from './lod-distances.js';
+import { FULL, OUT_OF_SIGHT, PHONE_NEAR, PHONE_SPARE, phoneRooms, setLodDistances, stepDown, trianglesOf } from './lod-distances.js';
+import { phoneShrub } from './phone-shrub.js';
+import { fullTwigs, leastOf, phoneTree } from './phone-tree.js';
 import {
-  layoutCrown, buildCrownGeometry, buildFrondCardFoliage, mergeIndexedGeometries, FROND_LOD_SPECS, FROND_DEFAULTS,
+  layoutCrown, buildCrownGeometry, buildFrondCardFoliage, mergeIndexedGeometries, FROND_LOD_SPECS, FROND_PHONE_SPECS, FROND_DEFAULTS,
 } from './frond-builder.js';
 import { planTrunk, trunkGeometry } from './palm-trunk.js';
 
@@ -82,7 +86,7 @@ function cardGeometries(cards) {
   const out = [];
   for (const variant of cards?.variants ?? []) {
     if (variant.geometry) out.push(variant.geometry);
-    if (variant.side?.geometry) out.push(variant.side.geometry);
+    for (const other of [variant.side, variant.top]) if (other?.geometry) out.push(other.geometry);
   }
   return out;
 }
@@ -149,18 +153,19 @@ function stand(level, mesh) {
   if (mesh.visible) { if (mesh.parent !== level) level.add(mesh); } else if (mesh.parent) { mesh.removeFromParent(); mesh.geometry.dispose(); }
 }
 
-// One rung of a ribbed cactus: skin, spines, and what stands on it. An edit rewrites the meshes in place.
-function drawCactusLevel(level, plan, rung, key, assets) {
+// One rung of a ribbed cactus: skin, spines, and what stands on it. An edit rewrites the meshes in place. `room`: for so many triangles (a phone's).
+function drawCactusLevel(level, plan, rung, key, assets, room = 0) {
   const kept = level.userData, add = (slot, mesh, name) => { if (!mesh) return mesh; if (!kept[slot]) { mesh.name = `${level.name}_${name}`; kept[slot] = mesh; } stand(level, mesh); return mesh; };
-  const plain = (assets.cactusExports ??= cactusExports(assets, level.name.replace(/_LOD\d+$/, ''))), body = add('barkMesh', buildCactusBody(plan, rung, assets.barkMat ?? makeCactusSkinMaterial(assets), kept.barkMesh), 'branches');
+  const plain = (assets.cactusExports ??= cactusExports(assets, level.name.replace(/_LOD\d+$/, ''))), whole = new Map([...plan.pieces].filter(([, piece]) => !piece.hole)), pieces = room && assets.blooms ? Math.min(0.2 * room, bloomsCost(rung < 2 ? plan.pieces : whole, assets.blooms, rung)) : 0;
+  const how = room ? phoneRung(plan, room - pieces, rung < 2) : rung, shown = (room ? how.holes : rung < 2) ? plan.pieces : whole; // (a hole needs its mouth cut into the skin)
+  const body = add('barkMesh', buildCactusBody(plan, how, assets.barkMat ?? makeCactusSkinMaterial(assets), kept.barkMesh), 'branches');
   Object.assign(body.userData, { exportLayers: () => plain.body(body), snowSeats: () => new Float32Array(0) }); // (for a .glb: export-glb.js; for a host's snow: all of it rests where the rows say)
   if (assets.spineMat) {
-    const rows = add('spineMesh', buildAreoleRows(plan, rung, new Rng(`${key}:rows`), assets.spineMat, kept.spineMesh), 'spines');
+    const rows = add('spineMesh', buildAreoleRows(plan, how, new Rng(`${key}:rows`), assets.spineMat, kept.spineMesh), 'spines');
     if (rows) Object.assign(rows.userData, { snowSeats: () => cactusSnowSeats(plan), exportLayers: () => plain.rows(rows) }); // (for a host's snow: snow.js)
   }
   if (assets.blooms) {
-    const shown = rung < 2 ? plan.pieces : new Map([...plan.pieces].filter(([, piece]) => !piece.hole)); // (a hole needs its mouth cut into the skin)
-    add('bloomMesh', buildBlooms(shown, assets.blooms, assets.bloomMat, Math.min(2, rung), kept.bloomMesh), 'blooms');
+    add('bloomMesh', buildBlooms(shown, assets.blooms, assets.bloomMat, Math.min(2, rung), kept.bloomMesh, ...(room ? [pieces, true] : [])), 'blooms');
   }
 }
 
@@ -246,17 +251,8 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
     ];
   if (species.cactus) levels.forEach((lv, i) => { lv.cactusRung = i; });
 
-  // THE PHONE (lodOpts.mobileTarget) leaves out the full plant where it is over the limit; LOD1 stands nearest there (lod-distances.js) and is grown for it: a shrub's keeps every leaf, as bent as
-  // there is room for, a rosette's is LOD0 again with fewer leaves.
-  const phoneNear = lodOpts.phoneNear ?? PHONE_NEAR;
-  let leafCount = 0, leafRoom = 0; // (of LOD0, and of every level that thins none; and the triangles they want at the least: two a leaf, a fern's and a herb's as they are)
-  const fitPhone = (level) => {
-    level.userData.folGroup?.traverse((m) => { if (m.isInstancedMesh) leafCount += m.count; }); leafRoom = fernPlan ? trianglesOf(level.userData.folGroup) : 2 * leafCount;
-    const whole = trianglesOf(level); if (!lodOpts.mobileTarget || whole <= phoneNear) return;
-    level.userData.hiddenInApp = true;
-    if (shrub) Object.assign(levels[1], { radialSegs: Math.min(rs(nativeSides > 6 ? 5 : 4), nativeSides), ...ring(0.35, 14), room: phoneNear });
-    else if (!species.cactus) Object.assign(levels[1], levels[0], { name: 'LOD1', rosetteDensity: d1 * Math.max(0.2, 1 - (whole - phoneNear) / Math.max(1, trianglesOf(level.userData.folGroup))) });
-  };
+  // A level that is too heavy for a phone gives way there to one drawn for its room, of the same name and from the same distance on (phone-shrub.js); the full plant itself stays beside them, out of sight.
+  const rooms = lodOpts.mobileTarget ? phoneRooms(lodOpts.phoneNear) : null; let full = null, piles = [];
 
   // REUSE: when the SAME rosette species is already on screen, we rewrite the
   // existing meshes' buffers IN PLACE (same LOD, same level Groups, same bark
@@ -272,16 +268,43 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
   const placedCardGeometries = new Set();
   let fruitPlan = null; // fruit that seeks the outside: planned on LOD0, drawn on each near rung (fruit.js)
   let skyInside = null; // how much sky its leaves leave open, place by place (inner-light.js)
-  for (const [i, lv] of levels.entries()) {
-    // (by name: setLodDistances sorts reuse.levels by distance, and the far picture stands among them)
-    const level = (reuse && reuse.levels.find((l) => l.object.userData?.lodName === lv.name)?.object) || new Group();
-    if (!level.userData.lodName) { level.name = `${speciesSlug}_${lv.name}`; level.userData.lodName = lv.name; }
-    level.userData.hiddenInApp = false; // (true for a full plant that is too heavy for a phone: fitPhone)
+  const stands = (name) => lod.levels.find((l) => l.object.userData?.lodName === name)?.object; // (by name: setLodDistances sorts them by distance, and the far picture stands among them)
+  /** A level that is drawn: into its place; or, too heavy for a phone, out of its way. @returns whether it stays */
+  const settle = (level, lv, i) => {
+    if (rooms && !lv.room && trianglesOf(level) > rooms[i] * PHONE_SPARE) {
+      levels.splice(levels.indexOf(lv) + 1, 0, { name: lv.name, distance: lv.distance, room: rooms[i] }); if (i) { if (level.parent !== lod) disposeTransientGroup(level); return false; }
+      Object.assign(level.userData, { lodName: FULL, hiddenInApp: true }); level.name = `${speciesSlug}_${FULL}`; if (level.parent !== lod) lod.addLevel(level, OUT_OF_SIGHT, 0.05); return false;
+    }
+    if (lv.room) stepDown(rooms, i, level); if (level.parent !== lod) lod.addLevel(level, lv.distance, 0.05); return true;
+  };
+  /** What a desk's farther level has at the least: its tubes, its shoots' leaves and its flowers. One that these alone make too heavy for a phone need not be drawn first. */
+  const atLeast = (lv, i) => (species.params.bed ? 0 : mergedTriangles(stems, { ...species.params, rung: i, radialSegs: lv.radialSegs, ringMaxSpacing: lv.ringMaxSpacing, ringKeepAngle: lv.ringKeepAngle })) + bloomsCost(headPlan ?? bloomPlan, assets.blooms, i)
+    + 2 * (lv.rosetteDensity ?? 1) * (species.foliage?.farther?.keep?.[i - 1] ?? 1) * piles.reduce((n, { counts }) => n + counts.reduce((a, b) => a + b, 0), 0);
+  for (let at = 0, i = 0; at < levels.length; at++) {
+    i = +levels[at].name.slice(3); if (rooms && i && !levels[at].room && !cactusPlan && atLeast(levels[at], i) > rooms[i] * PHONE_SPARE) levels[at] = { name: levels[at].name, distance: levels[at].distance, room: rooms[i] };
+    const lv = levels[at], again = at === 0 && stands(FULL), level = again || stands(lv.name) || new Group(); full ??= level;
+    if (again) { const own = stands(lv.name); if (own) { lod.levels.splice(lod.levels.findIndex((l) => l.object === own), 1); lod.remove(own); disposeTransientGroup(own); } } // (the plant that was too heavy for a phone may be light enough now, and takes its name back)
+    if (again || !level.userData.lodName) { level.name = `${speciesSlug}_${lv.name}`; level.userData.lodName = lv.name; }
+    level.userData.hiddenInApp = false; if (!lv.room) removeTransientGroup(level, 'headMesh'); // (true for a full plant that is too heavy for a phone; only a phone's flowers are pictures)
+
+    if (lv.room) {
+      const bark = (stems, how, into) => buildMergedMesh(stems, { ...species.params, rung: i, ...how, ...(coverOf ? { coverOf } : {}), ...(leafPlan ? { taperOf } : {}) }, into);
+      const thick = leafPlan ? (room, kept) => { if (!agave) return buildYuccaLeaves(leafPlan, assets.rosetteMat, { detail: i, room }, kept); let mesh = kept; for (let detail = i; detail < 4; detail++) { mesh = buildAgaveLeaves(leafPlan, assets.rosetteMat, { detail }, mesh); if (trianglesOf(mesh) <= room) break; } mesh.userData.snowSeats = () => agaveSnowSeats(leafPlan); return mesh; }
+        : fernPlan ? (room) => { // (the next coarser fronds or leaves where these are too many, and then fewer of them)
+          removeTransientGroup(level, 'folGroup'); const grown = (detail, density = 1) => buildLow(fernPlan, assets.clusterMat, { view: (s) => stemFoliageView(s, { ...species.params, ringMaxSpacing: 0.35, ringKeepAngle: 14 }), detail, density, room, center: assets.clusterCenter });
+          let detail = i, leaves = grown(detail); while (detail < 2 && trianglesOf(leaves) > room * PHONE_SPARE) leaves = grown(++detail); return trianglesOf(leaves) > room * 1.2 ? grown(2, room / trianglesOf(leaves)) : leaves;
+        } : null;
+      const leafInstances = phoneShrub(level, {
+        species, seed, assets, stems, terminalStems, sides: nativeSides, sky: skyInside, piles, cards: lodOpts.branchCards?.byLevel?.get('sprigs') ?? null, heads: headPlan ?? bloomPlan ? { plan: headPlan ?? bloomPlan, cost: (rung) => bloomsCost(headPlan ?? bloomPlan, assets.blooms, rung), cards: lodOpts.branchCards?.byLevel?.get('heads')?.variants[0] ?? null } : null,
+        leaves: thick, full, fruitPlan, tubes: species.params.bed ? null : bark, bed: (into) => bedWood(stems, species, Math.min(2, i + 1), into), wood: (coverOf && assets.thatchBarkMat) ? assets.thatchBarkMat : (assets.barkMat ?? makeBarkMaterial(assets)),
+        cactus: cactusPlan ? (level, room) => drawCactusLevel(level, cactusPlan, i, `${species.name}:${seed}`, assets, room) : null, rung: i, room: lv.room, from: lv.distance || (lodOpts.lod1Dist ?? 35) / 1.5,
+      });
+      settle(level, lv, i); stats.push({ name: lv.name, distance: lv.distance, leafInstances }); continue;
+    }
 
     if (cactusPlan) {
-      drawCactusLevel(level, cactusPlan, lv.cactusRung, `${species.name}:${seed}`, assets); if (i === 0) fitPhone(level);
-      if (!reuse) lod.addLevel(level, lv.distance, 0.05);
-      stats.push({ name: lv.name, distance: lv.distance, leafInstances: 0 });
+      drawCactusLevel(level, cactusPlan, lv.cactusRung, `${species.name}:${seed}`, assets);
+      if (settle(level, lv, i)) stats.push({ name: lv.name, distance: lv.distance, leafInstances: 0 });
       continue;
     }
 
@@ -317,12 +340,11 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
       if (heads && !kept) { heads.name = `${level.name}_blooms`; level.userData.bloomMesh = heads; }
       if (heads) stand(level, heads);
     };
-    if (headPlan && lv.room) drawHeads(lv.room - leafRoom); // (a phone's nearest level: the leaves come after them and take what is left)
 
     let leafInstances = 0;
     if (fernPlan && (lv.rosetteDensity ?? 1) > 0) {
       removeTransientGroup(level, 'folGroup');
-      const fern = buildLow(fernPlan, assets.clusterMat, { view: (s) => stemFoliageView(s, meshParams), detail: lv.room ? 0 : i, density: Math.min(1, (lv.rosetteDensity ?? 1) / (i === 2 ? 0.9 : 1)), center: assets.clusterCenter });
+      const fern = buildLow(fernPlan, assets.clusterMat, { view: (s) => stemFoliageView(s, meshParams), detail: i, density: Math.min(1, (lv.rosetteDensity ?? 1) / (i === 2 ? 0.9 : 1)), center: assets.clusterCenter });
       fern.name = `${level.name}_leaves`; level.add(fern); level.userData.folGroup = fern; leafInstances += fern.userData.leafCount;
     } else if (species.foliageType === 'sprayClusters' && assets.clusterMat && species.foliage !== false && (lv.rosetteDensity ?? 1) > 0) {
       // SHRUB foliage: the authored leaf-spray sheet placed by leaf-cards'
@@ -342,14 +364,10 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
       // foliage.farther { keep: [middle, far], grow: [middle, far], shell }: twigs with leaves at life size are many, and at the first switch such a leaf is
       // a pixel wide; there a share of them, so much larger, covers as much. `shell`: how far those farthest from the plant's middle stay rather than the
       // others (0.7, as is right for a crown; 0, evenly, for a vine: the farthest of a fence are its two ends, and between them it would be bare).
-      const far = i > 0 && !lv.room ? species.foliage.farther : null, grow = far?.grow?.[i - 1] ?? 1;
+      const far = i > 0 ? species.foliage.farther : null, grow = far?.grow?.[i - 1] ?? 1;
       const sprayKeep = Math.max(1, Math.round(fullCount * sprayDensity)) / fullCount * (far?.keep?.[i - 1] ?? 1);   // the rung's budget
       const bent = species.foliage.blade?.far, cfg = { ...species.foliage, mode: 'clusters', clustersPerBranch: fullCount, bladeFlat: lv.name !== 'LOD0' && !bent };
       if (bent && i > 0) cfg.blade = { ...species.foliage.blade, rows: bent[Math.min(i, bent.length) - 1] }; // (blade.far: rows of the middle and the far level; without it they lie flat)
-      if (lv.room && cfg.blade && !bent) { // the nearest level of a phone: every leaf as bent as the limit allows, four triangles a row
-        const rows = Math.min(cfg.blade.rows ?? 2, Math.floor((lv.room - trianglesOf(level)) / 4 / Math.max(1, leafCount)));
-        if (rows > 0) Object.assign(cfg, { bladeFlat: false, blade: { ...cfg.blade, rows } });
-      }
       // Anchor sprays on the SAME decimated stem view the tube mesher renders
       // at this level: reduced LODs pull rings onto the gnarl's mean curve, and
       // cards anchored to the raw skeleton hover beside the smoothed twigs.
@@ -375,6 +393,7 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
       // Flowers (foliage.accents), on the twigs or, with `wood`, on the bark of older stems: from the skeleton itself, so that each
       // stays where it is on every rung.
       const flowers = species.foliage.accents?.length ? buildAccentCards(terminalStems, cfg, new Rng(`${species.name}:${seed}:accents0`), assets.clusterMat, { stems, tag: `${species.name}:${seed}`, rung: i }) : [];
+      if (rooms && i === 0) piles = [[fol, terminalStems.filter((s) => !s.leafless)], [parentFol, stems.filter((s) => !s.terminal && (species.foliage.fromTheFoot || s.children.some((ch) => ch.terminal)))]].filter(([pile]) => pile).map(([pile, own]) => ({ pile: copyPile(pile), counts: stemLeafCounts(pile, own.length), stems: own }));
       if (fol || parentFol || flowers.length) {
         const grp = new Group();
         for (const m of [...[fol, parentFol].flatMap((pile) => (pile ? [pile, ...splitPictures(pile)] : [])), ...flowers]) {
@@ -407,7 +426,7 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
       removeTransientGroup(level, 'folGroup');
     }
 
-    if (headPlan && !lv.room) drawHeads([130000, 65000][i] ?? Infinity);
+    if (headPlan) drawHeads([130000, 65000][i] ?? Infinity);
 
     // Fruiting shrubs share the same real GLB fruit path as orchard trees. Keep
     // fruit on the two nearest LODs, thin it at LOD1, and rebuild it as a
@@ -437,9 +456,7 @@ function buildDichotomousTree(species, seed, assets, lodOpts, reuse = null) {
       }
     }
 
-    if (i === 0) fitPhone(level);
-    if (!reuse) lod.addLevel(level, lv.distance, 0.05);
-    stats.push({ name: lv.name, distance: lv.distance, leafInstances });
+    if (settle(level, lv, i)) stats.push({ name: lv.name, distance: lv.distance, leafInstances });
   }
 
   setLodDistances(lod, { lod1Dist: lodOpts.lod1Dist ?? 35, lod2Dist: lodOpts.lod2Dist ?? 80 });
@@ -488,6 +505,7 @@ export function individualizePalm(species, seed) {
   };
 }
 
+const BUNCHES = 0.16; // (the modelled bunches' share of a phone's nearest level)
 function buildFrondTree(species, seed, assets, lodOpts) {
   const speciesSlug = species.name.replace(/\s+/g, '_');
   const ind = individualizePalm(species, seed);
@@ -531,36 +549,34 @@ function buildFrondTree(species, seed, assets, lodOpts) {
     { name: 'LOD1', distance: lodOpts.lod1Dist ?? 35, radialSegs: rs(8), ...ring(0.35, 12), spec: thinned(FROND_LOD_SPECS.LOD1, d1) },
     { name: 'LOD2', distance: lodOpts.lod2Dist ?? 70, radialSegs: rs(6), ...ring(0.6, 18), spec: thinned(FROND_LOD_SPECS.LOD2, d2), cards: { keepFraction: d2 } },
   ];
-  // A phone leaves out the full palm where that is over its limit; LOD1 stands nearest there (lod-distances.js), its leaflets folded and its dates modelled like the full one's.
-  const fitPhone = (level) => {
-    if (!lodOpts.mobileTarget || trianglesOf(level) <= (lodOpts.phoneNear ?? PHONE_NEAR)) return;
-    level.userData.hiddenInApp = true; Object.assign(levels[1], { near: true, radialSegs: levels[0].radialSegs, ringMaxSpacing: levels[0].ringMaxSpacing, ringKeepAngle: levels[0].ringKeepAngle, spec: { ...levels[1].spec, fold: true, widthMul: 1.1 } });
-  };
+  // A level that is too heavy for a phone gives way there to one drawn for its room (frond-builder.js FROND_PHONE_SPECS); the full palm itself stays beside them, out of sight.
+  const rooms = lodOpts.mobileTarget ? phoneRooms(lodOpts.phoneNear) : null, forPhone = (lv, i) => ({ name: lv.name, distance: lv.distance, radialSegs: [levels[0].radialSegs * 0.75, 6, 5][i], ...ring([0.35, 0.6, 1][i], [12, 18, 24][i]), spec: FROND_PHONE_SPECS[i], room: rooms[i] });
 
   const lod = new LOD();
   lod.name = `${species.name} (seed ${seed})`;
   const stats = [];
   let leaflets0 = 0;
-  for (const lv of levels) {
-    const level = new Group();
+  for (let at = 0, i = 0, all = 0; at < levels.length; at++) {
+    i = +levels[at].name.slice(3); if (rooms && i && !levels[at].room && !(cards && levels[at].cards) && all * [0, 0.25, 0.11][i] > rooms[i] * PHONE_SPARE) levels[at] = forPhone(levels[at], i); // (no palm's farther level has less than that share of the near one's: it would be too heavy, and need not be drawn first)
+    const lv = levels[at], level = new Group();
     level.name = `${speciesSlug}_${lv.name}`;
     level.userData.lodName = lv.name;
     const meshParams = {
       ...ind.params, radialSegs: lv.radialSegs,
       ...(lv.ringMaxSpacing ? { ringMaxSpacing: lv.ringMaxSpacing, ringKeepAngle: lv.ringKeepAngle } : {}),
     };
-    const trunkGeo = own ? trunkGeometry(own, { ...lv.spec.trunk, sides: Math.max(5, Math.round(lv.spec.trunk.sides * (lv.radialSegs / { LOD0: 12, LOD1: 8, LOD2: 6 }[lv.name]))) }) : buildMergedMesh(stems, meshParams);
+    const trunkGeo = own ? trunkGeometry(own, { ...lv.spec.trunk, sides: lv.room ? lv.spec.trunk.sides : Math.max(5, Math.round(lv.spec.trunk.sides * (lv.radialSegs / { LOD0: 12, LOD1: 8, LOD2: 6 }[lv.name]))) }) : buildMergedMesh(stems, meshParams);
     const useCards = !!(cards && lv.cards && layout);
     // LOD0 hangs MODELLED date bunches (species.foliage.bunchMesh, a hand-built GLB loaded as the fruit asset) from the
     // stalk ends in place of the crossed bunch cards; the lighter rungs keep the cards.
-    const meshBunches = (lv.name === 'LOD0' || lv.near) && !useCards && !!(species.foliage?.bunchMesh && assets.fruitGeo && assets.fruitMat)
+    const meshBunches = lv.name === 'LOD0' && !useCards && !!(species.foliage?.bunchMesh && assets.fruitGeo && assets.fruitMat)
       && (layout?.bunches.length ?? 0) > 0;
     let crown = null;
     // Card rungs still mesh the fruit stalks (peduncles) as bark tubes — the
     // cards carry the fronds, the instanced bunches hang from the stalk ends.
     if (layout) {
       crown = buildCrownGeometry(layout, ind.foliage, lv.spec,
-        { skipDead: !!lv.cards?.skipDead, pedunclesOnly: useCards, bunchCards: !meshBunches });
+        { skipDead: !!lv.cards?.skipDead, pedunclesOnly: useCards, bunchCards: !meshBunches, ...(lv.room && { room: lv.room - trianglesOf(new Mesh(trunkGeo)) - (meshBunches ? BUNCHES * lv.room : 0) }) });
     }
     // Rachis tubes join the trunk: ONE bark mesh (branches slot).
     const barkGeo = crown?.bark ? mergeIndexedGeometries([trunkGeo, crown.bark]) : trunkGeo;
@@ -610,11 +626,16 @@ function buildFrondTree(species, seed, assets, lodOpts) {
         down: new Vector3(0, -1, 0).applyAxisAngle(new Vector3().crossVectors(up, b.h).normalize(), -b.tilt).normalize(),
         spin: b.spin, scale: b.length / glbLen, wind: b.wBase,
       }));
-      const bunchMesh = hangFruit(assets.fruitGeo, assets.fruitMat, hangs);
+      const bunchMesh = hangFruit(lv.room ? lightFruit(assets.fruitGeo, 1, (BUNCHES * lv.room) / hangs.length) : assets.fruitGeo, assets.fruitMat, hangs);
       if (bunchMesh) { level.add(bunchMesh); level.userData.fruitMesh = bunchMesh; }
     }
-    if (lv.name === 'LOD0') { leaflets0 = leafInstances; fitPhone(level); }
-    lod.addLevel(level, lv.distance, 0.05);
+    if (at === 0) { leaflets0 = leafInstances; all = trianglesOf(level); }
+    if (rooms && !lv.room && trianglesOf(level) > rooms[i] * PHONE_SPARE) {
+      levels.splice(at + 1, 0, { ...forPhone(lv, i), desks: i ? level : null }); if (i) continue;
+      Object.assign(level.userData, { lodName: FULL, hiddenInApp: true }); level.name = `${speciesSlug}_${FULL}`; lod.addLevel(level, OUT_OF_SIGHT, 0.05); continue;
+    }
+    const stays = lv.desks && trianglesOf(level) >= trianglesOf(lv.desks) ? lv.desks : level; if (lv.desks) disposeTransientGroup(stays === level ? lv.desks : level); // (none that is no lighter than a desk's)
+    if (lv.room) stepDown(rooms, i, stays); lod.addLevel(stays, lv.distance, 0.05);
     stats.push({ name: lv.name, distance: lv.distance, leafInstances });
   }
 
@@ -847,6 +868,7 @@ function lodLevels(species, opts = {}) {
       },
     });
   }
+  base.forEach((lv, i) => { lv.rung = i; }); // (which of the three it is, wherever it stands in a phone's ladder)
   return base;
 }
 
@@ -878,11 +900,13 @@ function grow(species, seed, assets, lodOpts, reuse) {
   if (species.foliageType === 'fronds') return buildFrondTree(species, seed, assets, lodOpts);
 
   const rng = new Rng(`${species.name}:${seed}`);
-  const { stems: grown, tips } = generateSkeleton(species.params, rng);
-  const stems = species.params.weather ? weather(grown, species.params.weather, new Rng(`${species.name}:${seed}:weather`)) // (bark died back to a strip, dead limbs worn to spikes: deadwood.js)
+  const { stems: grown, tips } = species.params.age < 1 ? sameGrown(species, seed, () => generateSkeleton(species.params, rng)) : generateSkeleton(species.params, rng);
+  // the same tree at an earlier age (grow-up.js), and what its shoots wear by then (carried.js); null for a full-grown one
+  const young = youngOf(grown, species, seed), wears = young && carried(young, grown, species, species.plantSink ?? 0.2);
+  const stems = young ? young.stems : species.params.weather ? weather(grown, species.params.weather, new Rng(`${species.name}:${seed}:weather`)) // (bark died back to a strip, dead limbs worn to spikes: deadwood.js)
     : species.params.pruned ? selfPrune(grown, species.params.pruned, new Rng(`${species.name}:${seed}:pruned`)) : grown;                                              // (limbs that die and fall as it grows old: self-pruning.js)
   for (const s of stems) if (s.foot) s.foot.sink = (species.plantSink ?? 0.2) - (s.foot.start ?? 0); // a trunk's foot spreads over the ground, not in it (and runs on up the leaders of one that parts low)
-  const loose = species.loosePlates ? planPlates(stems, species.loosePlates, `${species.name}:${seed}`, species.plantSink ?? 0.2) : null; // (bark that stands off the trunk in plates: bark-plates.js)
+  const loose = !species.loosePlates ? null : young ? wears.plates(species.loosePlates, `${species.name}:${seed}`) : planPlates(stems, species.loosePlates, `${species.name}:${seed}`, species.plantSink ?? 0.2); // (bark that stands off the trunk in plates: bark-plates.js)
   const maxLevel = stems[0]?.maxLevel ?? 0;
   const terminalStems = stems.filter((s) => s.level === s.maxLevel && s.bare !== 1); // (dead wood carries no shoots)
   const barkMat = assets.barkMat ?? makeBarkMaterial(assets);
@@ -895,7 +919,7 @@ function grow(species, seed, assets, lodOpts, reuse) {
   const leavesOn = species.foliage !== false && (species.foliage?.leavesPerBranch ?? 1) > 0;
   // Flower heads that grow with the tree, as on the shrubs (flower-heads.js): one plan for every rung. They stand on bare twigs too: many trees flower before their leaves.
   // Where the leaves' pictures carry the shoots on past the twigs (at: 'shoots'), they stand at the tips of those: planned on the near rung, once its leaves are there.
-  const heads = species.bloomStalks && assets.blooms?.grown?.head && species.foliage !== false ? assets.blooms.grown : null, planned = (bearers) => planHeads(bearers, stems, species.foliage ?? {}, new Rng(`${species.name}:${seed}:blooms`), heads);
+  const heads = species.bloomStalks && assets.blooms?.grown?.head && species.foliage !== false ? assets.blooms.grown : null, planned = (bearers) => { const own = new Rng(`${species.name}:${seed}:blooms`); return young ? wears.heads(terminalStems, own, heads) : planHeads(bearers, stems, species.foliage ?? {}, own, heads); };
   let headPlan = heads && heads.at !== 'shoots' ? planned(terminalStems) : null, guests = null;
   const guideLevel = species.guideLevel ?? (species.terminalStemsAreGuides ? maxLevel : null);
   const geoTris = (g) => (g.index ? g.index.count : g.attributes.position.count) / 3;
@@ -905,7 +929,7 @@ function grow(species, seed, assets, lodOpts, reuse) {
   // the quads or the later rung's instance wind attrs overwrite the earlier's.
   const placedCardGeometries = new Set();
   let fruitPlan = null; // fruit that seeks the outside: planned on LOD0, drawn on LOD1 (fruit.js)
-  const boughs = thickWood(stems); // (no leaf grows through one)
+  const boughs = young ? null : thickWood(stems); // (no leaf grows through one)
   let skyInside = null; // how much sky its leaves leave open, place by place (inner-light.js)
   let fruitPlaces = null; // fruit on older wood (fruit.wood): its places, one list for every rung
   const thinGuideRoots = (roots, prune) => {
@@ -924,12 +948,13 @@ function grow(species, seed, assets, lodOpts, reuse) {
     }
     return roots.filter((stem) => keep.has(stem));
   };
-  // A phone leaves out the full tree where it is over the limit (lod-distances.js); LOD1 stands nearest there, from 0 m on, and is grown for that: every twig on it, its leaves first, as bent as they fit, the
-  // wood slim beside them, and no twig wears a card, for one stands before it. LOD2 follows from the first switch on.
-  const near = lodOpts.phoneNear ?? PHONE_NEAR; let leaves0 = 0;
-  let ladder = lodLevels(species, lodOpts);
-  for (let i = 0; i < ladder.length; i++) {
-    const lv = ladder[i], level = new Group(), nearest = i > 0 && lv.distance === 0;
+  // A level that is too heavy for a phone gives way there to one made for its room, of the same name and from the same distance on (phone-tree.js); the full tree itself stays beside them, out of sight.
+  let rooms = lodOpts.mobileTarget ? phoneRooms(lodOpts.phoneNear) : null, pile = null, counts = null, vines = null; const known = {}; // (the full tree's leaves and how many each twig carries; how much sky a willow's hanging shoots leave open; and what its levels have in common)
+  const layersFor = (wood, level) => { if (wood.geometry.attributes.aDead) wood.userData.exportLayers = () => deadLayers(wood, assets, species.barkLayers?.deadTile ?? BARK_LAYER_DEFAULTS.deadTile, level.name); }; // (a .glb gets the bare wood as a mesh of its own)
+  const ladder = lodLevels(species, lodOpts), forPhone = ({ name, rung, distance, hiddenInApp }) => ({ name, rung, distance, hiddenInApp, room: rooms[rung] });
+  for (let at = 0; at < ladder.length; at++) {
+    if (rooms && ladder[at].rung === 1 && !ladder[at].room && total0 * ladder[at].budgetFrac > rooms[1] * PHONE_SPARE * 1.1) ladder[at] = forPhone(ladder[at]); // (it would be too heavy: it need not be drawn first)
+    const lv = ladder[at], i = lv.rung, level = new Group();
     // _LOD-suffix naming: Unity/Unreal auto-detect these on import.
     level.name = `${speciesSlug}_${lv.name}`;
     level.userData.lodName = lv.name;
@@ -1002,10 +1027,10 @@ function grow(species, seed, assets, lodOpts, reuse) {
     // twigs were most of the wood, and LOD1 paid for them with every second leaf.
     if (lv.leafKeep != null || lv.keepTwigs) meshStems = meshStems.filter((s) => s.level !== maxLevel || s.radii[0] > lv.distance * 0.00025);
 
-    const plates = loose && { plan: loose, rung: i, byHand: nearest };
+    const plates = loose && { plan: loose, rung: i };
     const woodOf = (radialScale) => estimateBranchTriangles(meshStems, {
       tileWorldSize: species.tileWorldSize ?? 1.5, tileThin: species.tileThin, radialScale, ringStride: lv.ringStride,
-      terminalRingStride: lv.terminalRingStride, joints: jointsOf(stems, i), foot: Math.min(i, 2), bows: i === 0 || nearest, plates,
+      terminalRingStride: lv.terminalRingStride, joints: jointsOf(stems, i), foot: Math.min(i, 2), bows: i === 0, plates,
     });
 
     // Foliage FIRST — its triangle count feeds the branch budget solver.
@@ -1041,7 +1066,7 @@ function grow(species, seed, assets, lodOpts, reuse) {
       foliage = buildCardFoliage(cardRoots, cardsSet, frng, cardOpts);
       if (foliage) for (const g of setGeometries) placedCardGeometries.add(g);
       if (foliage) leafInstances = foliage.children.reduce((n, c) => n + c.count, 0);
-    } else if (species.foliage !== false) {
+    } else if (species.foliage !== false && !lv.room) {
       const cfg = lv.foliage;
       const fMat = cfg.mode === 'clusters' ? assets.clusterMat : assets.leafMat;
       const fCenter = cfg.mode === 'clusters' ? assets.clusterCenter : assets.leafCenter;
@@ -1055,10 +1080,10 @@ function grow(species, seed, assets, lodOpts, reuse) {
         const rngTag = cfg.mode === 'willowCurtains' && i < 2
           ? 'willow-direct' : lv.leafKeep != null ? 'foliage0' : `foliage${i}`;
         const frng = new Rng(`${species.name}:${seed}:${rngTag}`);
-        const flat = i > 0 && cfg.blade && !(nearest && 4 * leaves0 + woodOf(0.35) <= near); // (farther off a leaf lies flat, two triangles; bent it has four a row)
-        foliage = buildFoliage(levelTerminals, { ...cfg, wood: boughs, ...(flat ? { bladeFlat: true } : i > 0 && cfg.blade ? { blade: { ...cfg.blade, rows: 1 } } : {}) }, frng, fMat, fCenter);
+        const flat = i > 0 && cfg.blade; // (farther off a leaf lies flat, two triangles; bent it has four a row)
+        const as = { ...cfg, wood: boughs, ...(flat ? { bladeFlat: true } : {}) };
+        foliage = young ? wears.foliage(levelTerminals, as, frng, fMat, fCenter, i) : buildFoliage(levelTerminals, as, frng, fMat, fCenter);
         if (foliage) leafInstances = foliage.userData.vineCount ?? foliage.count ?? 0;
-        if (i === 0) leaves0 = foliage?.count ?? 0;
       }
     }
     let folTris = 0;
@@ -1086,7 +1111,7 @@ function grow(species, seed, assets, lodOpts, reuse) {
     // carry fruit on a quarter/half/all of its few exemplar variants, which
     // over-fruits the whole card rung. Mesh LOD1 keeps half, LOD2 a quarter.
     const atlasFruit = !!(species.fruit?.atlas && assets.fruitGeoLow);
-    if (species.fruit && assets.fruitGeo && assets.fruitMat && i < (atlasFruit ? 3 : 2) && species.foliage !== false) {
+    if (species.fruit && assets.fruitGeo && assets.fruitMat && i < (atlasFruit ? 3 : 2) && species.foliage !== false && !lv.room) {
       const frng = new Rng(`${species.name}:${seed}:fruit${atlasFruit ? i : 0}`);
       // LOD1 keeps every fruit, as a light copy (fruit.js lightFruit): at its switch an apple is eight pixels, and three
       // of four that went were a visible pop. The solver absorbs the cost (fruit feeds folTris below).
@@ -1103,7 +1128,8 @@ function grow(species, seed, assets, lodOpts, reuse) {
         fruitStems = meshStems.filter((s) => s.level === deepestWood);
       }
       let fruit;
-      if (species.fruit.outside > 0) {
+      if (young) fruit = wears.fruit(terminalStems, species.fruit, frng, fruitGeo, assets.fruitMat, rung, keep, new Set(meshStems.map((s) => s.id)));
+      else if (species.fruit.outside > 0) {
         // Fruit that seeks the outside (fruit.js planFruit) is ranked once against LOD0's leaves; the lighter rungs
         // keep the most exposed share of it (atlas fruit as its low copy), each where LOD0 hangs it, on the twigs they
         // still draw. (Atlas fruit used to skip this and rank blind: buildFruits got no leaves to rank against.)
@@ -1118,6 +1144,7 @@ function grow(species, seed, assets, lodOpts, reuse) {
       if (fruit) {
         leafInstances += fruit.count;
         level.add(fruit);
+        if (i === 0) known.fruit = fruit.count;
         // Count fruit against the level's triangle budget (folTris feeds the
         // branch solver) — otherwise LOD1 blows past its percent target by
         // exactly the fruit cost.
@@ -1129,15 +1156,16 @@ function grow(species, seed, assets, lodOpts, reuse) {
     // card sets on a fraction of the twigs. Mesh levels only (the LOD2 card
     // bake carries them); LOD1 keeps half. Counted into folTris like fruit.
     const accents = species.foliage?.accents?.filter((a) => !useCards || a?.wood);
-    if (accents?.length && assets.leafMat && leavesOn) {
+    if (accents?.length && assets.leafMat && leavesOn && !lv.room) {
       const arng = new Rng(`${species.name}:${seed}:accents0`); // (every rung the near one's: none jumps at the switch)
       const acfg = i === 0 ? species.foliage : { ...species.foliage, bladeFlat: true, ...(useCards && { accents: species.foliage.accents.map((a) => (a?.wood ? a : null)) }) };
       const tree = { stems, drawn: new Set(meshStems.map((s) => s.id)), twigs: levelTerminals === terminalStems ? null : new Set(levelTerminals), tag: `${species.name}:${seed}`, rung: i };
-      for (const m of buildAccentCards(terminalStems, acfg, arng, assets.leafMat, tree)) {
+      for (const m of young ? wears.accents(levelTerminals, acfg, arng, assets.leafMat, tree) : buildAccentCards(terminalStems, acfg, arng, assets.leafMat, tree)) {
         m.castShadow = true; m.receiveShadow = true;
         leafInstances += m.count;
         folTris += geoTris(m.geometry) * m.count;
         level.add(m);
+        if (rooms && i === 0) (known.accents ??= []).push(m);
       }
     }
 
@@ -1148,7 +1176,7 @@ function grow(species, seed, assets, lodOpts, reuse) {
     // outline (measured per direction): the inside of an open crown shows through
     // its gaps, so a strict outside-first cut hollowed it out to bare limbs.
     if (lv.leafKeep != null && foliage?.isInstancedMesh && lv.budgetFrac && total0 > 0 && leafTris > 0) {
-      const woodAt = woodOf(nearest ? Math.min(0.35, lv.radialScale) : lv.radialScale);
+      const woodAt = woodOf(lv.radialScale);
       const budget = total0 * lv.budgetFrac - woodAt - (folTris - leafTris);
       // With the twig cards baked (the app's LOD2 set), a twig whose leaves the
       // budget cannot hold shows its LOD2 card instead (twigCardRung), for a few
@@ -1157,15 +1185,15 @@ function grow(species, seed, assets, lodOpts, reuse) {
       // thinned to about three quarters of LOD0's at the switch. Whole twigs swap,
       // outline twigs keeping their leaves longest, and each card is the one LOD2
       // draws on that twig, so at the next switch the carded twigs do not change.
-      const cardSet = nearest ? null : twigCardSet(lodOpts.branchCards, maxLevel);
+      const cardSet = twigCardSet(lodOpts.branchCards, maxLevel);
       const perCard = cardSet ? (crossedTwigCards(species, maxLevel) && cardSet.variants.some((v) => v.side) ? 4 : 2) : 0;
       const twigs = cardSet ? stemLeafCounts(foliage, levelTerminals.length) : null;
       const nTwigs = twigs ? twigs.reduce((n, c) => n + (c > 0 ? 1 : 0), 0) : 0;
       const room = twigs
         ? (budget - nTwigs * perCard) / Math.max(1, leafTris - nTwigs * perCard)
         : budget / leafTris;
-      // the floor (a share of LOD0's leaves) holds the crown's fill where no cards stand in; with them, a quarter; before the eye nearly all, for a fifth over the limit
-      const keep = Math.min(1, Math.max(nearest ? Math.min(0.92, (budget + 0.2 * near) / leafTris) : twigs ? 0.25 : lv.leafKeep, Math.min(1, room) * (lv.leafDensity ?? 1)));
+      // the floor (a share of LOD0's leaves) holds the crown's fill where no cards stand in; with them, a quarter
+      const keep = Math.min(1, Math.max(twigs ? 0.25 : lv.leafKeep, Math.min(1, room) * (lv.leafDensity ?? 1)));
       const before = foliage.count;
       if (keep < 1 && twigs) {
         const kept = twigCardRung(foliage, levelTerminals, twigs, keep);
@@ -1201,9 +1229,18 @@ function grow(species, seed, assets, lodOpts, reuse) {
       terminalRingStride: lv.terminalRingStride,
       joints: jointsOf(stems, i),       // how limbs grow out of each other (branch-mesh.js)
       foot: Math.min(i, 2),             // how finely the trunk's foot is drawn
-      bows: i === 0 || nearest,         // no corners in thick wood where one stands before it
+      bows: i === 0,                    // no corners in thick wood where one stands before it
       ...(plates && { plates }),        // the bark's loose plates
     };
+    if (lv.room) {
+      const { branchCards } = lodOpts, twigSet = branchCards?.byLevel?.get(`${maxLevel}:fol`);
+      const leafInstances = phoneTree(level, {
+        species, seed, assets, barkMat, stems: meshStems, terminalStems, maxLevel, pile, counts, vines, known, wears, accents: known.accents, sky: skyInside, fruitPlan, headPlan, guests, room: lv.room, rung: i, from: lv.distance || (lodOpts.lod1Dist ?? 35) / 1.5, wood: gopts,
+        cards: twigCardSet(branchCards, maxLevel), limbCards: branchCards?.byLevel?.get(`${maxLevel - 1}:limb`) ?? null, sheets: twigSet?.gravityAligned ? twigSet : null, pairs: crossedTwigCards(species, maxLevel),
+        clone: (set) => { const own = cardGeometries(set), again = own.some((g) => placedCardGeometries.has(g)); for (const g of own) placedCardGeometries.add(g); return again; }, bare: (wood) => layersFor(wood, level),
+      });
+      stepDown(rooms, i, level); lod.addLevel(level, lv.distance, 0.05); levelStats.push({ name: lv.name, distance: lv.distance, leafInstances }); continue;
+    }
     let solvedOpts = gopts;
     if (lv.budgetFrac && total0 > 0) {
       const targetBranch = Math.max(100, total0 * lv.budgetFrac - folTris);
@@ -1248,24 +1285,29 @@ function grow(species, seed, assets, lodOpts, reuse) {
         ringStride: solved.ringStride,
       };
     }
-    if (i === 0 && heads?.at === 'shoots' && foliage?.isInstancedMesh) headPlan = planned(shootTips(foliage, terminalStems));
+    if (i === 0 && heads?.at === 'shoots' && foliage?.isInstancedMesh) headPlan = planned(young ? null : shootTips(foliage, terminalStems));
+    if (rooms && i === 0 && foliage?.isInstancedMesh) {
+      pile = copyPile(foliage); counts = stemLeafCounts(foliage, terminalStems.length); const near = lodOpts.phoneNear ?? PHONE_NEAR, more = pile.count > 1.1 * near ? 1.5 : species.foliage.blade || !oneTriangle(species.foliage) ? 1.2 : 1;
+      const all = (pile.count * leastOf(species.foliage, pile)) / near + 0.28; // (with all its leaves near by)
+      rooms = phoneRooms(near, fullTwigs(counts) && all <= 1.5 ? Math.max(more, all) : more);
+    } else if (rooms && i === 0 && foliage?.userData.vineCount) vines = skyThroughLeaves([new InstancedMesh(foliage.geometry, foliage.material, 1)]);
     for (const m of splitPictures(foliage)) level.add(m); // (a pile of several leaf pictures: a mesh each, now that it is final)
-    const geo = buildBranchGeometry(meshStems, solvedOpts);
+    const geo = buildBranchGeometry(young ? wears.wood(meshStems) : meshStems, solvedOpts);
     if (i === 0) skyInside = skyThroughLeaves([foliage], species.foliage); // (the near level's leaves, for the wood of all)
     shadeWood(geo, skyInside); geo.computeBoundingBox();
     const branches = new Mesh(geo, barkMat);
-    if (geo.attributes.aDead) branches.userData.exportLayers = () => deadLayers(branches, assets, species.barkLayers?.deadTile ?? BARK_LAYER_DEFAULTS.deadTile, level.name); // (a .glb gets the bare wood as a mesh of its own)
+    layersFor(branches, level);
     branches.castShadow = true;
     branches.receiveShadow = true;
     level.add(branches);
     if (i === 0) total0 = geoTris(geo) + folTris; // budget reference for LOD1+
-    if (i === 0 && species.guest?.kind && assets.guest) guests = planGuests(geo, stems.reduce((a, s) => (s.level === 0 && (!a || s.radii[0] > a.radii[0]) ? s : a), null), assets.guest, species.guest, `${species.name}:${seed}`);
+    if (i === 0 && species.guest?.kind && assets.guest) guests = planGuests(geo, stems.reduce((a, s) => (s.level === 0 && (!a || s.radii[0] > a.radii[0]) ? s : a), null), assets.guest, young ? wears.guests(species.guest) : species.guest, `${species.name}:${seed}`);
     if (guests) { const on = buildBlooms(guests, assets.guest.blooms, assets.guest.bloomMat, Math.min(2, i)); if (on?.visible) { on.name = `${level.name}_guests`; level.add(on); } } // (mushrooms on its trunk)
     if (headPlan) { const blooms = buildBlooms(headPlan, assets.blooms, assets.bloomMat, Math.min(2, i)); if (blooms?.visible) { blooms.name = `${level.name}_blooms`; level.add(blooms); } } // (beside the budget: a head has fewer triangles on each rung of itself)
 
-    if (i === 0 && lodOpts.mobileTarget && trianglesOf(level) > near) {
-      level.userData.hiddenInApp = true;
-      ladder = lodLevels(species, { ...lodOpts, lod1Dist: 0, lod2Dist: lodOpts.lod1Dist ?? 35, lod1Pct: Math.min(100, (100 * near) / total0) });
+    if (rooms && trianglesOf(level) > rooms[i] * PHONE_SPARE) {
+      ladder.splice(at + 1, 0, forPhone(lv)); if (i) { disposeTransientGroup(level); continue; }
+      Object.assign(level.userData, { lodName: FULL, hiddenInApp: true }); level.name = `${speciesSlug}_${FULL}`; lod.addLevel(level, OUT_OF_SIGHT, 0.05); continue;
     }
 
     lod.addLevel(level, lv.distance, 0.05); // 5% hysteresis against boundary flicker
@@ -1282,7 +1324,7 @@ function grow(species, seed, assets, lodOpts, reuse) {
     species: species.name, seed,
     foliageWind: meanFoliageWind(terminalStems), // the far impostor sways its foliage by this
     ...((species.foliage?.mergeExportPiles || species.foliage?.pictures) && { exportMergePiles: true }), // export-glb.js opt-in
-    stemCount: stems.length, tipCount: tips.length,
+    stemCount: stems.length, tipCount: young ? terminalStems.length : tips.length,
     leafInstances: levelStats[0]?.leafInstances ?? 0,
     levels: levelStats,
   };

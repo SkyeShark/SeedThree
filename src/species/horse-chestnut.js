@@ -62,6 +62,7 @@ export const horseChestnut = {
     bloomOff: true, bloomShare: 0.44, bloomStage: 0.46, // (the candles, for the dial Season)
   },
   params: {
+    youth: { flowers: 0.22 }, // (candles from its twelfth year on: core/grow-up.js)
     scale: 20, scaleV: 3, levels: 4, ratio: 0.036, ratioPower: 1.35,
     baseSize: 0.12, shape: 8, crown: [0.78, 1, 0.98, 0.88, 0.66, 0.26] /* its outline from foot to top, off photographs */, flare: 0.7, foot: { height: 1, spread: 0.45, ribs: 0.85, roots: 8 }, attractionUp: 0.35,
     // The trunk goes out between a quarter and half of the height into two or three steep stems, side by side; five to seven limbs leave it below them, bow down

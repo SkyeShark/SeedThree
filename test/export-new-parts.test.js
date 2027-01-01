@@ -52,3 +52,7 @@ test('mushrooms on a tree\'s trunk are written with every level', async () => {
   const { out } = await written('whiteOak', { guest: 3, guestAmount: 8 }); for (const k of [0, 1, 2]) { const m = out[`White_Oak_LOD${k}_guests`]; assert.ok(m?.triangles > 30 && m.shaded, `LOD${k}: ${Object.keys(out)}`); }
   assert.ok(out.White_Oak_LOD0_guests.triangles > out.White_Oak_LOD2_guests.triangles * 4);
 });
+
+test('a vine that has only begun to grow is written too, though some of its pictures are on no leaf yet', async () => {
+  for (const species of ['japaneseHoneysuckle', 'orientalBittersweet']) { const { out, group } = await written(species, { age: 0.05 }), slug = group.levels[0].object.name.replace(/_LOD0$/, ''); for (const k of [0, 1, 2]) assert.ok(Object.keys(out).some((n) => n.startsWith(`${slug}_LOD${k}_`)), `${species} LOD${k}: ${Object.keys(out)}`); }
+});

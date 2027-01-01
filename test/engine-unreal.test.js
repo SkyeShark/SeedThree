@@ -91,7 +91,7 @@ function made({ name, files }, { times = 1, variants = '' } = {}) {
   assert.equal(status, 0, stderr);
   return JSON.parse(readFileSync(out, 'utf8'));
 }
-/** The same pack with fewer levels, as a plant for phones has them, or a willow: `nodes` and `distances` alone say which there are, and the impostor's is the last. */
+/** The same pack with fewer levels, as a weeping willow has them: `nodes` and `distances` alone say which there are, and the impostor's is the last. */
 function fewer({ name, files }, as, keep) {
   const { [`${name}_impostor.json`]: text, [`${name}.glb`]: model, ...rest } = files, plant = JSON.parse(Buffer.from(text).toString());
   const less = { ...plant, model: `${as}.glb`, nodes: keep.map((i) => plant.nodes[i]), distances: keep.map((i, k) => (k ? plant.distances[i] : 0)) };

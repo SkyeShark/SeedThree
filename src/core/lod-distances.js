@@ -13,8 +13,17 @@ export function openingDistance({ x, y, z }, { fov = 50, aspect = 16 / 9, neares
   return Math.hypot(d * Math.cos(a), y / 2 + d * Math.sin(a));
 }
 
-/** So many triangles a phone draws of the plant one stands before (the "Mobile performance target"); a fifth more where a crown would lose leaves otherwise. */
-export const PHONE_NEAR = 50000;
+/** So many triangles at the most a phone draws of the plant one stands before (the "Mobile performance target"); more where a tree's crown would lose its fill otherwise (phoneRooms). */
+export const PHONE_NEAR = 20000;
+/**
+ * ... and of its three levels, nearest first: the next has half as many, the far one a little over a fifth. `more`: what a tree whose crown would lose its fill has instead: 1.2 x if its leaves are bent or stand one by one
+ * (they close it less when they lie flat, and one triangle is not enough for them), 1.5 x nearest by and 1.2 x on the next if there are more of them than a phone has triangles.
+ */
+export const phoneRooms = (near = PHONE_NEAR, more = 1) => [near * more, near * 0.5 * Math.min(more, 1.2), near * 0.23];
+/** A level may have so many times its room before another is made for a phone in its place. */
+export const PHONE_SPARE = 1.05;
+/** Where a phone's level needs less than its room, the next one has less, too: it is clearly lighter than the one before. */
+export const stepDown = (rooms, i, level) => { if (i + 1 < rooms.length) rooms[i + 1] = Math.min(rooms[i + 1], 0.7 * trianglesOf(level)); };
 /** A level that begins so far away is never drawn (m). */
 export const OUT_OF_SIGHT = 1e7;
 
@@ -26,13 +35,35 @@ export function trianglesOf(object) {
 }
 
 /**
- * Sets where the levels of a plant take over from one another (m); a distance that is left out stays as it is. A phone leaves out the full plant where that is too heavy: there LOD1, grown for it (tree.js),
- * stands nearest, and LOD2 follows from the first switch on. A level the app never draws gets a distance beyond all others.
+ * The name of a full plant that is too heavy for a phone: it stands beside its levels, never drawn by the app, as the model of the far picture and the measure of the others. LOD0 is then the phone's own.
  */
+export const FULL = 'FULL';
+/** The plant with all it has: what the far picture is taken from and the lighter levels are matched to. */
+export function fullPlant(lod) {
+  const named = (name) => lod.levels.find((l) => l.object.userData?.lodName === name)?.object;
+  return named(FULL) ?? named('LOD0') ?? lod.levels.find((l) => !l.object.userData?.isBillboard)?.object ?? null;
+}
+
+/** Takes the full plant of a phone's levels off the graphics card, once the far picture and the levels are matched to it. (Should another bake draw it, its buffers come back by themselves.) */
+export function freeFullPlant(lod) {
+  lod.levels.find((l) => l.object.userData?.lodName === FULL)?.object.traverse((m) => { if (m.geometry && !m.geometry.userData.shared) m.geometry.dispose(); });
+}
+
+/** Sets where the levels of a plant take over from one another (m); a distance that is left out stays as it is. A level the app never draws gets a distance beyond all others. */
 export function setLodDistances(lod, { lod1Dist, lod2Dist, billboardDist } = {}) {
-  const data = (l) => l.object.userData, leftOut = !!data(lod.levels.find((l) => data(l).lodName === 'LOD0') ?? { object: { userData: {} } }).hiddenInApp;
-  const from = leftOut ? { LOD1: 0, LOD2: lod1Dist } : { LOD0: 0, LOD1: lod1Dist, LOD2: lod2Dist };
-  for (const l of lod.levels) l.distance = data(l).hiddenInApp ? OUT_OF_SIGHT : (data(l).isBillboard ? billboardDist : from[data(l).lodName]) ?? l.distance;
+  const from = { LOD0: 0, LOD1: lod1Dist, LOD2: lod2Dist };
+  for (const l of lod.levels) { const { hiddenInApp, isBillboard, lodName } = l.object.userData; l.distance = hiddenInApp ? OUT_OF_SIGHT : (isBillboard ? billboardDist : from[lodName]) ?? l.distance; }
   lod.levels.sort((a, b) => a.distance - b.distance); // (THREE.LOD wants them in order)
   return lod;
 }
+
+/**
+ * The levels of a plant that are exported, near to far: those the app shows, [{ object, name, at }], `name` numbered from _LOD0, `at` the metres from which it shows. (Not the full
+ * plant beside a phone's levels, nor a weeping willow's sheets.)
+ */
+export function exportedLevels(lod) {
+  return lod.levels.filter((l) => !l.object.userData?.hiddenInApp).sort((a, b) => a.distance - b.distance)
+    .map((l, i) => ({ object: l.object, name: l.object.name.replace(/_LOD\d+$/, '') + `_LOD${i}`, at: l.distance }));
+}
+/** The metres from which each of them shows (impostorFields, distances). */
+export const switchDistances = (lod) => exportedLevels(lod).map((l) => l.at);

@@ -12,8 +12,8 @@
 //
 // loadPlant(source, { phone, loader })  -> Promise<plant>
 //   source   the address of a .glb, or its bytes (ArrayBuffer, Uint8Array)
-//   phone    true: for a phone. A plant whose finest level is too heavy for one has a lighter near level of its own there; a wood keeps to fewer
-//            triangles. false: for a desk; 'auto' (default): as the device is. Only the levels asked for are read
+//   phone    true: for a phone. Where the plant's levels are too heavy for one it has lighter ones of its own there, from the same distances; a wood keeps
+//            to fewer triangles. false: for a desk; 'auto' (default): as the device is. Only the levels asked for are read
 //   loader   a GLTFLoader of your own, if it has something set (default: a new one)
 // plant: a THREE.LOD. Its levels change with the distance, all by themselves, the last is the impostor. Place, turn and scale it as any
 //   object; plant.clone() is another one of the same leaves. Beside what a LOD has:

@@ -47,6 +47,7 @@ export const cherry = {
     lengthScaled: 1,   // shoots in proportion to each twig's length: a short spur carries a few, never a ball
   },
   params: {
+    youth: { flowers: 0.2 }, // (cherries from its sixth year on: core/grow-up.js)
     scale: 8, scaleV: 0.8, levels: 4, ratio: 0.027, ratioPower: 1.3,
     baseSize: 0.3, shape: 4 /* tapered cylindrical: the lowest limbs longest, the upper ones half — oval-pyramidal */, flare: 0.3,
     attractionUp: 0.3, attractionUpMinLevel: 2,   // side branches ascend, but the low ones still spread and hang

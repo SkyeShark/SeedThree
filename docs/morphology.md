@@ -445,7 +445,7 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
 - **Fruit:** crowded little clusters of ivory drupes of 4–5 mm that hang on all winter (*Clusters of berries*).
 - **Signature:** leaves of three; branches standing off a trunk that is not theirs. Every part of it burns the skin.
 
-### 97. Oriental Bittersweet — *Celastrus orbiculatus*
+### 98. Oriental Bittersweet — *Celastrus orbiculatus*
 - **Form:** a woody vine with nothing to hold on by: it **winds, always as a right-handed screw** (on the side that faces one it rises to the right), round young trees, fences and its own
   kind. On a trunk of 7–12 cm an old stem of 2 cm takes 40–55 cm a round, on a post of 4 cm one of 1.5 cm 15–20 cm, a shoot of 3 mm only 5–6 cm; two of a kind in a rope run almost
   lengthwise. **Two or three stems keep company and share the round**; the bark above each swells until it lies in a groove. Shoots of 0.5–2 m start up and out, bow and hang like
@@ -458,6 +458,21 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
 - **Fruit:** in most axils of whole side shoots, one to five on a stalk of a centimetre: green balls of 5–6 mm in June, yellow and 8 mm in September; **in October each splits into three
   boat-shaped yellow valves that bend back from a glossy scarlet heart**. The hearts hang on all winter, the valves go one by one. (*Season*; *Fruit* says how much of it.)
 - **Signature:** a rope round a strangled sapling; scarlet and yellow beads along bare whips.
+
+### 99. Japanese Honeysuckle — *Lonicera japonica*
+- **Form:** endless stems of 2–6 mm, the oldest hardly thicker than a finger, that **wind as a left-handed screw** (on the side that faces one they fall to the right) round fences, bushes and one
+  another and lie over it all as **a loose, springy mat of 30 cm and more**; long limp shoots hang from its edge or lie over the ground, root and go on. Two stems of 3–4 mm take 5 cm a round
+  about each other. Built with seven old stems on a rail fence of 3.5 m, some along the lower rails, and a hundred limp shoots from them; on a sapling, on wires, as a heap of its own stems,
+  over the ground.
+- **Bark:** shoots of the year red-brown and downy; then smooth, straw-coloured, finely lined; old ones in **long tan papery shreds**.
+- **Foliage:** **in pairs**, oval with a short point, 3–8 cm, whole-edged, dark above, paler and downy beneath; on hanging shoots all of them turn their faces to the light and lie like
+  shingles. Fresh ones light green, a few on strong spring shoots lobed like a young oak's. Half evergreen: in winter half of them are still there, **at the ends of the shoots**, hanging, dark
+  green or bronzed, and behind them bare brown stems.
+- **Flowers:** May and June, **two together out of the axils toward a shoot's end**: a thin tube of 2 cm, then a broad lip that bends back and ends in four lobes, a narrow one that rolls
+  under, five long stamens and a style. **White on the first day, cream, egg-yellow on the third**: buds at the tip of a shoot, white pairs behind them, yellow ones behind those, all within a
+  hand's breadth. They come where a shoot's end stands in the light. A few again in September.
+- **Fruit:** shining black berries of 6–7 mm, two and two, from September (*Season*; *Flowers, and later berries* says how many).
+- **Signature:** white and yellow flowers side by side; pairs of dark leaves like shingles down a fence.
 
 ### 55. Box Elder — *Acer negundo*
 - **Form:** 9–15 m, short-lived and crooked; river banks, wet meadows, wood edges. In the open **as wide as it is high, on a

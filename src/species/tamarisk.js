@@ -76,6 +76,7 @@ export const tamarisk = {
     ],
   },
   params: {
+    youth: { flowers: 0.15 }, // (it flowers from its third year on: core/grow-up.js)
     scale: 5.4, scaleV: 0.9, levels: 4, ratio: 0.036, ratioPower: 1.25,
     baseSize: 0.14, shape: 2 /* broad dome: long low limbs, short top */, flare: 0.7,
     attractionUp: 0.15, attractionUpMinLevel: 1, // limbs and shoots lift a little: the lowest sprays hang clear of the ground

@@ -55,6 +55,7 @@ export const loblolly = {
     fullness: 4.5, startFrac: 0.12, downAngle: 58, downAngleEnd: 18, downAngleV: 14, droop: 4, droopV: 6, bend: 0, lengthScaled: 1,
   },
   params: {
+    youth: { flowers: 0.2, bare: 0.04, broad: 1.3 }, // (cones from ten years on: core/grow-up.js)
     scale: 30, scaleV: 3, levels: 3, ratio: 0.018, ratioPower: 1.4,
     baseSize: 0.5 /* self-pruned: long clear bole, crown HIGH */, shape: 2 /* rounded dome: the low limbs longest */, flare: 0.4, foot: { height: 0.9, spread: 0.24, ribs: 0.8, roots: 7 },
     attractionUp: 0.4, // branchlets turn up at their ends, holding their tufts up

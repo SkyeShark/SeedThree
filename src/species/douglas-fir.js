@@ -52,6 +52,7 @@ export const douglasFir = {
     lengthScaled: 1,   // needles spaced evenly along every lateral: the short shoots near the top carry fewer, no pile on the spire
   },
   params: {
+    youth: { flowers: 0.25, bare: 0.03, side: 1.7 }, // (cones from its fifteenth year on: core/grow-up.js)
     scale: 34, scaleV: 3, levels: 3, ratio: 0.02, ratioPower: 1.4,
     baseSize: 0.1 /* open-grown: clothed nearly to the ground */, shape: 7 /* widest a third of the way up, drawn out above to a spire: the lowest limbs stand in the others' shade */, flare: 0.5, foot: { height: 1.1, spread: 0.36, ribs: 0.85, roots: 8 },
     attractionUp: -0.5,   // the laterals hang from the limbs, as the coastal tree's branchlets do

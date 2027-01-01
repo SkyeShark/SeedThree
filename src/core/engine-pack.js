@@ -20,6 +20,7 @@ import { atlasPNGs, exportedLevels, exportGLB, impostorFields, switchDistances }
 import { engineMaterials } from './engine-materials.js';
 import { bakeImpostor, calibrateImpostorCoverage, calibrateImpostorTone, impostorOf } from './impostor.js';
 import { frameList } from './impostor-layout.js';
+import { freeFullPlant, fullPlant } from './lod-distances.js';
 import { windStrength } from './wind.js';
 
 const GRID = 16, FRAME_SIZES = [128, 256];
@@ -38,8 +39,7 @@ export async function exportEnginePack({ renderer, group, name, frameSize = 128,
   if (!FRAME_SIZES.includes(frameSize)) throw new Error(`engine pack: views of ${FRAME_SIZES.join(' or ')} texels, not ${frameSize}`);
   const levels = [...group.levels].sort((a, b) => a.distance - b.distance);
   const { object: old, distance } = levels.find((l) => impostorOf(l.object)), own = impostorOf(old);
-  const lod0 = levels.find((l) => l.object.userData.lodName === 'LOD0') ?? levels[0];
-  const far = await bakeImpostor(renderer, lod0.object, {
+  const far = await bakeImpostor(renderer, fullPlant(group), {
     ...own.options, grid: GRID, frameSize,
     // every view is drawn 256 pixels wide and boxed down to its texels, so that a leaf finer than a texel lands as the
     // share of it that it fills: drawn at 128, an apple tree lost an eighth of its leaves, a fir a tenth
@@ -61,7 +61,7 @@ export async function exportEnginePack({ renderer, group, name, frameSize = 128,
     return { name, files, zip: zipPack(name, files) };
   } finally {
     windStrength.value = wind;
-    impostorOf(far).dispose();
+    impostorOf(far).dispose(); freeFullPlant(group);
   }
 }
 

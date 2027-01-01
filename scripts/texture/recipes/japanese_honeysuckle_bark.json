@@ -1,0 +1,54 @@
+{
+  "name": "japanese_honeysuckle",
+  "species": "Lonicera japonica",
+  "size": [1024, 1024],
+  "photos": {
+    "shreds": {
+      "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/467704164/original.jpeg", "file": "japanese_honeysuckle_inat467704164.jpeg", "page": "https://www.inaturalist.org/observations/260437395", "license": "CC0",
+      "note": "a rope of old stems in soft winter light: tan bark in long papery shreds"
+    },
+    "young": {
+      "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/91695844/original.jpeg", "file": "japanese_honeysuckle_inat91695844.jpeg", "page": "https://www.inaturalist.org/observations/57486813", "license": "CC0",
+      "note": "two thin stems round one another: smooth, straw-coloured, finely lined"
+    },
+    "shoot": {
+      "url": "https://inaturalist-open-data.s3.amazonaws.com/photos/20367010/original.jpg", "file": "japanese_honeysuckle_inat20367010.jpg", "page": "https://www.inaturalist.org/observations/13807072", "license": "CC0",
+      "note": "a shoot of the year under its flowers: red-brown and downy"
+    }
+  },
+  "columns": [
+    {
+      "wide": 256, "mm": 0.625,
+      "scan": { "library": "Poly Haven", "id": "japanese_camphor_bark", "resolution": "2k", "metres": [0.64, 0.64], "license": "CC0", "page": "https://polyhaven.com/a/japanese_camphor_bark",
+        "note": "fine shallow ridges, taken as 4 to 6 mm apart: the bark of a young ash or tulip tree" },
+      "from": 0.17, "closes": true,
+      "colour": { "white_balance": [138, 131, 119], "lum": 0.175, "vivid": 0.7, "even": { "metres": 0.12, "tone": 0.5, "tint": 0.7 } },
+      "gloss": { "mean": 0.86, "spread": 0.6 }
+    },
+    { "wide": 256, "mm": 0.625, "tile": { "name": "bristlecone_wood", "metres": 0.64 }, "from": 0.12, "colour": { "white_balance": [139, 133, 122], "lum": 0.2, "vivid": 0.8 } },
+    {
+      "wide": 256, "mm": 0.16,
+      "scan": { "library": "Poly Haven", "id": "chinese_cedar_bark", "resolution": "2k", "metres": [0.16384, 0.16384], "license": "CC0", "page": "https://polyhaven.com/a/chinese_cedar_bark",
+        "note": "a cedar's fibrous bark in long strips, taken at a twelfth of its size: the papery shreds of an old honeysuckle, 1 to 3 mm wide. Its colour is that of the rope in photograph 467704164" },
+      "from": 0.067,
+      "colour": { "white_balance": [131, 123, 109], "lum": 0.21, "vivid": 0.5, "contrast": 0.85, "even": { "metres": 0.02, "tone": 0.4, "tint": 0.7 } },
+      "gloss": { "mean": 0.88, "spread": 0.6 }
+    },
+    {
+      "wide": 128, "mm": 0.0586, "photo": "young", "thick_mm": 3.2,
+      "left": [[1002, 1575], [1030, 1660], [1078, 1810], [1120, 1940], [1148, 2030]],
+      "right": [[1046, 1565], [1074, 1650], [1122, 1800], [1165, 1930], [1194, 2020]],
+      "colour": [158, 135, 109], "vivid": 0.9, "clear": 0.9, "patch_mm": 2.4, "seed": 6,
+      "forms": { "cracks": { "wide": 0.12, "share": 0.1, "deep": 0.025 } },
+      "gloss": { "mean": 0.6, "rough": 0.8 }
+    },
+    {
+      "wide": 128, "mm": 0.0586, "photo": "shoot", "thick_mm": 2,
+      "left": [[849, 1020], [869, 1080], [892, 1170], [922, 1270]],
+      "right": [[890, 1020], [914, 1080], [937, 1170], [968, 1270]],
+      "colour": [128, 82, 62], "clear": 0.85, "patch_mm": 1.6, "seed": 3,
+      "forms": { "cracks": { "wide": 0.1, "share": 0.06, "deep": 0.012 } },
+      "gloss": { "mean": 0.72, "rough": 0.85 }
+    }
+  ]
+}

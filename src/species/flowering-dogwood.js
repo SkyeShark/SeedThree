@@ -36,9 +36,9 @@ const LEAF_SIZE = 0.13; // m, stalk included
 function inBloom(leaves) {
   const k = leaves.size / LEAF_SIZE; // the leaf size dial still counts
   const card = { perBranch: 1, droop: 0, quads: 1, enabled: true };
-  const tuft = { ...card, chance: 1, size: 0.05 * k, sizeVar: 0.3, startFrac: 0.55, downAngle: 34, downAngleV: 18 };
+  const tuft = { ...card, leafy: true, chance: 1, size: 0.05 * k, sizeVar: 0.3, startFrac: 0.55, downAngle: 34, downAngleV: 18 };
   const bloom = {
-    ...leaves, leafUV: ATLAS.bract, size: 0.047 * k, widthRatio: 1, taper: 0, droop: 0, level: 0,
+    ...leaves, flowers: true, leafUV: ATLAS.bract, size: 0.047 * k, widthRatio: 1, taper: 0, droop: 0, level: 0,
     whorlSize: 4, rotate: 45, rotateV: 20, leavesPerBranch: leaves.leavesPerBranch > 0 ? 4 : 0, lengthScaled: 0,
     accents: [
       { ...card, uv: ATLAS.blooms, widthRatio: 0.83, chance: 2, perBranch: 2, size: 0.21 * k, sizeVar: 0.2, startFrac: 0.35, downAngle: 72, downAngleV: 14 },
@@ -86,6 +86,7 @@ export const floweringDogwood = {
     trunkClearRadius: 0.7,   // the leaders stand clear in the lower crown
   },
   params: {
+    youth: { flowers: 0.18 }, // (it flowers from its sixth year on: core/grow-up.js)
     scale: 6.0, scaleV: 0.5, levels: 4, ratio: 0.0155, ratioPower: 1.08,
     baseSize: 0.1, shape: 3, flare: 0.35,
     trunkForkHeight: 0.2, trunkForkCount: 2, trunkForkAngle: 17, trunkForkAngleV: 4,

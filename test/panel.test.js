@@ -17,7 +17,7 @@ test('every dial of every species stands in the panel, and those for its levels 
   globalThis.requestAnimationFrame ??= () => 0; globalThis.ResizeObserver ??= class { observe() {} disconnect() {} }; globalThis.IntersectionObserver ??= class { observe() {} disconnect() {} };
   try {
     const { buildGUI, controlsFromSpecies } = await import('../src/ui/controls.js'), first = 'whiteOak', state = { speciesKey: first, controls: controlsFromSpecies(SPECIES[first]) }; let changes = 0;
-    const optState = { preview: 'auto', mobileTarget: false, meshQuality: 0.6, phoneNear: 50000, lod1Dist: 20, lod2Dist: 40, billboardDist: 100, lod1Pct: 50, lod1Density: 1, lod1Prune: 0, lod2Pct: 15, lod2Density: 1, lod2Prune: 0, cardRes: 512, cardVariants: 3, impostorGrid: 12, impostorFrame: 128 };
+    const optState = { preview: 'auto', mobileTarget: false, meshQuality: 0.6, phoneNear: 20000, lod1Dist: 20, lod2Dist: 40, billboardDist: 100, lod1Pct: 50, lod1Density: 1, lod1Prune: 0, lod2Pct: 15, lod2Density: 1, lod2Prune: 0, cardRes: 512, cardVariants: 3, impostorGrid: 12, impostorFrame: 128 };
     const { gui } = buildGUI({ speciesMap: SPECIES, state, optState, onOpt() {}, onChange(other) { changes++; if (other) state.controls = controlsFromSpecies(SPECIES[state.speciesKey]); }, onRandomize() {}, onExport() {}, onExportPack() {}, onExportWeb() {}, onExportPNG() {}, onMaterialTweak() {} });
     const folder = (start) => gui.folders.find((f) => f._title.startsWith(start)), pick = gui.controllers.find((c) => c.property === 'species'), names = (f) => f.controllers.map((c) => c._name), seen = (f, name) => { const c = f.controllers.find((q) => q._name.includes(name)); assert.ok(c, name); return !c._hidden; };
     for (const [key, s] of Object.entries(SPECIES)) {
@@ -25,6 +25,12 @@ test('every dial of every species stands in the panel, and those for its levels 
       assert.deepEqual((s.controls ?? []).map((d) => d.name).filter((n) => !names(shape).includes(n)), [], `${key}: not in the panel`); assert.deepEqual((s.advancedControls ?? []).map((d) => d.name).filter((n) => !names(more).includes(n)), [], `${key}: not in the panel (advanced)`);
       for (const [name, shown] of [['LOD1 budget', dials.budgets], ['LOD2 budget', dials.budgets], ['LOD1 branch prune', dials.prune1], ['LOD2 branch prune', dials.prune2], ['trunk quality', dials.quality], ['Card bake res', dials.cards], ['Card variants', dials.variants]]) assert.equal(seen(levels, name), shown, `${key}: ${name}`);
       for (const n of [1, 2]) assert.equal(!levels.controllers.find((c) => new RegExp(`^LOD${n} .*density`).test(c._name))._hidden, dials.density, `${key}: LOD${n} density`);
+      // a dial that does something only while another one stands somewhere is seen then, and only then
+      const all = [...(s.controls ?? []), ...(s.advancedControls ?? [])], some = all.filter((q) => q.only), on = (q) => [...shape.controllers, ...more.controllers].find((c) => c.property === q.key); let met = new Set();
+      for (const other of all.filter((q) => q.dropdown && some.some((e) => q.key in e.only))) for (const v of Object.values(other.dropdown)) {
+        on(other).setValue(v); for (const q of some) { const fits = Object.entries(q.only).every(([k, values]) => values.map(String).includes(String(state.controls[k]))); assert.equal(!on(q)._hidden, fits, `${key}: ${q.name}, where ${other.name} is ${v}`); if (fits) met.add(q); }
+      }
+      assert.deepEqual(some.filter((q) => !met.has(q)).map((q) => q.name), [], `${key}: dials that are never seen`);
       const d = s.controls.find((q) => !q.dropdown && !q.only), c = shape.controllers.find((q) => q._name === d.name), before = changes, to = state.controls[d.key] === d.max ? d.min : d.max; c.setValue(to); assert.ok(changes > before); assert.equal(state.controls[d.key], to, `${key}: ${d.name}`);
     }
   } finally { for (const [k, v] of Object.entries(kept)) if (v === undefined) delete globalThis[k]; else globalThis[k] = v; }

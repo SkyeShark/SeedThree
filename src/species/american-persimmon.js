@@ -97,6 +97,7 @@ export const americanPersimmon = {
     lengthScaled: 1,         // sprays in proportion to each twig's length
   },
   params: {
+    youth: { flowers: 0.25 }, // (it bears from ten years on, well from twenty-five: core/grow-up.js)
     scale: 13, scaleV: 1, levels: 4, ratio: 0.0102, ratioPower: 0.93 /* limbs a third to a half as thick as the trunk there */,
     baseSize: 0.3, shape: 8, crown: [0.66, 0.96, 1, 0.84, 0.64, 0.44, 0.18] /* its outline from foot to top, off photographs */,
     flare: 0.2, foot: { height: 0.35, spread: 0.22, ribs: 0.4 }, // it widens only in its last third of a metre, hardly ribbed

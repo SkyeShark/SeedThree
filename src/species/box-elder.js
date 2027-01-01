@@ -128,6 +128,7 @@ export const boxElder = {
     accents: [...SPROUTS, ...JUNE],
   },
   params: {
+    youth: { flowers: 0.2 }, // (seeds from its eighth year on: core/grow-up.js)
     scale: 10.3, scaleV: 0.7, levels: 4, ratio: 0.0255, ratioPower: 1.2,
     baseSize: 0.14, shape: 8, crown: [0.92, 1, 1, 0.96, 0.86, 0.48] /* its outline from foot to top, off photographs: a broad fan */,
     flare: 0.3, foot: { height: 0.8, spread: 0.24, ribs: 0.95, roots: 4 }, // it widens gently over its last metre, to three or four roots

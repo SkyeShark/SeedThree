@@ -1,0 +1,12 @@
+{
+ "name": "japanese_honeysuckle",
+ "species": "Lonicera japonica",
+ "size": [1024, 512], "kite": 0.34,
+ "note": "a plain leaf in the dark green of June, a lobed one of a strong spring shoot, the plain one bronzed as half of them hang through the winter, and as it has just unfolded; the colours measured on CC0 photographs 57593853, 504339894, 467704034 and 7824107 (iNaturalist)",
+ "columns": [
+  { "of": "japanese_honeysuckle_plain", "mean": [0.052, 0.098, 0.034], "light": [0.6, 1, 0.2] },
+  { "of": "japanese_honeysuckle_lobed", "mean": [0.088, 0.152, 0.032], "light": [0.6, 1, 0.2] },
+  { "of": "japanese_honeysuckle_plain", "mean": [0.046, 0.043, 0.026], "light": [0.7, 0.5, 0.2], "second": [0.05, 0.031, 0.027], "patches": 0.55, "margin": 0.35, "veins": [0.115, 0.075, 0.058], "seed": 21 },
+  { "of": "japanese_honeysuckle_plain", "mean": [0.082, 0.146, 0.034], "light": [0.6, 1, 0.2], "seed": 22 }
+ ]
+}
