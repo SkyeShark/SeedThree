@@ -35,7 +35,7 @@
  "MaterialExpressionSkyAtmosphereLightDirection": {"bases": ["MaterialExpressionExternalCodeBase"]},
  "MaterialExpressionSubtract": {"bases": ["MaterialExpression"]},
  "MaterialExpressionTextureBase": {"bases": ["MaterialExpression"]},
- "MaterialExpressionTextureCoordinate": {"bases": ["MaterialExpression"]},
+ "MaterialExpressionTextureCoordinate": {"bases": ["MaterialExpression"], "properties": {"coordinate_index": "int32"}},
  "MaterialExpressionTextureObjectParameter": {"bases": ["MaterialExpressionTextureSampleParameter"], "properties": {"parameter_name": "Name", "sampler_type": "MaterialSamplerType", "texture": "Texture"}},
  "MaterialExpressionTextureSample": {"bases": ["MaterialExpressionTextureBase"]},
  "MaterialExpressionTextureSampleParameter": {"bases": ["MaterialExpressionTextureSample"]},

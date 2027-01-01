@@ -24,17 +24,19 @@ float level = log2(max(texels, 1e-6)), within = clamp(level, 0.0, 10.999);
 uint below = (uint)within;
 float cut = lerp(cuts[below], cuts[below + 1u], within - below);
 // (a crown of threads becomes a haze with distance: from the level Haze.x on each pixel cuts at a share of its own, Haze.y to Haze.z)
-float2 spot = Pixel + (InShadowMap > 0.5 ? 0.0 : Frame * float2(61.0, 97.0));
-float random = plant.SeedThreeRandom(spot);
+// (five times the turn of HandOverPixel.hlsl: with the same one, a level that has half of a pixel's drawings would have half of its shares)
+float turn = InShadowMap > 0.5 ? 0.0 : 5.0 * Turn;
+float random = frac(plant.SeedThreeRandom(Pixel) + turn);
 cut *= InShadowMap > 0.5 ? ShadowCut : lerp(1.0, lerp(Haze.y, Haze.z, random), saturate(level - Haze.x));
 // Needles and spines are thinner than a pixel from a few steps away: a cut makes solid lobes of them, or drops them. From where their
 // picture's texels run together they are drawn by the share of a pixel they cover, by a dither. Each card has one of its own (its
 // number is in VertexAlpha), or the gaps of one would lie over the next one's.
 if (ByShare > 0.0)
-    cut = lerp(cuts[0], plant.SeedThreeRandom(spot + round(VertexAlpha * 60.0) * float2(37.0, 101.0)) * 0.94 + 0.03, fine);
+    cut = lerp(cuts[0], frac(plant.SeedThreeRandom(Pixel + round(VertexAlpha * 60.0) * float2(37.0, 101.0)) + turn) * 0.94 + 0.03, fine);
 Cover = cut > 0.0 ? saturate((alpha - cut) / edge + 0.5) : 1.0;
 // (a crown that lets light pass leaves out a share of the shadow map's pixels, the same for each leaf: no shadow is darker than that)
 if (InShadowMap > 0.5 && random < ShadowFloor) Cover = 0.0;
+if (Shown < 0.5) Cover = 0.0; // (HandOverPixel.hlsl)
 
 // Cards that picture whole twigs shade each other less than the leaves they stand for.
 float tone = plant.SeedThreeTone(dot(ToCamera, ToSun), float4(ToneAt0.x, Tone0.x, ToneAt0.y, Tone0.y),

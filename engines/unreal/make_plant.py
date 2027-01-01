@@ -35,6 +35,12 @@ ONE_LEAF = (2.25, 0, 0.5)  # a leaf close by, lit by its own lean
 MANY_LEAVES = (2.75, 0.3, 0.15)  # leaves of every lean seen as one, lit by the crown's normal: farther off, on cards that picture twigs, on the impostor
 OWN_LIGHT = (1, 0, 0.5)  # leaves whose light has numbers of its own: a yucca's blades, the spines of a cactus
 
+# How a level hands over to the next. Unreal's own fade between two LODs shows the next one whole for a picture before it begins, cuts both by
+# dots that stand still on the screen, and goes by where the camera was up to a second ago. So the materials do it, pixel by pixel: from this
+# share of the next level's distance on that gets more and more of the pixels, and at its distance it has them all. The mesh holds both
+# levels meanwhile (steps_of).
+HAND_OVER = 0.9
+
 ASSETS = unreal.get_editor_subsystem(unreal.EditorAssetSubsystem)
 MESHES = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
 MATERIALS = unreal.MaterialEditingLibrary
@@ -77,31 +83,35 @@ def make_plant(pack):
                    'NormalDepth': picture(os.path.join(pack, plant['normalDepth']), folder, False, atlas=True)}
 
         task.enter_progress_frame(1, 'Levels of detail')
-        file, low, high = write_levels(os.path.join(temp, f'{name}.glb'), gltf, data, plant, levels, sink, f'{name}_impostor')
-        meshes = [import_level(mesh, materials) for mesh in imported(file, f'{folder}/import', unreal.StaticMesh, len(levels) + 1)]
+        x, y, z = (high - low for low, high in zip(*box_of(gltf['accessors'], levels[0][1])))
+        steps = steps_of([at for at, _ in levels] + plant['distances'][-1:], math.hypot(x, x, z, z, y) / 2)
+        file, low, high = write_levels(os.path.join(temp, f'{name}.glb'), gltf, data, plant, levels, steps, sink, f'{name}_impostor')
+        meshes = [import_level(mesh, materials) for mesh in imported(file, f'{folder}/import', unreal.StaticMesh, len(steps))]
         axes, scale = axes_of(meshes[0], low, high)
-        set_instance(materials[f'{name}_impostor'], impostor_numbers(plant, axes, scale), atlases)
+        far = impostor_numbers(plant, axes, scale)
+        set_instance(materials[f'{name}_impostor'], far, atlases)
 
         task.enter_progress_frame(1, 'Static mesh')
         path = f'{folder}/{name}'
         mesh = ASSETS.load_asset(path) if ASSETS.does_asset_exist(path) else ASSETS.duplicate_loaded_asset(meshes[0], path)
         MESHES.remove_lods(mesh)
-        for i, level in enumerate(meshes):
-            if MESHES.set_lod_from_static_mesh(mesh, i, level, 0, True) != i:
-                raise RuntimeError(f'Unreal did not take level {i} of {name}')
+        for i, step in enumerate(meshes):
+            if MESHES.set_lod_from_static_mesh(mesh, i, step, 0, True) != i:
+                raise RuntimeError(f'Unreal did not take LOD {i} of {name}')
         MESHES.remove_collisions(mesh)  # (the importer's own is a box around the whole crown)
-        # A level shows from where the plant looks this large: the mesh's own sphere as a share of the picture's height, at the file's
-        # distance through a lens of 50 degrees, for which the distances are meant.
-        radius = mesh.get_bounds().sphere_radius
-        distances = [at for at, _ in levels[1:]] + plant['distances'][-1:]
-        sizes = [radius / (at * scale * math.tan(math.radians(25))) for at in distances]
-        MESHES.set_lod_screen_sizes(mesh, [max(1.0, 2 * sizes[0])] + sizes)  # (the nearest level's own is never asked for)
+        # A LOD shows from where the plant looks this large: the mesh's own sphere as a share of the picture's height, at its distance
+        # through a lens of 50 degrees, for which the file's distances are meant. The materials measure from the middle of the same sphere.
+        ball = mesh.get_bounds()
+        sizes = [ball.sphere_radius / (at * scale * math.tan(math.radians(25))) for at, _ in steps[1:]]
+        MESHES.set_lod_screen_sizes(mesh, [max(1.0, 2 * sizes[0])] + sizes)  # (the nearest LOD's own is never asked for)
+        for made in materials.values():
+            set_instance(made, {'Middle': (ball.origin.x, ball.origin.y, ball.origin.z), 'Centre': far['Centre'], 'Size': far['Size']}, {})
         build = MESHES.get_lod_build_settings(mesh, 0)
         build.distance_field_resolution_scale = 1  # (the shape of the plant for Lumen and for the shade of a sky, from its nearest level)
         MESHES.set_lod_build_settings(mesh, 0, build)
         ASSETS.delete_directory(f'{folder}/import')
         ASSETS.save_directory(CONTENT)
-    unreal.log(f'SeedThree: made {path} with {len(meshes)} levels of detail')
+    unreal.log(f'SeedThree: made {path} with {len(levels) + 1} levels of detail')
     return mesh
 
 
@@ -131,6 +141,39 @@ def levels_of(gltf, plant):
     return levels, root.get('translation') or root.get('matrix', [0] * 16)[12:15]
 
 
+def box_of(accessors, parts):
+    """The lower and the upper corner of a box around these primitives."""
+    ends = [accessors[part['attributes']['POSITION']] for part in parts]
+    return [min(a['min'][k] for a in ends) for k in range(3)], [max(a['max'][k] for a in ends) for k in range(3)]
+
+
+def steps_of(at, reach):
+    """The LODs of the static mesh, nearest first: the metres from which Unreal is to show each, and the levels it holds, each with two
+    distances: at the first it has none of the pixels, at the second all (none: it has them everywhere). at: from where each level shows,
+    the impostor last. reach: how far from the plant's middle the corner of a box around it can be, whichever way it is turned.
+
+    So Unreal changes from LOD to LOD where both look alike, outside of every hand-over. That holds for all its ways to measure: a single
+    plant goes by its sphere; an instanced mesh by the larger one around its box, up to 1.6 times as far away; and foliage by the near side
+    of each copy's box and the average size of all copies, of which one can be 0.85 to 1.15 times. A plant that is wide for its distances,
+    most of them shrubs, needs more room for that: it keeps a level somewhat longer, a quarter at the most."""
+    at, last = list(at), len(at) - 1
+
+    def gone(level):
+        """From where on no pixel needs the level before this one any more."""
+        return max(1.02 * at[level], 1.15 * (at[level] - 0.7 * reach))
+
+    steps = [(0, [(0,)])]  # (the nearest level has LOD 0 for itself: Lumen takes the plant's shape from that)
+    for level in range(last):
+        room = max(gone(level) / 0.85 + 1.03 * reach, 1.5 * gone(level)) / HAND_OVER
+        at[level + 1] = max(at[level + 1], min(room, 1.25 * at[level + 1]))
+        here, there = at[level], at[level + 1]
+        begins = max(HAND_OVER * there, (here + there) / 2)
+        # (each level comes well before its first pixel, and goes after its last)
+        start = min(gone(level), (here + begins) / 2) if level else max(min(0.8 * (begins - reach), begins / 1.75), there / 50)
+        steps.append((start, [(level, there, begins), (level + 1, begins, there)]))
+    return steps + [(gone(last), [(last,)])]
+
+
 def numbers_of(gltf, data, index):
     """The numbers of an accessor, one after the other (bytes stand for 0 to 1), and how many of them belong together."""
     accessor = gltf['accessors'][index]
@@ -158,8 +201,8 @@ def stand_crossed(gltf, data, part):
     return sum(crossed) > len(crossed) / 2
 
 
-def write_levels(path, gltf, data, plant, levels, sink, impostor):
-    """A .glb of the geometry alone for Unreal's importer: one mesh for each level with all its parts, and the impostor's quad.
+def write_levels(path, gltf, data, plant, levels, steps, sink, impostor):
+    """A .glb of the geometry alone for Unreal's importer: one mesh for each LOD with all parts of the levels it holds, the impostor's a quad.
     Returns the file, and the corners of the nearest level's box in it."""
     source, data, accessors, views = data, bytearray(data), [dict(a) for a in gltf['accessors']], list(gltf['bufferViews'])
     for i in {part['attributes']['POSITION'] for _, parts in levels for part in parts}:
@@ -193,26 +236,40 @@ def write_levels(path, gltf, data, plant, levels, sink, impostor):
             rgba.append(v // 4 % 61 / 60 if share else colors[v * width + 3] if width == 4 else 1)
         return {**part, 'attributes': {**attributes, 'COLOR_0': add(rgba, 'VEC4', 4, 5126)}}
 
+    def ranged(part, *distances):
+        """The primitive with the two distances of its level (steps_of) at every vertex, in a second pair of texture coordinates: plus 1000,
+        which no place in a picture is, so that HandOver.hlsl knows a level that stays by its lower numbers."""
+        attributes, distances = part['attributes'], tuple(1000 + metres for metres in distances) or (0, 0)
+        if (attributes['POSITION'], distances) not in ranges:
+            count = accessors[attributes['POSITION']]['count']
+            ranges[attributes['POSITION'], distances] = add(array('f', distances * count), 'VEC2', 2, 5126)
+        return {**part, 'attributes': {**attributes, 'TEXCOORD_1': ranges[attributes['POSITION'], distances]}}
+
     # The quad across the plant's sphere, cut into 16 x 16: while a shadow map is drawn it takes on the plant's shape (with 8 x 8 an arm of a
     # cactus fell between the vertices, and stood in the shade of its own plant). Its texture coordinates tell the shader which vertex it moves.
     # The last four are a strip up its middle that is there in shadow maps alone, for the trunk (the shader knows it by u + 2).
-    cuts, (x, y, z), r = 16, plant['center'], plant['radius']
+    # Here in the file it stands small, within the nearest level: Unreal measures foliage by a sphere around all LODs, and with the quad at its
+    # full size that one would be 1.4 times as large as the plant's, and all levels would change so much farther away.
+    low, high = box_of(accessors, levels[0][1])
+    cuts, middle, half = 16, [(a + b) / 2 for a, b in zip(low, high)], [(b - a) / 4 for a, b in zip(low, high)]
     corners = [(column / cuts, row / cuts) for row in range(cuts + 1) for column in range(cuts + 1)]
     strip = [(0.4375, 0), (0.5625, 0), (0.4375, 0.5625), (0.5625, 0.5625)]
-    spots = [n for u, v in corners + strip for n in (x + (2 * u - 1) * r, y + (2 * v - 1) * r, z)]
+    spots = [n for u, v in corners + strip for n in (middle[0] + (2 * u - 1) * half[0], middle[1] + (2 * v - 1) * half[1], middle[2])]
     faces, last = array('H'), len(corners)
     for a in (row * (cuts + 1) + column for row in range(cuts) for column in range(cuts)):
         faces.extend([a, a + 1, a + cuts + 2, a, a + cuts + 2, a + cuts + 1])
     faces.extend([last, last + 1, last + 3, last, last + 3, last + 2])
     corners += [(u + 2, v) for u, v in strip]
     quad = {'attributes': {
-        'POSITION': add(array('f', spots), 'VEC3', 3, 5126, min=[x - r, y - r, z], max=[x + r, y + r, z]),
+        'POSITION': add(array('f', spots), 'VEC3', 3, 5126, min=[m - h for m, h in zip(middle, half[:2] + [0])], max=[m + h for m, h in zip(middle, half[:2] + [0])]),
         'NORMAL': add(array('f', [0, 0, 1] * len(corners)), 'VEC3', 3, 5126),
         'TEXCOORD_0': add(array('f', [n for corner in corners for n in corner]), 'VEC2', 2, 5126),
     }, 'indices': add(faces, 'SCALAR', 1, 5123), 'material': len(gltf['materials'])}
 
-    name = os.path.splitext(os.path.basename(path))[0]
-    meshes = [{'name': f'{name}_level{i}', 'primitives': parts} for i, parts in enumerate([[colored(part) for part in parts] for _, parts in levels] + [[quad]])]
+    name, ranges, painted = os.path.splitext(os.path.basename(path))[0], {}, [[colored(part) for part in parts] for _, parts in levels] + [[quad]]
+    # (called steps: by names that end in _lod1 Unreal's importer expects LODs of one mesh, and warns)
+    meshes = [{'name': f'{name}_step{i}', 'primitives': [ranged(part, *distances) for level, *distances in held for part in painted[level]]}
+              for i, (_, held) in enumerate(steps)]
     data.extend(bytes(-len(data) % 4))
     text = json.dumps({
         'asset': {'version': '2.0'}, 'scene': 0, 'scenes': [{'nodes': list(range(len(meshes)))}],
@@ -223,8 +280,7 @@ def write_levels(path, gltf, data, plant, levels, sink, impostor):
     with open(path, 'wb') as file:
         file.write(struct.pack('<4sIII4s', b'glTF', 2, 28 + len(text) + len(data), len(text), b'JSON') + text)
         file.write(struct.pack('<I4s', len(data), b'BIN\0') + data)
-    near = [accessors[part['attributes']['POSITION']] for part in levels[0][1]]
-    return path, [min(a['min'][k] for a in near) for k in range(3)], [max(a['max'][k] for a in near) for k in range(3)]
+    return path, low, high
 
 
 # ---- meshes ----
@@ -354,7 +410,7 @@ class Graph:
         material.set_editor_properties({
             'blend_mode': unreal.BlendMode.BLEND_MASKED, 'opacity_mask_clip_value': 0.5, 'two_sided': True,
             'shading_model': unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE, 'use_material_attributes': True,
-            'dithered_lod_transition': True, 'used_with_static_mesh': True, 'used_with_instanced_static_meshes': True})
+            'dithered_lod_transition': False, 'used_with_static_mesh': True, 'used_with_instanced_static_meshes': True})
 
     def node(self, kind, feeds=None, **settings):
         node = MATERIALS.create_material_expression(self.material, getattr(unreal, f'MaterialExpression{kind}'))
@@ -377,6 +433,28 @@ class Graph:
             'Custom', feeds, description=file, code=shared_code() + shader(f'{file}.hlsl'), output_type=types[returns],
             inputs=[struct_of(unreal.CustomInput, input_name=pin) for pin in feeds],
             additional_outputs=[struct_of(unreal.CustomOutput, output_name=name, output_type=types[n]) for name, n in outputs.items()])
+
+    def share(self, camera, numbers):
+        """For the vertices, how much of the plant's pixels their level has, and where the camera is from the plant's middle. camera: its
+        place in the mesh's space."""
+        node = self.node
+        axes = {name: node('Transform', {'': node('Constant3Vector', constant=unreal.LinearColor(*axis, 0))},
+                           transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_INSTANCE,
+                           transform_type=unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD)
+                for name, axis in {'Forward': (1, 0, 0), 'Right': (0, 1, 0), 'Up': (0, 0, 1)}.items()}
+        return self.code('HandOver', {
+            'Camera': camera, **{name: numbers[name] for name in ('Middle', 'Centre', 'Size')}, **axes, 'Range': node('TextureCoordinate', coordinate_index=1),
+            'TanHalfView': node('ViewProperty', property_=unreal.MaterialExposedViewProperty.MEVP_TAN_HALF_FIELD_OF_VIEW)}, 1, Aside=3)
+
+    def shown(self, share, aside, in_shadow_map):
+        """What the pixels are fed of the hand-over: whether each is its level's, and the turn that its dithers take. aside: where the camera is
+        from the plant's middle."""
+        node = self.node
+        at = {'InShadowMap': in_shadow_map, 'Pixel': (node('ScreenPosition'), 'PixelPosition')}
+        shown = self.code('HandOverPixel', {
+            'Share': node('VertexInterpolator', {'': share}), 'Aside': aside, 'ToCamera': node('CameraVectorWS'),
+            'Frame': node('ViewProperty', property_=unreal.MaterialExposedViewProperty.MEVP_TEMPORAL_SAMPLE_INDEX), **at}, 1, Turn=1)
+        return {**at, 'Shown': shown, 'Turn': (shown, 'Turn')}
 
     def finish(self, **looks):
         """What the material looks like, and compiles it."""
@@ -416,7 +494,7 @@ def impostor_graph(graph, temp):
         'pixel_depth_offset_mode': unreal.PixelDepthOffsetMode.PDOM_LEGACY})  # (measured along the view's own axis, as ImpostorSurface.hlsl does)
     node = graph.node
     numbers = graph.numbers(
-        Centre=(0, 0, 500), Size=600, AxisX=GLTF_AXES[0], AxisY=GLTF_AXES[1], AxisZ=GLTF_AXES[2], Views=(16, 128, 6), Limbs=0, Switch=(100, 1, 0),
+        Middle=(0, 0, 500), Centre=(0, 0, 500), Size=600, AxisX=GLTF_AXES[0], AxisY=GLTF_AXES[1], AxisZ=GLTF_AXES[2], Views=(16, 128, 6), Limbs=0, Switch=(100, 1, 0),
         Roughness=(0.6, 0.9, 0), Transmission=(0.7, 1.2, 0.1), Leaves=MANY_LEAVES, ShadowFloor=0, Snow=0, **TONE)
     samplers = unreal.MaterialSamplerType
     albedo = node('TextureObjectParameter', parameter_name='Albedo', sampler_type=samplers.SAMPLERTYPE_COLOR,
@@ -426,18 +504,19 @@ def impostor_graph(graph, temp):
     corner = node('TextureCoordinate')
 
     # Who looks at the plant, in the mesh's space: the camera, as a place; or, while a shadow map is drawn, the light, as the direction toward
-    # it. (View space is then the light's.) Instance space is that of each single plant of a forest.
+    # it. (View space is then the light's. A view without perspective is seen from one direction as well.) Instance space is that of each
+    # single plant of a forest.
     place, source, goal = unreal.MaterialPositionTransformSource, unreal.MaterialVectorCoordTransformSource, unreal.MaterialVectorCoordTransform
     camera = node('TransformPosition', {'': node('CameraPositionWS')},
                   transform_source_type=place.TRANSFORMPOSSOURCE_WORLD, transform_type=place.TRANSFORMPOSSOURCE_INSTANCE)
-    light = node('Transform', {'': node('Constant3Vector', constant=unreal.LinearColor(0, 0, -1, 0))},
-                 transform_source_type=source.TRANSFORMSOURCE_VIEW, transform_type=goal.TRANSFORM_INSTANCE)
-    viewer = node('ShadowReplace', {'Default': camera, 'Shadow': light})
+    back = node('Transform', {'': node('Constant3Vector', constant=unreal.LinearColor(0, 0, -1, 0))},
+                transform_source_type=source.TRANSFORMSOURCE_VIEW, transform_type=goal.TRANSFORM_INSTANCE)
     in_shadow_map = node('ShadowReplace', {'Default': node('Constant', r=0), 'Shadow': node('Constant', r=1)})
+    share = graph.share(camera, numbers)
 
     # the vertices
     quad = graph.code('ImpostorQuad', {
-        'Viewer': viewer, 'InShadowMap': in_shadow_map, 'Corner': corner, 'NormalDepth': normal_depth,
+        'Camera': camera, 'Back': back, 'InShadowMap': in_shadow_map, 'Corner': corner, 'NormalDepth': normal_depth, 'Share': share,
         **{name: numbers[name] for name in ('Centre', 'Size', 'AxisX', 'AxisY', 'AxisZ', 'Views', 'Limbs')}}, 3, Eye=3)
     goes = node('TransformPosition', {'': quad},
                 transform_source_type=place.TRANSFORMPOSSOURCE_INSTANCE, transform_type=place.TRANSFORMPOSSOURCE_WORLD)
@@ -447,14 +526,15 @@ def impostor_graph(graph, temp):
     axes = {f'Plant{axis}': node('VertexInterpolator', {'': node(
         'Transform', {'': numbers[f'Axis{axis}']},
         transform_source_type=source.TRANSFORMSOURCE_INSTANCE, transform_type=goal.TRANSFORM_WORLD)}) for axis in 'XYZ'}
+    eye = node('VertexInterpolator', {'': (quad, 'Eye')})
+    # (a material hands 16 numbers from the vertices to the pixels and no more: these know by what they have where the camera is)
+    pixels = graph.shown(share, graph.code('Aside', {'Eye': eye, **axes}, 3), in_shadow_map)
     ahead = node('Transform', {'': node('Constant3Vector', constant=unreal.LinearColor(0, 0, 1, 0))},
                  transform_source_type=source.TRANSFORMSOURCE_VIEW, transform_type=goal.TRANSFORM_WORLD)
-    view = unreal.MaterialExposedViewProperty
     seen = graph.code('ImpostorSurface', {
-        'Albedo': albedo, 'NormalDepth': normal_depth, 'Corner': corner, 'InShadowMap': in_shadow_map,
-        'Eye': node('VertexInterpolator', {'': (quad, 'Eye')}), **axes, 'Ahead': ahead, 'ToSun': node('SkyAtmosphereLightDirection'),
-        'TanHalfView': node('ViewProperty', property_=view.MEVP_TAN_HALF_FIELD_OF_VIEW),
-        'Pixel': (node('ScreenPosition'), 'PixelPosition'), 'Frame': node('ViewProperty', property_=view.MEVP_TEMPORAL_SAMPLE_INDEX),
+        'Albedo': albedo, 'NormalDepth': normal_depth, 'Corner': corner, **pixels,
+        'Eye': eye, **axes, 'Ahead': ahead, 'ToSun': node('SkyAtmosphereLightDirection'),
+        'TanHalfView': node('ViewProperty', property_=unreal.MaterialExposedViewProperty.MEVP_TAN_HALF_FIELD_OF_VIEW),
         **{name: numbers[name] for name in ('Size', 'Views', 'Limbs', 'Switch', 'Roughness', 'Transmission', 'Leaves', 'ShadowFloor', 'Snow', *TONE)},
     }, 3, Cover=1, Rough=1, Shiny=1, Through=3, Facing=3, Deeper=1)
     facing = node('Transform', {'': (seen, 'Facing')}, transform_source_type=source.TRANSFORMSOURCE_WORLD, transform_type=goal.TRANSFORM_TANGENT)
@@ -479,15 +559,18 @@ def plant_graph(graph, temp):
             ('BaseColor', white, samplers.SAMPLERTYPE_COLOR), ('Relief', flat, samplers.SAMPLERTYPE_NORMAL),
             ('RoughnessMap', ones, samplers.SAMPLERTYPE_LINEAR_COLOR), ('Shine', ones, samplers.SAMPLERTYPE_LINEAR_COLOR)))
     vertex = node('VertexColor')
+    place = unreal.MaterialPositionTransformSource
+    camera = node('TransformPosition', {'': node('CameraPositionWS')},
+                  transform_source_type=place.TRANSFORMPOSSOURCE_WORLD, transform_type=place.TRANSFORMPOSSOURCE_INSTANCE)
+    share = graph.share(camera, graph.numbers(Middle=(0, 0, 500), Centre=(0, 0, 500), Size=600))
+    pixels = graph.shown(share, node('VertexInterpolator', {'': (share, 'Aside')}),
+                         node('ShadowReplace', {'Default': node('Constant', r=0), 'Shadow': node('Constant', r=1)}))
     seen = graph.code('PlantSurface', {
         'BaseColor': color, 'Alpha': (color, 'A'), 'Relief': relief, 'RoughnessMap': (roughness, 'G'), 'Shine': shine,
         'VertexColor': vertex, 'VertexAlpha': (vertex, 'A'), 'UV': node('TextureCoordinate'), 'Side': node('TwoSidedSign'),
         'Place': node('WorldPosition', world_position_shader_offset=unreal.WorldPositionIncludedOffsets.WPT_CAMERA_RELATIVE_NO_OFFSETS),
         'ToCamera': node('CameraVectorWS'), 'ToSun': node('SkyAtmosphereLightDirection'),
-        'InShadowMap': node('ShadowReplace', {'Default': node('Constant', r=0), 'Shadow': node('Constant', r=1)}),
-        'Pixel': (node('ScreenPosition'), 'PixelPosition'),
-        'Frame': node('ViewProperty', property_=unreal.MaterialExposedViewProperty.MEVP_TEMPORAL_SAMPLE_INDEX), **numbers,
-    }, 3, Cover=1, Rough=1, Shiny=1, Through=3, Facing=3)
+        **pixels, **numbers}, 3, Cover=1, Rough=1, Shiny=1, Through=3, Facing=3)
     graph.finish(BaseColor=seen, OpacityMask=(seen, 'Cover'), Roughness=(seen, 'Rough'), Specular=(seen, 'Shiny'), SubsurfaceColor=(seen, 'Through'),
                  Normal=(seen, 'Facing'))
 
@@ -566,10 +649,8 @@ def part_instance(gltf, data, material, wearers, folder, parent, temp):
                 numbers['Picture'] = (*struct.unpack('>II', found[16:24]), 0)  # (its width and height)
 
     made = instance(material['name'], folder, parent)
-    made.set_editor_property('base_property_overrides', struct_of(  # (what is solid is not cut out, and lets no light through)
-        unreal.MaterialInstanceBasePropertyOverrides,
-        override_blend_mode=True, blend_mode=unreal.BlendMode.BLEND_MASKED if cut else unreal.BlendMode.BLEND_OPAQUE,
-        override_shading_model=True,
+    made.set_editor_property('base_property_overrides', struct_of(  # (what is solid lets no light through; but it hands over, so it is masked as well)
+        unreal.MaterialInstanceBasePropertyOverrides, override_shading_model=True,
         shading_model=unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE if light else unreal.MaterialShadingModel.MSM_DEFAULT_LIT,
         override_two_sided=True, two_sided=bool(light) or material.get('doubleSided', False)))
     set_instance(made, numbers, pictures)

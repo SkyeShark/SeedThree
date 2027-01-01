@@ -229,9 +229,7 @@ and, where it says so, on a graphics card:
   plant up to date. Both go without an error. The mesh has the levels and screen sizes, and the materials have the numbers and
   pictures, that the pack says.
 - Both materials compile.
-- The levels change at the pack's distances: five hundredths before each one Unreal draws the nearer level, five hundredths after it
-  the next, on a mayapple, a hydrangea, an oak, a loblolly pine and a saguaro.
-- The impostor stands on the mesh it stands for: on these but the mayapple, which is all thin stalks, they share 0.89 to 0.97 of
+- The impostor stands on the mesh it stands for: on a hydrangea, an oak, a loblolly pine and a saguaro they share 0.89 to 0.97 of
   their outline, from four sides, from above, and in copies that are turned, leaning or doubled. Its shadow on the ground is the
   mesh's, by virtual shadow maps and by ordinary ones, and the sun reaches as much of its trunk: from five sides 0.64 of an oak's,
   on the mesh 0.65. It works in foliage instances.
@@ -241,19 +239,29 @@ and, where it says so, on a graphics card:
   The sunlit side is 0.85 to 1.15 times as bright on the oak, 0.89 to 1.26 times on the pine, 0.72 to 0.98 times on the saguaro.
 - On a graphics card (a laptop's RTX 5090, Direct3D 12), without Lumen: 216 tulip poplars, white oaks, paper birches and
   rhododendrons, each in the level its distance asks for, and 11,955 impostors of the three trees as foliage instances on the hills
-  round them, filmed by Movie Render Queue while the camera draws back from the first tree for ten seconds. In 600 pictures no change
-  of level stands out from the movement, measured in 576 fields of each. The sun reaches as much of the oak's trunk as with the
-  software renderer.
+  round them, filmed by Movie Render Queue while the camera draws back from the first tree for ten seconds. Each level hands over to
+  the next where it should: in a view that colours the levels the next one has none of the pixels at 0.9 times its distance, about half
+  at 0.95, all from 1 times on. Meanwhile a tree flickers, at its worst, 1.4 times as much as before and after, in the mean of 23 trees.
+  Where Unreal goes from LOD to LOD nothing shows: the picture changes there as much as in the ones around it, 1.0 times in the middle,
+  1.2 at the most. The same stand set as foliage or as instanced meshes looks the same, and so do six multiflora roses close to the
+  camera, which are wide for their distances. The sun reaches as much of the oak's trunk as with the software renderer.
+- There too, with nothing averaged (FXAA, one drawing a picture): a tree half way between two levels shows no dots. It is 1.04 times as
+  grainy as before and after, in the mean of six trees, and its greatest change from one picture to the next is 1.25 times the usual
+  one, in the mean of two; if it changed at once that would be 4.2 times. And in a view without perspective that zooms out over the
+  stand, each plant hands over by how large it stands in the picture.
 - With Lumen on that card, by its software ray tracing, one oak from five sides: the shade inside its crown is about half as bright as
   without, on the mesh and on the impostor. The impostor's sunlit leaves are as bright as the mesh's, its shade 0.57 to 0.90 times,
   the whole plant 0.91 to 0.98 times, and the sun reaches as much of its trunk.
-- What does not fit: where neither Lumen nor the sky light's own shadows keep the sky from the inside of a crown, the shade of oak and
-  pine was 1.3 to 1.8 times as bright as in three.js, whose light has that built in. Those shadows come from distance fields and end
-  200 metres from the camera: crowns beyond stand lighter than those before. And the golden rim that a cactus's spines have against
-  the sun is nearly missing: Unreal's light through foliage is a broad, weaker lobe.
+- What does not fit: at its switch the impostor is softer than the level it takes over from. On a tulip poplar, an oak and a birch, in
+  pictures 1080 lines high, it has 0.69 of the finest detail. Most of that is the shade it throws on itself, from its grid of 16 x 16:
+  where Unreal still keeps the mesh's shadow it has 0.87. A switch farther away makes it hardly better. Where neither Lumen nor the sky
+  light's own shadows keep the sky from the inside of a crown, the shade of oak and pine was 1.3 to 1.8 times as bright as in three.js,
+  whose light has that built in. Those shadows come from distance fields and end 200 metres from the camera: crowns beyond stand lighter
+  than those before. And the golden rim that a cactus's spines have against the sun is nearly missing: Unreal's light through foliage is
+  a broad, weaker lobe.
 
 **Not seen yet**: other plants than that oak with Lumen, or a whole stand; how fast it runs in a game; 5.7 and 5.8, though every name
-that the script uses is on Epic's pages of the Python API for both; VR, phones, hardware ray tracing.
+that the script uses is on Epic's pages of the Python API for both; VR, the mobile performance target, hardware ray tracing.
 
 What else it was checked against:
 
@@ -271,13 +279,47 @@ What else it was checked against:
   2 to 9 percent.
 
 The script hands Unreal's importer a .glb of the geometry alone: the levels, already sunk into the ground, and for the impostor a
-quad of 16 x 16 cells and a strip for the trunk's shadow, whose vertices the material moves. Then it puts the levels into one static
-mesh, and turns the distances into screen sizes. Of two materials, `M_SeedThree_Plant` and `M_SeedThree_Impostor`, every plant's are
-instances.
+quad of 16 x 16 cells and a strip for the trunk's shadow, whose vertices the material moves (in the file it stands small, within the
+nearest level: Unreal measures foliage by a sphere around all LODs). Then it puts the levels into one static mesh, and turns the
+distances into screen sizes. Of two materials, `M_SeedThree_Plant` and `M_SeedThree_Impostor`, every plant's are instances.
+
+**How one level hands over to the next.** Unreal's own fade between two LODs (*Dithered LOD Transition*) is off, for three reasons. It
+goes by where the camera was up to a second ago, so a small plant changes long after its distance. It cuts both LODs by dots that stand
+still on the screen, and where the camera moves they flicker. And with temporal antialiasing its first picture shows the next LOD
+whole, which flashes wherever that is darker or lighter. So the plant's materials hand over, pixel by pixel, between 0.9 and 1 times
+the distance, and the mesh holds both levels meanwhile:
+
+| LOD | holds | from, as shares of the distances |
+|---|---|---|
+| 0 | the nearest level | the camera |
+| 1 | that and the second | well before 0.9 x the second's distance, by the size of the plant |
+| 2 | the second and the third | 1.02 to 1.14 x the second's distance |
+| 3 | the third and the impostor | 1.02 to 1.14 x the third's |
+| 4 | the impostor | 1.02 to 1.14 x its own |
+
+Unreal changes from LOD to LOD where both look alike: one of the two levels has all pixels there. `steps_of` in the script says where,
+and the test holds it against the three ways in which Unreal measures: a single plant by the sphere of its points, an instanced mesh by
+the larger one around its box (1.0 to 1.6 times as far away), and the Foliage mode by the near side of a copy's box and the average size
+of all. A plant that is wide for its distances leaves no room for that, and keeps a level somewhat longer: of 109 species at three seeds
+that moves 19 of 327 plants by more than a twentieth, a fig and a multiflora rose by a fifth. Every vertex carries the two distances of
+its level in a second pair of texture coordinates, and `HandOver.hlsl` reckons from them which share of the pixels the level has, by the
+plant's own size and the lens (in a view without perspective by how large the plant stands in the picture). A mesh without them, made by
+an older script, shows its levels whole.
+
+Which pixels those are, an even pattern over the screen says, the same for both levels, so that none is empty and none is drawn twice:
+in a shadow map too, where a plant's shadow thus keeps its density. Where several drawings are averaged into one picture, by temporal
+antialiasing or by the spatial samples of Movie Render Queue, the pattern takes another turn in each, and with it the pick among the
+impostor's pictures and the dither of needles and spines: evenly, so that after 8 or 16 drawings every pixel has its right share. Where
+nothing is averaged (FXAA, MSAA, none, a scene capture) the pattern would stand in the plant as dots. There it is a smooth noise that
+lies on the plant: clump after clump goes over, and a plant that the camera stands still before looks whole. (Without perspective it goes
+over at once.) Where two levels have a leaf in the very same place, Unreal paints the later level's, whichever of the two is shown: its
+base pass asks for the depth, no more for the mask. Both wear the same picture there; whoever tints the levels to tell them apart will
+notice.
 
 | file in `Shaders/` | |
 |---|---|
 | `PlantSurface.hlsl` | bark, leaves, twig cards, needles: the cuts, the dithers, the normals, and the light through a leaf shared out for Unreal |
+| `HandOver.hlsl`, `HandOverPixel.hlsl`, `Aside.hlsl` | how much of the plant a level has, and which pixels those are; the turn that all dithers take |
 | `ImpostorQuad.hlsl` | the vertices of the impostor: toward the camera, or, for a shadow map, the shape of the plant as the light sees it, its trunk on a strip of its own |
 | `ImpostorSurface.hlsl` | what a pixel of it shows, and how deep it lies |
 | `seedthree_impostor.hlsl` | the shared core; the script makes its functions those of a struct, for a Custom node holds no others |

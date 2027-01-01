@@ -16,18 +16,21 @@
 
 struct FViewUniforms
 {
-    float4x4 WorldToClip, WorldToShadowMap;
+    float4x4 WorldToClip, WorldToShadowMap, ViewToClip;
     float3 ViewRight, ViewUp, ViewForward, CameraOrigin, AtmosphereLight; // (of whoever draws: while a shadow map is drawn, the light)
     float2 TanHalfFieldOfView;
     float TemporalSampleIndex;
+    float4 TemporalAAParams, TemporalAAJitter;
+    uint StateFrameIndex;
 };
+#define View ResolvedView
 struct FPrimitiveUniforms { float4x4 InstanceToWorld, WorldToInstance; };
 cbuffer Engine { FViewUniforms ResolvedView; FPrimitiveUniforms Primitive; };
 
 struct FMaterialVertexParameters
 {
     float3 WorldPosition;
-    float2 TexCoords;
+    float2 TexCoords[2];
 };
 struct FMaterialPixelParameters
 {
@@ -36,7 +39,7 @@ struct FMaterialPixelParameters
     float3 WorldPosition_CamRelative, CameraVector;
     float3x3 TangentToWorld;
     float TwoSidedSign;
-    float3 Interpolated[4];
+    float3 Interpolated[5];
 };
 struct FPixelMaterialInputs { float3 BaseColor, Normal, SubsurfaceColor; float OpacityMask, Roughness, Specular, PixelDepthOffset; };
 
@@ -50,7 +53,7 @@ struct FInterpolants
     float3 Normal : NORMAL0;
     float4 Tangent : TANGENT0;
     float3 World : TEXCOORD1;
-    float3 Interpolated[4] : TEXCOORD2;
+    float3 Interpolated[5] : TEXCOORD2;
 };
 
 FMaterialPixelParameters PixelParameters(FInterpolants i, float side)
@@ -75,11 +78,12 @@ float4 Seen(FPixelMaterialInputs m)
 
 #if VERTEXSHADER
 
-FInterpolants Main(float3 position : POSITION0, float3 normal : NORMAL0, float4 tangent : TANGENT0, float2 uv : TEXCOORD0, float4 color : COLOR0)
+FInterpolants Main(float3 position : POSITION0, float3 normal : NORMAL0, float4 tangent : TANGENT0, float2 uv : TEXCOORD0, float2 uv1 : TEXCOORD1, float4 color : COLOR0)
 {
     FMaterialVertexParameters p;
     p.WorldPosition = mul(float4(position, 1.0), Primitive.InstanceToWorld).xyz;
-    p.TexCoords = uv;
+    p.TexCoords[0] = uv;
+    p.TexCoords[1] = uv1;
     FInterpolants o;
     o.World = p.WorldPosition + GetMaterialWorldPositionOffset(p, o.Interpolated);
     o.Position = mul(float4(o.World, 1.0), ResolvedView.WorldToClip);

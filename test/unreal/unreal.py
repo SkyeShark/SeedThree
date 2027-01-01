@@ -345,11 +345,12 @@ def meshes_of(data, folder):
             at = primitive['attributes']
             part = {'P': [[100 * n for n in turned(v)] for v in read(gltf, data, at['POSITION'])], 'N': [turned(v) for v in read(gltf, data, at['NORMAL'])],
                     'UV': read(gltf, data, at['TEXCOORD_0']), 'corners': [v for [v] in read(gltf, data, primitive['indices'])]}
+            part['UV1'] = read(gltf, data, at['TEXCOORD_1']) if 'TEXCOORD_1' in at else part['UV']  # (a vertex without a second pair gives its first)
             # (a mesh is built with its vertex colours as sRGB, in bytes; a material reads the bytes)
             colors = read(gltf, data, at['COLOR_0']) if 'COLOR_0' in at else [[1, 1, 1, 1]] * len(part['P'])
             part['C'] = [[round(255 * (12.92 * c if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055)) / 255 for c in color[:3]]
                          + [round(255 * (color[3] if len(color) > 3 else 1)) / 255] for color in colors]
-            if len({len(part[k]) for k in 'PNC'} | {len(part['UV'])}) != 1 or max(part['corners']) >= len(part['P']) or len(part['corners']) % 3:
+            if len({len(part[k]) for k in ('P', 'N', 'C', 'UV', 'UV1')}) != 1 or max(part['corners']) >= len(part['P']) or len(part['corners']) % 3:
                 raise Refused('a primitive whose parts do not go together')
             if primitive['material'] not in slots:
                 slots.append(primitive['material'])
@@ -586,7 +587,7 @@ def written():
             is_.update(nanite=asset._nanite, collision=asset._collision, auto=asset._auto, low=low, high=high, radius=radius, levels=[{
                 'screen': level['screen'], 'build': plain(level['build']), 'parts': [{
                     'slot': part['slot'], 'vertices': len(part['P']), 'corners': len(part['corners']),
-                    'some': [{'vertex': v, **{k: part[k][v] for k in ('P', 'N', 'UV', 'C')}} for v in (0, len(part['P']) // 2, len(part['P']) - 1)]}
+                    'some': [{'vertex': v, **{k: part[k][v] for k in ('P', 'N', 'UV', 'UV1', 'C')}} for v in (0, len(part['P']) // 2, len(part['P']) - 1)]}
                     for part in level['parts']]} for level in asset._levels])
         out[path] = is_
     return out
