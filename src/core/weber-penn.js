@@ -61,7 +61,9 @@ const DEFAULTS = {
   flare: 0.6,                  // how much the trunk widens to its foot
   foot: null,                  // the foot itself, where a species knows better than `flare` tells: { height } in metres,
                                // { spread } wider at the ground as a share of the trunk, { roots } how many ribs, { ribs }
-                               // 0..1 how much of it is in them. false: only the old plain swell
+                               // 0..1 how much of it is in them. false: only the old plain swell. A fluted trunk (a red cedar's): { folds } how
+                               // many deep furrows climb it as far as { height }, { deep } how deep (a share of its radius), and { low }
+                               // over which share of that height it swells to the ground
   lobes: 0, lobeDepth: 0,      // ribbed cross-section (cacti)
   attractionUp: 0.5,           // vertical tropism strength
   attractionUpMinLevel: 2,     // lowest level tropism applies to (1 = forks curl up)
@@ -84,6 +86,9 @@ const DEFAULTS = {
   // divides into joined level-0 leaders. Unlike baseSplits this never clones a
   // complete crown at the soil and the leaders divide the L1 branch quota.
   trunkForkHeight: null,       // fraction of nominal trunk length; null disables
+  trunkForkChance: 1,          // how many trees fork so, by the seed; the others keep one leader
+  trunkForkApart: 0,           // with shape 8: each leader bears a crown of its own, to its own tip, with this share of the limbs; 0: all of them share one
+  trunkForkUneven: 0,          // the leaders after the first are shorter by up to this share, by the seed
   trunkForkCount: 2,
   trunkForkAngle: 24,          // leader divergence half-angle (degrees)
   trunkForkAngleV: 6,
@@ -184,8 +189,8 @@ export function generateSkeleton(userParams, rng) {
   if ((p.tipCluster?.[1] ?? 0) > 0.5) trunkLen *= 0.45 + 1.1 * (p.baseSize ?? 0.5);
   const trunkRadius = trunkLen * p.ratio;
 
-  const forkHeight = Number.isFinite(p.trunkForkHeight)
-    ? Math.max(0.05, Math.min(0.85, p.trunkForkHeight))
+  const forkHeight = Number.isFinite(p.trunkForkHeight) && !(p.trunkForkChance < 1 && rng.own('forks').next() >= p.trunkForkChance)
+    ? Math.max(0.02, Math.min(0.85, p.trunkForkHeight))
     : null;
   const forkCount = Math.max(2, Math.round(p.trunkForkCount ?? 2));
   const useSharedBole = forkHeight != null && (p.baseSplits | 0) === 0;
@@ -212,41 +217,42 @@ export function generateSkeleton(userParams, rng) {
     const forkOrient = base.orients.at(-1).clone();
     const forkRadius = base.radii.at(-1);
     const forkWind = base.winds.at(-1);
-    const forkPlaneAz = rng.range(0, 360);
+    const draw = p.steady ? rng.own('fork') : rng;
+    const forkPlaneAz = draw.range(0, 360);
     const totalPrimary = Math.max(0, Math.round(p.branches?.[1] ?? 0));
     const quotaBase = Math.floor(totalPrimary / forkCount);
     const quotaExtra = totalPrimary % forkCount;
 
     const axis = { foot: new Vector3(0, trunkLen * p.baseSize, 0), top: new Vector3(0, trunkLen, 0), length: trunkLen };
     for (let t = 0; t < forkCount; t++) {
-      const angle = Math.max(1, rng.vary(p.trunkForkAngle ?? 24, p.trunkForkAngleV ?? 6));
+      const angle = Math.max(1, draw.vary(p.trunkForkAngle ?? 24, p.trunkForkAngleV ?? 6));
       const orient = forkOrient.clone()
         .multiply(qAround(Y, forkPlaneAz + (360 / forkCount) * t))
         .multiply(qAround(X, angle));
       // Preserve approximately the unforked vertical reach despite the initial
       // splay; cap compensation so a very wide edit cannot create giant arms.
       const compensation = Math.min(1.35, 1 / Math.max(0.72, Math.cos(angle * Math.PI / 180)));
-      const leaderLength = trunkLen * (1 - forkHeight) * compensation;
+      const small = t && p.trunkForkUneven > 0 ? 1 - p.trunkForkUneven * draw.next() : 1, leaderLength = trunkLen * (1 - forkHeight) * compensation * small;
       buildStem({
         level: 0,
         origin: forkOrigin,
         orient,
         length: leaderLength,
-        radius: forkRadius * (p.trunkForkRadiusKeep ?? 0.72),
+        radius: forkRadius * (p.trunkForkRadiusKeep ?? 0.72) * small,
         curveResOverride: Math.max(2, Math.round(
-          (p.curveRes?.[0] ?? 10) * (1 - forkHeight) * compensation,
+          (p.curveRes?.[0] ?? 10) * (1 - forkHeight) * (p.steady ? 1 : compensation), // (`steady`: as many sections at every angle, or its limbs would turn)
         )),
         curveScale: 1 - forkHeight,
         skipBaseFlare: true, footing: base.foot ? { ...base.foot, start: base.points.reduce((n, q, i) => n + (i ? q.distanceTo(base.points[i - 1]) : 0), 0), girth: base.radii[0] } : null,
         flareBase: forkRadius * (p.trunkForkFlareScale ?? 1),
         windBase: forkWind,
-        crownAxis: axis,
-        crown: p.shape === 8 ? { ...axis, wide: trunkLen * p.length[1], reach: p.crown, most: 1 } : null, // no leader stands out of the crown
-        childCountOverride: quotaBase + (t < quotaExtra ? 1 : 0),
+        crownAxis: p.trunkForkApart ? null : axis,
+        crown: p.shape === 8 && !p.trunkForkApart ? { ...axis, wide: trunkLen * p.length[1], reach: p.crown, most: 1 } : null, // no leader stands out of the crown
+        childCountOverride: p.trunkForkApart ? Math.round(totalPrimary * p.trunkForkApart) : quotaBase + (t < quotaExtra ? 1 : 0),
         decurrentEligible: true,
         role: 'trunkLeader',
         parentId: base.id,
-        p, rng, stems, tips,
+        p, rng: p.steady ? draw.own(t) : rng, stems, tips,
       });
     }
   } else {
@@ -368,7 +374,7 @@ function levelled(o) {
 // A trunk's foot (branch-mesh.js footWidth): some roots about it, no two alike. Drawn from a source of its own, so that the
 // tree above it stays the one its seed always grew.
 function footOf(p, radius, length, rng) {
-  const own = p.foot ?? {}, n = Math.max(3, Math.round(own.roots ?? rng.range(4.6, 7.4))), turn = rng.range(0, Math.PI * 2);
+  const own = p.foot ?? {}, n = Math.max(3, Math.round(own.roots ?? rng.range(4.6, 7.4))), turn = rng.range(0, Math.PI * 2), folds = Math.round(own.folds ?? 0);
   return {
     sink: 0, // (tree.js: how deep the plant stands in the ground)
     height: own.height ?? Math.min(1.6, Math.max(0.1, radius * (1.7 + 0.8 * Math.min(1, p.flare)))),
@@ -378,12 +384,16 @@ function footOf(p, radius, length, rng) {
     roots: Array.from({ length: n }, (_, i) => ({
       at: turn + ((i + rng.range(-0.26, 0.26)) / n) * Math.PI * 2, wide: (Math.PI / n) * rng.range(0.5, 0.82), much: rng.range(0.5, 1.25), high: rng.range(0.6, 1.25),
     })),
+    // (each furrow between two roots, winding a little on its way up, none as deep, as wide or as high as the next)
+    ...(folds > 0 && { low: own.low ?? 0.3, folds: Array.from({ length: folds }, (_, i) => ({
+      at: turn + ((i + 0.5 + rng.range(-0.3, 0.3)) / folds) * Math.PI * 2, wide: rng.range(0.13, 0.24), deep: (own.deep ?? 0.2) * rng.range(0.45, 1.2), high: rng.range(0.62, 1), sway: rng.range(0.08, 0.26), turn: rng.range(0.9, 2.2), from: rng.range(0, Math.PI * 2),
+    })) }),
   };
 }
 
 // How a stem's heading swings (params.swing), by the share of its length: two waves, the quicker one the smaller, each in a plane of its own.
-function swingOf(much, length, height) {
-  const rng = new Rng(`swing:${length.toFixed(5)}:${height.toFixed(4)}`), waves = [[0.85, 0.75, 1.2], [0.45, 0.34, 0.52]].map(([high, least, most]) => ({ high: much * high, to: rng.range(0, 360), from: rng.range(0, Math.PI * 2), wide: rng.range(least, most) }));
+function swingOf(much, length, height, its) {
+  const rng = its ?? new Rng(`swing:${length.toFixed(5)}:${height.toFixed(4)}`), waves = [[0.85, 0.75, 1.2], [0.45, 0.34, 0.52]].map(([high, least, most]) => ({ high: much * high, to: rng.range(0, 360), from: rng.range(0, Math.PI * 2), wide: rng.range(least, most) }));
   return (t) => waves.reduce((q, { high, to, from, wide }) => q.multiply(qAround(Y, to)).multiply(qAround(X, high * Math.min(1, t / 0.2) * Math.sin(from + (t / wide) * Math.PI * 2))).multiply(qAround(Y, -to)), new Quaternion());
 }
 
@@ -415,7 +425,8 @@ function buildStem({
   clear = null, // metres from the ground where it stops sinking, and its own shoots a little lower
   sway = 1,    // how much of its level's give in the wind it has
   bow = 1,     // how much of its level's curve and curveBack
-  footing = null, // a leader's: the foot of the bole it goes on from, { ...foot, start: how long that bole is, girth: how thick at the ground }, whose swell runs on up it
+  seat = null, // where it stands on the stem it grows from: { share: so far along it, turn: to which side, degrees about that stem's own way }
+  footing = null, // a leader's: the foot of the bole it goes on from, { ...foot, start: how long that bole is, girth: how thick at the ground }, whose swell and flutes run on up it
 }) {
   // (one straight piece only where the species asks for it: twigs hidden in their leaves, by the thousand)
   const curveRes = line ? line.length - 1 : Math.max(p.curveRes[level] === 1 ? 1 : 2, curveResOverride ?? (p.bendEvery?.[level] > 0 ? Math.round(length / p.bendEvery[level]) : p.curveRes[level] | 0));
@@ -432,7 +443,7 @@ function buildStem({
   const zigzagPhase = zigzag > 0 && rng.next() < 0.5 ? -1 : 1;
   let zigzagHeading = 0;
   const strays = (p.wander?.[level] ?? 0) * (p.curveV[level] ?? 0); let strayTo = strays > 0 ? rng.range(0, 360) : 0;
-  const swing = p.swing?.[level] > 0 ? swingOf(p.swing[level], length, origin.y) : null;
+  const swing = p.swing?.[level] > 0 ? swingOf(p.swing[level], length, origin.y, p.steady ? rng.own('swing') : null) : null;
 
   const points = [origin.clone()];
   const radii = [radius];
@@ -553,7 +564,9 @@ function buildStem({
     resolvedLength = arcLength;
   }
   // The trunk's foot: a slight swell over its lowest part, and at the ground the roots (drawn by branch-mesh.js).
-  const foot = level === 0 && !skipBaseFlare && p.foot !== false && (p.flare > 0 || p.foot) ? footOf(p, radius, length, p.steady ? rng.own('foot') : new Rng(`foot:${length.toFixed(5)}`)) : footing; // (the leaders of a trunk that parts low stand on its foot)
+  const footed = () => footOf(p, radius, length, p.steady ? rng.own('foot') : new Rng(`foot:${length.toFixed(5)}`)), foot = level !== 0 ? null
+    : !skipBaseFlare ? (p.foot !== false && (p.flare > 0 || p.foot) ? footed() : null)
+    : footing; // (the leaders of a trunk that parts low stand on its foot)
   if (level === 0 && !skipBaseFlare && p.flare > 0) {
     for (let i = 0; i < points.length; i++) {
       const z = i / (points.length - 1);
@@ -603,7 +616,7 @@ function buildStem({
   // card baker to collapse a limb into one billboard on reduced/mobile LODs.
   stem.id = stems.length;
   stem.parentId = parentId ?? -1;
-  if (p.steady) stem.key = rng.key; // (the name of its stream: what is made of it later draws from streams beside that one)
+  if (p.steady) { stem.key = rng.key; stem.seat = seat; } // (the name of its stream: what is made of it later draws from streams beside that one; and its place, which stays the same however the wood bends)
   stems.push(stem);
 
   // Record a foliage attachment tip for terminal stems.
@@ -682,7 +695,7 @@ function buildStem({
     const down = p.downAngle[childLevel]
       + (p.downAngleProgress?.[childLevel] ?? 0) * spawnT
       + draw.vary(0, p.downAngleV[childLevel]);
-    const cOrient = cor.clone();
+    const cOrient = cor.clone(); let turn = azimuth;
     if (tipC > 0.5) {
       // L-system F→F[+F][-F]: a junction that DIDN'T fork (nChildren===1)
       // continues nearly straight with a small wander — the single "F" run
@@ -700,11 +713,11 @@ function buildStem({
       // One shared node/azimuth per whorl; siblings divide the full circle evenly.
       // Successive nodes advance by rotate (90° gives dogwood's decussate pairs).
       if (whorlSlot === 0) azimuth += p.rotate[childLevel] + draw.vary(0, p.rotateV[childLevel]);
-      const around = azimuth + (360 / whorlSize) * whorlSlot + draw.vary(0, p.rotateV[childLevel] * 0.15);
-      cOrient.multiply(qAround(Y, around));
+      turn = azimuth + (360 / whorlSize) * whorlSlot + draw.vary(0, p.rotateV[childLevel] * 0.15);
+      cOrient.multiply(qAround(Y, turn));
       cOrient.multiply(qAround(X, down));
     } else {
-      azimuth += p.rotate[childLevel] + draw.vary(0, p.rotateV[childLevel]);
+      turn = azimuth += p.rotate[childLevel] + draw.vary(0, p.rotateV[childLevel]);
       cOrient.multiply(qAround(Y, azimuth));
       cOrient.multiply(qAround(X, down));
     }
@@ -748,7 +761,7 @@ function buildStem({
       // fork children flare their base to the parent radius here → joined split
       flareBase: tipC > 0.5 ? pradiusHere : undefined,
       crown: outline && { ...outline, wide: childLen * share, thickest: pradiusHere * 0.9, ...(crownAxis ? { most: share * 0.9 } : null) }, // (a limb that heads for the middle doesn't cross the whole crown)
-      clear: above,
+      clear: above, seat: { share: frac, turn },
       p, rng: draw, stems, tips,
       parentId: stem.id, // topology link — lets consumers gather whole subtrees
     });

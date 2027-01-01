@@ -45,7 +45,7 @@ export async function serializeSource(sourceGroup, assets, center) {
 
   sourceGroup.updateWorldMatrix(true, true);
   sourceGroup.traverse((o) => {
-    if (!o.isMesh) return;
+    if (!o.isMesh || (o.isInstancedMesh && !o.count)) return; // (a picture no leaf of a young plant wears yet: a graphics card refuses a buffer of nothing, and the whole far picture with it)
     const geo = o.geometry;
     const instCount = o.isInstancedMesh ? o.count : 0;
     const attrs = {};

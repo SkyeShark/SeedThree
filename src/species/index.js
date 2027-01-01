@@ -28,6 +28,7 @@ import { ocotillo } from './ocotillo.js';
 import { pine } from './pine.js';
 import { loblolly } from './loblolly.js';
 import { douglasFir } from './douglas-fir.js';
+import { easternRedCedar } from './eastern-red-cedar.js';
 import { apple } from './apple.js';
 import { cherry } from './cherry.js';
 import { blackCherry } from './black-cherry.js';
@@ -132,6 +133,7 @@ export const SPECIES = {
   pine,
   loblolly,
   douglasFir,
+  easternRedCedar,
   apple,
   cherry,
   blackCherry,

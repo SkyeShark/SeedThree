@@ -11,6 +11,7 @@
 
 import { generateSkeleton } from './weber-penn.js';
 import { leafLengthRef } from './leaf-cards.js';
+import { selfPrune } from './self-pruning.js';
 import { Rng } from './rng.js';
 
 const LEAN = 0.5;       // what a card of any lean shows of itself, in the mean
@@ -49,7 +50,7 @@ export function filled(species) {
   const key = JSON.stringify([species.name, species.params, f.fullness, f.size, f.sizeVar, f.quads, f.lengthScaled, f.pictures, f.mostCards]);
   const k = Math.max(0, Math.min(1, f.lengthScaled ?? 0)); let each = cache.get(key);
   if (each == null) {
-    const stems = generateSkeleton(species.params, new Rng(`${species.name}:fullness`)).stems.filter((s) => s.level === s.maxLevel);
+    const grown = generateSkeleton(species.params, new Rng(`${species.name}:fullness`)).stems, stems = (species.params.pruned ? selfPrune(grown, species.params.pruned, new Rng(`${species.name}:fullness:pruned`)) : grown).filter((s) => s.level === s.maxLevel && s.bare !== 1);
     if (!stems.length) return f;
     const ref = leafLengthRef(stems), longest = f.pictures?.length ? Math.max(...f.pictures.map((p) => p.size ?? 1)) : 1;
     const long = (s) => (Number.isFinite(s.length) && s.length > 0 ? s.length : s.points.slice(1).reduce((n, p, i) => n + p.distanceTo(s.points[i]), 0));

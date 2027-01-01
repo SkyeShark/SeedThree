@@ -4,6 +4,7 @@
 
 Writes assets/audio/<name>_1.mp3, _2 ... in the form the other birds have (32 kHz, mono, 96 kbit/s). The recipe:
   "name", "loudness" (LUFS): how loud every file is; "peak" (dB): what its highest point must not pass
+  "even": by how many dB the loudest cry may stand above the whole; a louder one is turned down, so that none startles
   "calls": one file each
     "page", "license", "url"   where the recording is described, under which licence (CC0 or public domain), its sound
     "from", "to"               the piece to cut, in seconds, both in a quiet moment
@@ -80,11 +81,21 @@ def call(c):
     return np.r_[np.zeros(int(LEAD * SR)), y, np.zeros(int(TAIL * SR))]
 
 
+def evened(x, most):
+    """The call with no cry more than `most` dB above the loudness of the whole: turned down slowly, as a hand at the control would do it."""
+    n = SR // 200; hand = np.hanning(26); hand /= hand.sum(); at = np.arange(len(x)) / n - 0.5  # (steps of 5 ms, a hand that takes an eighth of a second)
+    for _ in range(8):  # (what is turned down counts less in the whole, so again until it holds)
+        level = 10 * np.log10(np.convolve((x[:len(x) // n * n].reshape(-1, n) ** 2).mean(1), hand, 'same') + 1e-12)
+        down = np.convolve(np.maximum(level - loudness(x)[0] - most, 0), hand, 'same')
+        x = x * 10 ** (-np.interp(at, np.arange(len(down)), down) / 20)
+    return x
+
+
 if __name__ == '__main__':
     recipe = json.load(open(sys.argv[1], encoding='utf-8'))
     for n, c in enumerate(recipe['calls'], 1):
         assert c['license'] in ('CC0', 'public domain'), c['page']
-        y = call(c); heard, top = loudness(y); up = recipe['loudness'] - heard
+        y = evened(call(c), recipe.get('even', 99)); heard, top = loudness(y); up = recipe['loudness'] - heard
         assert top + up <= recipe['peak'], f"{c['page']}: {top + up:.1f} dB at its highest"
         name = f"{recipe['name']}_{n}.mp3"; path = os.path.join(ROOT, 'assets', 'audio', name)
         ffmpeg('-map_metadata', '-1', '-c:a', 'libmp3lame', '-b:a', '96k', path, sound=y * 10 ** (up / 20) / 0.95)  # (the encoder itself takes away 5 %)

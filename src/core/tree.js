@@ -30,6 +30,7 @@ import { cactusExports } from './cactus-export.js';
 import { buildFruits, hangFruit, planFruit, placeFruit } from './fruit.js';
 import { woodPieces } from './on-wood.js';
 import { planPlates } from './bark-plates.js';
+import { selfPrune } from './self-pruning.js';
 import { PHONE_NEAR, setLodDistances, trianglesOf } from './lod-distances.js';
 import {
   layoutCrown, buildCrownGeometry, buildFrondCardFoliage, mergeIndexedGeometries, FROND_LOD_SPECS, FROND_DEFAULTS,
@@ -877,7 +878,8 @@ function grow(species, seed, assets, lodOpts, reuse) {
 
   const rng = new Rng(`${species.name}:${seed}`);
   const { stems: grown, tips } = generateSkeleton(species.params, rng);
-  const stems = species.params.weather ? weather(grown, species.params.weather, new Rng(`${species.name}:${seed}:weather`)) : grown; // (bark died back to a strip, dead limbs worn to spikes: deadwood.js)
+  const stems = species.params.weather ? weather(grown, species.params.weather, new Rng(`${species.name}:${seed}:weather`)) // (bark died back to a strip, dead limbs worn to spikes: deadwood.js)
+    : species.params.pruned ? selfPrune(grown, species.params.pruned, new Rng(`${species.name}:${seed}:pruned`)) : grown;                                              // (limbs that die and fall as it grows old: self-pruning.js)
   for (const s of stems) if (s.foot) s.foot.sink = (species.plantSink ?? 0.2) - (s.foot.start ?? 0); // a trunk's foot spreads over the ground, not in it (and runs on up the leaders of one that parts low)
   const loose = species.loosePlates ? planPlates(stems, species.loosePlates, `${species.name}:${seed}`, species.plantSink ?? 0.2) : null; // (bark that stands off the trunk in plates: bark-plates.js)
   const maxLevel = stems[0]?.maxLevel ?? 0;

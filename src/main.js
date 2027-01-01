@@ -551,7 +551,7 @@ async function main() {
     updateSun(); applyFog();
     if (clouds) clouds.visible = false; // (it has its own: core/trade-clouds.js)
   }
-  const tintFor = (biome) => { for (const b of ['desert', 'island']) document.body.classList.toggle(`biome-${b}`, b === biome); }; // UI → amber in the desert, the lagoon's blue-green on the island
+  const tintFor = (biome) => { for (const b of ['desert', 'island']) document.body.classList.toggle(`biome-${b}`, b === biome); }; // UI → amber in the desert, blue on the island
   async function buildBiome(species) {
     const biome = species.biome ?? 'temperate', isDesert = biome === 'desert';
     tintFor(biome);

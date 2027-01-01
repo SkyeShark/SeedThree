@@ -52,12 +52,19 @@ Bark/stem sections include ready-to-paste image-prompt phrasing in _italics/quot
 - **Foliage:** Needles **in fascicles of 3, 6–9 in**, dark yellow-green, stiff, twisted. Cones ovoid-cylindrical 3–6 in, each scale a sharp prickle. Dense radial tufts/pom-poms at branch tips. Cards: fan/star clusters of 3-needle bundles.
 - **Signature:** Bare trunk + high tufted crown; needles in 3s; prickly cones; reddish scaly-plate bark.
 
-### 6. Eastern Redcedar — *Juniperus virginiana*
-- **Form:** 30–50 ft (9–15 m). Dense pyramidal/conical → narrowly columnar-to-ovoid (crown:height ≈ 1:3). Evergreen, dense twiggy, often foliaged to ground.
-- **Branching:** Numerous fine dense ascending twigs in scale foliage → solid opaque silhouette; branches persist low. High twig density, short internodes, narrow crown.
-- **Bark:** **Reddish-brown/gray-brown, thin, fibrous, shredding in long vertical strips**, stringy/papery, weathering ashy gray. NOT furrowed/plated. Prompt: *"thin reddish-brown fibrous cedar bark peeling in long vertical shredding strips, stringy papery texture, ashy silver-gray patches where weathered, no deep furrows."*
-- **Foliage:** Two types — adult scale-like ~1.5 mm appressed on 4-sided twigs; juvenile awl/needle ~6 mm sharp spreading. Winter bronzing. **Frosty-blue glaucous berry-cones ~¼ in** on females (dioecious). Cards: small overlapping fan-sprays; scatter frosty-blue berries.
-- **Signature:** Narrow columnar evergreen to the ground; fibrous shredding bark; frosty-blue berries; dual foliage; winter bronze.
+### 6. Eastern Red Cedar — *Juniperus virginiana*
+- **Form:** a juniper, the first tree on old fields, along fences and at the edges of woods. **Young a narrow, pointed column of 4–6 m, clothed to the ground**, every branch end a plume that stands up; in its middle years
+  a broad cone, single plumes out of its outline, bare and hung with dead twigs within; **very old a ragged dome as wide as it is high**, 10–12 m, on a clear trunk of 40–70 cm. Two trees of five part in two below a
+  man's knee.
+- **Age:** one dial leads from the column to the dome, and it is one and the same tree on the way (`params.steady`): its limbs keep their places on the trunk; the low ones die from the ground up, further up those that
+  stand in another's way; a dead one stays bare for a while and falls; the others grow long, heavy and crooked, sink, and keep their green in cushions at their ends (`params.pruned`, `src/core/self-pruning.js`).
+- **Bark:** long, thin, narrow, fibrous strips, **silver-grey outside, red-brown beneath**, loose at their lower ends; the trunk **fluted**, its ribs running out into the roots, the deeper the older it is. A scanned
+  bark of the same kind in this species' colours (`bark_from_scan.py`); strips followed in its picture hang from the trunk as geometry (`src/core/bark-plates.js`, `slim`).
+- **Foliage:** two kinds. Four-sided twigs of 1–1.5 mm, clothed in overlapping scales and forked again and again into sprays; **prickly needles of 5–9 mm** low down, within and on young plants. Four sprays of the real
+  tree, photographed, dress plumes of 40–48 cm at life size (`hanging_shoots.py`, `stuck`): a dull, dark olive green in summer, greyer than any broadleaf's, **bronze in winter** (*Season*).
+- **Berries:** on every other tree, for it is either he or she: cones, really, **round, 5–7 mm, waxed, blue from September on**, white-green in June, by the thousand in the pictures of the plumes, near by as meshes as
+  well (`scripts/make_berry_strings.py`). *Berries*: none, some, many.
+- **Signature:** the dark flame on an old field; blue berries among prickly green; a trunk in shreds. Plumes, needles, berries and bark: `eastern_red_cedar_*`.
 
 ### 7. American Sycamore — *Platanus occidentalis*
 - **Form:** 75–100 ft (23–30 m), to 140+; **largest-diameter eastern hardwood trunk, 3–8 ft dbh** (record ~13 ft); spread ≈ height. Broad, open, irregular, spreading, decurrent; often forks near base. Colossal, ghostly-pale in winter.

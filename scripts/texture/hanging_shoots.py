@@ -37,8 +37,10 @@ and the recipe "hang": { "fold": 42 }, how far the halves fall from the middle l
       "over": true,                  the finished piece stands on its head: a cluster of flowers alone, for a card that is turned to the ground
       "hang": { "fold": 46 },        what this piece alone has of the recipe's "hang": young leaves that are still half shut
       "stuck": [{ "of": "..._catkin_a", "at": [[0, 0.7, 0.11, 180, 0.004], ...] }]     pictures that sit on the twigs as they are, catkins, the scales of an opened bud, a winter shoot's side twigs: on
-                                     which twig (as in "spikes"), where on it, how long (m), whither (degrees from upright, to the right; 180 hangs), how far before the twig (m); "anchor": [x, y]
-                                     the place in the picture that is held there, in shares of it from its lower left (its foot); "mean", "even" as in "wears"
+                                     which twig (as in "spikes"), where on it, how long (m), whither (degrees from upright, to the right; 180 hangs), how far before the twig (m), and -1 for one
+                                     the other way round; "anchor": [x, y] the place in the picture that is held there, in shares of it from its lower left (its foot); "mean", "even" as in "wears";
+                                     "tips": [r, g, b]: what its colour is taken times at its end and its outer edge, where winter turns it first; "berries": { "of": "eastern_red_cedar",
+                                     "skin": 1, "many": 60, "size": 1 }: so many of the berries of scripts/make_berry_strings.py sit on it where it is dense, in handfuls
 
 and a recipe "thorns": { "of": "..._leaves", "uv": [...], "long": 0.017 }, a pair of thorns at every leaf's foot, their picture from small_leaves.py, so many metres long; "share": at so many of the leaves (1).
 
@@ -216,22 +218,59 @@ def grow(piece, recipe, leaves):
 
 def stuck(lines, one, count, rng):
     """pictures that sit on the twigs as they are, a little round across, so that the light finds them so; numbered from `count` on"""
-    key = json.dumps({k: v for k, v in one.items() if k != 'at'})
+    key = json.dumps({k: v for k, v in one.items() if k not in ('at', 'berries')})
     if key not in WORN:
-        WORN[key] = worn({k: v for k, v in one.items() if k in ('of', 'uv', 'mean', 'even')})
-    leaf, parts = WORN[key], []
+        WORN[key] = turned_at_its_tips(worn({k: v for k, v in one.items() if k in ('of', 'uv', 'mean', 'even')}), one.get('tips'))
+    leaf, parts, own = WORN[key], [], one.get('berries')
     ax, ay = one.get('anchor', [leaf.mid / leaf.w, 0.0])
     x, y = np.linspace(0, 1, 7), np.linspace(0, 1, 9)
-    for twig, at, long, way, front in one['at']:
-        a, size = np.radians(way), np.array([leaf.w / leaf.h, 1.0]) * long
+    for twig, at, long, way, front, *hand in one['at']:
+        a, size, side = np.radians(way), np.array([leaf.w / leaf.h, 1.0]) * long, hand[0] if hand else 1
         along, across = np.array([np.sin(a), np.cos(a), 0]), np.array([np.cos(a), -np.sin(a), 0])
         foot = np.array([np.interp(at, np.linspace(0, 1, len(lines[twig])), lines[twig][:, k]) for k in range(3)]) + [0, 0, front]
-        u, v = np.meshgrid(x, y)
-        lean = np.radians(50) * (2 * x - 1)
-        P = foot + across * ((u - ax) * size[0])[..., None] + along * ((v - ay) * size[1])[..., None]
+        place = lambda u, v: foot + across * ((u - ax) * size[0] * side)[..., None] + along * ((v - ay) * size[1])[..., None]
+        lean = np.radians(50) * (2 * x - 1) * side
+        P = place(*np.meshgrid(x, y))
         N = np.broadcast_to(across * np.sin(lean)[:, None] + np.array([0, 0, 1.0]) * np.cos(lean)[:, None], P.shape).copy()
         parts.append((count + len(parts), P, np.stack(np.broadcast_arrays((x * leaf.w)[None], ((1 - y) * leaf.h)[:, None]), -1), N, leaf))
+        if own:                                                              # (where a hand's breadth round a twig is green a berry finds a twig to sit on)
+            dense = cv2.blur((leaf.alpha > 0.5).astype(np.float32), (max(3, leaf.w // 24),) * 2)
+            v, u = np.nonzero((dense > 0.35) & (leaf.alpha > 0.5))
+            home, near = rng.integers(len(u), size=max(1, round(own['many'] / 8))), own.get('near', 0.011) * leaf.h / long      # (a handful together, and nothing for a while)
+            for i in range(own['many']):
+                h = home[i % len(home)]
+                k = rng.choice(np.nonzero((u - u[h]) ** 2 + (v - v[h]) ** 2 < near ** 2)[0])
+                parts.append((count + len(parts), *ball(place(u[k] / leaf.w, 1 - v[k] / leaf.h) + [0, 0, 0.003], along, own, rng)))
     return parts
+
+
+def turned_at_its_tips(leaf, tips):
+    """a spray whose outer ends have another colour: by how far a place lies from its foot and from its middle"""
+    if tips:
+        y, x = np.mgrid[0:leaf.h, 0:leaf.w].astype(np.float32)
+        far = smooth(0.55 * (1 - y / leaf.h) + 1.1 * np.abs(x - leaf.mid) / leaf.w)[..., None]
+        leaf.rgb = leaf.rgb * (1 + (np.float32(tips) - 1) * far)
+    return leaf
+
+
+def ball(at, down, own, rng):
+    """one berry as the meshes have it (scripts/make_berry_strings.py), its far end anywhere but behind: points, map places, normals, skin"""
+    import sys
+    sys.path.insert(0, os.path.join(shoots.ROOT, 'scripts'))
+    import make_berry_strings as berries
+    b = berries.STRINGS[own['of']]
+    if ('berry', own['of']) not in WORN:
+        WORN['berry', own['of']] = [Skin(m) for m in berries.skins(b)]
+    wears, much = WORN['berry', own['of']][own.get('skin', 0)], own.get('size', 1) * rng.uniform(0.82, 1.1)
+    way = unit(down * rng.uniform(-0.4, 0.9) + [rng.normal(0, 0.8), rng.normal(0, 0.5) - 0.3, rng.uniform(0, 0.9)])
+    x = unit(np.cross(way, [0.0, 0.3, 1.0]))
+    z, size = np.cross(way, x), [v * much for v in next(iter(b['shapes'].values()))['size']]
+    t, a = np.meshgrid(np.linspace(0, 1, 9), np.linspace(0, 2 * np.pi, 13), indexing='ij')
+    r, d = berries.one.profile(size, t)
+    out = x * np.cos(a)[..., None] + z * np.sin(a)[..., None]
+    P = at + out * r[..., None] + way * (d - 0.5 * size[1])[..., None]
+    uv = np.stack([a / (2 * np.pi) * (wears.w - 1), t * (1 - berries.one.BODY) * wears.h], -1)
+    return P, uv, unit(out * np.sin(np.pi * t)[..., None] - way * np.cos(np.pi * t)[..., None]), wears
 
 
 class Key(shoots.Leaf):

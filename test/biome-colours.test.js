@@ -63,9 +63,9 @@ test('on the island every text and every mark stands out from its ground', () =>
   // the brightest the shader can paint: every noise at its height, a vein in a pool with the light at its full
   assert.ok(SHADER.includes('mix(uSap, uLight, flow * flow * 0.65)') && SHADER.includes('wood + pool * uSap * 0.30 + vein * gate * sap * (0.32 + 0.62 * flow)') && SHADER.includes('0.012 * fbm'));
   const { uDark, uPale, uTinge, uSap, uLight } = fx.VEINS.island, veins = uSap.map((sap, i) => Math.min(1, Math.max(uDark[i], uPale[i]) + uTinge[i] + sap * 0.30 + (sap * 0.35 + uLight[i] * 0.65) * 0.94 + 0.012));
-  // the scrim lies over them in full from above the first label (62 px down) to below the last (21 px from the end), however tall the panel is
-  const [, from, upTo] = /\) (\d+)px, .*calc\(100% - (\d+)px\)/.exec(held.get(':root | --st-scrim')) ?? []; assert.ok(from <= 62 && upTo <= 21, held.get(':root | --st-scrim'));
-  const [, first, last] = of(':root', '--st-scrim'), panel = over(veins, first[3] < last[3] ? first : last), folder = over(panel, of('.lil-gui:not(.lil-root)', 'background')[0]);
+  // the scrim lies over them, in full from above the first label (62 px down) to the end, however tall the panel is
+  const [, from] = /\) (\d+)px\)$/.exec(held.get(':root | --st-scrim')) ?? []; assert.ok(from <= 62, held.get(':root | --st-scrim'));
+  const panel = over(veins, of(':root', '--st-scrim').at(-1)), folder = over(panel, of('.lil-gui:not(.lil-root)', 'background')[0]);
   const [text, label, value, mark] = [of(':root', '--st-text')[0], of('.lil-gui .lil-controller .lil-name', 'color')[0], of('.lil-gui', '--number-color')[0], of('.lil-gui .lil-fill', 'background').at(-1)], veil = (ground, name) => over(ground, of('.lil-gui', name)[0]);
   const field = over(folder, of('.lil-gui input', 'background')[0]), track = over(folder, of('.lil-gui .lil-slider', 'background')[0]), quiet = Number(held.get('.lil-gui.lil-closed > .lil-title | opacity'));
   // the loading screen's message lies in the lower half of its card, where the scrim is at least half way to its full; the sound button lets the scene through, white surf at the most

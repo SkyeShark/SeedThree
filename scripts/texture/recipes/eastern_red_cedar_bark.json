@@ -1,0 +1,94 @@
+{
+  "name": "eastern_red_cedar",
+  "species": "Juniperus virginiana",
+  "scan": {
+    "library": "Poly Haven",
+    "id": "japanese_cedar_bark",
+    "resolution": "4k",
+    "metres": [
+      1.0,
+      2.0
+    ],
+    "license": "CC0",
+    "page": "https://polyhaven.com/a/japanese_cedar_bark",
+    "note": "a trunk whose bark hangs in long, thin, narrow, fibrous strips that part, cross over and lift at their ends, red-brown in the cracks between them: a red cedar's own, and at its scale"
+  },
+  "cut": {
+    "metres": 0.9,
+    "from": [
+      [
+        0.0,
+        0.42,
+        1.0,
+        1.98
+      ]
+    ],
+    "piece": [
+      0.3,
+      0.7
+    ],
+    "lap": [
+      0.07,
+      0.3
+    ],
+    "seed": 7,
+    "join": 0.12
+  },
+  "size": 1024,
+  "colour": {
+    "photo": {
+      "page": "https://www.inaturalist.org/photos/328156819",
+      "license": "CC0",
+      "note": "a trunk of 40 cm in October: strips a finger wide, silver-grey where they have weathered, red-brown where the outer ones have come off (also photos 144187765, 477031092, 184228554)"
+    },
+    "white_balance": [
+      122,
+      113,
+      106
+    ],
+    "lum": 0.155,
+    "even": {
+      "metres": 0.2,
+      "tone": 0.7,
+      "tint": 0.6
+    },
+    "vivid": 0.8,
+    "plate": {
+      "colour": [
+        148,
+        145,
+        141
+      ],
+      "share": 0.85,
+      "from": 0.25,
+      "to": 0.85
+    },
+    "furrow": {
+      "colour": [
+        108,
+        70,
+        50
+      ],
+      "share": 0.5,
+      "from": 0.3,
+      "to": 0.05
+    },
+    "shade": 0.9,
+    "calm": {
+      "above": 1.6,
+      "keep": 0.2
+    }
+  },
+  "relief": {
+    "strength": 1.1,
+    "form": 0.25
+  },
+  "gloss": {
+    "mean": 0.9
+  },
+  "store": {
+    "colours": 160,
+    "relief": 1024,
+    "gloss": 512
+  }
+}

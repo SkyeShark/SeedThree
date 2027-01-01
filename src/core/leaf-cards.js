@@ -869,7 +869,7 @@ export function splitPictures(mesh) {
 // fraction of the given twigs with the ordinary leaf grammar, mapped to its own
 // atlas rect. Same material → the GLB export merges them into the ONE leaves
 // primitive (export-glb.js merges piles by material). Returns InstancedMeshes.
-// An accent with `wood` { radius: [from, to], every } sits on the bark of wood that thick instead (on-wood.js), `perBranch`
+// An accent with `wood` { radius: [from, to], every, alive } sits on the bark of wood that thick instead (on-wood.js), `perBranch`
 // cards at a `chance` share of its places. `tree` says which wood: { stems: all of the tree's, drawn: the ids this rung draws
 // (all if left out), tag: its seed, rung }. Every rung has the same places: single cards from LOD1 on, half of them at LOD2.
 // Accents with one `group` share the twigs' lots: a twig in [from, from + chance) carries this one, so no twig carries two (a spike in bud or one in flower).
@@ -879,7 +879,7 @@ export function buildAccentCards(stems, foliageCfg, rng, material, tree = null) 
     if (!a || a.enabled === false || !a.uv) continue;
     if (a.wood && !tree) continue;
     const own = a.wood ? new Rng(`${tree.tag}:wood${ai}`) : rng, rung = a.wood ? tree.rung ?? 0 : 0;
-    const from = a.group ? a.from ?? 0 : 0, lots = shared.get(a.group) ?? new Map((a.wood ? woodPieces(tree.stems, a.wood) : stems).map((stem) => [stem, own.next()])), chosen = [...lots.keys()].filter((stem) => lots.get(stem) >= from && lots.get(stem) - from < (a.chance ?? 0.3));
+    const from = a.group ? a.from ?? 0 : 0, lots = shared.get(a.group) ?? new Map((a.wood ? woodPieces(tree.stems, a.wood) : stems).map((stem) => [stem, (stem.key ? own.own(stem.key) : own).next()])), chosen = [...lots.keys()].filter((stem) => lots.get(stem) >= from && lots.get(stem) - from < (a.chance ?? 0.3));
     if (a.group) shared.set(a.group, lots);
     if (!chosen.length) continue;
     const cfg = {

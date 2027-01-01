@@ -72,6 +72,7 @@
   "creosote_twigs": { "plates": 2.1, "rough": 0.48, "reflects": [0.055, 0.082, 0.008] },
   "blackbrush_twigs": { "plates": 2.5, "rough": 0.7, "sheen": false },
   "box_elder_shoots": { "plates": 1.3, "rough": 0.54, "reflects": [0.045, 0.088, 0.003] },
+  "eastern_red_cedar_shoots": { "plates": 2.4, "rough": 0.62, "sheen": false, "reflects": [0.052, 0.069, 0.026], "keep": "red", "ground": 16, "steps": 3, "brightest": 99.8 },
   "juniper_scrub": { "plates": 2.6, "sheen": false, "reflects": [0.06, 0.1, 0.04] },
   "tamarisk_atlas": { "plates": 2.5, "sheen": false, "reflects": [0.085, 0.125, 0.06] },
   "lavender_shoots": { "plates": 2.5, "sheen": false },

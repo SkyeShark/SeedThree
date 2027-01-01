@@ -845,7 +845,7 @@ function meshesOf(level) {
   level.updateMatrixWorld(true);
   toLevel.copy(level.matrixWorld).invert();
   for (const child of level.children) child.traverseVisible((m) => {
-    if (!m.isMesh) return;
+    if (!m.isMesh || (m.isInstancedMesh && !m.count)) return; // (nothing to copy: a buffer of nothing is an error)
     const copy = m.isInstancedMesh ? new InstancedMesh(m.geometry, m.material, 0) : new Mesh(m.geometry, m.material);
     if (m.isInstancedMesh) { copy.instanceMatrix = m.instanceMatrix; copy.instanceColor = m.instanceColor; copy.count = m.count; }
     copy.applyMatrix4(toLevel.clone().multiply(m.matrixWorld));
@@ -909,7 +909,7 @@ async function measureImpostorCoverage(renderer, group, o) {
   const probeRung = new Group();
   const cuts = new Map();
   rung.traverse((m) => {
-    if (!m.isMesh) return;
+    if (!m.isMesh || (m.isInstancedMesh && !m.count)) return;
     if (!cuts.has(m.material)) cuts.set(m.material, whiteCutout(m.material));
     const pm = m.isInstancedMesh ? new InstancedMesh(m.geometry, cuts.get(m.material), m.count) : new Mesh(m.geometry, cuts.get(m.material));
     if (m.isInstancedMesh) pm.instanceMatrix.array.set(m.instanceMatrix.array.subarray(0, m.count * 16));
@@ -1169,7 +1169,7 @@ function rungProbes(rung) {
   const as = (white) => {
     const g = new Group();
     rung.traverse((m) => {
-      if (!m.isMesh) return;
+      if (!m.isMesh || (m.isInstancedMesh && !m.count)) return;
       let mat = m.material;
       if (white) {
         if (!cuts.has(m.material)) cuts.set(m.material, whiteCutout(m.material));

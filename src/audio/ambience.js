@@ -38,7 +38,7 @@ export function createAmbience() {
   let biome = 'temperate';
   let curBed = null;             // { biome, src, gain }
   const buffers = {};            // name -> AudioBuffer | Promise | 'missing'
-  let birdTimer = 0, last = null, answering = false;
+  let birdTimer = 0, recent = [], answering = false;
   const calling = new Set();     // the calls that sound at this moment
   // "Live" = the user wants sound AND the context is actually running (autoplay
   // policy keeps it suspended until the first real interaction). The UI icon
@@ -129,10 +129,11 @@ export function createAmbience() {
     if (!BIRD_KINDS[biome].length) return;
     birdTimer = setTimeout(async () => {
       const timer = birdTimer, kind = pick(BIRD_KINDS[biome]), all = variantsOf(kind);
-      const variant = pick(all.length > 2 ? all.filter((v) => v !== last) : all); // (out of many, never one twice running)
+      const variant = pick(all.length > 2 ? all.filter((v) => !recent.includes(v)) : all);
+      recent = [variant, ...recent].slice(0, all.length >> 1); // (out of many, none that was among the last half)
       if (variant) await load(variant);
       if (timer !== birdTimer) return; // (muted, or gone elsewhere, while it loaded)
-      const wing = kind in ON_THE_WING, lasts = isLive() ? playBird(last = variant, wing) : 0;
+      const wing = kind in ON_THE_WING, lasts = isLive() ? playBird(variant, wing) : 0;
       answering = wing && lasts > 0 && !answering && Math.random() < ON_THE_WING[kind];
       scheduleNextBird(answering ? [lasts + 0.1, lasts + 1.3] : undefined);
     }, rand(...wait) * 1000);
@@ -177,10 +178,10 @@ export function createAmbience() {
     notify();
   }
 
-  // Default-ON: build the graph and start playing immediately. Browser autoplay
-  // policy usually leaves the context 'suspended' until a user gesture, so if it
-  // didn't start running, arm a one-time unlock on the first interaction (orbiting
-  // the camera = a pointerdown on the canvas counts).
+  // Default-ON where the browser allows it: build the graph and start playing immediately.
+  // Usually its autoplay policy keeps the context 'suspended', and enable() waits at resume()
+  // until a press asks again. In Chrome that is the speaker button; touching the page is not
+  // enough, because the unlock below is only armed once resume() has returned.
   async function autostart() {
     await enable();
     if (!ctx || ctx.state === 'running') return;
@@ -243,9 +244,9 @@ export function mountAmbience(parent = document.body) {
 
   const btn = document.createElement('button');
   btn.id = 'ambience-toggle';
-  // Starts MUTED-looking: the browser blocks sound until the first interaction, so
-  // showing ON before then would be a lie. autostart() arms the unlock; the onLive
-  // callback below flips the icon the instant audio actually begins.
+  // Starts MUTED-looking: the browser usually blocks sound until the button is pressed,
+  // so showing ON before then would be a lie. The onLive callback below flips the icon
+  // the instant audio actually begins.
   btn.className = 'off';
   btn.title = 'Ambient sound (wind, waves, birds)';
   btn.setAttribute('aria-label', 'Toggle ambient sound');
@@ -266,7 +267,7 @@ export function mountAmbience(parent = document.body) {
   btn.addEventListener('click', () => ambience.toggle()); // onLive updates the icon
   parent.appendChild(btn);
 
-  ambience.autostart(); // sound goes live on the first page interaction
+  ambience.autostart(); // at once where the browser allows it, else with the button (see there)
 
   return ambience;
 }

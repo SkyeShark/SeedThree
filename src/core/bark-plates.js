@@ -32,6 +32,7 @@ export const LOOSE_PLATES = {
   calm: 0.4,             // how much fewer they are in the calm places every trunk has
   shag: 1,               // how shaggy: 0 none stand off, 1 as on most old trees, 2 the wildest
   thick: [0.003, 0.008], // from a finger's nail to half a finger
+  slim: 0,               // narrower ones than this (m) are strips as thin as paper, a red cedar's: near by too they are drawn without an edge
 };
 
 // How finely a plate is drawn: how far its outline may stray from the traced one, at which heights it can bend (shares of its length), from which width on it bends across too, whether it has an edge.
@@ -40,7 +41,8 @@ const FINE = [
   { stray: 0.011, rows: [0.2, 0.52] },
   { strip: [0, 0.34, 0.97] },
   { strip: [0, 0.4, 0.95] },
-];
+  { strip: [0, 0.1, 0.27, 0.48, 0.7, 0.9, 1] }, // (a slim one, near by)
+], SLIM = 4;
 // Which of these a level draws, by a plate's height above the ground, and how far one must stand off to be drawn at all.
 const RUNGS = [
   { upTo: [2.8, 7, Infinity], least: 0 },
@@ -187,7 +189,7 @@ export function planPlates(stems, cfg, seed, sink = 0.2) {
   for (const stem of stems) {
     if (stem.wood || stem.points.length < 2 || Math.max(...stem.radii) < c.girth[0]) continue;
     const run = runOf(stem), lowest = stem.level === 0 ? sink + 0.03 : 2.4 * stem.radii[0]; let highest = run.long - 0.03; while (highest > lowest && run.at(highest).r < c.girth[0]) highest -= 0.1; if (highest < lowest + 0.15) continue;
-    const rng = new Rng(`${seed}:plates:${stem.id}`), joints = jointsOf(run, limbs.get(stem.id) ?? []), own = [], bins = 40, cell = 0.03, laid = Array.from({ length: Math.ceil(run.long / cell) + 1 }, () => new Uint8Array(bins));
+    const rng = new Rng(`${seed}:plates:${stem.key ?? stem.id}`), joints = jointsOf(run, limbs.get(stem.id) ?? []), own = [], bins = 40, cell = 0.03, laid = Array.from({ length: Math.ceil(run.long / cell) + 1 }, () => new Uint8Array(bins));
     // every trunk has calm places and wild ones, about a metre across: three slow waves of the seed's choosing
     const waves = Array.from({ length: 3 }, () => [rng.range(2.2, 5.5) * (rng.chance(0.5) ? 1 : -1), rng.int(1, 2), rng.range(0, TAU)]), calm = (a, turn) => c.calm * clamp(0.5 - 0.34 * waves.reduce((sum, [k, m, w]) => sum + Math.sin(k * a + m * turn + w), 0));
     const under = (p, visit) => { // (the cells it lies over)
@@ -202,7 +204,7 @@ export function planPlates(stems, cfg, seed, sink = 0.2) {
         // how it hangs: some lie close, half of them stand off, the others curl far out; most are free below, some at both ends
         const how = rng.next(), kind = how < 0.2 ? 0 : how < 0.72 ? 1 : 2, both = rng.next() < 0.24, scale = size * rng.range(0.82, 1.22), slender = clamp(1.3 - shape.wide / 0.055), far = DEG * shag ** 0.8, long = shape.long * scale; due -= shape.area * scale * scale;
         const plate = {
-          shape, scale, tile: c.tile, flip: rng.chance(0.5) ? 1 : -1, lean: rng.vary(0, 5) * DEG, hold: both ? rng.range(0.42, 0.56) : rng.range(0.6, 0.86), point: [rng.range(0, 0.3), rng.range(0.15, 0.7), rng.range(0.4, 0.85)][kind], drift: rng.vary(0, 0.012), twist: rng.vary(0, 0.012) * shag, cup: rng.range(-0.001, 0.0045), thick: rng.range(...c.thick) * Math.sqrt(scale), forms: [],
+          shape, scale, tile: c.tile, slim: shape.wide * scale < c.slim, flip: rng.chance(0.5) ? 1 : -1, lean: rng.vary(0, 5) * DEG, hold: both ? rng.range(0.42, 0.56) : rng.range(0.6, 0.86), point: [rng.range(0, 0.3), rng.range(0.15, 0.7), rng.range(0.4, 0.85)][kind], drift: rng.vary(0, 0.012), twist: rng.vary(0, 0.012) * shag, cup: rng.range(-0.001, 0.0045), thick: rng.range(...c.thick) * Math.sqrt(scale), forms: [],
           low: rng.range(...[[4, 14], [16, 44], [46, 92 + 24 * slender]][kind]) * far, high: rng.range(...(both ? [[3, 10], [12, 34], [26, 62]][kind] : [1, 9])) * far,
         };
         let best = null;
@@ -225,7 +227,7 @@ export function planPlates(stems, cfg, seed, sink = 0.2) {
 // ---- drawn on the wood ---------------------------------------------------------------------
 
 /** How finely a level draws a plate (an index of FINE), or -1: not at all. */
-const fineness = (plate, { rung = 0, byHand = false }) => { const r = byHand ? BY_HAND : RUNGS[Math.min(rung, 2)]; return plate.off < r.least ? -1 : r.upTo.findIndex((y) => plate.height < y); };
+const fineness = (plate, { rung = 0, byHand = false }) => { const r = byHand ? BY_HAND : RUNGS[Math.min(rung, 2)], k = plate.off < r.least ? -1 : r.upTo.findIndex((y) => plate.height < y); return plate.slim && (k === 0 || k === 1) ? [SLIM, 2][k] : k; };
 
 /** How many triangles the plates of one stem take on a level. `plates`: { plan, rung, byHand }. */
 export function plateTriangles(stem, plates) {

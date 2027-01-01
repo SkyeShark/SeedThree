@@ -41,19 +41,18 @@ body.biome-island {
   --st-glint: rgba(150, 210, 247, 0.7);
   --st-press: rgba(84, 164, 230, 0.18);
   --st-frame: rgba(110, 168, 220, 0.32);
-  --st-ground: #0b1d3a;  /* the sea far out, nearly black */
+  --st-ground: #0b1d3a;  /* navy, the sea far out */
   --st-veil: 160, 208, 255;
-  /* measured from the edges, so the first and the last label of a tall panel lie on it in full */
-  --st-scrim: linear-gradient(180deg, rgba(9, 27, 54, 0.30) 0px, rgba(9, 27, 54, 0.70) 56px,
-    rgba(9, 27, 54, 0.72) calc(100% - 20px), rgba(9, 27, 54, 0.44) 100%);
+  /* in full from the first label on, however tall the panel is */
+  --st-scrim: linear-gradient(180deg, rgba(9, 27, 54, 0.30) 0px, rgba(9, 27, 54, 0.70) 56px);
 }
 body.biome-island .lil-gui {
   --number-color: #c6e4fb;
   --string-color: #9ad4f7;
   --focus-color: rgba(84, 164, 230, 0.30);
 }
-/* the buttons' symbols as plain signs in their label's colour (as pictures the folder is yellow),
-   not thickened with it: the dice would lose their pips */
+/* the buttons' symbols as plain signs in their label's colour (as pictures the folder is yellow)
+   and in their normal weight (thickened, the dice lose their pips) */
 body.biome-island .lil-gui .lil-function .lil-name { font-variant-emoji: text; font-synthesis-weight: none; }
 
 /* ---------- lil-gui reskin (this lil-gui version uses lil-* classes) -------- */

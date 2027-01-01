@@ -40,7 +40,7 @@ function sew(indices, low, a, high, b) {
 // Over its last metre a trunk spreads into its roots: slowly at first, steeply at the ground, and not evenly but in ribs,
 // each toward its own root, with valleys between, and at the ground each rib runs out along its root (`run`) instead of ending in a rim.
 // stem.foot (weber-penn.js footOf) says how: { height, spread, ribs, run, roots: [{ at, wide, much, high }],
-// sink: how deep the plant stands in the ground, from where the height counts }. Drawn with rings of its own and, close by, with
+// sink: how deep the plant stands in the ground, from where the height counts, folds: the furrows of a fluted trunk }. Drawn with rings of its own and, close by, with
 // more sides than the trunk above, for a few hundred triangles; from afar evenly, for a few sides would make spurs of the ribs.
 
 const FOOT = [
@@ -58,16 +58,20 @@ function sidesOf(stem, opts, trunkR) {
   return Math.max(3, least, Math.round(stem.radialSegments * (opts.radialScale ?? 1)));
 }
 
-/** How much wider than its trunk a foot is, `s` metres up the stem, toward `theta`; `even`: the same all round. */
+/** How much wider than its trunk a foot is, `s` metres up the stem, toward `theta`; `even`: the same all round. A fluted trunk's (`folds`) reaches up as far as they do, its swell only over the lowest part (`low`). */
 export function footWidth(foot, s, theta, even = false) {
-  const above = Math.max(0, s - (foot.sink ?? 0)), fall = (high) => { const t = 1 - above / (foot.height * high); return t > 0 ? t * t * Math.sqrt(t) : 0; };
-  let rib = 0; const low = foot.run && !even ? Math.max(0, 1 - above / (0.26 * foot.height)) ** 2 * foot.run : 0;
+  const above = Math.max(0, s - (foot.sink ?? 0)), tall = foot.height * (foot.low ?? 1), fall = (high) => { const t = 1 - above / (tall * high); return t > 0 ? t * t * Math.sqrt(t) : 0; };
+  let rib = 0; const low = foot.run && !even ? Math.max(0, 1 - above / (0.26 * tall)) ** 2 * foot.run : 0;
   for (const root of foot.roots) {
     if (even) { rib += root.much * root.wide * 0.282 * fall(root.high); continue; } // (what they come to all round)
     let d = theta - root.at; d -= 2 * Math.PI * Math.round(d / (2 * Math.PI)); d /= root.wide;
     if (d * d < 9) rib += root.much * (Math.exp(-d * d) * fall(root.high) + (low ? low * Math.exp(-d * d * 1.7) : 0));
   }
-  return 1 + foot.spread * ((1 - foot.ribs) * fall(1) + foot.ribs * 1.7 * rib);
+  let deep = 0; if (foot.folds && !even) for (const fold of foot.folds) {
+    let d = theta - fold.at - fold.sway * Math.sin(above * fold.turn + fold.from); d -= 2 * Math.PI * Math.round(d / (2 * Math.PI)); d /= fold.wide;
+    if (d * d < 9) deep += fold.deep * Math.exp(-(Math.abs(d) ** 1.5)) * smooth(1.7 * (1 - above / (foot.height * fold.high)));
+  }
+  return Math.max(0.45, 1 + foot.spread * ((1 - foot.ribs) * fall(1) + foot.ribs * 1.7 * rib) - deep);
 }
 
 // ---- how a level draws a stem ------------------------------------------------------

@@ -21,17 +21,26 @@ at random, subtle volume, fade in + out). Filenames <kind>_<n>.mp3:
     temperate:  crow_1.mp3, crow_2.mp3, mallard_1.mp3, mallard_2.mp3
     desert:     roadrunner_1.mp3, roadrunner_2.mp3, cactus_wren_1.mp3, cactus_wren_2.mp3
     island:     gull_1.mp3 to gull_8.mp3, see below
-Those of the meadow and the desert are sourced from xeno-canto (most carry their XC
-number in the comment tag), trimmed/normalized with ffmpeg. Add more variants by
-dropping <kind>_<n>.mp3 here.
+Add more variants by dropping <kind>_<n>.mp3 here.
+
+MEADOW AND DESERT — sourced from xeno-canto, trimmed/normalized with ffmpeg. These are
+NOT free for every use: their licence, Creative Commons BY-NC-SA (3.0 for roadrunner_1,
+4.0 for the others), asks that the recordist is named, allows no commercial use, and
+holds for cut versions like these too. Who recorded each stands in its tags; the whole
+recording is at https://xeno-canto.org/<number>:
+    crow_1.mp3     1133849              roadrunner_1.mp3    163986
+    crow_2.mp3     404505               roadrunner_2.mp3    254875
+    mallard_1.mp3  348262               cactus_wren_1.mp3   543301
+    mallard_2.mp3  (number unknown)     cactus_wren_2.mp3   920390
 
 GULLS — one call or a short group of calls each, cut out of eight recordings, freed of
-rumble and hiss, soft at both ends, all equally loud (-20 LUFS). Every recording is CC0:
+rumble and hiss, soft at both ends, all equally loud (-20 LUFS, and no single cry more
+than 6 dB above the whole). Every recording is CC0, free for everybody and every use:
 freesound.org says "Creative Commons 0" on its page, inaturalist.org lists the sound as
 "no rights reserved" (cc0).
     gull_1.mp3   a herring gull passing over: a drawn-out cry, then four shorter ones
                  https://freesound.org/s/744592/
-    gull_2.mp3   a gull wheeling over a beach: a long mew, two short calls, a long mew
+    gull_2.mp3   a gull wheeling over a beach: a long mew, then two short calls
                  https://freesound.org/s/524269/
     gull_3.mp3   two single cries, from Ireland
                  https://freesound.org/s/784947/
@@ -43,8 +52,9 @@ freesound.org says "Creative Commons 0" on its page, inaturalist.org lists the s
                  https://www.inaturalist.org/observations/197895263
     gull_7.mp3   two laughing gulls, turn and turn about, from Virginia
                  https://www.inaturalist.org/observations/207087826
-    gull_8.mp3   a laughing gull cackling on a beach in Mexico
-                 https://www.inaturalist.org/observations/357218226
+    gull_8.mp3   the whole long call of an American herring gull, from Newfoundland: a
+                 drawn-out note, then eleven laughing ones
+                 https://www.inaturalist.org/observations/304325761
 Make them again with the line below; which piece of which recording, and how it is
 cleaned, stands in scripts/audio/gull.json. Another bird needs no more than such a file:
     python scripts/audio/bird-calls.py scripts/audio/gull.json

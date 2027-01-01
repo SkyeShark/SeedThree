@@ -1,0 +1,63 @@
+{
+  "asset": "eastern_red_cedar_strings",
+  "source": "scripts/make_berry_strings.py: lathe bodies on their stalks along an axis, their maps drawn from the functions that shape them",
+  "forms": {
+    "few": {
+      "triangles": 186,
+      "dimensionsMeters": [
+        0.01784,
+        0.03448,
+        0.01477
+      ]
+    },
+    "many": {
+      "triangles": 306,
+      "dimensionsMeters": [
+        0.02051,
+        0.0508,
+        0.02117
+      ]
+    },
+    "few_light": {
+      "triangles": 78,
+      "dimensionsMeters": [
+        0.01668,
+        0.03433,
+        0.01336
+      ]
+    },
+    "many_light": {
+      "triangles": 126,
+      "dimensionsMeters": [
+        0.01931,
+        0.05018,
+        0.02044
+      ]
+    },
+    "few_far": {
+      "triangles": 44,
+      "dimensionsMeters": [
+        0.01716,
+        0.03433,
+        0.01372
+      ]
+    },
+    "many_far": {
+      "triangles": 76,
+      "dimensionsMeters": [
+        0.01986,
+        0.05013,
+        0.02108
+      ]
+    }
+  },
+  "maps": [
+    "base_color",
+    "normal",
+    "roughness"
+  ],
+  "mapSize": [
+    512,
+    256
+  ]
+}

@@ -46,8 +46,24 @@ STRINGS = {
                dict(rgb=(88, 13, 20), foot=(112, 28, 27), tip=(70, 11, 19), streaks=0.16, dots=0.05, rough=0.24, stalk=(140, 98, 52)),
                dict(rgb=(26, 10, 16), foot=(40, 12, 18), tip=(20, 9, 14), streaks=0.14, dots=0.05, rough=0.22, stalk=(118, 52, 42))],
         end=dict(r=0.0004, lobes=4, rgb=(92, 74, 44)), calyx=dict(r=0.0013, lobes=5, rgb=(112, 92, 48))),
+    # Juniperus virginiana: cones that look like berries, 5 to 7 mm, a handful together on the short twigs behind a spray's end; white-green under their wax in June,
+    # blue from September until the birds have had them. Both skins are photographed (CC0): two berries each, one for either half.
+    'eastern_red_cedar': dict(
+        shapes={
+            'few': dict(long=0.030, bare=0.12, berries=5, size=(0.0060, 0.0057), stalk=(0.0025, 0.0060), lean=(48, 96), bow=0.004, late=0, seed=4),
+            'many': dict(long=0.046, bare=0.10, berries=9, size=(0.0060, 0.0057), stalk=(0.0025, 0.0065), lean=(46, 100), bow=0.005, late=0, seed=9),
+        },
+        axis=dict(top=0.0014, end=0.0009), stem=0.0009,
+        skins=[dict(rgb=(122, 150, 143), foot=(114, 140, 122), tip=(118, 146, 138), streaks=0.04, dots=0.02, rough=0.62, stalk=(92, 112, 48),
+                    photo=dict(file='eastern_red_cedar_inat389647426.jpg', url='https://inaturalist-open-data.s3.amazonaws.com/photos/389647426/original.jpg', page='https://www.inaturalist.org/observations/220101043', license='CC0',
+                               berries=((248, 1519, 36, 35), (552, 1483, 32, 31)))),
+               # (the blue of photographs 337798375, 329316346 and 607595479; the one with the skin was taken with a violet cast)
+               dict(rgb=(104, 121, 141), foot=(94, 107, 126), tip=(104, 121, 141), streaks=0.06, dots=0.02, rough=0.6, stalk=(120, 98, 58),
+                    photo=dict(file='eastern_red_cedar_inat182775105.jpeg', url='https://inaturalist-open-data.s3.amazonaws.com/photos/182775105/original.jpeg', page='https://www.inaturalist.org/observations/108546453', license='CC0',
+                               berries=((1122, 694, 45, 44), (1083, 759, 40, 40))))],
+        end=dict(r=0.0003, lobes=3, rgb=(84, 82, 74)), calyx=dict(r=0.0010, lobes=4, rgb=(104, 96, 52))),
 }
-ROUGHLY = {'': dict(seg=6, rings=(0.27, 0.66), sides=3, steps=6), '_light': dict(seg=5, rings=(0.46,), sides=0, steps=3), '_far': dict(seg=4, rings=(), sides=0, steps=1)}
+ROUGHLY ={'': dict(seg=6, rings=(0.27, 0.66), sides=3, steps=6), '_light': dict(seg=5, rings=(0.46,), sides=0, steps=3), '_far': dict(seg=4, rings=(), sides=0, steps=1)}
 
 
 def places(s):
@@ -118,9 +134,22 @@ def string(b, name, how):
     return P, N / np.linalg.norm(N, axis=1, keepdims=True), UV, F
 
 
+def photographed(s, col):
+    """A berry's body in the skin of two photographed ones, each seen from the side for one half of it: `berries`, [x, y, half its width, half its height] in pixels. The day's light is taken off, the mean is the skin's `rgb`."""
+    path = os.path.join(one.ROOT, 'assets', 'leaves', 'sources', s['photo']['file'])
+    if not os.path.exists(path): raise SystemExit(f"{path} is missing: {s['photo']['url']}")
+    im = one.lin(np.asarray(Image.open(path).convert('RGB'), np.float64)); U, V = np.meshgrid((np.arange(one.W) + 0.5) / one.W, 1 - (np.arange(one.H) + 0.5) / one.H); t = np.clip((1 - V) / (1 - one.BODY), 0, 1) * np.pi; out, sum_ = np.zeros_like(col), np.zeros(U.shape)
+    for half, (cx, cy, rx, ry) in enumerate(s['photo']['berries']):
+        off = (U - 0.25 - 0.5 * half + 0.5) % 1 - 0.5; near = 1 - one.smooth(0.21, 0.29, np.abs(off)); x, y = cx + 0.9 * rx * np.sin(2 * np.pi * off).clip(-1, 1) * np.sin(t), cy - 0.9 * ry * np.cos(t); x = np.where(np.abs(off) > 0.25, cx + 0.9 * rx * np.sign(off) * np.sin(t), x)
+        i, j = np.floor(x).astype(int), np.floor(y).astype(int); fx, fy = (x - i)[..., None], (y - j)[..., None]; got = (im[j, i] * (1 - fx) + im[j, i + 1] * fx) * (1 - fy) + (im[j + 1, i] * (1 - fx) + im[j + 1, i + 1] * fx) * fy; out += np.log(np.maximum(got, 2e-3)) * near[..., None]; sum_ += near
+    out /= np.maximum(sum_, 1e-6)[..., None]; body = V >= one.BODY - 0.02; r = one.W // 7; round_ = np.arange(-2 * r, 2 * r + 1); g = np.exp(-0.5 * (round_ / r) ** 2); g /= g.sum(); broad = np.where(body[..., None], out, 0.0)
+    wide = lambda m: np.apply_along_axis(lambda v: np.convolve(np.concatenate([v[-2 * r:], v, v[:2 * r]]), g, 'valid'), 1, np.apply_along_axis(lambda v: np.convolve(np.pad(v, 2 * r), g, 'valid'), 0, m))   # (it closes round the berry)
+    broad = np.stack([wide(broad[..., k]) for k in range(3)], -1) / np.maximum(wide(body.astype(float)), 1e-3)[..., None]; skin = np.exp(out - broad); skin = skin / skin[body].mean(0) * one.lin(s['rgb']); return np.where(body[..., None], skin, col)
+
+
 def skins(b):
     """The pictures: normal, colour, roughness, all skins side by side; and each one's parts for the pictures of twigs."""
-    rng = np.random.default_rng(11); size = b['shapes'][next(iter(b['shapes']))]['size']; sets = [one.paint(dict(size=size, end=b['end'], calyx=b['calyx'], stalk=dict(rgb=s['stalk'])), s, rng) for s in b['skins']]; normal = []
+    rng = np.random.default_rng(11); size = b['shapes'][next(iter(b['shapes']))]['size']; sets = [one.paint(dict(size=size, end=b['end'], calyx=b['calyx'], stalk=dict(rgb=s['stalk'])), s, rng) for s in b['skins']]; sets = [(photographed(s, col), high, rough) if 'photo' in s else (col, high, rough) for s, (col, high, rough) in zip(b['skins'], sets)]; normal = []
     for _, high, _ in sets:
         du = math.pi * size[0] * 0.8 / one.W; dv = math.pi * 0.5 * size[1] / (one.H * (1 - one.BODY)); gx = (np.roll(high, -1, 1) - np.roll(high, 1, 1)) / (2 * du); gy = np.gradient(high, axis=0) / dv; n = np.stack([-gx, gy, np.ones_like(gx)], 2); normal.append(n / np.linalg.norm(n, axis=2, keepdims=True))
     return [dict(rgb=col, rough=rough, normal=n) for (col, _, rough), n in zip(sets, normal)]
